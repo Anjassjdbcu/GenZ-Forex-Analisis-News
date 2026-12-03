@@ -1,0 +1,62 @@
+/* ==========================================
+   KERANGKA DASAR (WIREFRAME) - BELUM ADA TEMA/ANIMASI
+   ========================================== */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: #0E1015;
+  color: #F3F4F6;
+  font-family: sans-serif;
+  padding-bottom: 84px;
+}
+
+.wireframe-box {
+  background-color: #161920;
+  border: 1px solid #262B36;
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.wireframe-slot {
+  border: 1px dashed #3B4252;
+  border-radius: 12px;
+  padding: 20px;
+  text-align: center;
+  color: #9CA3AF;
+  font-size: 13px;
+}
+
+/* Kapsul Navigasi Bawah (6 Tab) */
+.nav-pill {
+  width: 46px;
+  height: 28px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 4px auto;
+}
+
+.nav-active .nav-pill {
+  background-color: #F3F4F6;
+  color: #0E1015;
+}
+
+.nav-active .nav-text {
+  color: #FFFFFF;
+  font-weight: 700;
+}
+
+.nav-inactive .nav-pill {
+  background-color: transparent;
+  color: #9CA3AF;
+}
+
+.nav-inactive .nav-text {
+  color: #9CA3AF;
+  font-weight: 500;
+}
