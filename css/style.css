@@ -1,145 +1,102 @@
 :root, [data-theme="dark"] {
-  --bg-main: #07090E;
-  --bg-card: rgba(17, 21, 32, 0.78);
-  --bg-slot: rgba(10, 13, 20, 0.6);
-  --bg-sub: rgba(29, 35, 50, 0.88);
-  --bg-nav: rgba(18, 21, 29, 0.82);
-  --pill-bg: rgba(255, 255, 255, 0.11);
-  --pill-border: rgba(255, 255, 255, 0.22);
-  --border-color: rgba(255, 255, 255, 0.09);
-  --border-highlight: rgba(255, 255, 255, 0.16);
+  --bg-main: #080A0F;
+  --bg-card: rgba(24, 28, 38, 0.44);
+  --bg-slot: rgba(12, 15, 22, 0.38);
+  --bg-sub: rgba(255, 255, 255, 0.1);
+  --bg-nav: rgba(26, 30, 40, 0.42);
+  --pill-bg: rgba(255, 255, 255, 0.16);
+  --pill-border: rgba(255, 255, 255, 0.28);
+  --border-color: rgba(255, 255, 255, 0.11);
+  --border-highlight: rgba(255, 255, 255, 0.22);
   --text-main: #F8FAFC;
-  --text-muted: #8E9BAE;
-  --card-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --text-muted: #9AA5B8;
+  --card-shadow: 0 12px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 [data-theme="light"] {
-  --bg-main: #EDF1F6;
-  --bg-card: rgba(255, 255, 255, 0.86);
-  --bg-slot: rgba(241, 245, 249, 0.9);
-  --bg-sub: rgba(226, 232, 240, 0.9);
-  --bg-nav: rgba(255, 255, 255, 0.82);
-  --pill-bg: rgba(15, 23, 42, 0.07);
-  --pill-border: rgba(255, 255, 255, 0.95);
-  --border-color: rgba(15, 23, 42, 0.08);
+  --bg-main: #E9EEF5;
+  --bg-card: rgba(255, 255, 255, 0.52);
+  --bg-slot: rgba(255, 255, 255, 0.36);
+  --bg-sub: rgba(15, 23, 42, 0.07);
+  --bg-nav: rgba(255, 255, 255, 0.48);
+  --pill-bg: rgba(255, 255, 255, 0.72);
+  --pill-border: rgba(255, 255, 255, 0.98);
+  --border-color: rgba(255, 255, 255, 0.65);
   --border-highlight: rgba(255, 255, 255, 0.95);
   --text-main: #0F172A;
-  --text-muted: #64748B;
-  --card-shadow: 0 10px 26px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 1);
+  --text-muted: #475569;
+  --card-shadow: 0 10px 28px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 1);
 }
 
 [data-theme="aurora"] {
   --bg-main: #040711;
-  --bg-card: rgba(12, 19, 37, 0.58);
-  --bg-slot: rgba(6, 11, 23, 0.55);
-  --bg-sub: rgba(23, 37, 67, 0.7);
-  --bg-nav: rgba(13, 19, 34, 0.78);
-  --pill-bg: rgba(255, 255, 255, 0.13);
-  --pill-border: rgba(186, 230, 253, 0.28);
-  --border-color: rgba(125, 211, 252, 0.2);
-  --border-highlight: rgba(186, 230, 253, 0.26);
+  --bg-card: rgba(15, 23, 42, 0.34);
+  --bg-slot: rgba(8, 13, 28, 0.32);
+  --bg-sub: rgba(255, 255, 255, 0.11);
+  --bg-nav: rgba(18, 26, 46, 0.36);
+  --pill-bg: rgba(255, 255, 255, 0.18);
+  --pill-border: rgba(224, 242, 254, 0.36);
+  --border-color: rgba(186, 230, 253, 0.18);
+  --border-highlight: rgba(224, 242, 254, 0.3);
   --text-main: #FFFFFF;
-  --text-muted: #93B4D8;
-  --card-shadow: 0 14px 32px rgba(2, 8, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  --text-muted: #B6D0EE;
+  --card-shadow: 0 14px 34px rgba(2, 8, 23, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
 body {
   background-color: var(--bg-main) !important;
+  background-image: radial-gradient(circle at 50% 0%, rgba(148, 163, 184, 0.08), transparent 60%);
   color: var(--text-main) !important;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  padding-bottom: 104px;
+  padding-bottom: 108px;
   overflow-x: hidden;
   transition: background-color 0.4s ease, color 0.3s ease;
 }
 
 .aurora-layer { position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0; transition: opacity 0.6s ease; overflow: hidden; }
 [data-theme="aurora"] .aurora-layer { opacity: 1; }
-.aurora-orb { position: absolute; border-radius: 9999px; filter: blur(74px); mix-blend-mode: screen; animation: auroraDrift 9s ease-in-out infinite alternate; }
-.orb-1 { width: 300px; height: 300px; top: -60px; left: -50px; background: rgba(16, 185, 129, 0.44); }
-.orb-2 { width: 320px; height: 320px; top: 26%; right: -70px; background: rgba(14, 165, 233, 0.46); animation-delay: 2s; }
-.orb-3 { width: 300px; height: 300px; bottom: 40px; left: 8%; background: rgba(168, 85, 247, 0.42); animation-delay: 4s; }
+.aurora-orb { position: absolute; border-radius: 9999px; filter: blur(68px); mix-blend-mode: screen; animation: auroraDrift 9s ease-in-out infinite alternate; }
+.orb-1 { width: 310px; height: 310px; top: -50px; left: -40px; background: rgba(16, 185, 129, 0.5); }
+.orb-2 { width: 330px; height: 330px; top: 28%; right: -60px; background: rgba(14, 165, 233, 0.52); animation-delay: 2s; }
+.orb-3 { width: 320px; height: 320px; bottom: 10px; left: 12%; background: rgba(168, 85, 247, 0.48); animation-delay: 4s; }
 @keyframes auroraDrift {
-  0% { transform: translate(0, 0) scale(1); opacity: 0.78; }
-  100% { transform: translate(16px, -20px) scale(1.16); opacity: 0.92; }
+  0% { transform: translate(0, 0) scale(1); opacity: 0.82; }
+  100% { transform: translate(18px, -22px) scale(1.18); opacity: 0.96; }
 }
 
-.app-header { background-color: var(--bg-nav); border-bottom: 1px solid var(--border-color); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); }
+.app-header { background-color: var(--bg-nav); border-bottom: 1px solid var(--border-color); backdrop-filter: blur(28px) saturate(200%); -webkit-backdrop-filter: blur(28px) saturate(200%); }
 .theme-segmented { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 9999px; background: var(--bg-slot); border: 1px solid var(--border-color); }
 .theme-pill-btn { padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 600; color: var(--text-muted); transition: all 0.25s ease; }
-.theme-pill-btn.is-selected { background: var(--bg-sub); color: var(--text-main); font-weight: 700; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22), inset 0 1px 0 var(--border-highlight); }
+.theme-pill-btn.is-selected { background: var(--pill-bg); color: var(--text-main); font-weight: 700; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2), inset 0 1px 0 var(--border-highlight); }
 
-.wireframe-box, .theme-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 20px; box-shadow: var(--card-shadow); backdrop-filter: blur(20px) saturate(165%); -webkit-backdrop-filter: blur(20px) saturate(165%); }
+.wireframe-box, .theme-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 22px; box-shadow: var(--card-shadow); backdrop-filter: blur(26px) saturate(190%); -webkit-backdrop-filter: blur(26px) saturate(190%); }
 .wireframe-box { padding: 16px; }
-.wireframe-slot { background: var(--bg-slot); border: 1px solid var(--border-color); border-radius: 14px; padding: 16px; text-align: center; color: var(--text-muted); font-size: 12.5px; font-weight: 500; box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.16); }
+.wireframe-slot { background: var(--bg-slot); border: 1px solid var(--border-color); border-radius: 14px; padding: 16px; text-align: center; color: var(--text-muted); font-size: 12.5px; font-weight: 500; box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.14); }
 .theme-sub { background-color: var(--bg-sub); color: var(--text-main); }
 .theme-muted { color: var(--text-muted); }
 
-/* =====================================================
-   FLOATING LIQUID GLASS DOCK (SINGLE-LAYER ELEGAN)
-   ===================================================== */
 .liquid-dock-wrap { position: fixed; bottom: 14px; left: 12px; right: 12px; z-index: 50; pointer-events: none; }
-
 .liquid-dock {
-  pointer-events: auto;
-  position: relative;
-  max-width: 500px;
-  margin: 0 auto;
-  height: 64px;
-  padding: 5px;
-  border-radius: 9999px;
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  align-items: center;
-  background: var(--bg-nav);
-  border: 1px solid var(--border-highlight);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(28px) saturate(190%);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
-  touch-action: none;
-  user-select: none;
+  pointer-events: auto; position: relative; max-width: 500px; margin: 0 auto; height: 64px; padding: 5px;
+  border-radius: 9999px; display: grid; grid-template-columns: repeat(6, 1fr); align-items: center;
+  background: var(--bg-nav); border: 1px solid var(--border-highlight);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42), inset 0 1.5px 1px rgba(255, 255, 255, 0.28), inset 0 -1px 1px rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(32px) saturate(220%); -webkit-backdrop-filter: blur(32px) saturate(220%);
+  touch-action: none; user-select: none;
 }
 
-[data-theme="light"] .liquid-dock {
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12), inset 0 1.5px 0 rgba(255, 255, 255, 1);
-}
-
-/* Kapsul Kaca Mengambang Halus (Tanpa Layer Ganda) */
 .liquid-pill {
-  position: absolute;
-  top: 5px;
-  bottom: 5px;
-  left: 0;
-  width: 72px;
-  border-radius: 9999px;
-  pointer-events: none;
-  z-index: 1;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, var(--pill-bg) 100%);
+  position: absolute; top: 5px; bottom: 5px; left: 0; width: 72px; border-radius: 9999px; pointer-events: none; z-index: 1;
+  background: radial-gradient(120% 120% at 30% 18%, rgba(255, 255, 255, 0.34) 0%, var(--pill-bg) 58%, rgba(255, 255, 255, 0.2) 100%);
   border: 1px solid var(--pill-border);
-  box-shadow:
-    0 6px 18px rgba(0, 0, 0, 0.28),
-    inset 0 1px 1px rgba(255, 255, 255, 0.45);
-  backdrop-filter: blur(12px) brightness(1.12);
-  -webkit-backdrop-filter: blur(12px) brightness(1.12);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22), inset 0 1.5px 2px rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(14px) brightness(1.15); -webkit-backdrop-filter: blur(14px) brightness(1.15);
   will-change: transform;
 }
 
-.liquid-tab {
-  position: relative;
-  z-index: 2;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  will-change: transform, color;
-}
-
+.liquid-tab { position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: transparent; border: none; color: var(--text-muted); will-change: transform, color; }
 .liquid-tab svg { width: 19px; height: 19px; stroke-width: 1.85; }
 .liquid-tab.is-active { color: var(--text-main); font-weight: 700; }
 .liquid-tab.is-active svg { stroke-width: 2.25; }
