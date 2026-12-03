@@ -3,9 +3,7 @@ const THEME_KEY = 'genz_forex_theme';
 let lenisInstance = null;
 let currentIndex = 0;
 let audioCtx = null;
-const lensState = { centerX: 48, scaleX: 1, scaleY: 1 };
 
-// Mesin Suara Air Tertanam Otomatis (Web Audio Acoustic Water)
 function getAudioCtx() {
   if (!audioCtx) {
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -58,7 +56,6 @@ function playWaterRipple(stepIdx = 0) {
   const ctx = getAudioCtx();
   if (!ctx) return;
   const now = ctx.currentTime;
-
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = 'sine';
@@ -99,6 +96,8 @@ function animateSectionCards(sectionEl) {
   }
 }
 
+const pillState = { centerX: 44, scaleX: 1, scaleY: 1 };
+
 window.setTheme = function(themeName, silent = false) {
   const valid = ['dark', 'light', 'aurora'];
   const chosen = valid.includes(themeName) ? themeName : 'aurora';
@@ -109,55 +108,54 @@ window.setTheme = function(themeName, silent = false) {
     const match = btn.getAttribute('data-theme-btn') === chosen;
     btn.classList.toggle('is-selected', match);
     if (match && window.Motion && typeof window.Motion.animate === 'function') {
-      window.Motion.animate(btn, { scale: [0.92, 1.06, 1] }, { duration: 0.32 });
+      window.Motion.animate(btn, { scale: [0.93, 1.05, 1] }, { duration: 0.3 });
     }
   });
   if (!silent) playWaterDroplet(chosen === 'aurora' ? 150 : chosen === 'light' ? 85 : 30);
 };
 
-function renderOpticalLens() {
+function renderFloatingPill() {
   const dock = document.getElementById('liquidDock');
-  const bubble = document.getElementById('liquidBubble');
-  const lensLayer = document.getElementById('dockLensLayer');
-  const lensInner = document.getElementById('dockLensInner');
-  if (!dock || !bubble || !lensLayer || !lensInner) return;
-
-  const innerW = dock.clientWidth - 12;
-  const slotW = innerW / TABS.length;
-  const bubbleW = Math.max(66, slotW + 14);
-  const rx = (bubbleW / 2) * lensState.scaleX;
-  const ry = ((dock.clientHeight - 6) / 2) * lensState.scaleY;
-  const cy = dock.clientHeight / 2;
-
-  const clipVal = `ellipse(${rx.toFixed(1)}px ${ry.toFixed(1)}px at ${lensState.centerX.toFixed(1)}px ${cy.toFixed(1)}px)`;
-  lensLayer.style.clipPath = clipVal;
-  lensLayer.style.webkitClipPath = clipVal;
-  lensInner.style.transformOrigin = `${lensState.centerX.toFixed(1)}px ${cy.toFixed(1)}px`;
-  lensInner.style.transform = `scale(${(1.32 * lensState.scaleY).toFixed(3)})`;
-
-  bubble.style.width = `${bubbleW.toFixed(1)}px`;
-  bubble.style.transform = `translate3d(${(lensState.centerX - bubbleW / 2).toFixed(1)}px, 0, 0) scale(${lensState.scaleX.toFixed(3)}, ${lensState.scaleY.toFixed(3)})`;
+  const pill = document.getElementById('liquidPill');
+  if (!dock || !pill) return;
+  const slotW = (dock.clientWidth - 10) / TABS.length;
+  const pillW = Math.max(54, slotW - 4);
+  pill.style.width = `${pillW.toFixed(1)}px`;
+  pill.style.transform = `translate3d(${(pillState.centerX - pillW / 2).toFixed(1)}px, 0, 0) scale(${pillState.scaleX.toFixed(3)}, ${pillState.scaleY.toFixed(3)})`;
 }
 
-function getSlotCenterX(index) {
-  const dock = document.getElementById('liquidDock');
-  if (!dock) return 48;
-  const slotW = (dock.clientWidth - 12) / TABS.length;
-  return 6 + (index + 0.5) * slotW;
+function highlightFloatingTab(activeIdx, lifting = false) {
+  TABS.forEach((tab, i) => {
+    const btn = document.getElementById(`nav-${tab}`);
+    if (!btn) return;
+    const active = i === activeIdx;
+    btn.classList.toggle('is-active', active);
+    if (typeof window.gsap !== 'undefined') {
+      window.gsap.to(btn, {
+        y: active ? (lifting ? -4 : -2.5) : 0,
+        scale: active ? (lifting ? 1.11 : 1.06) : 1,
+        duration: 0.28,
+        ease: 'power2.out',
+        overwrite: 'auto'
+      });
+    }
+  });
 }
 
-function animateLensToIndex(index, elastic = true) {
-  const targetX = getSlotCenterX(index);
+function animatePillToIndex(index, elastic = true) {
+  const dock = document.getElementById('liquidDock');
+  const slotW = dock ? (dock.clientWidth - 10) / TABS.length : 72;
+  const targetX = 5 + (index + 0.5) * slotW;
   if (typeof window.gsap !== 'undefined') {
-    window.gsap.killTweensOf(lensState);
+    window.gsap.killTweensOf(pillState);
     if (elastic) {
-      window.gsap.to(lensState, { centerX: targetX, duration: 0.56, ease: 'elastic.out(1, 0.58)', onUpdate: renderOpticalLens });
-      window.gsap.fromTo(lensState, { scaleX: 1.24, scaleY: 1.14 }, { scaleX: 1, scaleY: 1, duration: 0.52, ease: 'elastic.out(1, 0.52)', onUpdate: renderOpticalLens });
+      window.gsap.to(pillState, { centerX: targetX, duration: 0.52, ease: 'elastic.out(1, 0.64)', onUpdate: renderFloatingPill });
+      window.gsap.fromTo(pillState, { scaleX: 1.16, scaleY: 0.94 }, { scaleX: 1, scaleY: 1, duration: 0.48, ease: 'elastic.out(1, 0.58)', onUpdate: renderFloatingPill });
     } else {
-      lensState.centerX = targetX; lensState.scaleX = 1; lensState.scaleY = 1; renderOpticalLens();
+      pillState.centerX = targetX; pillState.scaleX = 1; pillState.scaleY = 1; renderFloatingPill();
     }
   } else {
-    lensState.centerX = targetX; lensState.scaleX = 1; lensState.scaleY = 1; renderOpticalLens();
+    pillState.centerX = targetX; pillState.scaleX = 1; pillState.scaleY = 1; renderFloatingPill();
   }
 }
 
@@ -176,7 +174,8 @@ window.switchTab = function(selectedTab, animateCards = true, playSound = true) 
     }
   });
 
-  animateLensToIndex(idx, animateCards);
+  highlightFloatingTab(idx, false);
+  animatePillToIndex(idx, animateCards);
   if (playSound) playWaterDroplet(idx * 45);
 
   if (animateCards) {
@@ -189,28 +188,28 @@ window.switchTab = function(selectedTab, animateCards = true, playSound = true) 
 function initLiquidDock() {
   const dock = document.getElementById('liquidDock');
   if (!dock) return;
-
   let dragging = false;
   let activeIdx = currentIndex;
   let lastX = 0;
 
-  const updateFromPointer = (clientX, velocity = 0, isInitialTouch = false) => {
+  const updateFromPointer = (clientX, velocity = 0, isInitial = false) => {
     const rect = dock.getBoundingClientRect();
-    const slotW = (rect.width - 12) / TABS.length;
-    const clampedCenter = Math.max(6 + slotW * 0.5, Math.min(rect.width - 6 - slotW * 0.5, clientX - rect.left));
-    const hoverIdx = Math.max(0, Math.min(TABS.length - 1, Math.floor((clampedCenter - 6) / slotW)));
+    const slotW = (rect.width - 10) / TABS.length;
+    const clampedCenter = Math.max(5 + slotW * 0.5, Math.min(rect.width - 5 - slotW * 0.5, clientX - rect.left));
+    const hoverIdx = Math.max(0, Math.min(TABS.length - 1, Math.floor((clampedCenter - 5) / slotW)));
 
-    if (isInitialTouch || hoverIdx !== activeIdx) {
+    if (isInitial || hoverIdx !== activeIdx) {
       playWaterRipple(hoverIdx);
       activeIdx = hoverIdx;
+      highlightFloatingTab(hoverIdx, true);
     }
 
-    const stretch = Math.min(0.32, Math.abs(velocity) * 0.012);
-    if (typeof window.gsap !== 'undefined') window.gsap.killTweensOf(lensState);
-    lensState.centerX = clampedCenter;
-    lensState.scaleX = 1.16 + stretch;
-    lensState.scaleY = 1.14 - stretch * 0.25;
-    renderOpticalLens();
+    const stretch = Math.min(0.24, Math.abs(velocity) * 0.01);
+    if (typeof window.gsap !== 'undefined') window.gsap.killTweensOf(pillState);
+    pillState.centerX = clampedCenter;
+    pillState.scaleX = 1.1 + stretch;
+    pillState.scaleY = 0.96;
+    renderFloatingPill();
   };
 
   dock.addEventListener('pointerdown', (e) => {
@@ -235,151 +234,7 @@ function initLiquidDock() {
 
   dock.addEventListener('pointerup', finishDrag);
   dock.addEventListener('pointercancel', finishDrag);
-  window.addEventListener('resize', () => animateLensToIndex(currentIndex, false));
-}
-
-window.addEventListener('DOMContentLoaded', () => {
-  initLenis();
-  window.setTheme(localStorage.getItem(THEME_KEY) || 'aurora', true);
-  initLiquidDock();
-  window.switchTab('beranda', true, false);
-});
-
-window.setTheme = function(themeName, silent = false) {
-  const valid = ['dark', 'light', 'aurora'];
-  const chosen = valid.includes(themeName) ? themeName : 'aurora';
-  document.documentElement.setAttribute('data-theme', chosen);
-  try { localStorage.setItem(THEME_KEY, chosen); } catch (e) {}
-
-  document.querySelectorAll('[data-theme-btn]').forEach((btn) => {
-    const match = btn.getAttribute('data-theme-btn') === chosen;
-    btn.classList.toggle('is-selected', match);
-    if (match && window.Motion && typeof window.Motion.animate === 'function') {
-      window.Motion.animate(btn, { scale: [0.92, 1.06, 1] }, { duration: 0.32 });
-    }
-  });
-  if (!silent) playWaterDroplet(chosen === 'aurora' ? 150 : chosen === 'light' ? 85 : 30);
-};
-
-function renderOpticalLens() {
-  const dock = document.getElementById('liquidDock');
-  const bubble = document.getElementById('liquidBubble');
-  const lensLayer = document.getElementById('dockLensLayer');
-  const lensInner = document.getElementById('dockLensInner');
-  if (!dock || !bubble || !lensLayer || !lensInner) return;
-
-  const slotW = (dock.clientWidth - 12) / TABS.length;
-  const bubbleW = Math.max(66, slotW + 14);
-  const rx = (bubbleW / 2) * lensState.scaleX;
-  const ry = ((dock.clientHeight - 6) / 2) * lensState.scaleY;
-  const cy = dock.clientHeight / 2;
-
-  const clipVal = `ellipse(${rx.toFixed(1)}px ${ry.toFixed(1)}px at ${lensState.centerX.toFixed(1)}px ${cy.toFixed(1)}px)`;
-  lensLayer.style.clipPath = clipVal;
-  lensLayer.style.webkitClipPath = clipVal;
-  lensInner.style.transformOrigin = `${lensState.centerX.toFixed(1)}px ${cy.toFixed(1)}px`;
-  lensInner.style.transform = `scale(${(1.32 * lensState.scaleY).toFixed(3)})`;
-
-  bubble.style.width = `${bubbleW.toFixed(1)}px`;
-  bubble.style.transform = `translate3d(${(lensState.centerX - bubbleW / 2).toFixed(1)}px, 0, 0) scale(${lensState.scaleX.toFixed(3)}, ${lensState.scaleY.toFixed(3)})`;
-}
-
-function getSlotCenterX(index) {
-  const dock = document.getElementById('liquidDock');
-  if (!dock) return 48;
-  const slotW = (dock.clientWidth - 12) / TABS.length;
-  return 6 + (index + 0.5) * slotW;
-}
-
-function animateLensToIndex(index, elastic = true) {
-  const targetX = getSlotCenterX(index);
-  if (typeof window.gsap !== 'undefined') {
-    window.gsap.killTweensOf(lensState);
-    if (elastic) {
-      window.gsap.to(lensState, { centerX: targetX, duration: 0.56, ease: 'elastic.out(1, 0.58)', onUpdate: renderOpticalLens });
-      window.gsap.fromTo(lensState, { scaleX: 1.24, scaleY: 1.14 }, { scaleX: 1, scaleY: 1, duration: 0.52, ease: 'elastic.out(1, 0.52)', onUpdate: renderOpticalLens });
-    } else {
-      lensState.centerX = targetX; lensState.scaleX = 1; lensState.scaleY = 1; renderOpticalLens();
-    }
-  } else {
-    lensState.centerX = targetX; lensState.scaleX = 1; lensState.scaleY = 1; renderOpticalLens();
-  }
-}
-
-window.switchTab = function(selectedTab, animateCards = true, playSound = true) {
-  const idx = TABS.indexOf(selectedTab);
-  if (idx === -1) return;
-  currentIndex = idx;
-
-  let activeSection = null;
-  TABS.forEach((tab) => {
-    const view = document.getElementById(`view-${tab}`);
-    if (view) {
-      const isTarget = tab === selectedTab;
-      view.classList.toggle('hidden', !isTarget);
-      if (isTarget) activeSection = view;
-    }
-  });
-
-  animateLensToIndex(idx, animateCards);
-  if (playSound) playWaterDroplet(idx * 45);
-
-  if (animateCards) {
-    if (lenisInstance) lenisInstance.scrollTo(0, { immediate: true });
-    else window.scrollTo(0, 0);
-    animateSectionCards(activeSection);
-  }
-};
-
-function initLiquidDock() {
-  const dock = document.getElementById('liquidDock');
-  if (!dock) return;
-  let dragging = false;
-  let activeIdx = currentIndex;
-  let lastX = 0;
-
-  const updateFromPointer = (clientX, velocity = 0, isInitialTouch = false) => {
-    const rect = dock.getBoundingClientRect();
-    const slotW = (rect.width - 12) / TABS.length;
-    const clampedCenter = Math.max(6 + slotW * 0.5, Math.min(rect.width - 6 - slotW * 0.5, clientX - rect.left));
-    const hoverIdx = Math.max(0, Math.min(TABS.length - 1, Math.floor((clampedCenter - 6) / slotW)));
-
-    if (isInitialTouch || hoverIdx !== activeIdx) {
-      playWaterRipple(hoverIdx);
-      activeIdx = hoverIdx;
-    }
-
-    const stretch = Math.min(0.32, Math.abs(velocity) * 0.012);
-    if (typeof window.gsap !== 'undefined') window.gsap.killTweensOf(lensState);
-    lensState.centerX = clampedCenter;
-    lensState.scaleX = 1.16 + stretch;
-    lensState.scaleY = 1.14 - stretch * 0.25;
-    renderOpticalLens();
-  };
-
-  dock.addEventListener('pointerdown', (e) => {
-    dragging = true;
-    lastX = e.clientX;
-    dock.setPointerCapture(e.pointerId);
-    updateFromPointer(e.clientX, 0, true);
-  });
-
-  dock.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
-    const vel = e.clientX - lastX;
-    lastX = e.clientX;
-    updateFromPointer(e.clientX, vel, false);
-  });
-
-  const finishDrag = () => {
-    if (!dragging) return;
-    dragging = false;
-    window.switchTab(TABS[activeIdx], true, true);
-  };
-
-  dock.addEventListener('pointerup', finishDrag);
-  dock.addEventListener('pointercancel', finishDrag);
-  window.addEventListener('resize', () => animateLensToIndex(currentIndex, false));
+  window.addEventListener('resize', () => animatePillToIndex(currentIndex, false));
 }
 
 window.addEventListener('DOMContentLoaded', () => {
