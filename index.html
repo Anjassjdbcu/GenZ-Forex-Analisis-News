@@ -1,179 +1,186 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="aurora">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GenZ Forex — Pondasi</title>
+  <title>GenZ Forex — Liquid Glass &amp; Tema</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
-<body class="min-h-screen">
-  <header class="sticky top-0 z-30 bg-[#101216] border-b border-[#262B36] px-4 h-14 flex items-center justify-between">
-    <div class="font-bold text-sm text-white">GenZ Forex <span class="text-gray-400 font-normal">• Kerangka</span></div>
-    <span id="headerStatusBadge" class="px-2.5 py-1 rounded-md bg-white/10 text-gray-300 text-[10px] font-bold uppercase">FREE • 7 HARI</span>
+<body class="min-h-screen relative">
+  <div class="aurora-layer" aria-hidden="true">
+    <div class="aurora-orb orb-1"></div>
+    <div class="aurora-orb orb-2"></div>
+    <div class="aurora-orb orb-3"></div>
+  </div>
+
+  <header class="app-header sticky top-0 z-30 border-b px-4 h-14 flex items-center justify-between">
+    <div class="font-extrabold text-sm tracking-tight">GenZ Forex</div>
+    <div class="flex items-center gap-1.5">
+      <button type="button" data-theme-btn="dark" onclick="setTheme('dark')" class="theme-sub px-2.5 py-1 rounded-lg text-[10px] transition">Gelap</button>
+      <button type="button" data-theme-btn="light" onclick="setTheme('light')" class="theme-sub px-2.5 py-1 rounded-lg text-[10px] transition">Putih</button>
+      <button type="button" data-theme-btn="aurora" onclick="setTheme('aurora')" class="theme-sub px-2.5 py-1 rounded-lg text-[10px] transition">Aurora</button>
+    </div>
   </header>
 
-  <main class="max-w-xl mx-auto px-4 pt-4 space-y-4">
+  <main class="relative z-10 max-w-xl mx-auto px-4 pt-4 space-y-4">
     <section id="view-beranda" class="space-y-3">
-      <div class="wireframe-box flex items-center justify-between">
-        <span class="text-xs text-gray-300">Status: <strong>Trial 7 Hari / Dev</strong></span>
-        <button type="button" onclick="switchTab('paket')" class="text-xs underline text-gray-300">Lihat Paket</button>
+      <div class="wireframe-box anim-card flex items-center justify-between">
+        <span class="text-xs theme-muted">Akses: <strong style="color:var(--text-main)">Free 7 Hari / Dev</strong></span>
+        <span class="px-2 py-0.5 rounded theme-sub text-[10px] font-bold">FREE • 7 HARI</span>
       </div>
-      <div class="wireframe-box space-y-2">
-        <div class="text-xs font-bold uppercase text-gray-400">Ringkasan Market (Slot)</div>
+      <div class="wireframe-box anim-card space-y-2">
+        <div class="text-xs font-bold uppercase theme-muted">Ringkasan Market (Slot)</div>
         <div class="grid grid-cols-3 gap-2">
           <div class="wireframe-slot !p-3">BTC/USD</div>
           <div class="wireframe-slot !p-3">XAU/USD</div>
           <div class="wireframe-slot !p-3">EUR/USD</div>
         </div>
       </div>
-      <div class="wireframe-box space-y-2">
-        <div class="text-xs font-bold uppercase text-gray-400">Kartu Sinyal Cepat (Slot)</div>
+      <div class="wireframe-box anim-card space-y-2">
+        <div class="text-xs font-bold uppercase theme-muted">Kartu Sinyal Cepat (Slot)</div>
         <div class="wireframe-slot h-28 flex items-center justify-center">[ Slot Sinyal BUY / SELL ]</div>
       </div>
-      <div class="wireframe-box space-y-2">
-        <div class="text-xs font-bold uppercase text-gray-400">Kalkulator Lot (Slot)</div>
+      <div class="wireframe-box anim-card space-y-2">
+        <div class="text-xs font-bold uppercase theme-muted">Kalkulator Lot (Slot)</div>
         <div class="wireframe-slot h-20 flex items-center justify-center">[ Slot Input Modal &amp; Lot ]</div>
       </div>
     </section>
 
     <section id="view-chart" class="hidden space-y-3">
-      <div class="wireframe-box flex items-center justify-between">
+      <div class="wireframe-box anim-card flex items-center justify-between">
         <div>
-          <h2 class="text-sm font-bold text-white">Vela Chart Terminal</h2>
-          <p class="text-[11px] text-gray-400">Engine: @luxalgo/vela (GitHub)</p>
+          <h2 class="text-sm font-bold">Vela Chart Terminal</h2>
+          <p class="text-[11px] theme-muted">Engine: @luxalgo/vela (GitHub)</p>
         </div>
-        <span class="px-2 py-1 rounded bg-white/5 border border-[#262B36] text-[10px] text-gray-300">Slot Pair &amp; TF</span>
+        <span class="px-2 py-1 rounded theme-sub text-[10px] font-semibold">Slot Pair &amp; TF</span>
       </div>
-      <div class="wireframe-box space-y-2">
-        <div class="text-xs font-bold uppercase text-gray-400">Grafik Vela by LuxAlgo</div>
-        <div id="velaChartSlot" class="wireframe-slot h-72 flex items-center justify-center">[ Slot Canvas Vela by LuxAlgo ]</div>
+      <div class="wireframe-box anim-card space-y-2">
+        <div class="text-xs font-bold uppercase theme-muted">Grafik Vela by LuxAlgo</div>
+        <div class="wireframe-slot h-72 flex items-center justify-center">[ Slot Canvas Vela by LuxAlgo ]</div>
       </div>
-      <div class="wireframe-box space-y-2">
-        <div class="text-xs font-bold uppercase text-gray-400">AI Chart Pattern Scanner</div>
-        <div id="aiChartScannerSlot" class="wireframe-slot h-24 flex items-center justify-center">[ Slot Deteksi Pola Chart AI ]</div>
+      <div class="wireframe-box anim-card space-y-2">
+        <div class="text-xs font-bold uppercase theme-muted">AI Chart Pattern Scanner</div>
+        <div class="wireframe-slot h-24 flex items-center justify-center">[ Slot Deteksi Pola Chart AI ]</div>
       </div>
     </section>
 
     <section id="view-news" class="hidden space-y-3">
-      <div class="wireframe-box">
-        <h2 class="text-sm font-bold text-white">Kalender Ekonomi &amp; News</h2>
-        <p class="text-xs text-gray-400 mt-1">Slot jadwal berita makro &amp; hitung mundur.</p>
+      <div class="wireframe-box anim-card">
+        <h2 class="text-sm font-bold">Kalender Ekonomi &amp; News</h2>
+        <p class="text-xs theme-muted mt-1">Slot jadwal berita makro &amp; hitung mundur.</p>
       </div>
-      <div class="wireframe-box space-y-2">
+      <div class="wireframe-box anim-card space-y-2">
         <div class="wireframe-slot h-24 flex items-center justify-center">[ Slot Berita High Impact #1 ]</div>
         <div class="wireframe-slot h-24 flex items-center justify-center">[ Slot Berita High Impact #2 ]</div>
       </div>
     </section>
 
     <section id="view-paket" class="hidden space-y-3">
-      <div class="wireframe-box">
-        <h2 class="text-sm font-bold text-white">Daftar Paket Berlangganan</h2>
-        <p class="text-xs text-gray-400 mt-1">Slot pilihan paket &amp; metode pembayaran.</p>
+      <div class="wireframe-box anim-card">
+        <h2 class="text-sm font-bold">Daftar Paket Berlangganan</h2>
+        <p class="text-xs theme-muted mt-1">Slot pilihan paket &amp; metode pembayaran.</p>
       </div>
-      <div class="wireframe-box space-y-2">
+      <div class="wireframe-box anim-card space-y-2">
         <div class="wireframe-slot h-24 flex items-center justify-center">[ Slot Kartu Paket (Klasik - Supper VIP) ]</div>
         <div class="wireframe-slot h-20 flex items-center justify-center">[ Slot Info Pembayaran ]</div>
       </div>
     </section>
 
     <section id="view-cs" class="hidden space-y-3">
-      <div class="wireframe-box">
-        <h2 class="text-sm font-bold text-white">Customer Service</h2>
-        <p class="text-xs text-gray-400 mt-1">Slot pusat bantuan &amp; tiket laporan.</p>
+      <div class="wireframe-box anim-card">
+        <h2 class="text-sm font-bold">Customer Service</h2>
+        <p class="text-xs theme-muted mt-1">Slot pusat bantuan &amp; tiket laporan.</p>
       </div>
-      <div class="wireframe-box">
+      <div class="wireframe-box anim-card">
         <div class="wireframe-slot h-36 flex items-center justify-center">[ Slot Formulir &amp; Riwayat Tiket CS ]</div>
       </div>
     </section>
 
     <section id="view-menu" class="hidden space-y-4">
-      <h1 class="text-2xl font-extrabold text-white px-1">Menu</h1>
+      <h1 class="text-2xl font-extrabold px-1 anim-card">Menu</h1>
 
-      <div class="rounded-2xl bg-[#161920] border border-[#262B36] divide-y divide-[#262B36] overflow-hidden">
+      <div class="theme-card theme-divider divide-y overflow-hidden anim-card">
         <div class="p-4 flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
-            <div id="menuAvatarInitial" class="w-11 h-11 rounded-full bg-[#1F242E] border border-white/15 flex items-center justify-center font-bold text-base text-white shrink-0">T</div>
+            <div class="w-11 h-11 rounded-full theme-sub flex items-center justify-center font-bold text-base shrink-0">T</div>
             <div class="min-w-0">
-              <div id="menuUserName" class="text-sm font-bold text-white truncate">Trader GenZ</div>
-              <div id="menuUserEmail" class="text-xs text-gray-400 truncate">trader@genzforex.app</div>
+              <div class="text-sm font-bold truncate">Trader GenZ</div>
+              <div class="text-xs theme-muted truncate">trader@genzforex.app</div>
             </div>
           </div>
-          <span id="menuPlanBadge" class="px-2.5 py-1 rounded-md bg-white/10 text-gray-300 text-[10px] font-bold uppercase tracking-wider shrink-0">FREE • 7 HARI</span>
+          <span class="px-2.5 py-1 rounded-md theme-sub text-[10px] font-bold uppercase tracking-wider shrink-0">FREE • 7 HARI</span>
         </div>
-        <button type="button" onclick="switchTab('paket')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/[0.03]">
-          <div class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-[#1F242E] flex items-center justify-center text-sm">💳</span><span class="text-sm font-semibold text-white">Paket</span></div>
-          <span class="text-gray-500">&rsaquo;</span>
+        <button type="button" onclick="switchTab('paket')" class="w-full px-4 py-3.5 flex items-center justify-between text-left">
+          <div class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg theme-sub flex items-center justify-center text-sm">💳</span><span class="text-sm font-semibold">Paket</span></div>
+          <span class="theme-muted">&rsaquo;</span>
         </button>
         <div class="px-4 py-3.5 flex items-center justify-between">
-          <div class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-[#1F242E] flex items-center justify-center text-sm">👤</span><span class="text-sm font-semibold text-white">Akun</span></div>
-          <span class="text-gray-500">&rsaquo;</span>
+          <div class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg theme-sub flex items-center justify-center text-sm">👤</span><span class="text-sm font-semibold">Akun</span></div>
+          <span class="theme-muted">&rsaquo;</span>
         </div>
       </div>
 
-      <div class="space-y-1.5">
-        <div class="px-1 text-[11px] font-bold uppercase tracking-wider text-gray-400">UMUM</div>
-        <div class="rounded-2xl bg-[#161920] border border-[#262B36] divide-y divide-[#262B36] overflow-hidden">
+      <div class="space-y-1.5 anim-card">
+        <div class="px-1 text-[11px] font-bold uppercase tracking-wider theme-muted">UMUM</div>
+        <div class="theme-card theme-divider divide-y overflow-hidden">
           <div class="px-4 py-3.5 flex items-center justify-between">
-            <div class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-[#1F242E] flex items-center justify-center text-sm">⚙️</span><span class="text-sm font-semibold text-white">Pengaturan</span></div>
-            <span class="text-gray-500">&rsaquo;</span>
+            <div class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg theme-sub flex items-center justify-center text-sm">⚙️</span><span class="text-sm font-semibold">Pengaturan</span></div>
+            <span class="theme-muted">&rsaquo;</span>
           </div>
           <div class="px-4 py-3.5 flex items-center justify-between">
-            <div class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-[#1F242E] flex items-center justify-center text-sm">🔔</span><span class="text-sm font-semibold text-white">Notifikasi</span></div>
-            <span class="text-gray-500">&rsaquo;</span>
+            <div class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg theme-sub flex items-center justify-center text-sm">🔔</span><span class="text-sm font-semibold">Notifikasi</span></div>
+            <span class="theme-muted">&rsaquo;</span>
           </div>
         </div>
       </div>
 
-      <div class="space-y-1.5">
-        <div class="px-1 text-[11px] font-bold uppercase tracking-wider text-gray-400">DUKUNGAN</div>
-        <div class="rounded-2xl bg-[#161920] border border-[#262B36] divide-y divide-[#262B36] overflow-hidden">
-          <button type="button" onclick="switchTab('cs')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/[0.03]">
-            <div class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-[#1F242E] flex items-center justify-center text-sm">❓</span><span class="text-sm font-semibold text-white">Bantuan dan dukungan</span></div>
-            <span class="text-gray-500">&rsaquo;</span>
+      <div class="space-y-1.5 anim-card">
+        <div class="px-1 text-[11px] font-bold uppercase tracking-wider theme-muted">DUKUNGAN &amp; LEGAL</div>
+        <div class="theme-card theme-divider divide-y overflow-hidden">
+          <button type="button" onclick="switchTab('cs')" class="w-full px-4 py-3.5 flex items-center justify-between text-left">
+            <div class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg theme-sub flex items-center justify-center text-sm">❓</span><span class="text-sm font-semibold">Bantuan dan dukungan</span></div>
+            <span class="theme-muted">&rsaquo;</span>
           </button>
           <div class="px-4 py-3.5 flex items-center justify-between">
-            <div class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-[#1F242E] flex items-center justify-center text-sm">ℹ️</span><span class="text-sm font-semibold text-white">Tentang Aplikasi</span></div>
-            <span class="text-gray-500">&rsaquo;</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="space-y-1.5">
-        <div class="px-1 text-[11px] font-bold uppercase tracking-wider text-gray-400">LEGAL</div>
-        <div class="rounded-2xl bg-[#161920] border border-[#262B36] overflow-hidden">
-          <div class="px-4 py-3.5 flex items-center justify-between">
-            <div class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-[#1F242E] flex items-center justify-center text-sm">📄</span><span class="text-sm font-semibold text-white">Ketentuan Layanan</span></div>
-            <span class="text-gray-500">&#8599;</span>
+            <div class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg theme-sub flex items-center justify-center text-sm">📄</span><span class="text-sm font-semibold">Ketentuan Layanan</span></div>
+            <span class="theme-muted">&#8599;</span>
           </div>
         </div>
       </div>
     </section>
   </main>
 
-  <nav class="fixed bottom-0 inset-x-0 z-40 bg-[#101216] border-t border-[#262B36] px-1 py-2">
-    <div class="max-w-xl mx-auto grid grid-cols-6 items-center text-center">
-      <button type="button" id="nav-beranda" onclick="switchTab('beranda')" class="nav-active flex flex-col items-center">
-        <span class="nav-pill">🏠</span><span class="nav-text text-[10px]">Beranda</span>
+  <!-- NAVIGASI BAWAH: LIQUID GLASS DOCK + GELEMBUNG CAIRAN KACA -->
+  <div class="liquid-dock-wrap">
+    <nav id="liquidDock" class="liquid-dock" aria-label="Navigasi Utama">
+      <div id="liquidBubble" class="liquid-bubble"></div>
+      <button type="button" id="nav-beranda" class="liquid-tab is-active">
+        <span class="text-base leading-none">🏠</span><span class="text-[10px]">Beranda</span>
       </button>
-      <button type="button" id="nav-chart" onclick="switchTab('chart')" class="nav-inactive flex flex-col items-center">
-        <span class="nav-pill">📈</span><span class="nav-text text-[10px]">Chart</span>
+      <button type="button" id="nav-chart" class="liquid-tab">
+        <span class="text-base leading-none">📈</span><span class="text-[10px]">Chart</span>
       </button>
-      <button type="button" id="nav-news" onclick="switchTab('news')" class="nav-inactive flex flex-col items-center">
-        <span class="nav-pill">📰</span><span class="nav-text text-[10px]">News</span>
+      <button type="button" id="nav-news" class="liquid-tab">
+        <span class="text-base leading-none">📰</span><span class="text-[10px]">News</span>
       </button>
-      <button type="button" id="nav-paket" onclick="switchTab('paket')" class="nav-inactive flex flex-col items-center">
-        <span class="nav-pill">🏷️</span><span class="nav-text text-[10px]">Paket</span>
+      <button type="button" id="nav-paket" class="liquid-tab">
+        <span class="text-base leading-none">🏷️</span><span class="text-[10px]">Paket</span>
       </button>
-      <button type="button" id="nav-cs" onclick="switchTab('cs')" class="nav-inactive flex flex-col items-center">
-        <span class="nav-pill">🎧</span><span class="nav-text text-[10px]">CS</span>
+      <button type="button" id="nav-cs" class="liquid-tab">
+        <span class="text-base leading-none">🎧</span><span class="text-[10px]">CS</span>
       </button>
-      <button type="button" id="nav-menu" onclick="switchTab('menu')" class="nav-inactive flex flex-col items-center">
-        <span class="nav-pill">☰</span><span class="nav-text text-[10px]">Menu</span>
+      <button type="button" id="nav-menu" class="liquid-tab">
+        <span class="text-base leading-none">☰</span><span class="text-[10px]">Menu</span>
       </button>
-    </div>
-  </nav>
+    </nav>
+  </div>
 
+  <!-- LIBRARY ANIMASI: GSAP, MOTION, LENIS -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/motion.js"></script>
+  <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>
