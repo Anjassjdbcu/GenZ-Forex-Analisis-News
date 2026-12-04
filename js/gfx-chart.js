@@ -4,62 +4,63 @@
   const GFX_PAIRS = [
     {
       id: "XAUUSD",
-      label: "XAUUSD",
-      title: "XAUUSD • PEPPERSTONE",
+      label: "XAU/USD",
+      title: "XAU/USD • PEPPERSTONE",
       sourceLabel: "PEPPERSTONE",
-      provider: "spot_usd",
+      provider: "spot_gold",
       decimals: 2,
       tdPair: "XAU/USD",
-      derivSym: "frxXAUUSD"
+      derivSym: "frxXAUUSD",
+      okxSwap: "XAU-USDT-SWAP"
     },
     {
       id: "BTCUSD",
-      label: "BTCUSD",
-      title: "BTCUSD • PEPPERSTONE",
+      label: "BTC/USD",
+      title: "BTC/USD • PEPPERSTONE",
       sourceLabel: "PEPPERSTONE",
-      provider: "kraken_usd",
+      provider: "usd_spot",
       decimals: 2,
-      krakenRestPair: "XBTUSD",
-      krakenWsSym: "BTC/USD",
-      cbProduct: "BTC-USD"
+      cbProduct: "BTC-USD",
+      krakenRest: "XBTUSD",
+      krakenWs: "BTC/USD"
     },
     {
       id: "SOLUSD",
-      label: "SOLUSD",
-      title: "SOLUSD • PEPPERSTONE",
+      label: "SOL/USD",
+      title: "SOL/USD • PEPPERSTONE",
       sourceLabel: "PEPPERSTONE",
-      provider: "kraken_usd",
+      provider: "usd_spot",
       decimals: 2,
-      krakenRestPair: "SOLUSD",
-      krakenWsSym: "SOL/USD",
-      cbProduct: "SOL-USD"
+      cbProduct: "SOL-USD",
+      krakenRest: "SOLUSD",
+      krakenWs: "SOL/USD"
     },
     {
-      id: "ETHUSD",
-      label: "ETHUSD",
-      title: "ETHUSD • PEPPERSTONE",
+      id: "EHTUSD",
+      label: "EHT/USD",
+      title: "EHT/USD • PEPPERSTONE",
       sourceLabel: "PEPPERSTONE",
-      provider: "kraken_usd",
+      provider: "usd_spot",
       decimals: 2,
-      krakenRestPair: "ETHUSD",
-      krakenWsSym: "ETH/USD",
-      cbProduct: "ETH-USD"
+      cbProduct: "ETH-USD",
+      krakenRest: "ETHUSD",
+      krakenWs: "ETH/USD"
     },
     {
       id: "XRPUSD",
-      label: "XRPUSD",
-      title: "XRPUSD • PEPPERSTONE",
+      label: "XRP/USD",
+      title: "XRP/USD • PEPPERSTONE",
       sourceLabel: "PEPPERSTONE",
-      provider: "kraken_usd",
+      provider: "usd_spot",
       decimals: 4,
-      krakenRestPair: "XRPUSD",
-      krakenWsSym: "XRP/USD",
-      cbProduct: "XRP-USD"
+      cbProduct: "XRP-USD",
+      krakenRest: "XRPUSD",
+      krakenWs: "XRP/USD"
     },
     {
       id: "HYPEUSD",
-      label: "HYPEUSD",
-      title: "HYPEUSD • PEPPERSTONE",
+      label: "HYPE/USD",
+      title: "HYPE/USD • PEPPERSTONE",
       sourceLabel: "PEPPERSTONE",
       provider: "hyperliquid_usd",
       decimals: 2,
@@ -68,11 +69,11 @@
   ];
 
   const GFX_TIMEFRAMES = [
-    { tf: "5",   label: "5M",  sec: 300,   krakenMin: 5,    hl: "5m",  td: "5min" },
-    { tf: "15",  label: "15M", sec: 900,   krakenMin: 15,   hl: "15m", td: "15min" },
-    { tf: "60",  label: "1H",  sec: 3600,  krakenMin: 60,   hl: "1h",  td: "1h" },
-    { tf: "240", label: "4H",  sec: 14400, krakenMin: 240,  hl: "4h",  td: "4h" },
-    { tf: "D",   label: "1D",  sec: 86400, krakenMin: 1440, hl: "1d",  td: "1day" }
+    { tf: "5",   label: "5M",  sec: 300,   cbGran: 300,   krakenMin: 5,    okx: "5m",  hl: "5m",  td: "5min" },
+    { tf: "15",  label: "15M", sec: 900,   cbGran: 900,   krakenMin: 15,   okx: "15m", hl: "15m", td: "15min" },
+    { tf: "60",  label: "1H",  sec: 3600,  cbGran: 3600,  krakenMin: 60,   okx: "1H",  hl: "1h",  td: "1h" },
+    { tf: "240", label: "4H",  sec: 14400, cbGran: 3600,  krakenMin: 240,  okx: "4H",  hl: "4h",  td: "4h" },
+    { tf: "D",   label: "1D",  sec: 86400, cbGran: 86400, krakenMin: 1440, okx: "1D",  hl: "1d",  td: "1day" }
   ];
 
   function formatWIB(ms, withDate = false) {
@@ -100,13 +101,29 @@
       this.cachedTdKey = null;
       this.historyCache = new Map();
       this.activeCleanup = null;
+      this.serverClockOffsetMs = 0;
+    }
+
+    syncClockFromResponse(res) {
+      try {
+        const dateHeader = res?.headers?.get("date");
+        if (dateHeader) {
+          const serverMs = Date.parse(dateHeader);
+          if (!Number.isNaN(serverMs)) {
+            this.serverClockOffsetMs = serverMs - Date.now();
+          }
+        }
+      } catch (_) {}
+    }
+
+    nowGlobalMs() {
+      return Date.now() + this.serverClockOffsetMs;
     }
 
     async getTwelveDataKey() {
-      if (this.cachedTdKey) return this.cachedTdKey;
-      for (let i = 0; i < 30; i++) {
-        if (window.GenzDB?.sb) break;
-        await new Promise(r => setTimeout(r, 100));
+      if (this.cachedTdKey !== null) return this.cachedTdKey;
+      if (!window.GenzDB?.sb) {
+        await new Promise(r => setTimeout(r, 250));
       }
       if (!window.GenzDB?.sb) return "";
       try {
@@ -120,6 +137,7 @@
           return this.cachedTdKey;
         }
       } catch (_) {}
+      this.cachedTdKey = "";
       return "";
     }
 
@@ -141,72 +159,75 @@
       return Array.from(map.values()).sort((a, b) => a.time - b.time);
     }
 
+    async fetchCoinbaseUsdCandles(pairCfg, tfCfg) {
+      try {
+        const url = `https://api.exchange.coinbase.com/products/${pairCfg.cbProduct}/candles?granularity=${tfCfg.cbGran}`;
+        const res = await fetch(url);
+        if (!res.ok) return [];
+        this.syncClockFromResponse(res);
+        const rows = await res.json();
+        if (!Array.isArray(rows) || rows.length === 0) return [];
+
+        const raw = rows.map(r => ({
+          time: Number(r[0]) * 1000,
+          low: Number(Number(r[1]).toFixed(pairCfg.decimals)),
+          high: Number(Number(r[2]).toFixed(pairCfg.decimals)),
+          open: Number(Number(r[3]).toFixed(pairCfg.decimals)),
+          close: Number(Number(r[4]).toFixed(pairCfg.decimals)),
+          volume: Number(r[5] || 0)
+        }));
+        const sorted = this.normalizeCandles(raw);
+
+        if (tfCfg.sec !== 14400) {
+          return sorted.slice(-240);
+        }
+
+        const buckets = new Map();
+        for (const b of sorted) {
+          const bTime = Math.floor(b.time / 14400000) * 14400000;
+          const ex = buckets.get(bTime);
+          if (!ex) {
+            buckets.set(bTime, { ...b, time: bTime });
+          } else {
+            ex.high = Math.max(ex.high, b.high);
+            ex.low = Math.min(ex.low, b.low);
+            ex.close = b.close;
+            ex.volume += b.volume;
+          }
+        }
+        return Array.from(buckets.values()).slice(-240);
+      } catch (_) {
+        return [];
+      }
+    }
+
     async fetchKrakenUsdCandles(pairCfg, tfCfg) {
       try {
-        const url = `https://api.kraken.com/0/public/OHLC?pair=${pairCfg.krakenRestPair}&interval=${tfCfg.krakenMin}`;
+        const url = `https://api.kraken.com/0/public/OHLC?pair=${pairCfg.krakenRest}&interval=${tfCfg.krakenMin}`;
         const res = await fetch(url);
-        if (res.ok) {
-          const json = await res.json();
-          if (json?.result) {
-            const pairKey = Object.keys(json.result).find(k => k !== "last");
-            const rows = pairKey ? json.result[pairKey] : null;
-            if (Array.isArray(rows) && rows.length > 0) {
-              return this.normalizeCandles(rows.slice(-240).map(r => ({
-                time: Number(r[0]) * 1000,
-                open: Number(Number(r[1]).toFixed(pairCfg.decimals)),
-                high: Number(Number(r[2]).toFixed(pairCfg.decimals)),
-                low: Number(Number(r[3]).toFixed(pairCfg.decimals)),
-                close: Number(Number(r[4]).toFixed(pairCfg.decimals)),
-                volume: Number(r[6] || 0)
-              })));
-            }
-          }
-        }
-      } catch (_) {}
-
-      // Fallback Coinbase Exchange Pure USD
-      try {
-        const gran = tfCfg.sec === 14400 ? 3600 : tfCfg.sec;
-        const url = `https://api.exchange.coinbase.com/products/${pairCfg.cbProduct}/candles?granularity=${gran}`;
-        const res = await fetch(url);
-        if (res.ok) {
-          const rows = await res.json();
-          if (Array.isArray(rows) && rows.length > 0) {
-            const raw = rows.map(r => ({
-              time: Number(r[0]) * 1000,
-              low: Number(Number(r[1]).toFixed(pairCfg.decimals)),
-              high: Number(Number(r[2]).toFixed(pairCfg.decimals)),
-              open: Number(Number(r[3]).toFixed(pairCfg.decimals)),
-              close: Number(Number(r[4]).toFixed(pairCfg.decimals)),
-              volume: Number(r[5] || 0)
-            }));
-            const sorted = this.normalizeCandles(raw);
-            if (tfCfg.sec !== 14400) return sorted.slice(-240);
-
-            const buckets = new Map();
-            for (const b of sorted) {
-              const bTime = Math.floor(b.time / 14400000) * 14400000;
-              const ex = buckets.get(bTime);
-              if (!ex) {
-                buckets.set(bTime, { ...b, time: bTime });
-              } else {
-                ex.high = Math.max(ex.high, b.high);
-                ex.low = Math.min(ex.low, b.low);
-                ex.close = b.close;
-                ex.volume += b.volume;
-              }
-            }
-            return Array.from(buckets.values()).slice(-240);
-          }
-        }
-      } catch (_) {}
-
-      return [];
+        if (!res.ok) return [];
+        this.syncClockFromResponse(res);
+        const json = await res.json();
+        if (!json?.result) return [];
+        const pairKey = Object.keys(json.result).find(k => k !== "last");
+        const rows = pairKey ? json.result[pairKey] : null;
+        if (!Array.isArray(rows) || rows.length === 0) return [];
+        return this.normalizeCandles(rows.slice(-240).map(r => ({
+          time: Number(r[0]) * 1000,
+          open: Number(Number(r[1]).toFixed(pairCfg.decimals)),
+          high: Number(Number(r[2]).toFixed(pairCfg.decimals)),
+          low: Number(Number(r[3]).toFixed(pairCfg.decimals)),
+          close: Number(Number(r[4]).toFixed(pairCfg.decimals)),
+          volume: Number(r[6] || 0)
+        })));
+      } catch (_) {
+        return [];
+      }
     }
 
     async fetchHyperliquidUsdCandles(coin, tfCfg, decimals) {
       try {
-        const now = Date.now();
+        const now = this.nowGlobalMs();
         const startTime = now - (240 * tfCfg.sec * 1000);
         const res = await fetch("https://api.hyperliquid.xyz/info", {
           method: "POST",
@@ -222,6 +243,7 @@
           })
         });
         if (!res.ok) return [];
+        this.syncClockFromResponse(res);
         const list = await res.json();
         if (!Array.isArray(list) || list.length === 0) return [];
         return this.normalizeCandles(list.map(k => ({
@@ -237,6 +259,19 @@
       }
     }
 
+    async fetchGlobalSpotGoldPrice() {
+      try {
+        const res = await fetch("https://data-asg.goldprice.org/dbXRates/USD");
+        if (!res.ok) return null;
+        this.syncClockFromResponse(res);
+        const json = await res.json();
+        const px = Number(json?.items?.[0]?.xauPrice);
+        return (!Number.isNaN(px) && px > 500) ? px : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
     fetchDerivSpotGoldCandles(derivSym, tfCfg, decimals) {
       return new Promise(resolve => {
         let done = false;
@@ -247,7 +282,7 @@
             try { if (ws) ws.close(); } catch (_) {}
             resolve([]);
           }
-        }, 6500);
+        }, 3200);
 
         try {
           ws = new WebSocket("wss://ws.derivws.com/websockets/v3?app_id=1089");
@@ -296,7 +331,6 @@
     }
 
     async fetchTwelveDataSpotCandles(tdPair, tfCfg, decimals) {
-      if (!tdPair) return [];
       const key = await this.getTwelveDataKey();
       if (!key) return [];
       const cKey = `td_${tdPair}_${tfCfg.tf}`;
@@ -308,6 +342,7 @@
         const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(tdPair)}&interval=${tfCfg.td}&outputsize=240&apikey=${encodeURIComponent(key)}`;
         const res = await fetch(url);
         if (!res.ok) return [];
+        this.syncClockFromResponse(res);
         const json = await res.json();
         if (json?.status === "error" || !Array.isArray(json.values)) return [];
         const bars = this.normalizeCandles(json.values.map(v => {
@@ -330,140 +365,273 @@
       }
     }
 
+    async fetchOkxCalibratedGoldCandles(pairCfg, tfCfg, spotRefPrice) {
+      try {
+        const url = `https://www.okx.com/api/v5/market/candles?instId=${pairCfg.okxSwap}&bar=${tfCfg.okx}&limit=240`;
+        const res = await fetch(url);
+        if (!res.ok) return [];
+        this.syncClockFromResponse(res);
+        const json = await res.json();
+        const rows = json?.data;
+        if (!Array.isArray(rows) || rows.length === 0) return [];
+
+        const raw = this.normalizeCandles(rows.map(k => ({
+          time: Number(k[0]),
+          open: Number(k[1]),
+          high: Number(k[2]),
+          low: Number(k[3]),
+          close: Number(k[4]),
+          volume: Number(k[5] || 0)
+        })));
+
+        if (raw.length === 0) return [];
+        const latestSwap = raw[raw.length - 1].close;
+        const basis = (spotRefPrice && spotRefPrice > 500) ? (spotRefPrice - latestSwap) : 0;
+
+        return raw.map(b => ({
+          time: b.time,
+          open: Number((b.open + basis).toFixed(pairCfg.decimals)),
+          high: Number((b.high + basis).toFixed(pairCfg.decimals)),
+          low: Number((b.low + basis).toFixed(pairCfg.decimals)),
+          close: Number((b.close + basis).toFixed(pairCfg.decimals)),
+          volume: b.volume
+        }));
+      } catch (_) {
+        return [];
+      }
+    }
+
     async loadHistory(pairCfg, tfCfg) {
       if (pairCfg.provider === "hyperliquid_usd") {
         return await this.fetchHyperliquidUsdCandles(pairCfg.hlCoin, tfCfg, pairCfg.decimals);
       }
 
-      if (pairCfg.provider === "spot_usd") {
-        const [tdBars, derivBars] = await Promise.all([
+      if (pairCfg.provider === "spot_gold") {
+        // Jalankan seluruh sumber spot & referensi global secara paralel (tanpa antre lambat)
+        const [spotRef, tdBars, derivBars] = await Promise.all([
+          this.fetchGlobalSpotGoldPrice(),
           this.fetchTwelveDataSpotCandles(pairCfg.tdPair, tfCfg, pairCfg.decimals),
           this.fetchDerivSpotGoldCandles(pairCfg.derivSym, tfCfg, pairCfg.decimals)
         ]);
-        const bars = tdBars.length > 0 ? tdBars : derivBars;
-        if (bars.length > 0 && derivBars.length > 0) {
-          const latestSpot = derivBars[derivBars.length - 1].close;
+
+        let bars = tdBars.length > 0 ? tdBars : derivBars;
+
+        // Jika sumber spot utama belum merespons, gunakan feed terkalibrasi harga Spot Gold global
+        if (bars.length === 0) {
+          bars = await this.fetchOkxCalibratedGoldCandles(pairCfg, tfCfg, spotRef);
+        } else if (spotRef && spotRef > 500) {
           const last = bars[bars.length - 1];
-          last.close = latestSpot;
-          last.high = Math.max(last.high, latestSpot);
-          last.low = Math.min(last.low, latestSpot);
+          last.close = Number(spotRef.toFixed(pairCfg.decimals));
+          last.high = Math.max(last.high, last.close);
+          last.low = Math.min(last.low, last.close);
         }
+
         return bars;
       }
 
+      // Pure USD Crypto (BTC/USD, SOL/USD, EHT/USD, XRP/USD)
+      const cbBars = await this.fetchCoinbaseUsdCandles(pairCfg, tfCfg);
+      if (cbBars.length > 0) return cbBars;
       return await this.fetchKrakenUsdCandles(pairCfg, tfCfg);
     }
 
-    connectSingleStream(pairCfg, tfCfg, onTick) {
+    connectFastStream(pairCfg, tfCfg, onTick) {
       if (typeof this.activeCleanup === "function") {
         this.activeCleanup();
         this.activeCleanup = null;
       }
 
       let closed = false;
-      let ws = null;
-      let pingTimer = null;
-      let reconnectTimer = null;
+      const sockets = [];
+      const timers = [];
 
-      const connect = () => {
+      const spawnWs = (url, onOpen, onMsg) => {
         if (closed) return;
+        try {
+          const ws = new WebSocket(url);
+          sockets.push(ws);
+          ws.onopen = () => { if (!closed) onOpen(ws); };
+          ws.onmessage = (ev) => { if (!closed) onMsg(ev, ws); };
+          ws.onclose = () => {
+            if (!closed) {
+              timers.push(setTimeout(() => spawnWs(url, onOpen, onMsg), 1200));
+            }
+          };
+        } catch (_) {}
+      };
 
-        if (pairCfg.provider === "hyperliquid_usd") {
-          ws = new WebSocket("wss://api.hyperliquid.xyz/ws");
-          ws.onopen = () => {
-            if (closed) return;
+      if (pairCfg.provider === "hyperliquid_usd") {
+        spawnWs(
+          "wss://api.hyperliquid.xyz/ws",
+          (ws) => {
             ws.send(JSON.stringify({
               method: "subscribe",
               subscription: { type: "trades", coin: pairCfg.hlCoin }
             }));
-            pingTimer = setInterval(() => {
-              if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({
+              method: "subscribe",
+              subscription: { type: "allMids" }
+            }));
+            timers.push(setInterval(() => {
+              if (ws.readyState === WebSocket.OPEN) {
                 ws.send(JSON.stringify({ method: "ping" }));
               }
-            }, 20000);
-          };
-          ws.onmessage = (ev) => {
-            if (closed) return;
+            }, 18000));
+          },
+          (ev) => {
             try {
               const msg = JSON.parse(ev.data);
               if (msg?.channel === "trades" && Array.isArray(msg?.data)) {
                 for (const tr of msg.data) {
                   if (tr?.px) onTick(Number(tr.px), Number(tr.sz || 0));
                 }
+              } else if (msg?.channel === "allMids" && msg?.data?.mids?.[pairCfg.hlCoin]) {
+                onTick(Number(msg.data.mids[pairCfg.hlCoin]), 0);
               }
             } catch (_) {}
-          };
-        } else if (pairCfg.provider === "spot_usd") {
-          ws = new WebSocket("wss://ws.derivws.com/websockets/v3?app_id=1089");
-          ws.onopen = () => {
-            if (closed) return;
+          }
+        );
+      } else if (pairCfg.provider === "spot_gold") {
+        // Sinkronisasi Spot Gold langsung + sub-second tick terkalibrasi basis Spot
+        let lastSpotPrice = null;
+        let lastSpotTs = 0;
+        let spotToSwapBasis = 0;
+
+        this.fetchGlobalSpotGoldPrice().then(px => {
+          if (!closed && px) {
+            lastSpotPrice = px;
+            lastSpotTs = Date.now();
+            onTick(px, 0);
+          }
+        });
+
+        // 1. Direct Spot Gold WebSocket (Deriv Spot v3)
+        spawnWs(
+          "wss://ws.derivws.com/websockets/v3?app_id=1089",
+          (ws) => {
             ws.send(JSON.stringify({ ticks: pairCfg.derivSym, subscribe: 1 }));
-            pingTimer = setInterval(() => {
-              if (ws && ws.readyState === WebSocket.OPEN) {
+            timers.push(setInterval(() => {
+              if (ws.readyState === WebSocket.OPEN) {
                 ws.send(JSON.stringify({ ping: 1 }));
               }
-            }, 15000);
-          };
-          ws.onmessage = (ev) => {
-            if (closed) return;
+            }, 15000));
+          },
+          (ev) => {
             try {
               const msg = JSON.parse(ev.data);
-              if (msg?.tick?.quote) onTick(Number(msg.tick.quote), 0);
-            } catch (_) {}
-          };
-        } else {
-          // Pure USD Spot Stream (Kraken WS v2)
-          ws = new WebSocket("wss://ws.kraken.com/v2");
-          ws.onopen = () => {
-            if (closed) return;
-            ws.send(JSON.stringify({
-              method: "subscribe",
-              params: { channel: "ticker", symbol: [pairCfg.krakenWsSym] }
-            }));
-            ws.send(JSON.stringify({
-              method: "subscribe",
-              params: { channel: "trade", symbol: [pairCfg.krakenWsSym] }
-            }));
-            pingTimer = setInterval(() => {
-              if (ws && ws.readyState === WebSocket.OPEN) {
-                ws.send(JSON.stringify({ method: "ping" }));
-              }
-            }, 20000);
-          };
-          ws.onmessage = (ev) => {
-            if (closed) return;
-            try {
-              const msg = JSON.parse(ev.data);
-              if ((msg?.channel === "ticker" || msg?.channel === "trade") && Array.isArray(msg?.data)) {
-                for (const d of msg.data) {
-                  const px = d?.last || d?.price;
-                  const qty = Number(d?.qty || 0);
-                  if (px) onTick(Number(px), qty);
+              if (msg?.tick?.quote) {
+                const spotPx = Number(msg.tick.quote);
+                if (spotPx > 500) {
+                  lastSpotPrice = spotPx;
+                  lastSpotTs = Date.now();
+                  onTick(spotPx, 0);
                 }
               }
             } catch (_) {}
-          };
-        }
-
-        ws.onclose = () => {
-          clearInterval(pingTimer);
-          if (!closed) {
-            reconnectTimer = setTimeout(connect, 1500);
           }
-        };
-      };
+        );
 
-      connect();
+        // 2. Sub-second OKX XAU-USDT-SWAP WS (terkalibrasi otomatis ke harga Spot Gold global)
+        spawnWs(
+          "wss://ws.okx.com:8443/ws/v5/public",
+          (ws) => {
+            ws.send(JSON.stringify({
+              op: "subscribe",
+              args: [
+                { channel: "trades", instId: pairCfg.okxSwap },
+                { channel: "tickers", instId: pairCfg.okxSwap }
+              ]
+            }));
+          },
+          (ev) => {
+            try {
+              const msg = JSON.parse(ev.data);
+              const d = msg?.data?.[0];
+              const swapPx = Number(d?.px || d?.last);
+              const sz = Number(d?.sz || 0);
+              if (!swapPx || swapPx <= 500) return;
+
+              if (lastSpotPrice !== null) {
+                if (Date.now() - lastSpotTs < 5000) {
+                  spotToSwapBasis = lastSpotPrice - swapPx;
+                }
+                // Jika Spot aktif (<30 detik terakhir), jalankan tick sub-detik dengan offset Spot presisi
+                if (Date.now() - lastSpotTs < 30000) {
+                  onTick(swapPx + spotToSwapBasis, sz);
+                }
+              } else {
+                onTick(swapPx, sz);
+              }
+            } catch (_) {}
+          }
+        );
+      } else {
+        // Pure USD Spot WebSocket (Coinbase Exchange Primary + Kraken Fallback)
+        let cbConnected = false;
+
+        spawnWs(
+          "wss://ws-feed.exchange.coinbase.com",
+          (ws) => {
+            cbConnected = true;
+            ws.send(JSON.stringify({
+              type: "subscribe",
+              product_ids: [pairCfg.cbProduct],
+              channels: ["ticker"]
+            }));
+          },
+          (ev) => {
+            try {
+              const msg = JSON.parse(ev.data);
+              if (msg?.type === "ticker" && msg?.price) {
+                onTick(Number(msg.price), Number(msg.last_size || 0));
+              }
+            } catch (_) {}
+          }
+        );
+
+        // Fallback otomatis hanya jika Coinbase WS tidak aktif
+        const fallbackTimer = setTimeout(() => {
+          if (closed || cbConnected) return;
+          spawnWs(
+            "wss://ws.kraken.com/v2",
+            (ws) => {
+              ws.send(JSON.stringify({
+                method: "subscribe",
+                params: { channel: "ticker", symbol: [pairCfg.krakenWs] }
+              }));
+              ws.send(JSON.stringify({
+                method: "subscribe",
+                params: { channel: "trade", symbol: [pairCfg.krakenWs] }
+              }));
+            },
+            (ev) => {
+              try {
+                const msg = JSON.parse(ev.data);
+                if ((msg?.channel === "ticker" || msg?.channel === "trade") && Array.isArray(msg?.data)) {
+                  for (const d of msg.data) {
+                    const px = d?.last || d?.price;
+                    const qty = Number(d?.qty || 0);
+                    if (px) onTick(Number(px), qty);
+                  }
+                }
+              } catch (_) {}
+            }
+          );
+        }, 2000);
+        timers.push(fallbackTimer);
+      }
 
       const cleanup = () => {
         closed = true;
-        clearInterval(pingTimer);
-        clearTimeout(reconnectTimer);
-        try {
-          if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
-            ws.close();
-          }
-        } catch (_) {}
+        timers.forEach(t => clearTimeout(t));
+        timers.forEach(t => clearInterval(t));
+        sockets.forEach(ws => {
+          try {
+            if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+              ws.close();
+            }
+          } catch (_) {}
+        });
       };
 
       this.activeCleanup = cleanup;
@@ -472,9 +640,10 @@
   }
 
   class GFXChartEngine {
-    constructor(canvas, callbacks = {}) {
+    constructor(canvas, feedHub, callbacks = {}) {
       this.canvas = canvas;
       this.ctx = canvas.getContext("2d");
+      this.feedHub = feedHub;
       this.callbacks = callbacks;
 
       this.candles = [];
@@ -502,7 +671,7 @@
       this.lastTapTime = 0;
 
       this.rafPending = false;
-      this.statusMessage = "Memuat data...";
+      this.statusMessage = "Menghubungkan stream...";
 
       this.bindEvents();
       this.resize();
@@ -539,7 +708,7 @@
       this.tfCfg = tfCfg;
       this.candles = Array.isArray(candles) ? candles : [];
       this.resetView(false);
-      this.statusMessage = this.candles.length === 0 ? `Memuat ${pairCfg.sourceLabel}...` : "";
+      this.statusMessage = this.candles.length === 0 ? `Menghubungkan ${pairCfg.label}...` : "";
       this.requestDraw();
       this.notifyLiveState();
     }
@@ -570,7 +739,8 @@
       if (Number.isNaN(num) || num <= 0) return;
 
       const price = Number(num.toFixed(this.pairCfg.decimals));
-      const bucketMs = Math.floor(Date.now() / (this.tfCfg.sec * 1000)) * (this.tfCfg.sec * 1000);
+      const nowMs = this.feedHub ? this.feedHub.nowGlobalMs() : Date.now();
+      const bucketMs = Math.floor(nowMs / (this.tfCfg.sec * 1000)) * (this.tfCfg.sec * 1000);
       const last = this.candles[this.candles.length - 1];
 
       if (!last || last.time < bucketMs) {
@@ -598,12 +768,12 @@
 
     notifyLiveState() {
       const latestBar = this.candles[this.candles.length - 1];
-      if (typeof this.callbacks.onUpdate === "function" && latestBar) {
+      if (typeof this.callbacks.onUpdate === "function") {
         this.callbacks.onUpdate({
           pairCfg: this.pairCfg,
           tfCfg: this.tfCfg,
-          latestBar,
-          inspectedBar: latestBar
+          latestBar: latestBar || null,
+          inspectedBar: latestBar || null
         });
       }
     }
@@ -642,7 +812,7 @@
     }
 
     getCountdownText() {
-      const nowSec = Math.floor(Date.now() / 1000);
+      const nowSec = Math.floor((this.feedHub ? this.feedHub.nowGlobalMs() : Date.now()) / 1000);
       const rem = this.tfCfg.sec - (nowSec % this.tfCfg.sec);
       const h = Math.floor(rem / 3600);
       const m = Math.floor((rem % 3600) / 60);
@@ -680,14 +850,14 @@
       ctx.font = "900 42px Inter, -apple-system, sans-serif";
       ctx.fillText("GFXC", plotW / 2, plotH / 2 - 12);
       ctx.font = "700 12px Inter, -apple-system, sans-serif";
-      ctx.fillText(`${this.pairCfg.id} • ${this.tfCfg.label} (${this.pairCfg.sourceLabel})`, plotW / 2, plotH / 2 + 18);
+      ctx.fillText(`${this.pairCfg.label} • ${this.tfCfg.label} (${this.pairCfg.sourceLabel})`, plotW / 2, plotH / 2 + 18);
       ctx.restore();
 
       if (this.candles.length === 0) {
         ctx.fillStyle = "#94a3b8";
         ctx.font = "600 12px Inter, -apple-system, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(this.statusMessage || "Memuat data...", plotW / 2, plotH / 2 + 44);
+        ctx.fillText(this.statusMessage || "Menghubungkan stream...", plotW / 2, plotH / 2 + 44);
         return;
       }
 
@@ -1118,7 +1288,7 @@
 
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;">
             <div id="gfx-ohlc-bar" style="font-size:0.67rem;font-weight:600;font-variant-numeric:tabular-nums;opacity:0.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-              Memuat OHLC...
+              Menghubungkan stream...
             </div>
             <div style="display:flex;gap:4px;flex-shrink:0;">
               <button type="button" id="gfx-toggle-ema" style="padding:3px 7px;border-radius:6px;font-size:0.65rem;font-weight:800;border:1px solid rgba(56,189,248,0.45);background:rgba(56,189,248,0.18);color:#38bdf8;cursor:pointer;">
@@ -1140,21 +1310,31 @@
       `;
 
       const canvas = document.getElementById("gfx-native-canvas");
-      this.engine = new GFXChartEngine(canvas, {
+      this.engine = new GFXChartEngine(canvas, this.feedHub, {
         onUpdate: ({ pairCfg, inspectedBar, latestBar }) => {
           const badge = document.getElementById("gfx-live-badge");
           const ohlc = document.getElementById("gfx-ohlc-bar");
-          if (badge && latestBar) {
-            badge.style.background = "rgba(16,185,129,0.18)";
-            badge.style.color = "#34d399";
-            badge.textContent = `● ${pairCfg.id} ${latestBar.close.toFixed(pairCfg.decimals)} • ${pairCfg.sourceLabel}`;
+          if (badge) {
+            if (latestBar) {
+              badge.style.background = "rgba(16,185,129,0.18)";
+              badge.style.color = "#34d399";
+              badge.textContent = `● ${pairCfg.label} ${latestBar.close.toFixed(pairCfg.decimals)} • ${pairCfg.sourceLabel}`;
+            } else {
+              badge.style.background = "rgba(251,191,36,0.18)";
+              badge.style.color = "#fbbf24";
+              badge.textContent = `● ${pairCfg.label} • ${pairCfg.sourceLabel}`;
+            }
           }
-          if (ohlc && inspectedBar) {
-            const diff = inspectedBar.close - inspectedBar.open;
-            const pct = inspectedBar.open > 0 ? (diff / inspectedBar.open) * 100 : 0;
-            const sign = diff >= 0 ? "+" : "";
-            const c = diff >= 0 ? "#34d399" : "#f87171";
-            ohlc.innerHTML = `O:${inspectedBar.open.toFixed(pairCfg.decimals)} H:${inspectedBar.high.toFixed(pairCfg.decimals)} L:${inspectedBar.low.toFixed(pairCfg.decimals)} <span style="color:${c};font-weight:800;">C:${inspectedBar.close.toFixed(pairCfg.decimals)} (${sign}${pct.toFixed(2)}%)</span>`;
+          if (ohlc) {
+            if (inspectedBar) {
+              const diff = inspectedBar.close - inspectedBar.open;
+              const pct = inspectedBar.open > 0 ? (diff / inspectedBar.open) * 100 : 0;
+              const sign = diff >= 0 ? "+" : "";
+              const c = diff >= 0 ? "#34d399" : "#f87171";
+              ohlc.innerHTML = `O:${inspectedBar.open.toFixed(pairCfg.decimals)} H:${inspectedBar.high.toFixed(pairCfg.decimals)} L:${inspectedBar.low.toFixed(pairCfg.decimals)} <span style="color:${c};font-weight:800;">C:${inspectedBar.close.toFixed(pairCfg.decimals)} (${sign}${pct.toFixed(2)}%)</span>`;
+            } else {
+              ohlc.textContent = `Menghubungkan ${pairCfg.label}...`;
+            }
           }
         },
         onViewportChange: (modified) => {
@@ -1234,27 +1414,33 @@
       const token = ++this.loadToken;
       const pairCfg = this.getPair();
       const tfCfg = this.getTf();
-      const badge = document.getElementById("gfx-live-badge");
-
-      if (badge) {
-        badge.style.background = "rgba(251,191,36,0.18)";
-        badge.style.color = "#fbbf24";
-        badge.textContent = `● Memuat ${pairCfg.sourceLabel}...`;
-      }
 
       this.engine.setSeries(pairCfg, tfCfg, []);
 
+      // Jalankan WebSocket real-time langsung di ms ke-0 tanpa menunggu REST selesai
+      this.feedHub.connectFastStream(pairCfg, tfCfg, (price, vol) => {
+        if (token !== this.loadToken) return;
+        this.engine.ingestTick(price, vol);
+      });
+
+      // Muat histori 240 candle secara paralel lalu gabungkan dengan tick live yang sudah masuk
       const historyBars = await this.feedHub.loadHistory(pairCfg, tfCfg);
       if (token !== this.loadToken) return;
 
       if (historyBars.length > 0) {
+        const liveCandle = this.engine.candles[this.engine.candles.length - 1];
+        if (liveCandle) {
+          const lastHist = historyBars[historyBars.length - 1];
+          if (lastHist.time === liveCandle.time) {
+            lastHist.close = liveCandle.close;
+            lastHist.high = Math.max(lastHist.high, liveCandle.high);
+            lastHist.low = Math.min(lastHist.low, liveCandle.low);
+          } else if (liveCandle.time > lastHist.time) {
+            historyBars.push(liveCandle);
+          }
+        }
         this.engine.setSeries(pairCfg, tfCfg, historyBars);
       }
-
-      this.feedHub.connectSingleStream(pairCfg, tfCfg, (price, vol) => {
-        if (token !== this.loadToken) return;
-        this.engine.ingestTick(price, vol);
-      });
     }
   }
 
