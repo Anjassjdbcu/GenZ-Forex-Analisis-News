@@ -259,8 +259,6 @@
       if (pairCfg.provider === "bybit") {
         return await this.fetchBybitHistory(pairCfg, tfCfg);
       }
-
-      // Jalur tunggal Forex EURO/USD: Deriv Global Edge utama, Twelve Data cadangan
       const derivBars = await this.fetchDerivForexHistory(pairCfg.derivSym, tfCfg, pairCfg.decimals);
       if (derivBars.length > 0) return derivBars;
       return await this.fetchTwelveDataForexHistory(pairCfg.tdPair, tfCfg, pairCfg.decimals);
@@ -308,7 +306,6 @@
             } catch (_) {}
           };
         } else {
-          // Forex EURO/USD single dedicated stream
           ws = new WebSocket("wss://ws.derivws.com/websockets/v3?app_id=1089");
           ws.onopen = () => {
             if (closed) return;
@@ -366,24 +363,45 @@
       this.pairCfg = GFX_PAIRS[1];
       this.tfCfg = GFX_TIMEFRAMES[1];
 
-      this.barStep = 9;
-      this.rightOffsetBars = 3;
-      this.scrollBars = 0;
+      // Gestur 2D & Skala Harga/Waktu ala TradingView
+      this.barStep = 10;          // Lebar horizontal tiap candle (px)
+      this.scrollBars = 0;        // Offset horizontal (bisa negatif untuk ruang kanan, positif untuk sejarah kiri)
+      this.autoScaleY = true;     // Auto-fit vertikal aktif secara default
+      this.priceZoomY = 1.0;      // Skala kompresi/ekspansi sumbu harga vertikal
+      this.panOffsetY = 0;        // Geser vertikal bebas (px)
+
       this.showEMA = true;
       this.showSNR = true;
 
-      this.crosshair = null;
-      this.isDragging = false;
+      // State interaksi sentuh & mouse
+      this.gestureMode = null;    // 'pan2d' | 'priceScale' | 'timeScale' | 'pinch'
       this.dragStartX = 0;
+      this.dragStartY = 0;
       this.dragStartScroll = 0;
+      this.dragStartPanY = 0;
+      this.dragStartZoomY = 1.0;
+      this.dragStartStep = 10;
       this.pinchStartDist = 0;
-      this.pinchStartStep = 9;
+      this.pinchStartStep = 10;
+      this.lastTapTime = 0;
 
       this.rafPending = false;
       this.statusMessage = "Memuat data...";
 
       this.bindEvents();
       this.resize();
+    }
+
+    getLayoutMetrics() {
+      const rightAxisW = this.pairCfg.decimals >= 5 ? 66 : 60;
+      const bottomAxisH = 24;
+      const topPad = 14;
+      const plotW = Math.max(120, this.width - rightAxisW);
+      const plotH = Math.max(160, this.height - bottomAxisH);
+      const priceAreaTop = topPad;
+      const priceAreaBottom = plotH - 36;
+      const priceAreaH = Math.max(80, priceAreaBottom - priceAreaTop);
+      return { rightAxisW, bottomAxisH, topPad, plotW, plotH, priceAreaTop, priceAreaBottom, priceAreaH };
     }
 
     resize() {
@@ -404,19 +422,30 @@
       this.pairCfg = pairCfg;
       this.tfCfg = tfCfg;
       this.candles = Array.isArray(candles) ? candles : [];
-      this.scrollBars = 0;
-      this.crosshair = null;
+      this.resetView(false);
       this.statusMessage = this.candles.length === 0 ? `Memuat ${pairCfg.sourceLabel}...` : "";
       this.requestDraw();
       this.notifyLiveState();
     }
 
-    resetToLive() {
+    resetView(emit = true) {
       this.scrollBars = 0;
-      this.crosshair = null;
+      this.autoScaleY = true;
+      this.priceZoomY = 1.0;
+      this.panOffsetY = 0;
       this.requestDraw();
-      if (typeof this.callbacks.onScrollChange === "function") {
-        this.callbacks.onScrollChange(0);
+      if (emit && typeof this.callbacks.onViewportChange === "function") {
+        this.callbacks.onViewportChange(false);
+      }
+    }
+
+    isViewportModified() {
+      return Math.abs(this.scrollBars) > 0.5 || !this.autoScaleY || Math.abs(this.panOffsetY) > 2;
+    }
+
+    emitViewportStatus() {
+      if (typeof this.callbacks.onViewportChange === "function") {
+        this.callbacks.onViewportChange(this.isViewportModified());
       }
     }
 
@@ -453,16 +482,12 @@
 
     notifyLiveState() {
       const latestBar = this.candles[this.candles.length - 1];
-      const activeBar = this.crosshair && this.candles[this.crosshair.index]
-        ? this.candles[this.crosshair.index]
-        : latestBar;
-
       if (typeof this.callbacks.onUpdate === "function" && latestBar) {
         this.callbacks.onUpdate({
           pairCfg: this.pairCfg,
           tfCfg: this.tfCfg,
           latestBar,
-          inspectedBar: activeBar
+          inspectedBar: latestBar
         });
       }
     }
@@ -494,9 +519,10 @@
         if (isSwingHigh) levels.push({ price: c.high, type: "R" });
         if (isSwingLow) levels.push({ price: c.low, type: "S" });
       }
-      const resLevels = levels.filter(l => l.type === "R").slice(-2);
-      const supLevels = levels.filter(l => l.type === "S").slice(-2);
-      return [...resLevels, ...supLevels];
+      return [
+        ...levels.filter(l => l.type === "R").slice(-2),
+        ...levels.filter(l => l.type === "S").slice(-2)
+      ];
     }
 
     getCountdownText() {
@@ -526,18 +552,13 @@
       const H = this.height;
       if (!W || !H) return;
 
-      const rightAxisW = this.pairCfg.decimals >= 5 ? 66 : 60;
-      const bottomAxisH = 24;
-      const topPad = 14;
-      const plotW = W - rightAxisW;
-      const plotH = H - bottomAxisH;
-      const priceAreaTop = topPad;
-      const priceAreaBottom = plotH - 36;
-      const priceAreaH = Math.max(80, priceAreaBottom - priceAreaTop);
+      const { rightAxisW, bottomAxisH, topPad, plotW, plotH, priceAreaTop, priceAreaBottom, priceAreaH } = this.getLayoutMetrics();
 
+      // Background
       ctx.fillStyle = "#090d14";
       ctx.fillRect(0, 0, W, H);
 
+      // Watermark GFX
       ctx.save();
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -556,15 +577,35 @@
         return;
       }
 
-      const maxVisibleBars = Math.max(10, Math.floor((plotW - this.rightOffsetBars * this.barStep) / this.barStep));
-      const maxScroll = Math.max(0, this.candles.length - 5);
-      this.scrollBars = Math.max(0, Math.min(this.scrollBars, maxScroll));
+      // Batasi scroll horizontal (bisa tarik ke kanan hingga 65% layar kosong, atau ke kiri hingga candle paling awal)
+      const baseRightSpaceBars = 4;
+      const maxFuturePullBars = -Math.floor((plotW * 0.65) / this.barStep);
+      const maxPastScrollBars = Math.max(0, this.candles.length - 3);
+      this.scrollBars = Math.max(maxFuturePullBars, Math.min(maxPastScrollBars, this.scrollBars));
 
-      const endIdx = this.candles.length - this.scrollBars;
-      const startIdx = Math.max(0, endIdx - maxVisibleBars);
+      const indexToX = (globalIdx) => {
+        const rightEdgeX = plotW - (baseRightSpaceBars * this.barStep);
+        const offsetFromLast = (this.candles.length - 1 - globalIdx) - this.scrollBars;
+        return rightEdgeX - (offsetFromLast * this.barStep) - (this.barStep / 2);
+      };
+
+      // Tentukan candle yang sedang masuk ke area plot
+      let startIdx = this.candles.length;
+      let endIdx = 0;
+      for (let i = 0; i < this.candles.length; i++) {
+        const x = indexToX(i);
+        if (x + this.barStep >= 0 && x - this.barStep <= plotW) {
+          if (i < startIdx) startIdx = i;
+          if (i + 1 > endIdx) endIdx = i + 1;
+        }
+      }
+      if (startIdx >= endIdx) {
+        startIdx = Math.max(0, this.candles.length - 1);
+        endIdx = this.candles.length;
+      }
       const visible = this.candles.slice(startIdx, endIdx);
-      if (visible.length === 0) return;
 
+      // Hitung rentang harga vertikal (termasuk dukungan Zoom & Pan Vertikal ala TradingView)
       let minP = Infinity;
       let maxP = -Infinity;
       let maxVol = 0;
@@ -578,17 +619,19 @@
         maxP += pad;
         minP -= pad;
       }
-      const pSpan = maxP - minP;
-      minP -= pSpan * 0.08;
-      maxP += pSpan * 0.08;
 
-      const priceToY = (p) => priceAreaTop + ((maxP - p) / (maxP - minP)) * priceAreaH;
-      const yToPrice = (y) => maxP - ((y - priceAreaTop) / priceAreaH) * (maxP - minP);
-      const indexToX = (globalIdx) => {
-        const offsetFromEnd = (endIdx - 1) - globalIdx;
-        return plotW - (this.rightOffsetBars * this.barStep) - (offsetFromEnd * this.barStep) - (this.barStep / 2);
-      };
+      const rawSpan = (maxP - minP) * 1.18;
+      const midPrice = (maxP + minP) / 2;
+      const scaledSpan = rawSpan / Math.max(0.2, Math.min(5.0, this.priceZoomY));
+      const pricePerPx = scaledSpan / priceAreaH;
+      const shiftedMid = midPrice + (this.panOffsetY * pricePerPx);
 
+      const viewMaxP = shiftedMid + scaledSpan / 2;
+      const viewMinP = shiftedMid - scaledSpan / 2;
+
+      const priceToY = (p) => priceAreaTop + ((viewMaxP - p) / (viewMaxP - viewMinP)) * priceAreaH;
+
+      // Grid & Sumbu Harga Kanan
       const gridRows = 5;
       ctx.font = "600 10px Inter, -apple-system, sans-serif";
       ctx.textAlign = "left";
@@ -597,7 +640,7 @@
       for (let i = 0; i <= gridRows; i++) {
         const ratio = i / gridRows;
         const y = Math.round(priceAreaTop + ratio * priceAreaH) + 0.5;
-        const priceVal = maxP - ratio * (maxP - minP);
+        const priceVal = viewMaxP - ratio * (viewMaxP - viewMinP);
 
         ctx.strokeStyle = "rgba(255, 255, 255, 0.045)";
         ctx.lineWidth = 1;
@@ -610,6 +653,7 @@
         ctx.fillText(priceVal.toFixed(this.pairCfg.decimals), plotW + 6, y);
       }
 
+      // Garis pembatas sumbu kanan & bawah
       ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
       ctx.beginPath();
       ctx.moveTo(plotW + 0.5, 0);
@@ -618,11 +662,18 @@
       ctx.lineTo(W, plotH + 0.5);
       ctx.stroke();
 
+      // Clip area plot agar candle tidak menabrak sumbu harga/waktu saat digeser vertikal
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, plotW, plotH);
+      ctx.clip();
+
+      // Auto SNR
       if (this.showSNR) {
         const levels = this.detectKeyLevels(visible);
         for (const lv of levels) {
           const y = Math.round(priceToY(lv.price)) + 0.5;
-          if (y < priceAreaTop || y > priceAreaBottom) continue;
+          if (y < -20 || y > plotH + 20) continue;
           ctx.save();
           ctx.setLineDash([4, 4]);
           ctx.strokeStyle = lv.type === "R" ? "rgba(244, 63, 94, 0.42)" : "rgba(16, 185, 129, 0.42)";
@@ -632,20 +683,15 @@
           ctx.lineTo(plotW, y);
           ctx.stroke();
 
-          ctx.fillStyle = lv.type === "R" ? "rgba(244, 63, 94, 0.8)" : "rgba(16, 185, 129, 0.8)";
+          ctx.fillStyle = lv.type === "R" ? "rgba(244, 63, 94, 0.85)" : "rgba(16, 185, 129, 0.85)";
           ctx.font = "700 9px Inter, sans-serif";
           ctx.fillText(lv.type === "R" ? "RES" : "SUP", 6, y - 6);
           ctx.restore();
         }
       }
 
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, 0, plotW, plotH);
-      ctx.clip();
-
       const bodyW = Math.max(2, Math.floor(this.barStep * 0.66));
-      const timeStep = Math.max(4, Math.ceil(68 / this.barStep));
+      const timeStep = Math.max(3, Math.ceil(68 / this.barStep));
 
       for (let i = startIdx; i < endIdx; i++) {
         const c = this.candles[i];
@@ -653,11 +699,11 @@
         const isBull = c.close >= c.open;
         const col = isBull ? "#10b981" : "#ef4444";
 
-        if ((i - startIdx) % timeStep === 0 && x > 24 && x < plotW - 24) {
+        if (i % timeStep === 0 && x > 24 && x < plotW - 24) {
           ctx.strokeStyle = "rgba(255, 255, 255, 0.035)";
           ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.moveTo(Math.round(x) + 0.5, topPad);
+          ctx.moveTo(Math.round(x) + 0.5, 0);
           ctx.lineTo(Math.round(x) + 0.5, plotH);
           ctx.stroke();
         }
@@ -686,6 +732,7 @@
         ctx.fillRect(Math.round(x - bodyW / 2), Math.round(bodyTop), bodyW, Math.round(bodyH));
       }
 
+      // Indikator EMA 20 & EMA 50
       if (this.showEMA) {
         const drawCurve = (series, strokeColor) => {
           ctx.strokeStyle = strokeColor;
@@ -710,14 +757,35 @@
         drawCurve(this.computeEMA(50), "#f59e0b");
       }
 
+      // Garis harga live horizontal di dalam plot
+      const latest = this.candles[this.candles.length - 1];
+      if (latest) {
+        const rawLiveY = priceToY(latest.close);
+        const isBullLive = latest.close >= latest.open;
+        const liveColor = isBullLive ? "#10b981" : "#ef4444";
+
+        if (rawLiveY >= 0 && rawLiveY <= plotH) {
+          ctx.save();
+          ctx.setLineDash([3, 3]);
+          ctx.strokeStyle = liveColor;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(0, Math.round(rawLiveY) + 0.5);
+          ctx.lineTo(plotW, Math.round(rawLiveY) + 0.5);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
       ctx.restore();
 
+      // Label Waktu Sumbu X (WIB)
       ctx.fillStyle = "#64748b";
       ctx.font = "600 9.5px Inter, -apple-system, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       for (let i = startIdx; i < endIdx; i++) {
-        if ((i - startIdx) % timeStep === 0) {
+        if (i % timeStep === 0) {
           const x = indexToX(i);
           if (x > 26 && x < plotW - 26) {
             ctx.fillText(formatWIB(this.candles[i].time, this.tfCfg.tf === "D"), x, plotH + bottomAxisH / 2);
@@ -725,24 +793,15 @@
         }
       }
 
-      const latest = this.candles[this.candles.length - 1];
+      // Pill Harga Live + Countdown di Sumbu Kanan
       if (latest) {
-        const liveY = Math.max(priceAreaTop, Math.min(priceAreaBottom, priceToY(latest.close)));
+        const rawLiveY = priceToY(latest.close);
+        const clampedLiveY = Math.max(16, Math.min(plotH - 16, rawLiveY));
         const isBullLive = latest.close >= latest.open;
         const liveColor = isBullLive ? "#10b981" : "#ef4444";
 
-        ctx.save();
-        ctx.setLineDash([3, 3]);
-        ctx.strokeStyle = liveColor;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(0, Math.round(liveY) + 0.5);
-        ctx.lineTo(plotW, Math.round(liveY) + 0.5);
-        ctx.stroke();
-        ctx.restore();
-
         const tagH = 30;
-        const tagY = Math.max(4, Math.min(plotH - tagH - 2, liveY - 11));
+        const tagY = Math.max(4, Math.min(plotH - tagH - 2, clampedLiveY - 15));
         ctx.fillStyle = liveColor;
         ctx.beginPath();
         ctx.roundRect(plotW + 2, tagY, rightAxisW - 4, tagH, 5);
@@ -753,64 +812,97 @@
         ctx.font = "800 10px Inter, -apple-system, sans-serif";
         ctx.fillText(latest.close.toFixed(this.pairCfg.decimals), plotW + rightAxisW / 2, tagY + 10);
 
-        ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+        ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
         ctx.font = "700 9px Inter, -apple-system, sans-serif";
         ctx.fillText(this.getCountdownText(), plotW + rightAxisW / 2, tagY + 22);
       }
-
-      
     }
 
-    updateCrosshairFromPoint() { this.crosshair = null; }
+    detectHitZone(localX, localY) {
+      const { plotW, plotH } = this.getLayoutMetrics();
+      if (localX > plotW) return "priceScale";
+      if (localY > plotH) return "timeScale";
+      return "pan2d";
+    }
 
     bindEvents() {
+      // --- MOUSE GESTURES ---
       this.canvas.addEventListener("mousedown", (e) => {
-        this.isDragging = true;
+        const rect = this.canvas.getBoundingClientRect();
+        const lx = e.clientX - rect.left;
+        const ly = e.clientY - rect.top;
+
+        this.gestureMode = this.detectHitZone(lx, ly);
         this.dragStartX = e.clientX;
+        this.dragStartY = e.clientY;
         this.dragStartScroll = this.scrollBars;
+        this.dragStartPanY = this.panOffsetY;
+        this.dragStartZoomY = this.priceZoomY;
+        this.dragStartStep = this.barStep;
       });
 
       window.addEventListener("mousemove", (e) => {
-        if (this.isDragging) {
-          const dx = e.clientX - this.dragStartX;
-          const deltaBars = Math.round(dx / this.barStep);
-          this.scrollBars = Math.max(0, this.dragStartScroll + deltaBars);
-          this.requestDraw();
-          if (typeof this.callbacks.onScrollChange === "function") {
-            this.callbacks.onScrollChange(this.scrollBars);
-          }
+        if (!this.gestureMode) return;
+        const dx = e.clientX - this.dragStartX;
+        const dy = e.clientY - this.dragStartY;
+
+        if (this.gestureMode === "pan2d") {
+          this.scrollBars = this.dragStartScroll + (dx / this.barStep);
+          this.panOffsetY = this.dragStartPanY + dy;
+          this.autoScaleY = false;
+        } else if (this.gestureMode === "priceScale") {
+          const factor = Math.exp(-dy * 0.008);
+          this.priceZoomY = Math.max(0.2, Math.min(5.0, this.dragStartZoomY * factor));
+          this.autoScaleY = false;
+        } else if (this.gestureMode === "timeScale") {
+          const factor = Math.exp(-dx * 0.007);
+          this.barStep = Math.max(3, Math.min(34, this.dragStartStep * factor));
         }
+
+        this.requestDraw();
+        this.emitViewportStatus();
       });
 
       window.addEventListener("mouseup", () => {
-        this.isDragging = false;
+        this.gestureMode = null;
       });
 
-      this.canvas.addEventListener("mousemove", (e) => {
-        if (!this.isDragging) this.requestDraw();
-      });
-
-      this.canvas.addEventListener("mouseleave", () => {
-        this.crosshair = null;
-        this.requestDraw();
-        this.notifyLiveState();
+      this.canvas.addEventListener("dblclick", () => {
+        this.resetView(true);
       });
 
       this.canvas.addEventListener("wheel", (e) => {
         e.preventDefault();
-        const stepDelta = e.deltaY < 0 ? 1.5 : -1.5;
-        this.barStep = Math.max(3, Math.min(28, this.barStep + stepDelta));
+        const factor = e.deltaY < 0 ? 1.12 : 0.88;
+        this.barStep = Math.max(3, Math.min(34, this.barStep * factor));
         this.requestDraw();
       }, { passive: false });
 
+      // --- TOUCH GESTURES (1-Jari Pan 2D / Axis Drag, 2-Jari Pinch Zoom, Double-Tap Reset) ---
       this.canvas.addEventListener("touchstart", (e) => {
         if (e.touches.length === 1) {
-          this.isDragging = true;
+          const now = Date.now();
+          if (now - this.lastTapTime < 280) {
+            this.resetView(true);
+            this.lastTapTime = 0;
+            this.gestureMode = null;
+            return;
+          }
+          this.lastTapTime = now;
+
+          const rect = this.canvas.getBoundingClientRect();
+          const lx = e.touches[0].clientX - rect.left;
+          const ly = e.touches[0].clientY - rect.top;
+
+          this.gestureMode = this.detectHitZone(lx, ly);
           this.dragStartX = e.touches[0].clientX;
+          this.dragStartY = e.touches[0].clientY;
           this.dragStartScroll = this.scrollBars;
-          this.requestDraw();
+          this.dragStartPanY = this.panOffsetY;
+          this.dragStartZoomY = this.priceZoomY;
+          this.dragStartStep = this.barStep;
         } else if (e.touches.length === 2) {
-          this.isDragging = false;
+          this.gestureMode = "pinch";
           const dx = e.touches[0].clientX - e.touches[1].clientX;
           const dy = e.touches[0].clientY - e.touches[1].clientY;
           this.pinchStartDist = Math.hypot(dx, dy);
@@ -819,28 +911,42 @@
       }, { passive: true });
 
       this.canvas.addEventListener("touchmove", (e) => {
-        if (e.touches.length === 1 && this.isDragging) {
+        if (e.touches.length === 1 && this.gestureMode) {
           e.preventDefault();
           const dx = e.touches[0].clientX - this.dragStartX;
-          const deltaBars = Math.round(dx / this.barStep);
-          this.scrollBars = Math.max(0, this.dragStartScroll + deltaBars);
-          this.requestDraw();
-          if (typeof this.callbacks.onScrollChange === "function") {
-            this.callbacks.onScrollChange(this.scrollBars);
+          const dy = e.touches[0].clientY - this.dragStartY;
+
+          if (this.gestureMode === "pan2d") {
+            // Geser bebas horizontal + vertikal seperti TradingView
+            this.scrollBars = this.dragStartScroll + (dx / this.barStep);
+            this.panOffsetY = this.dragStartPanY + dy;
+            this.autoScaleY = false;
+          } else if (this.gestureMode === "priceScale") {
+            // Geser sumbu harga kanan atas/bawah untuk compress/expand candle
+            const factor = Math.exp(-dy * 0.008);
+            this.priceZoomY = Math.max(0.2, Math.min(5.0, this.dragStartZoomY * factor));
+            this.autoScaleY = false;
+          } else if (this.gestureMode === "timeScale") {
+            // Geser sumbu waktu bawah kiri/kanan untuk zoom horizontal
+            const factor = Math.exp(-dx * 0.007);
+            this.barStep = Math.max(3, Math.min(34, this.dragStartStep * factor));
           }
-        } else if (e.touches.length === 2 && this.pinchStartDist > 0) {
+
+          this.requestDraw();
+          this.emitViewportStatus();
+        } else if (e.touches.length === 2 && this.gestureMode === "pinch" && this.pinchStartDist > 0) {
           e.preventDefault();
           const dx = e.touches[0].clientX - e.touches[1].clientX;
           const dy = e.touches[0].clientY - e.touches[1].clientY;
           const dist = Math.hypot(dx, dy);
           const scale = dist / this.pinchStartDist;
-          this.barStep = Math.max(3, Math.min(28, this.pinchStartStep * scale));
+          this.barStep = Math.max(3, Math.min(34, this.pinchStartStep * scale));
           this.requestDraw();
         }
       }, { passive: false });
 
       this.canvas.addEventListener("touchend", () => {
-        this.isDragging = false;
+        this.gestureMode = null;
         this.pinchStartDist = 0;
       });
     }
@@ -924,7 +1030,7 @@
                 SNR
               </button>
               <button type="button" id="gfx-snap-live" style="display:none;padding:3px 7px;border-radius:6px;font-size:0.65rem;font-weight:800;border:1px solid rgba(251,191,36,0.5);background:rgba(251,191,36,0.2);color:#fbbf24;cursor:pointer;">
-                ▶ Live
+                ⟲ Reset
               </button>
             </div>
           </div>
@@ -953,9 +1059,9 @@
             ohlc.innerHTML = `O:${inspectedBar.open.toFixed(pairCfg.decimals)} H:${inspectedBar.high.toFixed(pairCfg.decimals)} L:${inspectedBar.low.toFixed(pairCfg.decimals)} <span style="color:${c};font-weight:800;">C:${inspectedBar.close.toFixed(pairCfg.decimals)} (${sign}${pct.toFixed(2)}%)</span>`;
           }
         },
-        onScrollChange: (scrollBars) => {
+        onViewportChange: (modified) => {
           const snapBtn = document.getElementById("gfx-snap-live");
-          if (snapBtn) snapBtn.style.display = scrollBars > 0 ? "inline-block" : "none";
+          if (snapBtn) snapBtn.style.display = modified ? "inline-block" : "none";
         }
       });
 
@@ -1005,7 +1111,7 @@
 
       const snapBtn = document.getElementById("gfx-snap-live");
       if (snapBtn) {
-        snapBtn.addEventListener("click", () => this.engine.resetToLive());
+        snapBtn.addEventListener("click", () => this.engine.resetView(true));
       }
 
       new ResizeObserver(() => {
@@ -1040,7 +1146,6 @@
 
       this.engine.setSeries(pairCfg, tfCfg, []);
 
-      // 1. Muat 240 candle historis terlebih dahulu agar grafik penuh dan tidak hanya 1 candle
       const historyBars = await this.feedHub.loadHistory(pairCfg, tfCfg);
       if (token !== this.loadToken) return;
 
@@ -1048,7 +1153,6 @@
         this.engine.setSeries(pairCfg, tfCfg, historyBars);
       }
 
-      // 2. Sambungkan ke satu WebSocket tunggal (Bybit untuk 5 pair utama, Forex WS untuk EUR/USD)
       this.feedHub.connectSingleStream(pairCfg, tfCfg, (price, vol) => {
         if (token !== this.loadToken) return;
         this.engine.ingestTick(price, vol);
