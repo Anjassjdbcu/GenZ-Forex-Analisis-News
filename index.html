@@ -581,5 +581,230 @@
 })();
 </script>
 <!-- ==================== AKHIR MODUL FINAL GENZ FOREX ==================== -->
+<!-- ==================== MODUL VELA CHART ==================== -->
+<script src="js/vela.global.min.js?v=1"></script>
+<style>
+  #gzfx-vela-wrapper {
+    width: 100%;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  .gzfx-vela-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .gzfx-vela-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .gzfx-vela-chip {
+    padding: 5px 10px;
+    border-radius: 10px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.06);
+    color: inherit;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .gzfx-vela-chip.active {
+    background: #10b981;
+    border-color: #10b981;
+    color: #ffffff;
+  }
+  .gzfx-vela-status {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.72rem;
+    opacity: 0.8;
+    margin-bottom: 8px;
+  }
+  #gzfx-vela-canvas {
+    width: 100%;
+    height: 390px;
+    border-radius: 16px;
+    overflow: hidden;
+    position: relative;
+    background: #0b0e14;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+</style>
+
+<script>
+(() => {
+  let velaChart = null;
+  let currentSymbol = "BTCUSDT";
+  let currentTf = "1h";
+  let isMounted = false;
+
+  const PAIRS = [
+    { symbol: "BTCUSDT", label: "BTC/USD" },
+    { symbol: "PAXGUSDT", label: "XAU/USD" },
+    { symbol: "ETHUSDT", label: "ETH/USD" },
+    { symbol: "SOLUSDT", label: "SOL/USD" }
+  ];
+
+  const TIMEFRAMES = ["5m", "15m", "1h", "4h", "1d"];
+
+  function injectVelaLayout() {
+    if (isMounted) return true;
+    const viewChart = document.getElementById("view-chart");
+    if (!viewChart) return false;
+
+    const slots = Array.from(viewChart.querySelectorAll(".wireframe-slot, div"));
+    const targetSlot = slots.find(el =>
+      el.children.length === 0 &&
+      (el.textContent || "").toLowerCase().includes("slot canvas vela")
+    );
+
+    if (!targetSlot) return false;
+
+    targetSlot.classList.remove("h-48", "h-56", "h-64", "flex", "items-center", "justify-center");
+    targetSlot.style.height = "auto";
+    targetSlot.style.padding = "10px";
+
+    targetSlot.innerHTML = `
+      <div id="gzfx-vela-wrapper">
+        <div class="gzfx-vela-status">
+          <span><b>Vela WebGL</b> • LuxAlgo Engine</span>
+          <span id="gzfx-vela-feed-badge" style="color:#34d399;">● Live Feed</span>
+        </div>
+        <div class="gzfx-vela-toolbar">
+          <div class="gzfx-vela-group" id="gzfx-vela-pairs">
+            ${PAIRS.map(p => `
+              <button type="button" class="gzfx-vela-chip ${p.symbol === currentSymbol ? 'active' : ''}" data-sym="${p.symbol}">
+                ${p.label}
+              </button>
+            `).join("")}
+          </div>
+          <div class="gzfx-vela-group" id="gzfx-vela-tfs">
+            ${TIMEFRAMES.map(tf => `
+              <button type="button" class="gzfx-vela-chip ${tf === currentTf ? 'active' : ''}" data-tf="${tf}">
+                ${tf.toUpperCase()}
+              </button>
+            `).join("")}
+          </div>
+        </div>
+        <div id="gzfx-vela-canvas"></div>
+      </div>
+    `;
+
+    targetSlot.querySelectorAll("[data-sym]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentSymbol = btn.getAttribute("data-sym");
+        targetSlot.querySelectorAll("[data-sym]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderVelaChart(true);
+      });
+    });
+
+    targetSlot.querySelectorAll("[data-tf]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentTf = btn.getAttribute("data-tf");
+        targetSlot.querySelectorAll("[data-tf]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderVelaChart(true);
+      });
+    });
+
+    isMounted = true;
+    return true;
+  }
+
+  async function renderVelaChart(forceRecreate = false) {
+    injectVelaLayout();
+    const viewChart = document.getElementById("view-chart");
+    const canvasEl = document.getElementById("gzfx-vela-canvas");
+    const badgeEl = document.getElementById("gzfx-vela-feed-badge");
+
+    if (!viewChart || !canvasEl || viewChart.classList.contains("hidden")) return;
+    if (canvasEl.offsetWidth === 0) return;
+
+    if (velaChart && !forceRecreate) return;
+
+    const VelaNS = window.Vela || {};
+    const VelaClass = VelaNS.Vela || (typeof VelaNS === "function" ? VelaNS : null);
+    const BinanceProvider = VelaNS.BinanceProvider;
+
+    if (!VelaClass) {
+      if (badgeEl) badgeEl.textContent = "Memuat engine Vela...";
+      setTimeout(() => renderVelaChart(forceRecreate), 300);
+      return;
+    }
+
+    try {
+      if (velaChart && typeof velaChart.destroy === "function") {
+        velaChart.destroy();
+      }
+      canvasEl.innerHTML = "";
+      if (badgeEl) {
+        badgeEl.style.color = "#fbbf24";
+        badgeEl.textContent = "● Memuat data...";
+      }
+
+      velaChart = new VelaClass("#gzfx-vela-canvas", {
+        symbol: currentSymbol,
+        timeframe: currentTf
+      });
+
+      if (BinanceProvider && velaChart.data && typeof velaChart.data.registerProvider === "function") {
+        velaChart.data.registerProvider("binance", new BinanceProvider());
+      }
+
+      if (typeof velaChart.ready === "function") {
+        await velaChart.ready();
+      }
+
+      if (badgeEl) {
+        badgeEl.style.color = "#34d399";
+        badgeEl.textContent = `● Live (${currentSymbol})`;
+      }
+    } catch (err) {
+      console.error("Vela init error:", err);
+      if (badgeEl) {
+        badgeEl.style.color = "#f87171";
+        badgeEl.textContent = "● Gagal memuat feed";
+      }
+    }
+  }
+
+  function setupChartObserver() {
+    injectVelaLayout();
+    const viewChart = document.getElementById("view-chart");
+    const navChart = document.getElementById("nav-chart");
+
+    if (navChart) {
+      navChart.addEventListener("click", () => setTimeout(() => renderVelaChart(false), 80));
+    }
+
+    if (viewChart) {
+      const obs = new MutationObserver(() => {
+        if (!viewChart.classList.contains("hidden")) {
+          setTimeout(() => renderVelaChart(false), 60);
+        }
+      });
+      obs.observe(viewChart, { attributes: true, attributeFilter: ["class"] });
+
+      if (!viewChart.classList.contains("hidden")) {
+        renderVelaChart(false);
+      }
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setupChartObserver);
+  } else {
+    setupChartObserver();
+  }
+})();
+</script>
+<!-- ==================== AKHIR MODUL VELA CHART ==================== -->
 </body>
 </html>
