@@ -3,73 +3,76 @@
 
   const GFX_PAIRS = [
     {
-      id: "BTCUSD",
-      label: "BTC/USD",
-      title: "BTC/USD • BYBIT",
-      sourceLabel: "BYBIT",
-      provider: "bybit",
-      decimals: 2,
-      bybitCategory: "spot",
-      bybitSym: "BTCUSDT"
-    },
-    {
       id: "XAUUSD",
-      label: "XAU/USD",
-      title: "XAU/USD • BYBIT",
-      sourceLabel: "BYBIT",
-      provider: "bybit",
+      label: "XAUUSD",
+      title: "XAUUSD • PEPPERSTONE",
+      sourceLabel: "PEPPERSTONE",
+      provider: "spot_usd",
       decimals: 2,
-      bybitCategory: "linear",
-      bybitSym: "XAUUSDT"
+      tdPair: "XAU/USD",
+      derivSym: "frxXAUUSD"
     },
     {
-      id: "ETHUSD",
-      label: "ETH/USD",
-      title: "ETH/USD • BYBIT",
-      sourceLabel: "BYBIT",
-      provider: "bybit",
+      id: "BTCUSD",
+      label: "BTCUSD",
+      title: "BTCUSD • PEPPERSTONE",
+      sourceLabel: "PEPPERSTONE",
+      provider: "kraken_usd",
       decimals: 2,
-      bybitCategory: "spot",
-      bybitSym: "ETHUSDT"
+      krakenRestPair: "XBTUSD",
+      krakenWsSym: "BTC/USD",
+      cbProduct: "BTC-USD"
     },
     {
       id: "SOLUSD",
-      label: "SOL/USD",
-      title: "SOL/USD • BYBIT",
-      sourceLabel: "BYBIT",
-      provider: "bybit",
+      label: "SOLUSD",
+      title: "SOLUSD • PEPPERSTONE",
+      sourceLabel: "PEPPERSTONE",
+      provider: "kraken_usd",
       decimals: 2,
-      bybitCategory: "spot",
-      bybitSym: "SOLUSDT"
+      krakenRestPair: "SOLUSD",
+      krakenWsSym: "SOL/USD",
+      cbProduct: "SOL-USD"
     },
     {
-      id: "PAXGUSDT",
-      label: "PAXG/USDT",
-      title: "PAXG/USDT • BYBIT",
-      sourceLabel: "BYBIT",
-      provider: "bybit",
+      id: "ETHUSD",
+      label: "ETHUSD",
+      title: "ETHUSD • PEPPERSTONE",
+      sourceLabel: "PEPPERSTONE",
+      provider: "kraken_usd",
       decimals: 2,
-      bybitCategory: "spot",
-      bybitSym: "PAXGUSDT"
+      krakenRestPair: "ETHUSD",
+      krakenWsSym: "ETH/USD",
+      cbProduct: "ETH-USD"
     },
     {
-      id: "EURUSD",
-      label: "EURO/USD",
-      title: "EUR/USD • FOREX",
-      sourceLabel: "FOREX",
-      provider: "forex",
-      decimals: 5,
-      derivSym: "frxEURUSD",
-      tdPair: "EUR/USD"
+      id: "XRPUSD",
+      label: "XRPUSD",
+      title: "XRPUSD • PEPPERSTONE",
+      sourceLabel: "PEPPERSTONE",
+      provider: "kraken_usd",
+      decimals: 4,
+      krakenRestPair: "XRPUSD",
+      krakenWsSym: "XRP/USD",
+      cbProduct: "XRP-USD"
+    },
+    {
+      id: "HYPEUSD",
+      label: "HYPEUSD",
+      title: "HYPEUSD • PEPPERSTONE",
+      sourceLabel: "PEPPERSTONE",
+      provider: "hyperliquid_usd",
+      decimals: 2,
+      hlCoin: "HYPE"
     }
   ];
 
   const GFX_TIMEFRAMES = [
-    { tf: "5",   label: "5M",  sec: 300,   bybit: "5",   td: "5min" },
-    { tf: "15",  label: "15M", sec: 900,   bybit: "15",  td: "15min" },
-    { tf: "60",  label: "1H",  sec: 3600,  bybit: "60",  td: "1h" },
-    { tf: "240", label: "4H",  sec: 14400, bybit: "240", td: "4h" },
-    { tf: "D",   label: "1D",  sec: 86400, bybit: "D",   td: "1day" }
+    { tf: "5",   label: "5M",  sec: 300,   krakenMin: 5,    hl: "5m",  td: "5min" },
+    { tf: "15",  label: "15M", sec: 900,   krakenMin: 15,   hl: "15m", td: "15min" },
+    { tf: "60",  label: "1H",  sec: 3600,  krakenMin: 60,   hl: "1h",  td: "1h" },
+    { tf: "240", label: "4H",  sec: 14400, krakenMin: 240,  hl: "4h",  td: "4h" },
+    { tf: "D",   label: "1D",  sec: 86400, krakenMin: 1440, hl: "1d",  td: "1day" }
   ];
 
   function formatWIB(ms, withDate = false) {
@@ -138,32 +141,103 @@
       return Array.from(map.values()).sort((a, b) => a.time - b.time);
     }
 
-    async fetchBybitHistory(pairCfg, tfCfg) {
-      const categories = pairCfg.bybitCategory === "linear" ? ["linear"] : ["spot", "linear"];
-      for (const cat of categories) {
-        try {
-          const url = `https://api.bybit.com/v5/market/kline?category=${cat}&symbol=${pairCfg.bybitSym}&interval=${tfCfg.bybit}&limit=240`;
-          const res = await fetch(url);
-          if (!res.ok) continue;
+    async fetchKrakenUsdCandles(pairCfg, tfCfg) {
+      try {
+        const url = `https://api.kraken.com/0/public/OHLC?pair=${pairCfg.krakenRestPair}&interval=${tfCfg.krakenMin}`;
+        const res = await fetch(url);
+        if (res.ok) {
           const json = await res.json();
-          const list = json?.result?.list;
-          if (Array.isArray(list) && list.length > 0) {
-            pairCfg._resolvedBybitCat = cat;
-            return this.normalizeCandles(list.map(k => ({
-              time: Number(k[0]),
-              open: Number(Number(k[1]).toFixed(pairCfg.decimals)),
-              high: Number(Number(k[2]).toFixed(pairCfg.decimals)),
-              low: Number(Number(k[3]).toFixed(pairCfg.decimals)),
-              close: Number(Number(k[4]).toFixed(pairCfg.decimals)),
-              volume: Number(k[5] || 0)
-            })));
+          if (json?.result) {
+            const pairKey = Object.keys(json.result).find(k => k !== "last");
+            const rows = pairKey ? json.result[pairKey] : null;
+            if (Array.isArray(rows) && rows.length > 0) {
+              return this.normalizeCandles(rows.slice(-240).map(r => ({
+                time: Number(r[0]) * 1000,
+                open: Number(Number(r[1]).toFixed(pairCfg.decimals)),
+                high: Number(Number(r[2]).toFixed(pairCfg.decimals)),
+                low: Number(Number(r[3]).toFixed(pairCfg.decimals)),
+                close: Number(Number(r[4]).toFixed(pairCfg.decimals)),
+                volume: Number(r[6] || 0)
+              })));
+            }
           }
-        } catch (_) {}
-      }
+        }
+      } catch (_) {}
+
+      // Fallback Coinbase Exchange Pure USD
+      try {
+        const gran = tfCfg.sec === 14400 ? 3600 : tfCfg.sec;
+        const url = `https://api.exchange.coinbase.com/products/${pairCfg.cbProduct}/candles?granularity=${gran}`;
+        const res = await fetch(url);
+        if (res.ok) {
+          const rows = await res.json();
+          if (Array.isArray(rows) && rows.length > 0) {
+            const raw = rows.map(r => ({
+              time: Number(r[0]) * 1000,
+              low: Number(Number(r[1]).toFixed(pairCfg.decimals)),
+              high: Number(Number(r[2]).toFixed(pairCfg.decimals)),
+              open: Number(Number(r[3]).toFixed(pairCfg.decimals)),
+              close: Number(Number(r[4]).toFixed(pairCfg.decimals)),
+              volume: Number(r[5] || 0)
+            }));
+            const sorted = this.normalizeCandles(raw);
+            if (tfCfg.sec !== 14400) return sorted.slice(-240);
+
+            const buckets = new Map();
+            for (const b of sorted) {
+              const bTime = Math.floor(b.time / 14400000) * 14400000;
+              const ex = buckets.get(bTime);
+              if (!ex) {
+                buckets.set(bTime, { ...b, time: bTime });
+              } else {
+                ex.high = Math.max(ex.high, b.high);
+                ex.low = Math.min(ex.low, b.low);
+                ex.close = b.close;
+                ex.volume += b.volume;
+              }
+            }
+            return Array.from(buckets.values()).slice(-240);
+          }
+        }
+      } catch (_) {}
+
       return [];
     }
 
-    fetchDerivForexHistory(derivSym, tfCfg, decimals) {
+    async fetchHyperliquidUsdCandles(coin, tfCfg, decimals) {
+      try {
+        const now = Date.now();
+        const startTime = now - (240 * tfCfg.sec * 1000);
+        const res = await fetch("https://api.hyperliquid.xyz/info", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: "candleSnapshot",
+            req: {
+              coin,
+              interval: tfCfg.hl,
+              startTime,
+              endTime: now
+            }
+          })
+        });
+        if (!res.ok) return [];
+        const list = await res.json();
+        if (!Array.isArray(list) || list.length === 0) return [];
+        return this.normalizeCandles(list.map(k => ({
+          time: Number(k.t),
+          open: Number(Number(k.o).toFixed(decimals)),
+          high: Number(Number(k.h).toFixed(decimals)),
+          low: Number(Number(k.l).toFixed(decimals)),
+          close: Number(Number(k.c).toFixed(decimals)),
+          volume: Number(k.v || 0)
+        })));
+      } catch (_) {
+        return [];
+      }
+    }
+
+    fetchDerivSpotGoldCandles(derivSym, tfCfg, decimals) {
       return new Promise(resolve => {
         let done = false;
         let ws = null;
@@ -173,7 +247,7 @@
             try { if (ws) ws.close(); } catch (_) {}
             resolve([]);
           }
-        }, 7000);
+        }, 6500);
 
         try {
           ws = new WebSocket("wss://ws.derivws.com/websockets/v3?app_id=1089");
@@ -221,7 +295,8 @@
       });
     }
 
-    async fetchTwelveDataForexHistory(tdPair, tfCfg, decimals) {
+    async fetchTwelveDataSpotCandles(tdPair, tfCfg, decimals) {
+      if (!tdPair) return [];
       const key = await this.getTwelveDataKey();
       if (!key) return [];
       const cKey = `td_${tdPair}_${tfCfg.tf}`;
@@ -256,12 +331,27 @@
     }
 
     async loadHistory(pairCfg, tfCfg) {
-      if (pairCfg.provider === "bybit") {
-        return await this.fetchBybitHistory(pairCfg, tfCfg);
+      if (pairCfg.provider === "hyperliquid_usd") {
+        return await this.fetchHyperliquidUsdCandles(pairCfg.hlCoin, tfCfg, pairCfg.decimals);
       }
-      const derivBars = await this.fetchDerivForexHistory(pairCfg.derivSym, tfCfg, pairCfg.decimals);
-      if (derivBars.length > 0) return derivBars;
-      return await this.fetchTwelveDataForexHistory(pairCfg.tdPair, tfCfg, pairCfg.decimals);
+
+      if (pairCfg.provider === "spot_usd") {
+        const [tdBars, derivBars] = await Promise.all([
+          this.fetchTwelveDataSpotCandles(pairCfg.tdPair, tfCfg, pairCfg.decimals),
+          this.fetchDerivSpotGoldCandles(pairCfg.derivSym, tfCfg, pairCfg.decimals)
+        ]);
+        const bars = tdBars.length > 0 ? tdBars : derivBars;
+        if (bars.length > 0 && derivBars.length > 0) {
+          const latestSpot = derivBars[derivBars.length - 1].close;
+          const last = bars[bars.length - 1];
+          last.close = latestSpot;
+          last.high = Math.max(last.high, latestSpot);
+          last.low = Math.min(last.low, latestSpot);
+        }
+        return bars;
+      }
+
+      return await this.fetchKrakenUsdCandles(pairCfg, tfCfg);
     }
 
     connectSingleStream(pairCfg, tfCfg, onTick) {
@@ -278,34 +368,32 @@
       const connect = () => {
         if (closed) return;
 
-        if (pairCfg.provider === "bybit") {
-          const cat = pairCfg._resolvedBybitCat || pairCfg.bybitCategory;
-          ws = new WebSocket(`wss://stream.bybit.com/v5/public/${cat}`);
+        if (pairCfg.provider === "hyperliquid_usd") {
+          ws = new WebSocket("wss://api.hyperliquid.xyz/ws");
           ws.onopen = () => {
             if (closed) return;
             ws.send(JSON.stringify({
-              op: "subscribe",
-              args: [`publicTrade.${pairCfg.bybitSym}`, `tickers.${pairCfg.bybitSym}`]
+              method: "subscribe",
+              subscription: { type: "trades", coin: pairCfg.hlCoin }
             }));
             pingTimer = setInterval(() => {
               if (ws && ws.readyState === WebSocket.OPEN) {
-                ws.send(JSON.stringify({ op: "ping" }));
+                ws.send(JSON.stringify({ method: "ping" }));
               }
-            }, 18000);
+            }, 20000);
           };
           ws.onmessage = (ev) => {
             if (closed) return;
             try {
               const msg = JSON.parse(ev.data);
-              const list = Array.isArray(msg?.data) ? msg.data : (msg?.data ? [msg.data] : []);
-              for (const d of list) {
-                const px = d?.p || d?.lastPrice;
-                const vol = Number(d?.v || 0);
-                if (px) onTick(Number(px), vol);
+              if (msg?.channel === "trades" && Array.isArray(msg?.data)) {
+                for (const tr of msg.data) {
+                  if (tr?.px) onTick(Number(tr.px), Number(tr.sz || 0));
+                }
               }
             } catch (_) {}
           };
-        } else {
+        } else if (pairCfg.provider === "spot_usd") {
           ws = new WebSocket("wss://ws.derivws.com/websockets/v3?app_id=1089");
           ws.onopen = () => {
             if (closed) return;
@@ -320,8 +408,38 @@
             if (closed) return;
             try {
               const msg = JSON.parse(ev.data);
-              if (msg?.tick?.quote) {
-                onTick(Number(msg.tick.quote), 0);
+              if (msg?.tick?.quote) onTick(Number(msg.tick.quote), 0);
+            } catch (_) {}
+          };
+        } else {
+          // Pure USD Spot Stream (Kraken WS v2)
+          ws = new WebSocket("wss://ws.kraken.com/v2");
+          ws.onopen = () => {
+            if (closed) return;
+            ws.send(JSON.stringify({
+              method: "subscribe",
+              params: { channel: "ticker", symbol: [pairCfg.krakenWsSym] }
+            }));
+            ws.send(JSON.stringify({
+              method: "subscribe",
+              params: { channel: "trade", symbol: [pairCfg.krakenWsSym] }
+            }));
+            pingTimer = setInterval(() => {
+              if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ method: "ping" }));
+              }
+            }, 20000);
+          };
+          ws.onmessage = (ev) => {
+            if (closed) return;
+            try {
+              const msg = JSON.parse(ev.data);
+              if ((msg?.channel === "ticker" || msg?.channel === "trade") && Array.isArray(msg?.data)) {
+                for (const d of msg.data) {
+                  const px = d?.last || d?.price;
+                  const qty = Number(d?.qty || 0);
+                  if (px) onTick(Number(px), qty);
+                }
               }
             } catch (_) {}
           };
@@ -360,21 +478,19 @@
       this.callbacks = callbacks;
 
       this.candles = [];
-      this.pairCfg = GFX_PAIRS[1];
+      this.pairCfg = GFX_PAIRS[0];
       this.tfCfg = GFX_TIMEFRAMES[1];
 
-      // Gestur 2D & Skala Harga/Waktu ala TradingView
-      this.barStep = 10;          // Lebar horizontal tiap candle (px)
-      this.scrollBars = 0;        // Offset horizontal (bisa negatif untuk ruang kanan, positif untuk sejarah kiri)
-      this.autoScaleY = true;     // Auto-fit vertikal aktif secara default
-      this.priceZoomY = 1.0;      // Skala kompresi/ekspansi sumbu harga vertikal
-      this.panOffsetY = 0;        // Geser vertikal bebas (px)
+      this.barStep = 10;
+      this.scrollBars = 0;
+      this.autoScaleY = true;
+      this.priceZoomY = 1.0;
+      this.panOffsetY = 0;
 
       this.showEMA = true;
       this.showSNR = true;
 
-      // State interaksi sentuh & mouse
-      this.gestureMode = null;    // 'pan2d' | 'priceScale' | 'timeScale' | 'pinch'
+      this.gestureMode = null;
       this.dragStartX = 0;
       this.dragStartY = 0;
       this.dragStartScroll = 0;
@@ -393,7 +509,7 @@
     }
 
     getLayoutMetrics() {
-      const rightAxisW = this.pairCfg.decimals >= 5 ? 66 : 60;
+      const rightAxisW = this.pairCfg.decimals >= 4 ? 64 : 60;
       const bottomAxisH = 24;
       const topPad = 14;
       const plotW = Math.max(120, this.width - rightAxisW);
@@ -552,13 +668,11 @@
       const H = this.height;
       if (!W || !H) return;
 
-      const { rightAxisW, bottomAxisH, topPad, plotW, plotH, priceAreaTop, priceAreaBottom, priceAreaH } = this.getLayoutMetrics();
+      const { rightAxisW, bottomAxisH, plotW, plotH, priceAreaTop, priceAreaH } = this.getLayoutMetrics();
 
-      // Background
       ctx.fillStyle = "#090d14";
       ctx.fillRect(0, 0, W, H);
 
-      // Watermark GFX
       ctx.save();
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -577,7 +691,6 @@
         return;
       }
 
-      // Batasi scroll horizontal (bisa tarik ke kanan hingga 65% layar kosong, atau ke kiri hingga candle paling awal)
       const baseRightSpaceBars = 4;
       const maxFuturePullBars = -Math.floor((plotW * 0.65) / this.barStep);
       const maxPastScrollBars = Math.max(0, this.candles.length - 3);
@@ -589,7 +702,6 @@
         return rightEdgeX - (offsetFromLast * this.barStep) - (this.barStep / 2);
       };
 
-      // Tentukan candle yang sedang masuk ke area plot
       let startIdx = this.candles.length;
       let endIdx = 0;
       for (let i = 0; i < this.candles.length; i++) {
@@ -605,7 +717,6 @@
       }
       const visible = this.candles.slice(startIdx, endIdx);
 
-      // Hitung rentang harga vertikal (termasuk dukungan Zoom & Pan Vertikal ala TradingView)
       let minP = Infinity;
       let maxP = -Infinity;
       let maxVol = 0;
@@ -631,7 +742,6 @@
 
       const priceToY = (p) => priceAreaTop + ((viewMaxP - p) / (viewMaxP - viewMinP)) * priceAreaH;
 
-      // Grid & Sumbu Harga Kanan
       const gridRows = 5;
       ctx.font = "600 10px Inter, -apple-system, sans-serif";
       ctx.textAlign = "left";
@@ -653,7 +763,6 @@
         ctx.fillText(priceVal.toFixed(this.pairCfg.decimals), plotW + 6, y);
       }
 
-      // Garis pembatas sumbu kanan & bawah
       ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
       ctx.beginPath();
       ctx.moveTo(plotW + 0.5, 0);
@@ -662,13 +771,11 @@
       ctx.lineTo(W, plotH + 0.5);
       ctx.stroke();
 
-      // Clip area plot agar candle tidak menabrak sumbu harga/waktu saat digeser vertikal
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, plotW, plotH);
       ctx.clip();
 
-      // Auto SNR
       if (this.showSNR) {
         const levels = this.detectKeyLevels(visible);
         for (const lv of levels) {
@@ -732,7 +839,6 @@
         ctx.fillRect(Math.round(x - bodyW / 2), Math.round(bodyTop), bodyW, Math.round(bodyH));
       }
 
-      // Indikator EMA 20 & EMA 50
       if (this.showEMA) {
         const drawCurve = (series, strokeColor) => {
           ctx.strokeStyle = strokeColor;
@@ -757,7 +863,6 @@
         drawCurve(this.computeEMA(50), "#f59e0b");
       }
 
-      // Garis harga live horizontal di dalam plot
       const latest = this.candles[this.candles.length - 1];
       if (latest) {
         const rawLiveY = priceToY(latest.close);
@@ -779,7 +884,6 @@
 
       ctx.restore();
 
-      // Label Waktu Sumbu X (WIB)
       ctx.fillStyle = "#64748b";
       ctx.font = "600 9.5px Inter, -apple-system, sans-serif";
       ctx.textAlign = "center";
@@ -793,7 +897,6 @@
         }
       }
 
-      // Pill Harga Live + Countdown di Sumbu Kanan
       if (latest) {
         const rawLiveY = priceToY(latest.close);
         const clampedLiveY = Math.max(16, Math.min(plotH - 16, rawLiveY));
@@ -826,7 +929,6 @@
     }
 
     bindEvents() {
-      // --- MOUSE GESTURES ---
       this.canvas.addEventListener("mousedown", (e) => {
         const rect = this.canvas.getBoundingClientRect();
         const lx = e.clientX - rect.left;
@@ -878,7 +980,6 @@
         this.requestDraw();
       }, { passive: false });
 
-      // --- TOUCH GESTURES (1-Jari Pan 2D / Axis Drag, 2-Jari Pinch Zoom, Double-Tap Reset) ---
       this.canvas.addEventListener("touchstart", (e) => {
         if (e.touches.length === 1) {
           const now = Date.now();
@@ -917,17 +1018,14 @@
           const dy = e.touches[0].clientY - this.dragStartY;
 
           if (this.gestureMode === "pan2d") {
-            // Geser bebas horizontal + vertikal seperti TradingView
             this.scrollBars = this.dragStartScroll + (dx / this.barStep);
             this.panOffsetY = this.dragStartPanY + dy;
             this.autoScaleY = false;
           } else if (this.gestureMode === "priceScale") {
-            // Geser sumbu harga kanan atas/bawah untuk compress/expand candle
             const factor = Math.exp(-dy * 0.008);
             this.priceZoomY = Math.max(0.2, Math.min(5.0, this.dragStartZoomY * factor));
             this.autoScaleY = false;
           } else if (this.gestureMode === "timeScale") {
-            // Geser sumbu waktu bawah kiri/kanan untuk zoom horizontal
             const factor = Math.exp(-dx * 0.007);
             this.barStep = Math.max(3, Math.min(34, this.dragStartStep * factor));
           }
@@ -964,7 +1062,7 @@
     }
 
     getPair() {
-      return GFX_PAIRS.find(p => p.id === this.currentPairId) || GFX_PAIRS[1];
+      return GFX_PAIRS.find(p => p.id === this.currentPairId) || GFX_PAIRS[0];
     }
 
     getTf() {
@@ -995,10 +1093,10 @@
         <div id="gfx-terminal-root" style="width:100%;font-family:'Inter',-apple-system,sans-serif;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;">
             <span style="font-size:0.74rem;font-weight:800;letter-spacing:0.02em;">
-              GFXC Engine <span style="opacity:0.65;font-weight:600;">• Bybit Feed</span>
+              GFXC Engine <span style="opacity:0.65;font-weight:600;">• Pepperstone</span>
             </span>
             <span id="gfx-live-badge" style="font-size:0.71rem;font-weight:800;font-variant-numeric:tabular-nums;padding:3px 8px;border-radius:7px;background:rgba(16,185,129,0.18);color:#34d399;white-space:nowrap;">
-              ● BYBIT
+              ● PEPPERSTONE
             </span>
           </div>
 
