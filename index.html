@@ -164,5 +164,376 @@
   <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
   <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
   <script src="js/ionicons-setup.js?v=1"></script>
+<!-- ==================== MODUL FINAL GENZ FOREX ==================== -->
+<div id="gzfx-app-module">
+  <style>
+    #gzfx-app-module {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #ffffff;
+      box-sizing: border-box;
+    }
+    #gzfx-app-module *, #gzfx-app-module *::before, #gzfx-app-module *::after {
+      box-sizing: border-box;
+    }
+    .gzfx-stat-card {
+      width: 100%;
+      max-width: 340px;
+      margin: 16px auto;
+      padding: 20px 22px;
+      border-radius: 22px;
+      background: rgba(18, 20, 26, 0.8);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .gzfx-stat-card.gzfx-is-dev { cursor: pointer; }
+    .gzfx-stat-card.gzfx-is-dev:hover {
+      transform: translateY(-2px);
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+    .gzfx-stat-label { font-size: 0.92rem; font-weight: 500; color: #9ca3af; margin-bottom: 6px; }
+    .gzfx-stat-value { font-size: 1.8rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; color: #ffffff; }
+    .gzfx-stat-caption { font-size: 1.2rem; font-weight: 700; color: #f3f4f6; margin-top: 3px; }
+    .gzfx-stat-icon {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      display: flex; align-items: center; justify-content: center;
+      color: #ffffff; flex-shrink: 0;
+    }
+    #gzfx-dev-drawer {
+      display: none; width: 100%; max-width: 520px;
+      margin: 12px auto 24px auto; padding: 18px; border-radius: 24px;
+      background: rgba(15, 17, 23, 0.9);
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    }
+    .gzfx-dev-topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .gzfx-dev-title { font-size: 0.98rem; font-weight: 700; color: #f8fafc; }
+    .gzfx-dev-tag {
+      font-size: 0.72rem; font-weight: 600; color: #10b981;
+      background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 4px 10px; border-radius: 999px;
+    }
+    .gzfx-dev-search {
+      width: 100%; background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 14px;
+      padding: 11px 14px; color: #ffffff; font-size: 0.88rem;
+      margin-bottom: 14px; outline: none;
+    }
+    .gzfx-dev-search:focus { border-color: rgba(16, 185, 129, 0.5); }
+    .gzfx-trader-list { display: flex; flex-direction: column; gap: 10px; max-height: 380px; overflow-y: auto; }
+    .gzfx-trader-item {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 18px; padding: 15px 16px; cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .gzfx-trader-item:hover { background: rgba(255, 255, 255, 0.055); border-color: rgba(255, 255, 255, 0.18); }
+    .gzfx-trader-main { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .gzfx-trader-row-top { display: flex; align-items: center; gap: 10px; }
+    .gzfx-dot {
+      width: 11px; height: 11px; border-radius: 50%;
+      background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.7); flex-shrink: 0;
+    }
+    .gzfx-dot.offline { background: #6b7280; box-shadow: none; }
+    .gzfx-trader-name { font-size: 1.05rem; font-weight: 700; color: #ffffff; }
+    .gzfx-trader-sub { margin-top: 5px; font-size: 0.8rem; color: #9ca3af; display: flex; align-items: center; gap: 6px; }
+    .gzfx-badges { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .gzfx-pill {
+      background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.09);
+      color: #f3f4f6; font-size: 0.72rem; font-weight: 700; padding: 6px 10px;
+      border-radius: 10px; text-transform: uppercase; letter-spacing: 0.03em;
+    }
+    .gzfx-pill.vvip { color: #34d399; border-color: rgba(52, 211, 153, 0.35); background: rgba(16, 185, 129, 0.12); }
+    .gzfx-dev-controls {
+      display: none; margin-top: 12px; padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.78rem;
+    }
+    .gzfx-trader-item.expanded .gzfx-dev-controls { display: block; }
+    .gzfx-secret-email { color: #38bdf8; margin-bottom: 10px; word-break: break-all; }
+    .gzfx-ctrl-btns { display: flex; gap: 8px; }
+    .gzfx-mini-btn {
+      flex: 1; padding: 8px 10px; border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.06);
+      color: #ffffff; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+    }
+    #gzfx-username-modal {
+      display: none; position: fixed; inset: 0; z-index: 999999;
+      background: rgba(5, 7, 12, 0.85); backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px); align-items: center; justify-content: center; padding: 20px;
+    }
+    .gzfx-modal-box {
+      width: 100%; max-width: 400px; padding: 26px 22px; border-radius: 26px;
+      background: rgba(20, 24, 34, 0.94); border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65); text-align: center;
+    }
+    .gzfx-modal-title { font-size: 1.25rem; font-weight: 800; margin: 0 0 8px 0; color: #ffffff; }
+    .gzfx-modal-desc { font-size: 0.85rem; color: #9ca3af; line-height: 1.45; margin: 0 0 18px 0; }
+    .gzfx-modal-input {
+      width: 100%; padding: 13px 16px; border-radius: 14px;
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #ffffff; font-size: 0.95rem; outline: none; margin-bottom: 10px;
+    }
+    .gzfx-modal-input:focus { border-color: #10b981; }
+    .gzfx-modal-error { font-size: 0.78rem; color: #f87171; min-height: 18px; margin-bottom: 10px; }
+    .gzfx-modal-btn {
+      width: 100%; padding: 13px; border: none; border-radius: 14px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+    }
+  </style>
+
+  <div class="gzfx-stat-card" id="gzfx-stat-trigger">
+    <div>
+      <div class="gzfx-stat-label">Statistik</div>
+      <div class="gzfx-stat-value" id="gzfx-counter-total">0</div>
+      <div class="gzfx-stat-caption">User / Trader</div>
+    </div>
+    <div class="gzfx-stat-icon">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+        <rect x="4" y="12" width="4" height="8" rx="1.5"></rect>
+        <rect x="10" y="6" width="4" height="14" rx="1.5"></rect>
+        <rect x="16" y="10" width="4" height="10" rx="1.5"></rect>
+      </svg>
+    </div>
+  </div>
+
+  <div id="gzfx-dev-drawer">
+    <div class="gzfx-dev-topbar">
+      <span class="gzfx-dev-title">Daftar Trader GenZ Forex</span>
+      <span class="gzfx-dev-tag">● Server Privat Dev</span>
+    </div>
+    <input type="text" class="gzfx-dev-search" id="gzfx-search-box" placeholder="Cari username trader..." />
+    <div class="gzfx-trader-list" id="gzfx-trader-list"></div>
+  </div>
+
+  <div id="gzfx-username-modal">
+    <div class="gzfx-modal-box">
+      <h3 class="gzfx-modal-title">Buat Nama Trader Kamu</h3>
+      <p class="gzfx-modal-desc">
+        Email kamu otomatis disembunyikan demi privasi. Pilih nama trader unik untuk masuk ke GenZ Forex (contoh: <b>Trader malang</b>).
+      </p>
+      <input type="text" class="gzfx-modal-input" id="gzfx-new-username" placeholder="Masukkan nama trader..." maxlength="24" />
+      <div class="gzfx-modal-error" id="gzfx-username-err"></div>
+      <button type="button" class="gzfx-modal-btn" id="gzfx-save-username-btn">Simpan & Masuk Dashboard</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const DEV_EMAIL = "anjassghhbv@gmail.com";
+  const SUPABASE_URL = "https://hirlvprzhpdypjuzfsta.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T";
+
+  let sbClient = null;
+  let isDev = false;
+  let allTraders = [];
+  let activeUser = null;
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function ensureSupabase(callback) {
+    if (window.supabaseClient && window.supabaseClient.auth) {
+      sbClient = window.supabaseClient;
+      return callback();
+    }
+    if (typeof supabase !== "undefined" && supabase.auth) {
+      sbClient = supabase;
+      return callback();
+    }
+    if (window.supabase && typeof window.supabase.createClient === "function") {
+      window.supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      sbClient = window.supabaseClient;
+      return callback();
+    }
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+    script.onload = () => {
+      window.supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      sbClient = window.supabaseClient;
+      callback();
+    };
+    document.head.appendChild(script);
+  }
+
+  async function initModule() {
+    if (!sbClient) return;
+    const { data: sessionData } = await sbClient.auth.getSession();
+    if (sessionData && sessionData.session && sessionData.session.user) {
+      await handleLoginUser(sessionData.session.user);
+    }
+    sbClient.auth.onAuthStateChange(async (_event, session) => {
+      if (session && session.user) {
+        await handleLoginUser(session.user);
+      }
+    });
+  }
+
+  async function handleLoginUser(user) {
+    activeUser = user;
+    const email = (user.email || "").toLowerCase();
+    isDev = email === DEV_EMAIL;
+
+    let { data: profile } = await sbClient
+      .from("profiles").select("*").eq("id", user.id).maybeSingle();
+
+    if (!profile) {
+      const payload = {
+        id: user.id,
+        email: user.email,
+        role: isDev ? "developer" : "user",
+        subscription_tier: isDev ? "vvip" : "free",
+        trader_username: isDev ? "Developer GenZ" : null,
+        is_active: true
+      };
+      const { data: inserted } = await sbClient
+        .from("profiles").insert(payload).select().maybeSingle();
+      profile = inserted || payload;
+    }
+
+    if (!isDev && !profile.trader_username) {
+      document.getElementById("gzfx-username-modal").style.display = "flex";
+    }
+
+    const { data: counters } = await sbClient.rpc("get_app_counters");
+    if (counters && typeof counters.total_users !== "undefined") {
+      document.getElementById("gzfx-counter-total").innerText =
+        Number(counters.total_users).toLocaleString("id-ID");
+    }
+
+    const statCard = document.getElementById("gzfx-stat-trigger");
+    const devDrawer = document.getElementById("gzfx-dev-drawer");
+
+    if (isDev) {
+      statCard.classList.add("gzfx-is-dev");
+      await refreshDevList();
+    } else if (devDrawer) {
+      devDrawer.remove();
+    }
+  }
+
+  async function refreshDevList() {
+    const { data: list } = await sbClient
+      .from("profiles").select("*").order("created_at", { ascending: false });
+    allTraders = list || [];
+    renderDevList();
+  }
+
+  function renderDevList() {
+    const keyword = (document.getElementById("gzfx-search-box")?.value || "").toLowerCase();
+    const container = document.getElementById("gzfx-trader-list");
+    if (!container) return;
+
+    const filtered = allTraders.filter(t =>
+      (t.trader_username || "").toLowerCase().includes(keyword) ||
+      (t.email || "").toLowerCase().includes(keyword)
+    );
+
+    container.innerHTML = filtered.map(t => {
+      const nama = escapeHtml(t.trader_username || "Trader Baru");
+      const handle = escapeHtml((t.trader_username || "trader").toLowerCase().replace(/\s+/g, ""));
+      const tier = escapeHtml((t.subscription_tier || "FREE").toUpperCase());
+      const aktif = t.is_active !== false;
+      const emailAsli = escapeHtml(t.email || "-");
+
+      return `
+        <div class="gzfx-trader-item" onclick="this.classList.toggle('expanded')">
+          <div class="gzfx-trader-main">
+            <div>
+              <div class="gzfx-trader-row-top">
+                <span class="gzfx-dot ${aktif ? '' : 'offline'}"></span>
+                <span class="gzfx-trader-name">${nama}</span>
+              </div>
+              <div class="gzfx-trader-sub">
+                <span>👤 @${handle}</span>
+                <span>•</span>
+                <span>GenZ Forex</span>
+              </div>
+            </div>
+            <div class="gzfx-badges">
+              <span class="gzfx-pill ${tier === 'VVIP' || tier === 'VIP' || tier === 'PRO' ? 'vvip' : ''}">${tier}</span>
+              <span class="gzfx-pill">${aktif ? 'AKTIF' : 'OFF'}</span>
+            </div>
+          </div>
+          <div class="gzfx-dev-controls" onclick="event.stopPropagation()">
+            <div class="gzfx-secret-email">🔒 Email Privat: ${emailAsli}</div>
+            <div class="gzfx-ctrl-btns">
+              <button class="gzfx-mini-btn" onclick="window._gzfxToggleTier('${t.id}', '${t.subscription_tier || 'free'}')">
+                Ubah Paket (${tier === 'VVIP' ? 'Jadi FREE' : 'Jadi VVIP'})
+              </button>
+              <button class="gzfx-mini-btn" onclick="window._gzfxToggleStatus('${t.id}', ${aktif})">
+                ${aktif ? 'Nonaktifkan' : 'Aktifkan'}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("") || `<div style="text-align:center;color:#6b7280;padding:16px;">Belum ada trader terdaftar.</div>`;
+  }
+
+  window._gzfxToggleTier = async (id, currentTier) => {
+    if (!isDev) return;
+    const nextTier = currentTier === "vvip" ? "free" : "vvip";
+    await sbClient.from("profiles").update({ subscription_tier: nextTier }).eq("id", id);
+    await refreshDevList();
+  };
+
+  window._gzfxToggleStatus = async (id, currentActive) => {
+    if (!isDev) return;
+    await sbClient.from("profiles").update({ is_active: !currentActive }).eq("id", id);
+    await refreshDevList();
+  };
+
+  document.getElementById("gzfx-stat-trigger")?.addEventListener("click", () => {
+    if (!isDev) return;
+    const drawer = document.getElementById("gzfx-dev-drawer");
+    if (drawer) drawer.style.display = drawer.style.display === "block" ? "none" : "block";
+  });
+
+  document.getElementById("gzfx-search-box")?.addEventListener("input", renderDevList);
+
+  document.getElementById("gzfx-save-username-btn")?.addEventListener("click", async () => {
+    const input = document.getElementById("gzfx-new-username");
+    const errBox = document.getElementById("gzfx-username-err");
+    const namaBaru = (input.value || "").trim().replace(/[^a-zA-Z0-9_ ]/g, "");
+
+    if (namaBaru.length < 3) {
+      errBox.innerText = "Nama trader minimal 3 karakter.";
+      return;
+    }
+
+    errBox.innerText = "Menyimpan...";
+    const { error } = await sbClient
+      .from("profiles").update({ trader_username: namaBaru }).eq("id", activeUser.id);
+
+    if (error) {
+      errBox.innerText = "Nama trader sudah dipakai, coba nama lain.";
+      return;
+    }
+
+    document.getElementById("gzfx-username-modal").style.display = "none";
+    await handleLoginUser(activeUser);
+  });
+
+  const boot = () => ensureSupabase(initModule);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();
+</script>
+<!-- ==================== AKHIR MODUL FINAL GENZ FOREX ==================== -->
 </body>
 </html>
