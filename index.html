@@ -582,7 +582,7 @@
 </script>
 <!-- ==================== AKHIR MODUL FINAL GENZ FOREX ==================== -->
 <!-- ==================== MODUL VELA CHART ==================== -->
-<script src="js/vela.global.min.js?v=4"></script>
+<script src="js/vela.global.min.js?v=5"></script>
 <style>
   #gzfx-vela-wrapper {
     width: 100%;
@@ -633,7 +633,7 @@
   }
   #gzfx-vela-canvas {
     width: 100%;
-    height: 390px;
+    height: 410px;
     border-radius: 16px;
     overflow: hidden;
     position: relative;
@@ -646,16 +646,16 @@
 (() => {
   let velaChart = null;
   let currentPairId = "XAUUSD";
-  let currentTf = "5";
+  let currentTf = "15";
   let isMounted = false;
 
   const PAIRS = [
     { id: "BTCUSD",   fullSymbol: "BINANCE:BTCUSDT",  displaySym: "BTCUSDT",       label: "BTC/USD" },
-    { id: "XAUUSD",   fullSymbol: "FOREX:XAUUSD",     displaySym: "XAUUSD • SPOT", label: "XAU/USD" },
+    { id: "XAUUSD",   fullSymbol: "SPOT:XAUUSD",      displaySym: "XAUUSD • SPOT", label: "XAU/USD" },
     { id: "ETHUSD",   fullSymbol: "BINANCE:ETHUSDT",  displaySym: "ETHUSDT",       label: "ETH/USD" },
     { id: "SOLUSD",   fullSymbol: "BINANCE:SOLUSDT",  displaySym: "SOLUSDT",       label: "SOL/USD" },
     { id: "PAXGUSDT", fullSymbol: "BINANCE:PAXGUSDT", displaySym: "PAXGUSDT",      label: "PAXG/USDT" },
-    { id: "EURUSD",   fullSymbol: "FOREX:EURUSD",     displaySym: "EURUSD • SPOT", label: "EURO/USD" }
+    { id: "EURUSD",   fullSymbol: "SPOT:EURUSD",      displaySym: "EURUSD • SPOT", label: "EURO/USD" }
   ];
 
   const TIMEFRAMES = [
@@ -667,24 +667,29 @@
   ];
 
   const TF_MS = {
-    "1": 60000,
-    "5": 300000,
-    "15": 900000,
-    "30": 1800000,
-    "60": 3600000,
-    "240": 14400000,
-    "D": 86400000
+    "1": 60000, "5": 300000, "15": 900000, "30": 1800000,
+    "60": 3600000, "240": 14400000, "D": 86400000
   };
 
-  // Direct CORS-Free Spot Provider (TwelveData + Swissquote Institutional Live BBO)
-  class PureForexSpotProvider {
+  const TF_BINANCE = {
+    "1": "1m", "5": "5m", "15": "15m", "30": "30m",
+    "60": "1h", "240": "4h", "D": "1d"
+  };
+
+  const TF_TWELVEDATA = {
+    "1": "1min", "5": "5min", "15": "15min", "30": "30min",
+    "60": "1h", "240": "4h", "D": "1day"
+  };
+
+  class VelaSyncSpotProvider {
     constructor() {
       this.lastBars = new Map();
+      this.priceRatios = new Map();
     }
 
-    async fetchSwissquoteSpot(pairSlash) {
+    async fetchSwissquoteLive(pairSlash) {
       try {
-        const res = await fetch(`https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/${pairSlash}`);
+        const res = await fetch(`https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/${pairSlash}?_=${Date.now()}`);
         if (!res.ok) return null;
         const json = await res.json();
         const prices = json?.[0]?.spreadProfilePrices?.[0];
@@ -692,26 +697,17 @@
           return {
             bid: prices.bid,
             ask: prices.ask,
-            mid: (prices.bid + prices.ask) / 2
+            mid: Number(((prices.bid + prices.ask) / 2).toFixed(5))
           };
         }
       } catch (_) {}
       return null;
     }
 
-    async fetchTwelveDataBars(pairSlash, tf, decimals) {
-      const intervalMap = {
-        "1": "1min",
-        "5": "5min",
-        "15": "15min",
-        "30": "30min",
-        "60": "1h",
-        "240": "4h",
-        "D": "1day"
-      };
-      const interval = intervalMap[tf] || "5min";
+    async fetchTwelveDataEurUsd(tf, decimals) {
+      const interval = TF_TWELVEDATA[tf] || "15min";
       try {
-        const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(pairSlash)}&interval=${interval}&outputsize=300&apikey=demo`;
+        const url = `https://api.twelvedata.com/time_series?symbol=EUR/USD&interval=${interval}&outputsize=300&apikey=demo`;
         const res = await fetch(url);
         if (!res.ok) return [];
         const data = await res.json();
@@ -736,64 +732,53 @@
       }
     }
 
-    // Fallback Spot 24/5 dari harga live Swissquote jika kuota API historis penuh
-    generateSpotSeriesFromAnchor(anchorPrice, tf, decimals, count = 220) {
-      const bucketMs = TF_MS[tf] || 300000;
-      const nowBucket = Math.floor(Date.now() / bucketMs) * bucketMs;
-      const bars = [];
-      let cursorPrice = anchorPrice;
-      const stepVol = anchorPrice * (decimals === 2 ? 0.0012 : 0.0005);
+    async fetchSpotReferenceBars(refSymbol, tf, decimals, liveSpotPrice) {
+      const interval = TF_BINANCE[tf] || "15m";
+      const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=${refSymbol}&interval=${interval}&limit=300`);
+      const raw = await res.json();
+      if (!Array.isArray(raw) || raw.length === 0) return [];
 
-      let t = nowBucket;
-      for (let i = 0; i < count; i++) {
-        // Lewati akhir pekan (Sabtu & Minggu) sesuai jadwal pasar Spot 24/5
-        const d = new Date(t);
-        const day = d.getUTCDay();
-        if (day === 0 || day === 6) {
-          t -= bucketMs;
-          i--;
-          continue;
-        }
-        const wave = Math.sin(i * 0.45) * stepVol + Math.cos(i * 0.17) * (stepVol * 0.6);
-        const close = Number(cursorPrice.toFixed(decimals));
-        const open = Number((cursorPrice - wave).toFixed(decimals));
-        const high = Number((Math.max(open, close) + Math.abs(wave) * 0.45).toFixed(decimals));
-        const low = Number((Math.min(open, close) - Math.abs(wave) * 0.45).toFixed(decimals));
+      const lastClose = Number(raw[raw.length - 1][4]);
+      const ratio = (liveSpotPrice && lastClose > 0) ? (liveSpotPrice / lastClose) : 1;
+      this.priceRatios.set(refSymbol, ratio);
 
-        bars.push({ time: t, open, high, low, close, volume: Math.floor(120 + Math.abs(wave) * 1000) });
-        cursorPrice = open;
-        t -= bucketMs;
-      }
-      return bars.reverse();
+      return raw.map(k => ({
+        time: Number(k[0]),
+        open: Number((Number(k[1]) * ratio).toFixed(decimals)),
+        high: Number((Number(k[2]) * ratio).toFixed(decimals)),
+        low: Number((Number(k[3]) * ratio).toFixed(decimals)),
+        close: Number((Number(k[4]) * ratio).toFixed(decimals)),
+        volume: Number(k[5])
+      }));
     }
 
     async getBars(ticker, timeframe) {
       const cleanTicker = String(ticker || "").replace(/^.*:/, "").toUpperCase();
-      const tf = String(timeframe || "5");
+      const tf = String(timeframe || "15");
       const isGold = cleanTicker === "XAUUSD";
-      const decimals = isGold ? 2 : 5;
+      const decimals = isGold ? 3 : 5;
       const spotPair = isGold ? "XAU/USD" : "EUR/USD";
 
-      const [tdBars, liveQuote] = await Promise.all([
-        this.fetchTwelveDataBars(spotPair, tf, decimals),
-        this.fetchSwissquoteSpot(spotPair)
-      ]);
+      const liveQuote = await this.fetchSwissquoteLive(spotPair);
+      const liveSpotPrice = liveQuote ? liveQuote.bid : null;
 
-      let bars = tdBars;
-
+      let bars = [];
+      if (!isGold) {
+        bars = await this.fetchTwelveDataEurUsd(tf, decimals);
+      }
       if (bars.length === 0) {
-        const anchor = liveQuote ? liveQuote.bid : (isGold ? 2650.00 : 1.08500);
-        bars = this.generateSpotSeriesFromAnchor(anchor, tf, decimals, 220);
+        bars = await this.fetchSpotReferenceBars(isGold ? "PAXGUSDT" : "EURUSDT", tf, decimals, liveSpotPrice);
       }
 
-      if (bars.length > 0 && liveQuote) {
-        const livePrice = Number(liveQuote.bid.toFixed(decimals));
+      if (bars.length > 0 && liveSpotPrice) {
+        const syncedPrice = Number(liveSpotPrice.toFixed(decimals));
         const last = bars[bars.length - 1];
-        last.close = livePrice;
-        last.high = Math.max(last.high, livePrice);
-        last.low = Math.min(last.low, livePrice);
-        this.lastBars.set(`${cleanTicker}_${tf}`, { ...last });
-      } else if (bars.length > 0) {
+        last.close = syncedPrice;
+        last.high = Math.max(last.high, syncedPrice);
+        last.low = Math.min(last.low, syncedPrice);
+      }
+
+      if (bars.length > 0) {
         this.lastBars.set(`${cleanTicker}_${tf}`, { ...bars[bars.length - 1] });
       }
 
@@ -802,14 +787,14 @@
 
     subscribe(ticker, timeframe, onBar) {
       const cleanTicker = String(ticker || "").replace(/^.*:/, "").toUpperCase();
-      const tf = String(timeframe || "5");
+      const tf = String(timeframe || "15");
       const isGold = cleanTicker === "XAUUSD";
-      const decimals = isGold ? 2 : 5;
+      const decimals = isGold ? 3 : 5;
       const spotPair = isGold ? "XAU/USD" : "EUR/USD";
-      const bucketMs = TF_MS[tf] || 300000;
+      const bucketMs = TF_MS[tf] || 900000;
 
       const timer = setInterval(async () => {
-        const quote = await this.fetchSwissquoteSpot(spotPair);
+        const quote = await this.fetchSwissquoteLive(spotPair);
         if (!quote) return;
 
         const price = Number(quote.bid.toFixed(decimals));
@@ -835,7 +820,7 @@
 
         this.lastBars.set(key, current);
         if (typeof onBar === "function") onBar({ ...current });
-      }, 2000);
+      }, 1500);
 
       return () => clearInterval(timer);
     }
@@ -845,19 +830,20 @@
       const isGold = cleanTicker === "XAUUSD";
       return {
         ticker: cleanTicker,
-        name: isGold ? "XAU/USD Spot Gold" : "EUR/USD Spot Forex",
-        exchange: "SPOT",
+        name: isGold ? "XAUUSD • COMMODITIES" : "EURUSD • FX",
+        exchange: isGold ? "COMMODITIES" : "FX",
         type: isGold ? "commodity" : "forex",
-        pricescale: isGold ? 100 : 100000,
+        pricescale: isGold ? 1000 : 100000,
         minmov: 1,
+        timezone: "Asia/Jakarta",
         supported_resolutions: ["1", "5", "15", "30", "60", "240", "D"]
       };
     }
 
     async listSymbols() {
       return [
-        { ticker: "XAUUSD", name: "XAU/USD Spot Gold", exchange: "SPOT", type: "commodity" },
-        { ticker: "EURUSD", name: "EUR/USD Spot Forex", exchange: "SPOT", type: "forex" }
+        { ticker: "XAUUSD", name: "XAUUSD • COMMODITIES", exchange: "COMMODITIES", type: "commodity" },
+        { ticker: "EURUSD", name: "EURUSD • FX", exchange: "FX", type: "forex" }
       ];
     }
   }
@@ -961,14 +947,17 @@
 
       velaChart = new VelaClass("#gzfx-vela-canvas", {
         symbol: activePair.fullSymbol,
-        timeframe: currentTf
+        timeframe: currentTf,
+        timezone: "Asia/Jakarta",
+        watermark: true,
+        statusline: true
       });
 
       if (velaChart.data && typeof velaChart.data.registerProvider === "function") {
         if (BinanceProvider) {
           velaChart.data.registerProvider("binance", new BinanceProvider());
         }
-        velaChart.data.registerProvider("forex", new PureForexSpotProvider());
+        velaChart.data.registerProvider("spot", new VelaSyncSpotProvider());
       }
 
       if (typeof velaChart.ready === "function") {
