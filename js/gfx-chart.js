@@ -758,66 +758,10 @@
         ctx.fillText(this.getCountdownText(), plotW + rightAxisW / 2, tagY + 22);
       }
 
-      if (this.crosshair) {
-        const { x, y, index } = this.crosshair;
-        const cx = Math.max(0, Math.min(plotW, x));
-        const cy = Math.max(priceAreaTop, Math.min(priceAreaBottom, y));
-
-        ctx.save();
-        ctx.setLineDash([3, 3]);
-        ctx.strokeStyle = "rgba(226, 232, 240, 0.45)";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(Math.round(cx) + 0.5, topPad);
-        ctx.lineTo(Math.round(cx) + 0.5, plotH);
-        ctx.moveTo(0, Math.round(cy) + 0.5);
-        ctx.lineTo(plotW, Math.round(cy) + 0.5);
-        ctx.stroke();
-        ctx.restore();
-
-        const hoverPrice = yToPrice(cy);
-        ctx.fillStyle = "#1e293b";
-        ctx.fillRect(plotW + 2, cy - 9, rightAxisW - 4, 18);
-        ctx.fillStyle = "#f8fafc";
-        ctx.textAlign = "center";
-        ctx.font = "700 9.5px Inter, sans-serif";
-        ctx.fillText(hoverPrice.toFixed(this.pairCfg.decimals), plotW + rightAxisW / 2, cy);
-
-        const bar = this.candles[index];
-        if (bar) {
-          const timeStr = formatWIB(bar.time, true) + " WIB";
-          const boxW = 92;
-          const boxX = Math.max(2, Math.min(plotW - boxW - 2, cx - boxW / 2));
-          ctx.fillStyle = "#1e293b";
-          ctx.fillRect(boxX, plotH + 2, boxW, bottomAxisH - 4);
-          ctx.fillStyle = "#f8fafc";
-          ctx.fillText(timeStr, boxX + boxW / 2, plotH + bottomAxisH / 2);
-        }
-      }
+      
     }
 
-    updateCrosshairFromPoint(clientX, clientY) {
-      const rect = this.canvas.getBoundingClientRect();
-      const x = clientX - rect.left;
-      const y = clientY - rect.top;
-      const rightAxisW = this.pairCfg.decimals >= 5 ? 66 : 60;
-      const plotW = this.width - rightAxisW;
-
-      if (x < 0 || x > plotW || y < 0 || y > this.height - 24 || this.candles.length === 0) {
-        this.crosshair = null;
-        this.requestDraw();
-        this.notifyLiveState();
-        return;
-      }
-
-      const endIdx = this.candles.length - this.scrollBars;
-      const offsetFromEnd = Math.round((plotW - (this.rightOffsetBars * this.barStep) - x - (this.barStep / 2)) / this.barStep);
-      const index = Math.max(0, Math.min(this.candles.length - 1, (endIdx - 1) - offsetFromEnd));
-
-      this.crosshair = { x, y, index };
-      this.requestDraw();
-      this.notifyLiveState();
-    }
+    updateCrosshairFromPoint() { this.crosshair = null; }
 
     bindEvents() {
       this.canvas.addEventListener("mousedown", (e) => {
@@ -843,7 +787,7 @@
       });
 
       this.canvas.addEventListener("mousemove", (e) => {
-        if (!this.isDragging) this.updateCrosshairFromPoint(e.clientX, e.clientY);
+        if (!this.isDragging) this.requestDraw();
       });
 
       this.canvas.addEventListener("mouseleave", () => {
@@ -864,7 +808,7 @@
           this.isDragging = true;
           this.dragStartX = e.touches[0].clientX;
           this.dragStartScroll = this.scrollBars;
-          this.updateCrosshairFromPoint(e.touches[0].clientX, e.touches[0].clientY);
+          this.requestDraw();
         } else if (e.touches.length === 2) {
           this.isDragging = false;
           const dx = e.touches[0].clientX - e.touches[1].clientX;
@@ -880,7 +824,7 @@
           const dx = e.touches[0].clientX - this.dragStartX;
           const deltaBars = Math.round(dx / this.barStep);
           this.scrollBars = Math.max(0, this.dragStartScroll + deltaBars);
-          this.updateCrosshairFromPoint(e.touches[0].clientX, e.touches[0].clientY);
+          this.requestDraw();
           if (typeof this.callbacks.onScrollChange === "function") {
             this.callbacks.onScrollChange(this.scrollBars);
           }
