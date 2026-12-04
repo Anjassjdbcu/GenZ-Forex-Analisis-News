@@ -582,7 +582,7 @@
 </script>
 <!-- ==================== AKHIR MODUL FINAL GENZ FOREX ==================== -->
 <!-- ==================== MODUL VELA CHART ==================== -->
-<script src="js/vela.global.min.js?v=1"></script>
+<script src="js/vela.global.min.js?v=3"></script>
 <style>
   #gzfx-vela-wrapper {
     width: 100%;
@@ -590,27 +590,32 @@
   }
   .gzfx-vela-toolbar {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
+    flex-direction: column;
     gap: 8px;
     margin-bottom: 10px;
   }
-  .gzfx-vela-group {
-    display: flex;
-    align-items: center;
+  .gzfx-vela-pairs-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    width: 100%;
+  }
+  .gzfx-vela-tfs-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
     gap: 5px;
-    flex-wrap: wrap;
+    width: 100%;
   }
   .gzfx-vela-chip {
-    padding: 5px 10px;
+    padding: 7px 6px;
     border-radius: 10px;
-    font-size: 0.75rem;
+    font-size: 0.74rem;
     font-weight: 700;
     border: 1px solid rgba(255, 255, 255, 0.12);
     background: rgba(255, 255, 255, 0.06);
     color: inherit;
     cursor: pointer;
+    text-align: center;
     transition: all 0.18s ease;
   }
   .gzfx-vela-chip.active {
@@ -623,7 +628,7 @@
     justify-content: space-between;
     align-items: center;
     font-size: 0.72rem;
-    opacity: 0.8;
+    opacity: 0.85;
     margin-bottom: 8px;
   }
   #gzfx-vela-canvas {
@@ -640,18 +645,216 @@
 <script>
 (() => {
   let velaChart = null;
-  let currentSymbol = "BTCUSDT";
-  let currentTf = "1h";
+  let currentPairId = "XAUUSD";
+  let currentTf = "5";
   let isMounted = false;
 
   const PAIRS = [
-    { symbol: "BTCUSDT", label: "BTC/USD" },
-    { symbol: "PAXGUSDT", label: "XAU/USD" },
-    { symbol: "ETHUSDT", label: "ETH/USD" },
-    { symbol: "SOLUSDT", label: "SOL/USD" }
+    { id: "BTCUSD",   fullSymbol: "BINANCE:BTCUSDT",  displaySym: "BTCUSDT",       label: "BTC/USD" },
+    { id: "XAUUSD",   fullSymbol: "FOREX:XAUUSD",     displaySym: "XAUUSD • SPOT", label: "XAU/USD" },
+    { id: "ETHUSD",   fullSymbol: "BINANCE:ETHUSDT",  displaySym: "ETHUSDT",       label: "ETH/USD" },
+    { id: "SOLUSD",   fullSymbol: "BINANCE:SOLUSDT",  displaySym: "SOLUSDT",       label: "SOL/USD" },
+    { id: "PAXGUSDT", fullSymbol: "BINANCE:PAXGUSDT", displaySym: "PAXGUSDT",      label: "PAXG/USDT" },
+    { id: "EURUSD",   fullSymbol: "FOREX:EURUSD",     displaySym: "EURUSD • SPOT", label: "EURO/USD" }
   ];
 
-  const TIMEFRAMES = ["5m", "15m", "1h", "4h", "1d"];
+  const TIMEFRAMES = [
+    { tf: "5",   label: "5M" },
+    { tf: "15",  label: "15M" },
+    { tf: "60",  label: "1H" },
+    { tf: "240", label: "4H" },
+    { tf: "D",   label: "1D" }
+  ];
+
+  const TF_MS = {
+    "1": 60000,
+    "5": 300000,
+    "15": 900000,
+    "30": 1800000,
+    "60": 3600000,
+    "240": 14400000,
+    "D": 86400000
+  };
+
+  // Pure Spot Provider (XAUUSD & EURUSD 24/5 tanpa campuran kripto PAXGUSDT)
+  class PureForexSpotProvider {
+    constructor() {
+      this.lastBars = new Map();
+    }
+
+    async fetchSpotQuote(pairSlash) {
+      try {
+        const res = await fetch(`https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/${pairSlash}`);
+        if (!res.ok) return null;
+        const json = await res.json();
+        const prices = json?.[0]?.spreadProfilePrices?.[0];
+        if (prices && typeof prices.bid === "number" && typeof prices.ask === "number") {
+          return {
+            bid: prices.bid,
+            ask: prices.ask,
+            mid: (prices.bid + prices.ask) / 2
+          };
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    async fetchYahooSpotJson(targetUrl) {
+      const relays = [
+        `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
+      ];
+      for (const url of relays) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (data?.chart?.result?.[0]) return data.chart.result[0];
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    aggregateBars(bars, bucketMs) {
+      const grouped = new Map();
+      for (const b of bars) {
+        const bucket = Math.floor(b.time / bucketMs) * bucketMs;
+        const existing = grouped.get(bucket);
+        if (!existing) {
+          grouped.set(bucket, { ...b, time: bucket });
+        } else {
+          existing.high = Math.max(existing.high, b.high);
+          existing.low = Math.min(existing.low, b.low);
+          existing.close = b.close;
+          existing.volume += b.volume;
+        }
+      }
+      return Array.from(grouped.values()).sort((a, b) => a.time - b.time);
+    }
+
+    async getBars(ticker, timeframe) {
+      const cleanTicker = String(ticker || "").replace(/^.*:/, "").toUpperCase();
+      const tf = String(timeframe || "5");
+      const isGold = cleanTicker === "XAUUSD";
+      const decimals = isGold ? 2 : 5;
+      const yahooSym = isGold ? "XAUUSD%3DX" : "EURUSD%3DX";
+      const spotPair = isGold ? "XAU/USD" : "EUR/USD";
+
+      const intervalMap = {
+        "1":   { interval: "1m",  range: "1d" },
+        "5":   { interval: "5m",  range: "5d" },
+        "15":  { interval: "15m", range: "5d" },
+        "30":  { interval: "30m", range: "1mo" },
+        "60":  { interval: "60m", range: "1mo" },
+        "240": { interval: "60m", range: "3mo" },
+        "D":   { interval: "1d",  range: "2y" }
+      };
+      const cfg = intervalMap[tf] || intervalMap["5"];
+      const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${yahooSym}?interval=${cfg.interval}&range=${cfg.range}`;
+
+      const [result, liveQuote] = await Promise.all([
+        this.fetchYahooSpotJson(yahooUrl),
+        this.fetchSpotQuote(spotPair)
+      ]);
+
+      const timestamps = result?.timestamp || [];
+      const quote = result?.indicators?.quote?.[0] || {};
+      let bars = [];
+
+      for (let i = 0; i < timestamps.length; i++) {
+        const o = quote.open?.[i];
+        const h = quote.high?.[i];
+        const l = quote.low?.[i];
+        const c = quote.close?.[i];
+        if (o == null || h == null || l == null || c == null) continue;
+        bars.push({
+          time: Number(timestamps[i]) * 1000,
+          open: Number(Number(o).toFixed(decimals)),
+          high: Number(Number(h).toFixed(decimals)),
+          low: Number(Number(l).toFixed(decimals)),
+          close: Number(Number(c).toFixed(decimals)),
+          volume: Number(quote.volume?.[i] || 0)
+        });
+      }
+
+      if (tf === "240" && bars.length > 0) {
+        bars = this.aggregateBars(bars, TF_MS["240"]);
+      }
+
+      // Sinkronkan harga penutupan candle spot terakhir dengan harga live Spot saat ini
+      if (bars.length > 0 && liveQuote) {
+        const livePrice = Number(liveQuote.bid.toFixed(decimals));
+        const last = bars[bars.length - 1];
+        last.close = livePrice;
+        last.high = Math.max(last.high, livePrice);
+        last.low = Math.min(last.low, livePrice);
+        this.lastBars.set(`${cleanTicker}_${tf}`, { ...last });
+      }
+
+      return bars;
+    }
+
+    subscribe(ticker, timeframe, onBar) {
+      const cleanTicker = String(ticker || "").replace(/^.*:/, "").toUpperCase();
+      const tf = String(timeframe || "5");
+      const isGold = cleanTicker === "XAUUSD";
+      const decimals = isGold ? 2 : 5;
+      const spotPair = isGold ? "XAU/USD" : "EUR/USD";
+      const bucketMs = TF_MS[tf] || 300000;
+
+      const timer = setInterval(async () => {
+        const quote = await this.fetchSpotQuote(spotPair);
+        if (!quote) return;
+
+        const price = Number(quote.bid.toFixed(decimals));
+        const nowBucket = Math.floor(Date.now() / bucketMs) * bucketMs;
+        const key = `${cleanTicker}_${tf}`;
+        let current = this.lastBars.get(key);
+
+        if (!current || current.time < nowBucket) {
+          current = {
+            time: nowBucket,
+            open: price,
+            high: price,
+            low: price,
+            close: price,
+            volume: 1
+          };
+        } else {
+          current.close = price;
+          current.high = Math.max(current.high, price);
+          current.low = Math.min(current.low, price);
+          current.volume += 1;
+        }
+
+        this.lastBars.set(key, current);
+        if (typeof onBar === "function") onBar({ ...current });
+      }, 2500);
+
+      return () => clearInterval(timer);
+    }
+
+    async getSymbolInfo(ticker) {
+      const cleanTicker = String(ticker || "").replace(/^.*:/, "").toUpperCase();
+      const isGold = cleanTicker === "XAUUSD";
+      return {
+        ticker: cleanTicker,
+        name: isGold ? "XAU/USD Spot Gold" : "EUR/USD Spot Forex",
+        exchange: "SPOT",
+        type: isGold ? "commodity" : "forex",
+        pricescale: isGold ? 100 : 100000,
+        minmov: 1,
+        supported_resolutions: ["1", "5", "15", "30", "60", "240", "D"]
+      };
+    }
+
+    async listSymbols() {
+      return [
+        { ticker: "XAUUSD", name: "XAU/USD Spot Gold", exchange: "SPOT", type: "commodity" },
+        { ticker: "EURUSD", name: "EUR/USD Spot Forex", exchange: "SPOT", type: "forex" }
+      ];
+    }
+  }
 
   function injectVelaLayout() {
     if (isMounted) return true;
@@ -674,20 +877,20 @@
       <div id="gzfx-vela-wrapper">
         <div class="gzfx-vela-status">
           <span><b>Vela WebGL</b> • LuxAlgo Engine</span>
-          <span id="gzfx-vela-feed-badge" style="color:#34d399;">● Live Feed</span>
+          <span id="gzfx-vela-feed-badge" style="color:#34d399;">● Live (XAUUSD • SPOT)</span>
         </div>
         <div class="gzfx-vela-toolbar">
-          <div class="gzfx-vela-group" id="gzfx-vela-pairs">
+          <div class="gzfx-vela-pairs-grid" id="gzfx-vela-pairs">
             ${PAIRS.map(p => `
-              <button type="button" class="gzfx-vela-chip ${p.symbol === currentSymbol ? 'active' : ''}" data-sym="${p.symbol}">
+              <button type="button" class="gzfx-vela-chip ${p.id === currentPairId ? 'active' : ''}" data-pair="${p.id}">
                 ${p.label}
               </button>
             `).join("")}
           </div>
-          <div class="gzfx-vela-group" id="gzfx-vela-tfs">
-            ${TIMEFRAMES.map(tf => `
-              <button type="button" class="gzfx-vela-chip ${tf === currentTf ? 'active' : ''}" data-tf="${tf}">
-                ${tf.toUpperCase()}
+          <div class="gzfx-vela-tfs-grid" id="gzfx-vela-tfs">
+            ${TIMEFRAMES.map(t => `
+              <button type="button" class="gzfx-vela-chip ${t.tf === currentTf ? 'active' : ''}" data-tf="${t.tf}">
+                ${t.label}
               </button>
             `).join("")}
           </div>
@@ -696,10 +899,10 @@
       </div>
     `;
 
-    targetSlot.querySelectorAll("[data-sym]").forEach(btn => {
+    targetSlot.querySelectorAll("[data-pair]").forEach(btn => {
       btn.addEventListener("click", () => {
-        currentSymbol = btn.getAttribute("data-sym");
-        targetSlot.querySelectorAll("[data-sym]").forEach(b => b.classList.remove("active"));
+        currentPairId = btn.getAttribute("data-pair");
+        targetSlot.querySelectorAll("[data-pair]").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         renderVelaChart(true);
       });
@@ -726,7 +929,6 @@
 
     if (!viewChart || !canvasEl || viewChart.classList.contains("hidden")) return;
     if (canvasEl.offsetWidth === 0) return;
-
     if (velaChart && !forceRecreate) return;
 
     const VelaNS = window.Vela || {};
@@ -739,6 +941,8 @@
       return;
     }
 
+    const activePair = PAIRS.find(p => p.id === currentPairId) || PAIRS[1];
+
     try {
       if (velaChart && typeof velaChart.destroy === "function") {
         velaChart.destroy();
@@ -746,16 +950,19 @@
       canvasEl.innerHTML = "";
       if (badgeEl) {
         badgeEl.style.color = "#fbbf24";
-        badgeEl.textContent = "● Memuat data...";
+        badgeEl.textContent = `● Memuat (${activePair.displaySym})...`;
       }
 
       velaChart = new VelaClass("#gzfx-vela-canvas", {
-        symbol: currentSymbol,
+        symbol: activePair.fullSymbol,
         timeframe: currentTf
       });
 
-      if (BinanceProvider && velaChart.data && typeof velaChart.data.registerProvider === "function") {
-        velaChart.data.registerProvider("binance", new BinanceProvider());
+      if (velaChart.data && typeof velaChart.data.registerProvider === "function") {
+        if (BinanceProvider) {
+          velaChart.data.registerProvider("binance", new BinanceProvider());
+        }
+        velaChart.data.registerProvider("forex", new PureForexSpotProvider());
       }
 
       if (typeof velaChart.ready === "function") {
@@ -764,7 +971,7 @@
 
       if (badgeEl) {
         badgeEl.style.color = "#34d399";
-        badgeEl.textContent = `● Live (${currentSymbol})`;
+        badgeEl.textContent = `● Live (${activePair.displaySym})`;
       }
     } catch (err) {
       console.error("Vela init error:", err);
