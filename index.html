@@ -582,7 +582,7 @@
 </script>
 <!-- ==================== AKHIR MODUL FINAL GENZ FOREX ==================== -->
 <!-- ==================== MODUL VELA CHART ==================== -->
-<script src="js/vela.global.min.js?v=5"></script>
+<script src="js/vela.global.min.js?v=7"></script>
 <style>
   #gzfx-vela-wrapper {
     width: 100%;
@@ -684,7 +684,35 @@
   class VelaSyncSpotProvider {
     constructor() {
       this.lastBars = new Map();
-      this.priceRatios = new Map();
+      this.seriesCache = new Map();
+      this.cachedApiKey = null;
+    }
+
+    async getTwelveDataKeyFromVault() {
+      if (this.cachedApiKey) return this.cachedApiKey;
+
+      for (let i = 0; i < 20; i++) {
+        if (window.GenzDB?.sb) break;
+        await new Promise(r => setTimeout(r, 100));
+      }
+
+      if (!window.GenzDB?.sb) return "";
+
+      try {
+        const { data, error } = await window.GenzDB.sb
+          .from("ai_keys")
+          .select("api_key")
+          .eq("id", "twelvedata")
+          .maybeSingle();
+
+        if (!error && data?.api_key) {
+          this.cachedApiKey = data.api_key.trim();
+          return this.cachedApiKey;
+        }
+      } catch (err) {
+        console.warn("Vault key fetch warning:", err);
+      }
+      return "";
     }
 
     async fetchSwissquoteLive(pairSlash) {
@@ -704,16 +732,27 @@
       return null;
     }
 
-    async fetchTwelveDataEurUsd(tf, decimals) {
+    async fetchTwelveDataSpot(spotPair, tf, decimals) {
+      const apiKey = await this.getTwelveDataKeyFromVault();
+      if (!apiKey) return [];
+
+      const cacheKey = `${spotPair}_${tf}`;
+      const cached = this.seriesCache.get(cacheKey);
+      if (cached && (Date.now() - cached.ts) < 45000) {
+        return cached.bars.map(b => ({ ...b }));
+      }
+
       const interval = TF_TWELVEDATA[tf] || "15min";
       try {
-        const url = `https://api.twelvedata.com/time_series?symbol=EUR/USD&interval=${interval}&outputsize=300&apikey=demo`;
+        const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(spotPair)}&interval=${interval}&outputsize=300&apikey=${encodeURIComponent(apiKey)}`;
         const res = await fetch(url);
         if (!res.ok) return [];
         const data = await res.json();
-        if (!Array.isArray(data.values)) return [];
+        if (data?.status === "error" || !Array.isArray(data.values)) {
+          return [];
+        }
 
-        return data.values
+        const bars = data.values
           .map(v => {
             const iso = v.datetime.includes(" ") ? v.datetime.replace(" ", "T") + "Z" : v.datetime + "T00:00:00Z";
             return {
@@ -727,12 +766,17 @@
           })
           .filter(b => !Number.isNaN(b.time) && b.open > 0)
           .sort((a, b) => a.time - b.time);
+
+        if (bars.length > 0) {
+          this.seriesCache.set(cacheKey, { ts: Date.now(), bars: bars.map(b => ({ ...b })) });
+        }
+        return bars;
       } catch (_) {
         return [];
       }
     }
 
-    async fetchSpotReferenceBars(refSymbol, tf, decimals, liveSpotPrice) {
+    async fetchFallbackReferenceBars(refSymbol, tf, decimals, liveSpotPrice) {
       const interval = TF_BINANCE[tf] || "15m";
       const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=${refSymbol}&interval=${interval}&limit=300`);
       const raw = await res.json();
@@ -740,7 +784,6 @@
 
       const lastClose = Number(raw[raw.length - 1][4]);
       const ratio = (liveSpotPrice && lastClose > 0) ? (liveSpotPrice / lastClose) : 1;
-      this.priceRatios.set(refSymbol, ratio);
 
       return raw.map(k => ({
         time: Number(k[0]),
@@ -759,15 +802,16 @@
       const decimals = isGold ? 3 : 5;
       const spotPair = isGold ? "XAU/USD" : "EUR/USD";
 
-      const liveQuote = await this.fetchSwissquoteLive(spotPair);
-      const liveSpotPrice = liveQuote ? liveQuote.bid : null;
+      const [tdBars, liveQuote] = await Promise.all([
+        this.fetchTwelveDataSpot(spotPair, tf, decimals),
+        this.fetchSwissquoteLive(spotPair)
+      ]);
 
-      let bars = [];
-      if (!isGold) {
-        bars = await this.fetchTwelveDataEurUsd(tf, decimals);
-      }
+      const liveSpotPrice = liveQuote ? liveQuote.bid : null;
+      let bars = tdBars;
+
       if (bars.length === 0) {
-        bars = await this.fetchSpotReferenceBars(isGold ? "PAXGUSDT" : "EURUSDT", tf, decimals, liveSpotPrice);
+        bars = await this.fetchFallbackReferenceBars(isGold ? "PAXGUSDT" : "EURUSDT", tf, decimals, liveSpotPrice);
       }
 
       if (bars.length > 0 && liveSpotPrice) {
