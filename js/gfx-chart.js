@@ -564,7 +564,7 @@
       ctx.textBaseline = "middle";
       ctx.fillStyle = "rgba(255, 255, 255, 0.035)";
       ctx.font = "900 42px Inter, -apple-system, sans-serif";
-      ctx.fillText("GFX", plotW / 2, plotH / 2 - 12);
+      ctx.fillText("GFXC", plotW / 2, plotH / 2 - 12);
       ctx.font = "700 12px Inter, -apple-system, sans-serif";
       ctx.fillText(`${this.pairCfg.id} • ${this.tfCfg.label} (${this.pairCfg.sourceLabel})`, plotW / 2, plotH / 2 + 18);
       ctx.restore();
@@ -995,7 +995,7 @@
         <div id="gfx-terminal-root" style="width:100%;font-family:'Inter',-apple-system,sans-serif;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;">
             <span style="font-size:0.74rem;font-weight:800;letter-spacing:0.02em;">
-              GFX Engine <span style="opacity:0.65;font-weight:600;">• Bybit Feed</span>
+              GFXC Engine <span style="opacity:0.65;font-weight:600;">• Bybit Feed</span>
             </span>
             <span id="gfx-live-badge" style="font-size:0.71rem;font-weight:800;font-variant-numeric:tabular-nums;padding:3px 8px;border-radius:7px;background:rgba(16,185,129,0.18);color:#34d399;white-space:nowrap;">
               ● BYBIT
@@ -1124,7 +1124,7 @@
         }
       }, 1000);
 
-      window.GFX = this;
+      window.GFXC = this;
       this.mounted = true;
       return true;
     }
