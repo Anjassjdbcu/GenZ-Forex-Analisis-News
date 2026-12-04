@@ -582,7 +582,7 @@
 </script>
 <!-- ==================== AKHIR MODUL FINAL GENZ FOREX ==================== -->
 <!-- ==================== MODUL VELA CHART ==================== -->
-<script src="js/vela.global.min.js?v=7"></script>
+<script src="js/vela.global.min.js?v=8"></script>
 <style>
   #gzfx-vela-wrapper {
     width: 100%;
@@ -628,12 +628,21 @@
     justify-content: space-between;
     align-items: center;
     font-size: 0.72rem;
-    opacity: 0.85;
+    opacity: 0.92;
     margin-bottom: 8px;
+  }
+  #gzfx-vela-live-price {
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(16, 185, 129, 0.16);
+    color: #34d399;
+    transition: background-color 0.15s ease, color 0.15s ease;
   }
   #gzfx-vela-canvas {
     width: 100%;
-    height: 410px;
+    height: 415px;
     border-radius: 16px;
     overflow: hidden;
     position: relative;
@@ -648,6 +657,7 @@
   let currentPairId = "XAUUSD";
   let currentTf = "15";
   let isMounted = false;
+  let activeCleanup = null;
 
   const PAIRS = [
     { id: "BTCUSD",   fullSymbol: "BINANCE:BTCUSDT",  displaySym: "BTCUSDT",       label: "BTC/USD" },
@@ -681,17 +691,26 @@
     "60": "1h", "240": "4h", "D": "1day"
   };
 
+  function updateLivePriceBadge(priceText, isUp) {
+    const el = document.getElementById("gzfx-vela-live-price");
+    if (!el) return;
+    el.textContent = `● ${priceText}`;
+    el.style.background = isUp ? "rgba(16, 185, 129, 0.22)" : "rgba(239, 68, 68, 0.22)";
+    el.style.color = isUp ? "#34d399" : "#f87171";
+  }
+
   class VelaSyncSpotProvider {
     constructor() {
       this.lastBars = new Map();
       this.seriesCache = new Map();
+      this.priceCache = new Map();
       this.cachedApiKey = null;
     }
 
     async getTwelveDataKeyFromVault() {
       if (this.cachedApiKey) return this.cachedApiKey;
 
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 30; i++) {
         if (window.GenzDB?.sb) break;
         await new Promise(r => setTimeout(r, 100));
       }
@@ -715,30 +734,36 @@
       return "";
     }
 
-    async fetchSwissquoteLive(pairSlash) {
+    async fetchTwelveDataSpotPrice(spotPair) {
+      const cached = this.priceCache.get(spotPair);
+      if (cached && (Date.now() - cached.ts) < 40000) {
+        return cached.price;
+      }
+
+      const apiKey = await this.getTwelveDataKeyFromVault();
+      if (!apiKey) return null;
+
       try {
-        const res = await fetch(`https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/${pairSlash}?_=${Date.now()}`);
+        const url = `https://api.twelvedata.com/price?symbol=${encodeURIComponent(spotPair)}&apikey=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url);
         if (!res.ok) return null;
-        const json = await res.json();
-        const prices = json?.[0]?.spreadProfilePrices?.[0];
-        if (prices && typeof prices.bid === "number" && typeof prices.ask === "number") {
-          return {
-            bid: prices.bid,
-            ask: prices.ask,
-            mid: Number(((prices.bid + prices.ask) / 2).toFixed(5))
-          };
+        const data = await res.json();
+        const p = Number(data?.price);
+        if (!Number.isNaN(p) && p > 0) {
+          this.priceCache.set(spotPair, { ts: Date.now(), price: p });
+          return p;
         }
       } catch (_) {}
       return null;
     }
 
-    async fetchTwelveDataSpot(spotPair, tf, decimals) {
+    async fetchTwelveDataHistory(spotPair, tf, decimals) {
       const apiKey = await this.getTwelveDataKeyFromVault();
       if (!apiKey) return [];
 
       const cacheKey = `${spotPair}_${tf}`;
       const cached = this.seriesCache.get(cacheKey);
-      if (cached && (Date.now() - cached.ts) < 45000) {
+      if (cached && (Date.now() - cached.ts) < 55000) {
         return cached.bars.map(b => ({ ...b }));
       }
 
@@ -776,7 +801,7 @@
       }
     }
 
-    async fetchFallbackReferenceBars(refSymbol, tf, decimals, liveSpotPrice) {
+    async fetchCalibratedReferenceBars(refSymbol, tf, decimals, liveSpotPrice) {
       const interval = TF_BINANCE[tf] || "15m";
       const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=${refSymbol}&interval=${interval}&limit=300`);
       const raw = await res.json();
@@ -802,16 +827,15 @@
       const decimals = isGold ? 3 : 5;
       const spotPair = isGold ? "XAU/USD" : "EUR/USD";
 
-      const [tdBars, liveQuote] = await Promise.all([
-        this.fetchTwelveDataSpot(spotPair, tf, decimals),
-        this.fetchSwissquoteLive(spotPair)
+      const [tdBars, liveSpotPrice] = await Promise.all([
+        this.fetchTwelveDataHistory(spotPair, tf, decimals),
+        this.fetchTwelveDataSpotPrice(spotPair)
       ]);
 
-      const liveSpotPrice = liveQuote ? liveQuote.bid : null;
       let bars = tdBars;
 
       if (bars.length === 0) {
-        bars = await this.fetchFallbackReferenceBars(isGold ? "PAXGUSDT" : "EURUSDT", tf, decimals, liveSpotPrice);
+        bars = await this.fetchCalibratedReferenceBars(isGold ? "PAXGUSDT" : "EURUSDT", tf, decimals, liveSpotPrice);
       }
 
       if (bars.length > 0 && liveSpotPrice) {
@@ -823,50 +847,125 @@
       }
 
       if (bars.length > 0) {
-        this.lastBars.set(`${cleanTicker}_${tf}`, { ...bars[bars.length - 1] });
+        const latest = { ...bars[bars.length - 1] };
+        this.lastBars.set(`${cleanTicker}_${tf}`, latest);
+        updateLivePriceBadge(`${cleanTicker} ${latest.close.toFixed(decimals)}`, latest.close >= latest.open);
       }
 
       return bars;
     }
 
     subscribe(ticker, timeframe, onBar) {
+      if (typeof activeCleanup === "function") {
+        activeCleanup();
+        activeCleanup = null;
+      }
+
       const cleanTicker = String(ticker || "").replace(/^.*:/, "").toUpperCase();
       const tf = String(timeframe || "15");
       const isGold = cleanTicker === "XAUUSD";
       const decimals = isGold ? 3 : 5;
       const spotPair = isGold ? "XAU/USD" : "EUR/USD";
+      const wsStream = isGold ? "paxgusdt@aggTrade" : "eurusdt@aggTrade";
       const bucketMs = TF_MS[tf] || 900000;
 
-      const timer = setInterval(async () => {
-        const quote = await this.fetchSwissquoteLive(spotPair);
-        if (!quote) return;
+      let ws = null;
+      let closedByUser = false;
+      let spotOffset = null;
+      let lastRawWsPrice = null;
+      let lastTickEmit = 0;
 
-        const price = Number(quote.bid.toFixed(decimals));
-        const nowBucket = Math.floor(Date.now() / bucketMs) * bucketMs;
-        const key = `${cleanTicker}_${tf}`;
-        let current = this.lastBars.get(key);
-
-        if (!current || current.time < nowBucket) {
-          current = {
-            time: nowBucket,
-            open: price,
-            high: price,
-            low: price,
-            close: price,
-            volume: 1
-          };
-        } else {
-          current.close = price;
-          current.high = Math.max(current.high, price);
-          current.low = Math.min(current.low, price);
-          current.volume += 1;
+      // Kalibrasi offset Spot asli setiap 45 detik agar tetap presisi dengan harga Spot dunia
+      const syncSpotAnchor = async () => {
+        const trueSpot = await this.fetchTwelveDataSpotPrice(spotPair);
+        if (trueSpot && lastRawWsPrice) {
+          spotOffset = trueSpot - lastRawWsPrice;
         }
+      };
 
-        this.lastBars.set(key, current);
-        if (typeof onBar === "function") onBar({ ...current });
-      }, 1500);
+      const anchorTimer = setInterval(syncSpotAnchor, 45000);
 
-      return () => clearInterval(timer);
+      const connectWs = () => {
+        if (closedByUser) return;
+        ws = new WebSocket(`wss://stream.binance.com:9443/ws/${wsStream}`);
+
+        ws.onmessage = async (event) => {
+          const now = Date.now();
+          if (now - lastTickEmit < 250) return; // Maks 4x tick/detik agar WebGL mulus
+          lastTickEmit = now;
+
+          let msg;
+          try {
+            msg = JSON.parse(event.data);
+          } catch (_) {
+            return;
+          }
+
+          const rawPrice = Number(msg?.p);
+          const qty = Number(msg?.q || 0.01);
+          if (Number.isNaN(rawPrice) || rawPrice <= 0) return;
+
+          lastRawWsPrice = rawPrice;
+
+          if (spotOffset === null) {
+            const cachedSpot = this.priceCache.get(spotPair)?.price;
+            if (cachedSpot) {
+              spotOffset = cachedSpot - rawPrice;
+            } else {
+              spotOffset = 0;
+              syncSpotAnchor();
+            }
+          }
+
+          const livePrice = Number((rawPrice + spotOffset).toFixed(decimals));
+          const nowBucket = Math.floor(now / bucketMs) * bucketMs;
+          const key = `${cleanTicker}_${tf}`;
+          let current = this.lastBars.get(key);
+          const prevClose = current ? current.close : livePrice;
+
+          if (!current || current.time < nowBucket) {
+            current = {
+              time: nowBucket,
+              open: livePrice,
+              high: livePrice,
+              low: livePrice,
+              close: livePrice,
+              volume: qty
+            };
+          } else {
+            current.close = livePrice;
+            current.high = Math.max(current.high, livePrice);
+            current.low = Math.min(current.low, livePrice);
+            current.volume = Number((current.volume + qty).toFixed(4));
+          }
+
+          this.lastBars.set(key, current);
+          updateLivePriceBadge(`${cleanTicker} ${livePrice.toFixed(decimals)}`, livePrice >= prevClose);
+
+          if (typeof onBar === "function") {
+            onBar({ ...current });
+          }
+        };
+
+        ws.onclose = () => {
+          if (!closedByUser) {
+            setTimeout(connectWs, 1500);
+          }
+        };
+      };
+
+      connectWs();
+
+      const cleanup = () => {
+        closedByUser = true;
+        clearInterval(anchorTimer);
+        if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+          ws.close();
+        }
+      };
+
+      activeCleanup = cleanup;
+      return cleanup;
     }
 
     async getSymbolInfo(ticker) {
@@ -912,8 +1011,8 @@
     targetSlot.innerHTML = `
       <div id="gzfx-vela-wrapper">
         <div class="gzfx-vela-status">
-          <span><b>Vela WebGL</b> • LuxAlgo Engine</span>
-          <span id="gzfx-vela-feed-badge" style="color:#34d399;">● Live (XAUUSD • SPOT)</span>
+          <span><b>Vela WebGL</b> • LuxAlgo</span>
+          <span id="gzfx-vela-live-price">● LIVE</span>
         </div>
         <div class="gzfx-vela-toolbar">
           <div class="gzfx-vela-pairs-grid" id="gzfx-vela-pairs">
@@ -961,7 +1060,7 @@
     injectVelaLayout();
     const viewChart = document.getElementById("view-chart");
     const canvasEl = document.getElementById("gzfx-vela-canvas");
-    const badgeEl = document.getElementById("gzfx-vela-feed-badge");
+    const badgeEl = document.getElementById("gzfx-vela-live-price");
 
     if (!viewChart || !canvasEl || viewChart.classList.contains("hidden")) return;
     if (canvasEl.offsetWidth === 0) return;
@@ -972,7 +1071,7 @@
     const BinanceProvider = VelaNS.BinanceProvider;
 
     if (!VelaClass) {
-      if (badgeEl) badgeEl.textContent = "Memuat engine Vela...";
+      if (badgeEl) badgeEl.textContent = "Memuat engine...";
       setTimeout(() => renderVelaChart(forceRecreate), 300);
       return;
     }
@@ -980,13 +1079,17 @@
     const activePair = PAIRS.find(p => p.id === currentPairId) || PAIRS[1];
 
     try {
+      if (typeof activeCleanup === "function") {
+        activeCleanup();
+        activeCleanup = null;
+      }
       if (velaChart && typeof velaChart.destroy === "function") {
         velaChart.destroy();
       }
       canvasEl.innerHTML = "";
       if (badgeEl) {
         badgeEl.style.color = "#fbbf24";
-        badgeEl.textContent = `● Memuat (${activePair.displaySym})...`;
+        badgeEl.textContent = `● Memuat ${activePair.displaySym}...`;
       }
 
       velaChart = new VelaClass("#gzfx-vela-canvas", {
@@ -1010,7 +1113,7 @@
 
       if (badgeEl) {
         badgeEl.style.color = "#34d399";
-        badgeEl.textContent = `● Live (${activePair.displaySym})`;
+        badgeEl.textContent = `● LIVE (${activePair.displaySym})`;
       }
     } catch (err) {
       console.error("Vela init error:", err);
