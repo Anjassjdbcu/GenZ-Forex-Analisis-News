@@ -582,7 +582,7 @@
 </script>
 <!-- ==================== AKHIR MODUL FINAL GENZ FOREX ==================== -->
 <!-- ==================== MODUL VELA CHART ==================== -->
-<script src="js/vela.global.min.js?v=8"></script>
+<script src="js/vela.global.min.js?v=9"></script>
 <style>
   #gzfx-vela-wrapper {
     width: 100%;
@@ -628,17 +628,17 @@
     justify-content: space-between;
     align-items: center;
     font-size: 0.72rem;
-    opacity: 0.92;
+    opacity: 0.95;
     margin-bottom: 8px;
   }
   #gzfx-vela-live-price {
     font-variant-numeric: tabular-nums;
     font-weight: 800;
-    padding: 2px 7px;
+    padding: 3px 8px;
     border-radius: 6px;
-    background: rgba(16, 185, 129, 0.16);
+    background: rgba(16, 185, 129, 0.18);
     color: #34d399;
-    transition: background-color 0.15s ease, color 0.15s ease;
+    transition: background-color 0.12s ease, color 0.12s ease;
   }
   #gzfx-vela-canvas {
     width: 100%;
@@ -681,9 +681,9 @@
     "60": 3600000, "240": 14400000, "D": 86400000
   };
 
-  const TF_BINANCE = {
+  const TF_OKX = {
     "1": "1m", "5": "5m", "15": "15m", "30": "30m",
-    "60": "1h", "240": "4h", "D": "1d"
+    "60": "1H", "240": "4H", "D": "1D"
   };
 
   const TF_TWELVEDATA = {
@@ -695,8 +695,13 @@
     const el = document.getElementById("gzfx-vela-live-price");
     if (!el) return;
     el.textContent = `● ${priceText}`;
-    el.style.background = isUp ? "rgba(16, 185, 129, 0.22)" : "rgba(239, 68, 68, 0.22)";
+    el.style.background = isUp ? "rgba(16, 185, 129, 0.24)" : "rgba(239, 68, 68, 0.24)";
     el.style.color = isUp ? "#34d399" : "#f87171";
+  }
+
+  function isChartVisible() {
+    const viewChart = document.getElementById("view-chart");
+    return !document.hidden && viewChart && !viewChart.classList.contains("hidden");
   }
 
   class VelaSyncSpotProvider {
@@ -710,7 +715,7 @@
     async getTwelveDataKeyFromVault() {
       if (this.cachedApiKey) return this.cachedApiKey;
 
-      for (let i = 0; i < 30; i++) {
+      for (let i = 0; i < 35; i++) {
         if (window.GenzDB?.sb) break;
         await new Promise(r => setTimeout(r, 100));
       }
@@ -734,9 +739,9 @@
       return "";
     }
 
-    async fetchTwelveDataSpotPrice(spotPair) {
+    async fetchTwelveDataSpotPrice(spotPair, maxAgeMs = 9500) {
       const cached = this.priceCache.get(spotPair);
-      if (cached && (Date.now() - cached.ts) < 40000) {
+      if (cached && (Date.now() - cached.ts) < maxAgeMs) {
         return cached.price;
       }
 
@@ -763,7 +768,7 @@
 
       const cacheKey = `${spotPair}_${tf}`;
       const cached = this.seriesCache.get(cacheKey);
-      if (cached && (Date.now() - cached.ts) < 55000) {
+      if (cached && (Date.now() - cached.ts) < 45000) {
         return cached.bars.map(b => ({ ...b }));
       }
 
@@ -801,22 +806,24 @@
       }
     }
 
-    async fetchCalibratedReferenceBars(refSymbol, tf, decimals, liveSpotPrice) {
-      const interval = TF_BINANCE[tf] || "15m";
-      const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=${refSymbol}&interval=${interval}&limit=300`);
-      const raw = await res.json();
+    async fetchOkxCalibratedBars(instId, tf, decimals, liveSpotPrice) {
+      const bar = TF_OKX[tf] || "15m";
+      const res = await fetch(`https://www.okx.com/api/v5/market/candles?instId=${instId}&bar=${bar}&limit=300`);
+      const json = await res.json();
+      const raw = json?.data;
       if (!Array.isArray(raw) || raw.length === 0) return [];
 
-      const lastClose = Number(raw[raw.length - 1][4]);
+      const ordered = raw.slice().reverse();
+      const lastClose = Number(ordered[ordered.length - 1][4]);
       const ratio = (liveSpotPrice && lastClose > 0) ? (liveSpotPrice / lastClose) : 1;
 
-      return raw.map(k => ({
+      return ordered.map(k => ({
         time: Number(k[0]),
         open: Number((Number(k[1]) * ratio).toFixed(decimals)),
         high: Number((Number(k[2]) * ratio).toFixed(decimals)),
         low: Number((Number(k[3]) * ratio).toFixed(decimals)),
         close: Number((Number(k[4]) * ratio).toFixed(decimals)),
-        volume: Number(k[5])
+        volume: Number(k[5] || 0)
       }));
     }
 
@@ -829,13 +836,13 @@
 
       const [tdBars, liveSpotPrice] = await Promise.all([
         this.fetchTwelveDataHistory(spotPair, tf, decimals),
-        this.fetchTwelveDataSpotPrice(spotPair)
+        this.fetchTwelveDataSpotPrice(spotPair, 9500)
       ]);
 
       let bars = tdBars;
 
       if (bars.length === 0) {
-        bars = await this.fetchCalibratedReferenceBars(isGold ? "PAXGUSDT" : "EURUSDT", tf, decimals, liveSpotPrice);
+        bars = await this.fetchOkxCalibratedBars(isGold ? "PAXG-USDT" : "EUR-USDT", tf, decimals, liveSpotPrice);
       }
 
       if (bars.length > 0 && liveSpotPrice) {
@@ -855,112 +862,173 @@
       return bars;
     }
 
-    subscribe(ticker, timeframe, onBar) {
+    subscribe(...args) {
       if (typeof activeCleanup === "function") {
         activeCleanup();
         activeCleanup = null;
       }
 
-      const cleanTicker = String(ticker || "").replace(/^.*:/, "").toUpperCase();
-      const tf = String(timeframe || "15");
+      let rawTicker, rawTf, onBar;
+      if (typeof args[0] === "object" && args[0] !== null) {
+        rawTicker = args[0].ticker || args[0].symbol;
+        rawTf = args[0].timeframe || args[0].resolution;
+        onBar = args[1];
+      } else {
+        rawTicker = args[0];
+        rawTf = args[1];
+        onBar = args[2];
+      }
+
+      const cleanTicker = String(rawTicker || currentPairId).replace(/^.*:/, "").toUpperCase();
+      const tf = String(rawTf || currentTf || "15");
       const isGold = cleanTicker === "XAUUSD";
       const decimals = isGold ? 3 : 5;
       const spotPair = isGold ? "XAU/USD" : "EUR/USD";
-      const wsStream = isGold ? "paxgusdt@aggTrade" : "eurusdt@aggTrade";
+      const okxInstId = isGold ? "PAXG-USDT" : "EUR-USDT";
       const bucketMs = TF_MS[tf] || 900000;
 
-      let ws = null;
       let closedByUser = false;
+      let tdWs = null;
+      let okxWs = null;
+      let tdHeartbeat = null;
+      let tdWsActive = false;
       let spotOffset = null;
-      let lastRawWsPrice = null;
-      let lastTickEmit = 0;
+      let lastOkxRaw = null;
+      let lastEmitTs = 0;
 
-      // Kalibrasi offset Spot asli setiap 45 detik agar tetap presisi dengan harga Spot dunia
-      const syncSpotAnchor = async () => {
-        const trueSpot = await this.fetchTwelveDataSpotPrice(spotPair);
-        if (trueSpot && lastRawWsPrice) {
-          spotOffset = trueSpot - lastRawWsPrice;
+      const emitTick = (rawTickPrice, tickVol = 0.01) => {
+        const livePrice = Number(rawTickPrice.toFixed(decimals));
+        if (Number.isNaN(livePrice) || livePrice <= 0) return;
+
+        const nowBucket = Math.floor(Date.now() / bucketMs) * bucketMs;
+        const key = `${cleanTicker}_${tf}`;
+        let current = this.lastBars.get(key);
+        const prevClose = current ? current.close : livePrice;
+
+        if (!current || current.time < nowBucket) {
+          current = {
+            time: nowBucket,
+            open: livePrice,
+            high: livePrice,
+            low: livePrice,
+            close: livePrice,
+            volume: tickVol
+          };
+        } else {
+          current.close = livePrice;
+          current.high = Math.max(current.high, livePrice);
+          current.low = Math.min(current.low, livePrice);
+          current.volume = Number((current.volume + tickVol).toFixed(4));
+        }
+
+        this.lastBars.set(key, current);
+        updateLivePriceBadge(`${cleanTicker} ${livePrice.toFixed(decimals)}`, livePrice >= prevClose);
+
+        if (typeof onBar === "function") {
+          onBar({ ...current });
         }
       };
 
-      const anchorTimer = setInterval(syncSpotAnchor, 45000);
+      // 1. Jalur Utama: Twelve Data Native Real-Time WebSocket (XAU/USD & EUR/USD Spot)
+      const startTwelveDataWs = async () => {
+        const apiKey = await this.getTwelveDataKeyFromVault();
+        if (!apiKey || closedByUser) return;
 
-      const connectWs = () => {
-        if (closedByUser) return;
-        ws = new WebSocket(`wss://stream.binance.com:9443/ws/${wsStream}`);
-
-        ws.onmessage = async (event) => {
-          const now = Date.now();
-          if (now - lastTickEmit < 250) return; // Maks 4x tick/detik agar WebGL mulus
-          lastTickEmit = now;
-
-          let msg;
-          try {
-            msg = JSON.parse(event.data);
-          } catch (_) {
-            return;
-          }
-
-          const rawPrice = Number(msg?.p);
-          const qty = Number(msg?.q || 0.01);
-          if (Number.isNaN(rawPrice) || rawPrice <= 0) return;
-
-          lastRawWsPrice = rawPrice;
-
-          if (spotOffset === null) {
-            const cachedSpot = this.priceCache.get(spotPair)?.price;
-            if (cachedSpot) {
-              spotOffset = cachedSpot - rawPrice;
-            } else {
-              spotOffset = 0;
-              syncSpotAnchor();
-            }
-          }
-
-          const livePrice = Number((rawPrice + spotOffset).toFixed(decimals));
-          const nowBucket = Math.floor(now / bucketMs) * bucketMs;
-          const key = `${cleanTicker}_${tf}`;
-          let current = this.lastBars.get(key);
-          const prevClose = current ? current.close : livePrice;
-
-          if (!current || current.time < nowBucket) {
-            current = {
-              time: nowBucket,
-              open: livePrice,
-              high: livePrice,
-              low: livePrice,
-              close: livePrice,
-              volume: qty
-            };
-          } else {
-            current.close = livePrice;
-            current.high = Math.max(current.high, livePrice);
-            current.low = Math.min(current.low, livePrice);
-            current.volume = Number((current.volume + qty).toFixed(4));
-          }
-
-          this.lastBars.set(key, current);
-          updateLivePriceBadge(`${cleanTicker} ${livePrice.toFixed(decimals)}`, livePrice >= prevClose);
-
-          if (typeof onBar === "function") {
-            onBar({ ...current });
-          }
-        };
-
-        ws.onclose = () => {
-          if (!closedByUser) {
-            setTimeout(connectWs, 1500);
-          }
-        };
+        try {
+          tdWs = new WebSocket(`wss://ws.twelvedata.com/v1/quotes/price?apikey=${encodeURIComponent(apiKey)}`);
+          tdWs.onopen = () => {
+            if (closedByUser) return;
+            tdWs.send(JSON.stringify({ action: "subscribe", params: { symbols: spotPair } }));
+            tdHeartbeat = setInterval(() => {
+              if (tdWs && tdWs.readyState === WebSocket.OPEN) {
+                tdWs.send(JSON.stringify({ action: "heartbeat" }));
+              }
+            }, 10000);
+          };
+          tdWs.onmessage = (ev) => {
+            try {
+              const msg = JSON.parse(ev.data);
+              if (msg?.event === "price" && msg?.price) {
+                tdWsActive = true;
+                const p = Number(msg.price);
+                this.priceCache.set(spotPair, { ts: Date.now(), price: p });
+                emitTick(p, 0.05);
+              }
+            } catch (_) {}
+          };
+          tdWs.onclose = () => {
+            tdWsActive = false;
+            clearInterval(tdHeartbeat);
+          };
+        } catch (_) {}
       };
 
-      connectWs();
+      // 2. Jalur Sub-Detik & Failover: OKX WebSocket (Bebas Blokir Indonesia) + Kalibrasi Spot Twelve Data
+      const startOkxBridgeWs = () => {
+        if (closedByUser) return;
+        try {
+          okxWs = new WebSocket("wss://ws.okx.com:8443/ws/v5/public");
+          okxWs.onopen = () => {
+            if (closedByUser) return;
+            okxWs.send(JSON.stringify({
+              op: "subscribe",
+              args: [{ channel: "tickers", instId: okxInstId }]
+            }));
+          };
+          okxWs.onmessage = (ev) => {
+            if (tdWsActive) return; // Jika Twelve Data WS sudah aktif, pakai murni Twelve Data WS
+            const now = Date.now();
+            if (now - lastEmitTs < 250) return;
+            lastEmitTs = now;
+
+            try {
+              const msg = JSON.parse(ev.data);
+              const raw = Number(msg?.data?.[0]?.last);
+              if (Number.isNaN(raw) || raw <= 0) return;
+              lastOkxRaw = raw;
+
+              if (spotOffset === null) {
+                const cachedSpot = this.priceCache.get(spotPair)?.price;
+                if (cachedSpot) {
+                  spotOffset = cachedSpot - raw;
+                } else {
+                  spotOffset = 0;
+                }
+              }
+
+              emitTick(raw + spotOffset, 0.01);
+            } catch (_) {}
+          };
+          okxWs.onclose = () => {
+            if (!closedByUser) setTimeout(startOkxBridgeWs, 1500);
+          };
+        } catch (_) {}
+      };
+
+      // 3. Sinkronisasi Harga Spot Murni setiap 10 detik saat tab Chart terlihat di layar
+      const spotAnchorPoll = setInterval(async () => {
+        if (closedByUser || tdWsActive || !isChartVisible()) return;
+        const trueSpot = await this.fetchTwelveDataSpotPrice(spotPair, 9500);
+        if (trueSpot) {
+          if (lastOkxRaw) {
+            spotOffset = trueSpot - lastOkxRaw;
+          }
+          emitTick(trueSpot, 0.02);
+        }
+      }, 10500);
+
+      startTwelveDataWs();
+      startOkxBridgeWs();
 
       const cleanup = () => {
         closedByUser = true;
-        clearInterval(anchorTimer);
-        if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
-          ws.close();
+        clearInterval(tdHeartbeat);
+        clearInterval(spotAnchorPoll);
+        if (tdWs && (tdWs.readyState === WebSocket.OPEN || tdWs.readyState === WebSocket.CONNECTING)) {
+          tdWs.close();
+        }
+        if (okxWs && (okxWs.readyState === WebSocket.OPEN || okxWs.readyState === WebSocket.CONNECTING)) {
+          okxWs.close();
         }
       };
 
@@ -1092,28 +1160,29 @@
         badgeEl.textContent = `● Memuat ${activePair.displaySym}...`;
       }
 
+      const spotProvider = new VelaSyncSpotProvider();
+
       velaChart = new VelaClass("#gzfx-vela-canvas", {
         symbol: activePair.fullSymbol,
         timeframe: currentTf,
         timezone: "Asia/Jakarta",
         watermark: true,
-        statusline: true
+        statusline: true,
+        providers: {
+          ...(BinanceProvider ? { binance: () => new BinanceProvider() } : {}),
+          spot: () => spotProvider
+        }
       });
 
       if (velaChart.data && typeof velaChart.data.registerProvider === "function") {
         if (BinanceProvider) {
           velaChart.data.registerProvider("binance", new BinanceProvider());
         }
-        velaChart.data.registerProvider("spot", new VelaSyncSpotProvider());
+        velaChart.data.registerProvider("spot", spotProvider);
       }
 
       if (typeof velaChart.ready === "function") {
         await velaChart.ready();
-      }
-
-      if (badgeEl) {
-        badgeEl.style.color = "#34d399";
-        badgeEl.textContent = `● LIVE (${activePair.displaySym})`;
       }
     } catch (err) {
       console.error("Vela init error:", err);
