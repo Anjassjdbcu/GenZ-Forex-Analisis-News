@@ -165,14 +165,14 @@
   <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
   <script src="js/ionicons-setup.js?v=1"></script>
 <!-- ==================== MODUL FINAL GENZ FOREX ==================== -->
-<div id="gzfx-app-module">
+<div id="gzfx-app-module" style="display:none;">
   <style>
-    #gzfx-app-module {
+    #gzfx-app-module, #gzfx-username-modal {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       color: #ffffff;
       box-sizing: border-box;
     }
-    #gzfx-app-module *, #gzfx-app-module *::before, #gzfx-app-module *::after {
+    #gzfx-app-module *, #gzfx-username-modal * {
       box-sizing: border-box;
     }
     .gzfx-stat-card {
@@ -181,10 +181,10 @@
       margin: 16px auto;
       padding: 20px 22px;
       border-radius: 22px;
-      background: rgba(18, 20, 26, 0.8);
+      background: rgba(18, 20, 26, 0.85);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.09);
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
       display: flex;
       justify-content: space-between;
@@ -194,7 +194,7 @@
     .gzfx-stat-card.gzfx-is-dev { cursor: pointer; }
     .gzfx-stat-card.gzfx-is-dev:hover {
       transform: translateY(-2px);
-      border-color: rgba(16, 185, 129, 0.45);
+      border-color: rgba(16, 185, 129, 0.5);
     }
     .gzfx-stat-label { font-size: 0.92rem; font-weight: 500; color: #9ca3af; margin-bottom: 6px; }
     .gzfx-stat-value { font-size: 1.8rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; color: #ffffff; }
@@ -208,7 +208,7 @@
     #gzfx-dev-drawer {
       display: none; width: 100%; max-width: 520px;
       margin: 12px auto 24px auto; padding: 18px; border-radius: 24px;
-      background: rgba(15, 17, 23, 0.9);
+      background: rgba(15, 17, 23, 0.92);
       backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
       border: 1px solid rgba(255, 255, 255, 0.09);
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
@@ -232,9 +232,7 @@
       background: rgba(255, 255, 255, 0.03);
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 18px; padding: 15px 16px; cursor: pointer;
-      transition: border-color 0.2s ease, background 0.2s ease;
     }
-    .gzfx-trader-item:hover { background: rgba(255, 255, 255, 0.055); border-color: rgba(255, 255, 255, 0.18); }
     .gzfx-trader-main { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
     .gzfx-trader-row-top { display: flex; align-items: center; gap: 10px; }
     .gzfx-dot {
@@ -265,19 +263,19 @@
     }
     #gzfx-username-modal {
       display: none; position: fixed; inset: 0; z-index: 999999;
-      background: rgba(5, 7, 12, 0.85); backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px); align-items: center; justify-content: center; padding: 20px;
+      background: rgba(5, 7, 12, 0.88); backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px); align-items: center; justify-content: center; padding: 20px;
     }
     .gzfx-modal-box {
       width: 100%; max-width: 400px; padding: 26px 22px; border-radius: 26px;
-      background: rgba(20, 24, 34, 0.94); border: 1px solid rgba(255, 255, 255, 0.12);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65); text-align: center;
+      background: rgba(20, 24, 34, 0.96); border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7); text-align: center;
     }
     .gzfx-modal-title { font-size: 1.25rem; font-weight: 800; margin: 0 0 8px 0; color: #ffffff; }
     .gzfx-modal-desc { font-size: 0.85rem; color: #9ca3af; line-height: 1.45; margin: 0 0 18px 0; }
     .gzfx-modal-input {
       width: 100%; padding: 13px 16px; border-radius: 14px;
-      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.16);
       color: #ffffff; font-size: 0.95rem; outline: none; margin-bottom: 10px;
     }
     .gzfx-modal-input:focus { border-color: #10b981; }
@@ -312,17 +310,18 @@
     <input type="text" class="gzfx-dev-search" id="gzfx-search-box" placeholder="Cari username trader..." />
     <div class="gzfx-trader-list" id="gzfx-trader-list"></div>
   </div>
+</div>
 
-  <div id="gzfx-username-modal">
-    <div class="gzfx-modal-box">
-      <h3 class="gzfx-modal-title">Buat Nama Trader Kamu</h3>
-      <p class="gzfx-modal-desc">
-        Email kamu otomatis disembunyikan demi privasi. Pilih nama trader unik untuk masuk ke GenZ Forex (contoh: <b>Trader malang</b>).
-      </p>
-      <input type="text" class="gzfx-modal-input" id="gzfx-new-username" placeholder="Masukkan nama trader..." maxlength="24" />
-      <div class="gzfx-modal-error" id="gzfx-username-err"></div>
-      <button type="button" class="gzfx-modal-btn" id="gzfx-save-username-btn">Simpan & Masuk Dashboard</button>
-    </div>
+<!-- MODAL WAJIB BUAT USERNAME TRADER (TERPISAH DI BODY AGAR LANGSUNG MUNCUL SAAT LOGIN) -->
+<div id="gzfx-username-modal">
+  <div class="gzfx-modal-box">
+    <h3 class="gzfx-modal-title">Buat Nama Trader Kamu</h3>
+    <p class="gzfx-modal-desc">
+      Email kamu otomatis disembunyikan demi privasi. Pilih nama trader unik untuk masuk ke GenZ Forex (contoh: <b>Trader malang</b>).
+    </p>
+    <input type="text" class="gzfx-modal-input" id="gzfx-new-username" placeholder="Masukkan nama trader..." maxlength="24" />
+    <div class="gzfx-modal-error" id="gzfx-username-err"></div>
+    <button type="button" class="gzfx-modal-btn" id="gzfx-save-username-btn">Simpan & Masuk Dashboard</button>
   </div>
 </div>
 
@@ -341,6 +340,93 @@
     return String(str || "")
       .replace(/&/g, "&amp;").replace(/</g, "&lt;")
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  // Tempatkan kartu Statistik HANYA di dalam tab "Menu"
+  function placeOnlyInsideMenuTab() {
+    const mod = document.getElementById("gzfx-app-module");
+    if (!mod) return;
+
+    const navEls = Array.from(document.querySelectorAll("button, a, [role='button'], div, span, li"));
+    const menuBtn = navEls.find(el =>
+      el.children.length <= 2 &&
+      (el.textContent || "").trim().toLowerCase() === "menu" &&
+      el.closest("nav, footer, [class*='nav' i], [class*='bottom' i], [class*='bar' i]")
+    );
+
+    let targetMenuPanel = null;
+
+    if (menuBtn) {
+      const clickable = menuBtn.closest("button, a, [role='button'], [onclick], [data-tab], [data-target]") || menuBtn;
+      const raw = (clickable.getAttribute("onclick") || "") + " " +
+                  (clickable.getAttribute("data-tab") || "") + " " +
+                  (clickable.getAttribute("data-target") || "") + " " +
+                  (clickable.getAttribute("href") || "");
+      const m = raw.match(/['"#]([a-zA-Z0-9_-]*menu[a-zA-Z0-9_-]*)['"]?/i);
+      if (m && m[1]) targetMenuPanel = document.getElementById(m[1]);
+    }
+
+    if (!targetMenuPanel) {
+      const candidates = Array.from(document.querySelectorAll("[id*='menu' i], [data-page*='menu' i], [data-section*='menu' i]"));
+      targetMenuPanel = candidates.find(el =>
+        el.id !== "gzfx-app-module" &&
+        (!menuBtn || (!el.contains(menuBtn) && el !== menuBtn))
+      );
+    }
+
+    if (targetMenuPanel) {
+      targetMenuPanel.appendChild(mod);
+      mod.style.display = "block";
+    } else if (menuBtn) {
+      const clickable = menuBtn.closest("button, a, [role='button'], [onclick]") || menuBtn;
+      clickable.addEventListener("click", () => {
+        setTimeout(() => {
+          const panels = Array.from(document.querySelectorAll("main > div, main > section, .tab-content, .page, .view, section"));
+          const activePanel = panels.find(p => p.offsetParent !== null && !p.contains(clickable) && p.id !== "gzfx-app-module");
+          if (activePanel) activePanel.appendChild(mod);
+          mod.style.display = "block";
+        }, 60);
+      });
+    }
+  }
+
+  // Ubah status "Free 6h 23j" menjadi akses penuh Developer (VVIP Unlimited)
+  function applyDeveloperUnlimitedUI() {
+    window.IS_DEVELOPER = true;
+    window.USER_TIER = "vvip";
+    try {
+      localStorage.setItem("genz_role", "developer");
+      localStorage.setItem("genz_tier", "vvip");
+    } catch (_) {}
+
+    const rewriteTrialBadge = () => {
+      const allNodes = document.querySelectorAll("div, span, p, b, strong");
+      allNodes.forEach(el => {
+        if (el.children.length === 0 && /\(Free\s+\d+h/i.test(el.textContent || "")) {
+          el.textContent = el.textContent.replace(/\(Free[^)]*\)/i, "(DEVELOPER • VVIP UNLIMITED)");
+          el.style.color = "#34d399";
+          el.style.fontWeight = "700";
+        }
+      });
+    };
+
+    rewriteTrialBadge();
+    const observer = new MutationObserver(rewriteTrialBadge);
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+
+  function getStoredSessionUser() {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.includes("auth-token")) {
+          const parsed = JSON.parse(localStorage.getItem(k) || "{}");
+          if (parsed && parsed.user && parsed.user.email) return parsed.user;
+          if (parsed && parsed.currentSession && parsed.currentSession.user) return parsed.currentSession.user;
+        }
+      }
+    } catch (_) {}
+    return null;
   }
 
   function ensureSupabase(callback) {
@@ -368,11 +454,20 @@
   }
 
   async function initModule() {
+    placeOnlyInsideMenuTab();
+
+    // Cek sesi dari localStorage lebih dulu agar instan tanpa jeda
+    const cachedUser = getStoredSessionUser();
+    if (cachedUser) {
+      await handleLoginUser(cachedUser);
+    }
+
     if (!sbClient) return;
     const { data: sessionData } = await sbClient.auth.getSession();
     if (sessionData && sessionData.session && sessionData.session.user) {
       await handleLoginUser(sessionData.session.user);
     }
+
     sbClient.auth.onAuthStateChange(async (_event, session) => {
       if (session && session.user) {
         await handleLoginUser(session.user);
@@ -385,32 +480,45 @@
     const email = (user.email || "").toLowerCase();
     isDev = email === DEV_EMAIL;
 
-    let { data: profile } = await sbClient
-      .from("profiles").select("*").eq("id", user.id).maybeSingle();
-
-    if (!profile) {
-      const payload = {
-        id: user.id,
-        email: user.email,
-        role: isDev ? "developer" : "user",
-        subscription_tier: isDev ? "vvip" : "free",
-        trader_username: isDev ? "Developer GenZ" : null,
-        is_active: true
-      };
-      const { data: inserted } = await sbClient
-        .from("profiles").insert(payload).select().maybeSingle();
-      profile = inserted || payload;
+    if (isDev) {
+      applyDeveloperUnlimitedUI();
     }
 
-    if (!isDev && !profile.trader_username) {
+    let profile = null;
+    if (sbClient) {
+      const res = await sbClient.from("profiles").select("*").eq("id", user.id).maybeSingle();
+      profile = res.data;
+
+      if (!profile) {
+        const payload = {
+          id: user.id,
+          email: user.email,
+          role: isDev ? "developer" : "user",
+          subscription_tier: isDev ? "vvip" : "free",
+          trader_username: isDev ? "Developer GenZ" : null,
+          is_active: true
+        };
+        const ins = await sbClient.from("profiles").insert(payload).select().maybeSingle();
+        profile = ins.data || payload;
+      }
+    }
+
+    // Wajib isi Username Trader untuk pengguna non-developer jika belum punya username
+    const localSavedName = localStorage.getItem("gzfx_uname_" + user.id);
+    const hasUsername = (profile && profile.trader_username) || localSavedName;
+    if (!isDev && !hasUsername) {
       document.getElementById("gzfx-username-modal").style.display = "flex";
     }
 
-    const { data: counters } = await sbClient.rpc("get_app_counters");
-    if (counters && typeof counters.total_users !== "undefined") {
-      document.getElementById("gzfx-counter-total").innerText =
-        Number(counters.total_users).toLocaleString("id-ID");
+    // Ambil angka Statistik Publik
+    let totalUsers = isDev ? 1 : 0;
+    if (sbClient) {
+      const { data: counters } = await sbClient.rpc("get_app_counters");
+      if (counters && typeof counters.total_users !== "undefined") {
+        totalUsers = Math.max(Number(counters.total_users), isDev ? 1 : 0);
+      }
     }
+    document.getElementById("gzfx-counter-total").innerText = totalUsers.toLocaleString("id-ID");
 
     const statCard = document.getElementById("gzfx-stat-trigger");
     const devDrawer = document.getElementById("gzfx-dev-drawer");
@@ -424,9 +532,22 @@
   }
 
   async function refreshDevList() {
+    if (!sbClient) return;
     const { data: list } = await sbClient
       .from("profiles").select("*").order("created_at", { ascending: false });
-    allTraders = list || [];
+
+    if (list && list.length > 0) {
+      allTraders = list;
+    } else if (activeUser) {
+      allTraders = [{
+        id: activeUser.id,
+        email: activeUser.email,
+        trader_username: "Developer GenZ",
+        subscription_tier: "vvip",
+        is_active: true
+      }];
+    }
+    document.getElementById("gzfx-counter-total").innerText = allTraders.length.toLocaleString("id-ID");
     renderDevList();
   }
 
@@ -483,14 +604,14 @@
   }
 
   window._gzfxToggleTier = async (id, currentTier) => {
-    if (!isDev) return;
+    if (!isDev || !sbClient) return;
     const nextTier = currentTier === "vvip" ? "free" : "vvip";
     await sbClient.from("profiles").update({ subscription_tier: nextTier }).eq("id", id);
     await refreshDevList();
   };
 
   window._gzfxToggleStatus = async (id, currentActive) => {
-    if (!isDev) return;
+    if (!isDev || !sbClient) return;
     await sbClient.from("profiles").update({ is_active: !currentActive }).eq("id", id);
     await refreshDevList();
   };
@@ -514,16 +635,21 @@
     }
 
     errBox.innerText = "Menyimpan...";
-    const { error } = await sbClient
-      .from("profiles").update({ trader_username: namaBaru }).eq("id", activeUser.id);
+    if (sbClient && activeUser) {
+      const { error } = await sbClient
+        .from("profiles").update({ trader_username: namaBaru }).eq("id", activeUser.id);
 
-    if (error) {
-      errBox.innerText = "Nama trader sudah dipakai, coba nama lain.";
-      return;
+      if (error) {
+        errBox.innerText = "Nama trader sudah dipakai, coba nama lain.";
+        return;
+      }
     }
 
+    if (activeUser) {
+      localStorage.setItem("gzfx_uname_" + activeUser.id, namaBaru);
+    }
     document.getElementById("gzfx-username-modal").style.display = "none";
-    await handleLoginUser(activeUser);
+    if (activeUser) await handleLoginUser(activeUser);
   });
 
   const boot = () => ensureSupabase(initModule);
