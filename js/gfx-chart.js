@@ -17,7 +17,7 @@
   const loadTv = () => new Promise(res => {
     if (window.TradingView) return res();
     const s = document.createElement("script");
-    s.src = "https://s3.tradingview.com/tv.js";
+    s.src = "";
     s.onload = res;
     document.head.appendChild(s);
   });
