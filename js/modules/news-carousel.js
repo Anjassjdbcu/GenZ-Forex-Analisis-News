@@ -3,44 +3,38 @@
 
   const STYLE_ID = "gfxc-news-carousel-style";
   const CAROUSEL_ID = "gfxc-news-swiper-root";
-  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v16";
+  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v17";
   const ONE_HOUR_MS = 60 * 60 * 1000;
 
   const AUTO_SB_URL = "https://hirlvprzhpdypjuzfsta.supabase.co";
   const AUTO_SB_ANON = "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T";
   const DEFAULT_NIM_PROXY = "https://nvidia-nim-proxy.anjassghhbv.workers.dev";
 
-  // Spesialisasi Model NVIDIA NIM per Bidang Analisis
   const DOMAIN_NVIDIA_MODELS = {
-    // Bidang 1: Makro, USD & Emas -> Penalaran fundamental mendalam (550B LatentMoE)
     macro: [
       "nvidia/nemotron-3-ultra-550b-a55b",
       "nvidia/nemotron-3.5-super-vl-120b-a12b",
       "nvidia/llama-3.3-nemotron-super-49b-v1.5",
       "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
     ],
-    // Bidang 2: Forex, Crypto & Volatilitas -> Arsitektur hybrid berkecepatan tinggi (Lightning 30B MoE)
     volatility: [
       "nvidia/nemotron-3.5-lightning-30b-a3b",
       "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "nvidia/nemotron-3.5-bolt-e4b",
       "nvidia/nemotron-3-ultra-550b-a55b",
     ],
-    // Bidang 3: Geopolitik, Konflik & Oil -> Penalaran multi-dokumen & komoditas (Super 120B / 49B)
     geopolitics: [
       "nvidia/nemotron-3.5-super-vl-120b-a12b",
       "nvidia/nemotron-3-super-120b-a12b",
       "nvidia/llama-3.3-nemotron-super-49b-v1.5",
       "nvidia/nemotron-3-ultra-550b-a55b",
     ],
-    // Bidang 4: Sensor & Penyaring Feed -> Inferensi cepat hemat token (Bolt E4B / Nano 30B)
     filter: [
       "nvidia/nemotron-3.5-bolt-e4b",
       "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "nvidia/nemotron-3.5-lightning-30b-a3b",
       "nvidia/nemotron-3-ultra-550b-a55b",
     ],
-    // Bidang 5: Perajut Korelasi & Kesimpulan Valid -> Llama-3.3-Nemotron-Super-49B + Ultra 550B
     synthesizer: [
       "nvidia/llama-3.3-nemotron-super-49b-v1.5",
       "nvidia/llama-3.3-nemotron-super-49b-v1",
@@ -49,7 +43,6 @@
     ],
   };
 
-  // Cache slug model yang terverifikasi aktif di sesi ini agar tidak membuang kuota RPM
   const verifiedSlugCache = new Map();
   const deadSlugCache = new Set();
 
@@ -59,6 +52,13 @@
     loading: false,
     lastUpdatedTs: 0,
     feedSourcesActive: [],
+    liveQuotes: [
+      { symbol: "XAU/USD", price: "LIVE", change: "+0.00%", up: true },
+      { symbol: "BTC/USD", price: "LIVE", change: "+0.00%", up: true },
+      { symbol: "EUR/USD", price: "LIVE", change: "FX", up: true },
+      { symbol: "GBP/USD", price: "LIVE", change: "FX", up: true },
+      { symbol: "USD/JPY", price: "LIVE", change: "FX", up: false },
+    ],
     rawMacroNews: [
       {
         source: "FOREX FACTORY • CME FED",
@@ -160,15 +160,127 @@
     const style = document.createElement("style");
     style.id = STYLE_ID;
     style.textContent = `
+      @keyframes gfxcBloombergMarquee {
+        0% { transform: translate3d(0, 0, 0); }
+        100% { transform: translate3d(-50%, 0, 0); }
+      }
+      @keyframes gfxcPulseDot {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.4; transform: scale(0.82); }
+      }
       #${CAROUSEL_ID} {
         width: 100%;
-        height: calc(100dvh - 144px);
-        min-height: 495px;
+        height: calc(100dvh - 64px);
+        min-height: 520px;
         box-sizing: border-box;
         display: flex;
         flex-direction: column;
+        gap: 8px;
+        overflow: hidden;
+      }
+      .gfxc-bloomberg-bar {
+        flex: 0 0 34px;
+        height: 34px;
+        width: 100%;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        background: linear-gradient(90deg, rgba(15, 23, 42, 0.88), rgba(2, 6, 23, 0.82));
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        border-radius: 11px;
+        overflow: hidden;
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+      }
+      .gfxc-bb-badge {
+        flex: 0 0 auto;
+        height: 100%;
+        padding: 0 10px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+        color: #090d16;
+        font-size: 9.5px;
+        font-weight: 900;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        white-space: nowrap;
+        z-index: 2;
+      }
+      .gfxc-bb-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #dc2626;
+        animation: gfxcPulseDot 1.3s infinite ease-in-out;
+      }
+      .gfxc-bb-viewport {
+        flex: 1;
+        height: 100%;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        mask-image: linear-gradient(to right, transparent 0%, #000 3%, #000 97%, transparent 100%);
+        -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 3%, #000 97%, transparent 100%);
+      }
+      .gfxc-bb-track {
+        display: flex;
+        align-items: center;
+        width: max-content;
+        will-change: transform;
+        animation: gfxcBloombergMarquee 42s linear infinite;
+      }
+      .gfxc-bloomberg-bar:active .gfxc-bb-track,
+      .gfxc-bloomberg-bar:hover .gfxc-bb-track {
+        animation-play-state: paused;
+      }
+      .gfxc-bb-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 14px;
+        font-size: 11px;
+        white-space: nowrap;
+        border-right: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .gfxc-bb-sym {
+        font-weight: 800;
+        color: #f8fafc;
+      }
+      .gfxc-bb-val {
+        font-weight: 700;
+        color: #cbd5e1;
+      }
+      .gfxc-bb-up {
+        font-size: 9.5px;
+        font-weight: 800;
+        color: #34d399;
+        background: rgba(16, 185, 129, 0.16);
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      .gfxc-bb-down {
+        font-size: 9.5px;
+        font-weight: 800;
+        color: #f87171;
+        background: rgba(239, 68, 68, 0.16);
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      .gfxc-bb-src {
+        font-size: 9.5px;
+        font-weight: 800;
+        color: #38bdf8;
+        text-transform: uppercase;
+      }
+      .gfxc-bb-headline {
+        font-weight: 600;
+        color: #e2e8f0;
       }
       .gfxc-news-track {
+        flex: 1 1 auto;
+        min-height: 0;
         display: flex;
         flex-direction: row;
         width: 100%;
@@ -193,14 +305,16 @@
         scroll-snap-stop: always;
         background: rgba(255, 255, 255, 0.06);
         border: 1px solid rgba(255, 255, 255, 0.14);
+        border-bottom: none;
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
-        border-radius: 20px;
-        padding: 14px 14px 18px 14px;
+        border-radius: 20px 20px 0 0;
+        padding: 14px 14px 96px 14px;
         display: flex;
         flex-direction: column;
         gap: 10px;
         overflow-y: auto;
+        overscroll-behavior-y: contain;
         scrollbar-width: none;
       }
       .gfxc-news-slide::-webkit-scrollbar { display: none; }
@@ -266,7 +380,7 @@
         padding-top: 4px;
         border-top: 1px dashed rgba(255, 255, 255, 0.14);
       }
-      .gfxc-news-list { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+      .gfxc-news-list { display: flex; flex-direction: column; gap: 8px; flex: 1 0 auto; }
       .gfxc-news-item-card {
         background: rgba(15, 23, 42, 0.38);
         border: 1px solid rgba(255, 255, 255, 0.11);
@@ -463,6 +577,16 @@
     return null;
   }
 
+  function syncFullBottomHeight() {
+    const root = document.getElementById(CAROUSEL_ID);
+    if (!root) return;
+    const rect = root.getBoundingClientRect();
+    if (rect.top > 0 && rect.top < window.innerHeight - 150) {
+      const exactFullHeight = Math.floor(window.innerHeight - rect.top);
+      root.style.height = `${exactFullHeight}px`;
+    }
+  }
+
   function restoreCache() {
     try {
       const raw = localStorage.getItem(CACHE_KEY);
@@ -471,6 +595,7 @@
       if (parsed && parsed.lastUpdatedTs) {
         state.lastUpdatedTs = parsed.lastUpdatedTs;
         if (Array.isArray(parsed.feedSourcesActive)) state.feedSourcesActive = parsed.feedSourcesActive;
+        if (Array.isArray(parsed.liveQuotes) && parsed.liveQuotes.length) state.liveQuotes = parsed.liveQuotes;
         if (Array.isArray(parsed.rawMacroNews) && parsed.rawMacroNews.length) state.rawMacroNews = parsed.rawMacroNews;
         if (Array.isArray(parsed.rawGlobalNews) && parsed.rawGlobalNews.length) state.rawGlobalNews = parsed.rawGlobalNews;
         if (Array.isArray(parsed.aiSlides) && parsed.aiSlides.length === 4) state.aiSlides = parsed.aiSlides;
@@ -488,6 +613,7 @@
         JSON.stringify({
           lastUpdatedTs: state.lastUpdatedTs,
           feedSourcesActive: state.feedSourcesActive,
+          liveQuotes: state.liveQuotes,
           rawMacroNews: state.rawMacroNews,
           rawGlobalNews: state.rawGlobalNews,
           aiSlides: state.aiSlides,
@@ -576,7 +702,6 @@
 
     pools.totalRows = rows.length;
 
-    // Hanya ambil key NVIDIA (nvapi-) dan URL proxy NIM; abaikan sisa key non-NVIDIA jika masih ada
     for (const row of rows) {
       for (const [, val] of Object.entries(row)) {
         const strVal = String(val || "").trim();
@@ -594,6 +719,122 @@
     }
 
     return pools;
+  }
+
+  async function fetchLiveBloombergTickerQuotes() {
+    const quotes = [];
+    await Promise.allSettled([
+      (async () => {
+        const res = await fetch("https://api.bybit.com/v5/market/tickers?category=spot");
+        if (!res.ok) return;
+        const json = await res.json();
+        const list = json?.result?.list || [];
+        const wanted = [
+          { pair: "PAXGUSDT", label: "XAU/USD (GOLD)", digits: 2 },
+          { pair: "BTCUSDT", label: "BTC/USD", digits: 1 },
+          { pair: "ETHUSDT", label: "ETH/USD", digits: 2 },
+          { pair: "SOLUSDT", label: "SOL/USD", digits: 2 },
+        ];
+        wanted.forEach((w) => {
+          const item = list.find((x) => x.symbol === w.pair);
+          if (!item) return;
+          const last = parseFloat(item.lastPrice);
+          const pct = parseFloat(item.price24hPcnt) * 100;
+          if (!isNaN(last)) {
+            quotes.push({
+              symbol: w.label,
+              price: last.toLocaleString("en-US", {
+                minimumFractionDigits: w.digits,
+                maximumFractionDigits: w.digits,
+              }),
+              change: `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`,
+              up: pct >= 0,
+            });
+          }
+        });
+      })(),
+      (async () => {
+        const res = await fetch("https://open.er-api.com/v6/latest/USD");
+        if (!res.ok) return;
+        const json = await res.json();
+        const r = json?.rates;
+        if (!r) return;
+        if (r.EUR) {
+          quotes.push({
+            symbol: "EUR/USD",
+            price: (1 / r.EUR).toFixed(4),
+            change: "SPOT",
+            up: true,
+          });
+        }
+        if (r.GBP) {
+          quotes.push({
+            symbol: "GBP/USD",
+            price: (1 / r.GBP).toFixed(4),
+            change: "SPOT",
+            up: true,
+          });
+        }
+        if (r.JPY) {
+          quotes.push({
+            symbol: "USD/JPY",
+            price: Number(r.JPY).toFixed(2),
+            change: "SPOT",
+            up: true,
+          });
+        }
+        if (r.IDR) {
+          quotes.push({
+            symbol: "USD/IDR",
+            price: Math.round(Number(r.IDR)).toLocaleString("id-ID"),
+            change: "LIVE",
+            up: true,
+          });
+        }
+      })(),
+    ]);
+
+    if (quotes.length) {
+      state.liveQuotes = quotes;
+      updateTickerTrackOnly();
+    }
+  }
+
+  function buildBloombergTickerInnerHtml() {
+    const quoteItems = state.liveQuotes.map(
+      (q) => `
+        <span class="gfxc-bb-item">
+          <span class="gfxc-bb-sym">${escapeHtml(q.symbol)}</span>
+          <span class="gfxc-bb-val">${escapeHtml(q.price)}</span>
+          <span class="${q.up ? "gfxc-bb-up" : "gfxc-bb-down"}">${escapeHtml(q.change)}</span>
+        </span>
+      `
+    );
+
+    const headlineSource = [
+      ...(state.aiSlides[0]?.items || state.rawMacroNews),
+      ...(state.aiSlides[2]?.items || state.rawGlobalNews),
+    ].slice(0, 6);
+
+    const newsItems = headlineSource.map(
+      (n) => `
+        <span class="gfxc-bb-item">
+          <span class="gfxc-bb-src">${escapeHtml((n.source || "BLOOMBERG").split("•")[0].trim())}</span>
+          <span class="gfxc-bb-headline">${escapeHtml(n.title)}</span>
+        </span>
+      `
+    );
+
+    const combined = [...quoteItems, ...newsItems];
+    // Duplikasi 2x agar animasi marquee berjalan terus-menerus tanpa putus
+    return [...combined, ...combined].join("");
+  }
+
+  function updateTickerTrackOnly() {
+    const track = document.querySelector(`#${CAROUSEL_ID} .gfxc-bb-track`);
+    if (track) {
+      track.innerHTML = buildBloombergTickerInnerHtml();
+    }
   }
 
   function isMarketRelevant(title, desc) {
@@ -625,6 +866,7 @@
     ];
 
     await Promise.allSettled([
+      fetchLiveBloombergTickerQuotes(),
       (async () => {
         const ffProxies = [
           "https://api.allorigins.win/raw?url=" + encodeURIComponent("https://nfs.faireconomy.media/ff_calendar_thisweek.json"),
@@ -696,6 +938,7 @@
     state.feedSourcesActive = Array.from(new Set(activeSources));
     if (macroItems.length) state.rawMacroNews = macroItems.slice(0, 6);
     if (globalItems.length) state.rawGlobalNews = globalItems.slice(0, 6);
+    updateTickerTrackOnly();
     return { macroItems: state.rawMacroNews, globalItems: state.rawGlobalNews };
   }
 
@@ -1209,6 +1452,17 @@ ATURAN WAJIB:
     `;
 
     root.innerHTML = `
+      <div class="gfxc-bloomberg-bar" role="region" aria-label="Bloomberg Live Market Ticker">
+        <div class="gfxc-bb-badge">
+          <span class="gfxc-bb-dot"></span>
+          <span>LIVE TAPE</span>
+        </div>
+        <div class="gfxc-bb-viewport">
+          <div class="gfxc-bb-track">
+            ${buildBloombergTickerInnerHtml()}
+          </div>
+        </div>
+      </div>
       <div class="gfxc-news-track" aria-label="Slide Berita All-NVIDIA">
         ${fourAiSlidesHtml}
         ${masterSlideHtml}
@@ -1217,6 +1471,8 @@ ATURAN WAJIB:
 
     const btn = root.querySelector("#gfxc-refresh-news-ai");
     if (btn) btn.onclick = () => runHourlyAllNvidiaUpdate(true);
+
+    requestAnimationFrame(syncFullBottomHeight);
   }
 
   function findNewsContainer() {
@@ -1270,8 +1526,9 @@ ATURAN WAJIB:
       });
 
       if (!newsPanel.querySelector(`#${CAROUSEL_ID}`)) {
-        newsPanel.style.paddingTop = "6px";
-        newsPanel.style.paddingBottom = "84px";
+        newsPanel.style.paddingTop = "4px";
+        newsPanel.style.paddingBottom = "0px";
+        newsPanel.style.marginBottom = "0px";
         newsPanel.style.boxSizing = "border-box";
 
         const container = document.createElement("div");
@@ -1281,6 +1538,7 @@ ATURAN WAJIB:
       }
 
       if (newsPanel.offsetParent !== null) {
+        requestAnimationFrame(syncFullBottomHeight);
         if (
           hasPendingSummaries() ||
           !state.lastUpdatedTs ||
@@ -1298,6 +1556,10 @@ ATURAN WAJIB:
     injectStyles();
     restoreCache();
     mountNewsCarouselSafely();
+    fetchLiveBloombergTickerQuotes();
+
+    window.addEventListener("resize", syncFullBottomHeight, { passive: true });
+    window.addEventListener("orientationchange", syncFullBottomHeight, { passive: true });
 
     const observer = new MutationObserver(() => {
       if (!isMounting) mountNewsCarouselSafely();
@@ -1309,6 +1571,7 @@ ATURAN WAJIB:
       attributeFilter: ["style", "class", "hidden"],
     });
 
+    setInterval(fetchLiveBloombergTickerQuotes, 60 * 1000);
     setInterval(() => runHourlyAllNvidiaUpdate(true), ONE_HOUR_MS);
   }
 
