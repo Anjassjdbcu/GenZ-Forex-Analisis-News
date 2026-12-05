@@ -1,12 +1,19 @@
 (() => {
   "use strict";
 
-  const SITE_URL = "https://www.officialzainstore.my.id/";
-  let gsiScriptPromise = null;
-  let cachedClientId = "";
+  const DEFAULT_CLIENT_ID = "947041316202-o632mrohib8cfgamg1b2crqh78t6dd0.apps.googleusercontent.com";
+  const CLIENT_ID_CACHE_KEY = "gfx_google_client_id_cache";
 
   function cleanId(val) {
     return String(val || "").replace(/\s+/g, "").trim();
+  }
+
+  function getRedirectUrl() {
+    const origin = window.location.origin;
+    if (/officialzainstore\.my\.id$/i.test(window.location.hostname)) {
+      return origin + "/";
+    }
+    return "https://www.officialzainstore.my.id/";
   }
 
   function getSbClient() {
@@ -22,7 +29,7 @@
     return null;
   }
 
-  async function waitForSupabase(maxMs = 8000) {
+  async function waitForSupabase(maxMs = 10000) {
     const start = Date.now();
     while (Date.now() - start < maxMs) {
       const client = getSbClient();
@@ -32,12 +39,18 @@
     return null;
   }
 
-  async function fetchGoogleClientId(sb) {
-    if (cachedClientId) return cachedClientId;
-    if (window.GOOGLE_CLIENT_ID) {
-      cachedClientId = cleanId(window.GOOGLE_CLIENT_ID);
-      return cachedClientId;
-    }
+  function getInstantGoogleClientId() {
+    if (window.GOOGLE_CLIENT_ID) return cleanId(window.GOOGLE_CLIENT_ID);
+    try {
+      const cached = localStorage.getItem(CLIENT_ID_CACHE_KEY);
+      if (cached) return cleanId(cached);
+    } catch (_) {}
+    return DEFAULT_CLIENT_ID;
+  }
+
+  async function syncGoogleClientIdInBackground() {
+    const sb = await waitForSupabase(6000);
+    if (!sb) return;
     try {
       const { data } = await sb
         .from("ai_keys")
@@ -45,34 +58,54 @@
         .eq("id", "google_client_id")
         .maybeSingle();
       if (data?.api_key) {
-        cachedClientId = cleanId(data.api_key);
-        window.GOOGLE_CLIENT_ID = cachedClientId;
-        return cachedClientId;
+        const cleaned = cleanId(data.api_key);
+        window.GOOGLE_CLIENT_ID = cleaned;
+        localStorage.setItem(CLIENT_ID_CACHE_KEY, cleaned);
       }
     } catch (_) {}
-    return "";
   }
 
-  function ensureGsiScript() {
-    if (window.google?.accounts?.id) return Promise.resolve(true);
-    if (gsiScriptPromise) return gsiScriptPromise;
+  function extractIdTokenFromHash() {
+    const rawHash = window.location.hash || "";
+    if (!rawHash.includes("id_token=")) return "";
+    const params = new URLSearchParams(rawHash.replace(/^#/, ""));
+    return params.get("id_token") || "";
+  }
 
-    gsiScriptPromise = new Promise((resolve) => {
-      const script = document.createElement("script");
-      script.src = "https://accounts.google.com/gsi/client";
-      script.async = true;
-      script.defer = true;
-      script.onload = () => resolve(Boolean(window.google?.accounts?.id));
-      script.onerror = () => resolve(false);
-      document.head.appendChild(script);
+  async function completeGoogleRedirectLogin() {
+    const idToken = extractIdTokenFromHash();
+    if (!idToken) return;
+
+    // Bersihkan token dari address bar browser
+    try {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    } catch (_) {}
+
+    const sb = await waitForSupabase(12000);
+    if (!sb) {
+      alert("Koneksi ke server GenZForex terputus saat memproses login. Silakan muat ulang halaman.");
+      return;
+    }
+
+    sessionStorage.removeItem("gfx_manual_logout");
+    const { error } = await sb.auth.signInWithIdToken({
+      provider: "google",
+      token: idToken,
     });
-    return gsiScriptPromise;
+
+    if (error) {
+      console.error("[AuthLogin] signInWithIdToken gagal:", error);
+      alert("Gagal menyelesaikan login Google: " + error.message);
+      return;
+    }
+
+    window.location.replace(getRedirectUrl());
   }
 
   function clearAllAuthStorage() {
     try {
       Object.keys(localStorage).forEach((key) => {
-        if (/supabase|sb-|genz|gfx|auth|token|user|session|vip|dev/i.test(key)) {
+        if (key !== CLIENT_ID_CACHE_KEY && /supabase|sb-|genz|gfx|auth|token|user|session|vip|dev/i.test(key)) {
           localStorage.removeItem(key);
         }
       });
@@ -134,97 +167,35 @@
     setTimeout(openLoginScreen, 150);
   }
 
-  async function mountGoogleOverlayOnButton(btn) {
-    if (!btn || btn.dataset.gfxGsiMounted === "1") return;
-    btn.dataset.gfxGsiMounted = "1";
-
-    const sb = await waitForSupabase();
-    if (!sb) return;
-
-    const clientId = await fetchGoogleClientId(sb);
-    const loaded = await ensureGsiScript();
-    if (!clientId || !loaded) return;
-
-    window.google.accounts.id.initialize({
-      client_id: clientId,
-      ux_mode: "popup",
-      auto_select: false,
-      callback: async (response) => {
-        if (!response?.credential) return;
-        sessionStorage.removeItem("gfx_manual_logout");
-        const { error } = await sb.auth.signInWithIdToken({
-          provider: "google",
-          token: response.credential,
-        });
-        if (error) {
-          alert("Gagal memverifikasi akun Google: " + error.message);
-        } else {
-          window.location.replace(SITE_URL);
-        }
-      },
-    });
-
-    const computedPos = window.getComputedStyle(btn).position;
-    if (computedPos === "static") {
-      btn.style.position = "relative";
-    }
-    btn.style.overflow = "hidden";
-
-    const overlay = document.createElement("div");
-    overlay.style.cssText =
-      "position:absolute;inset:0;opacity:0.01;z-index:20;display:flex;align-items:center;justify-content:center;cursor:pointer;";
-    btn.appendChild(overlay);
-
-    const btnWidth = Math.max(btn.offsetWidth || 280, 240);
-    window.google.accounts.id.renderButton(overlay, {
-      type: "standard",
-      theme: "outline",
-      size: "large",
-      width: btnWidth,
-    });
-  }
-
-  function scanAndMountGoogleButtons() {
-    document.querySelectorAll("button, a, [role='button']").forEach((el) => {
-      const label = (el.textContent || "").trim();
-      if (/continue with google|masuk dengan google|login google/i.test(label)) {
-        mountGoogleOverlayOnButton(el);
-      }
-    });
-  }
-
-  async function fallbackGoogleClick(e) {
+  function onGoogleButtonClick(e) {
     const targetBtn = e.target.closest("button, a, [role='button']");
     if (!targetBtn) return;
     const label = (targetBtn.textContent || "").trim();
     if (!/continue with google|masuk dengan google|login google/i.test(label)) return;
 
-    // Jika overlay resmi Google sudah terpasang, biarkan klik diteruskan ke iframe Google
-    if (targetBtn.dataset.gfxGsiMounted === "1" && targetBtn.querySelector("iframe")) {
-      return;
-    }
-
     e.preventDefault();
     e.stopImmediatePropagation();
+    sessionStorage.removeItem("gfx_manual_logout");
 
-    const sb = await waitForSupabase();
-    if (!sb) {
-      alert("Server GenZForex belum merespons. Periksa koneksi lalu ketuk sekali lagi.");
-      return;
-    }
+    targetBtn.style.opacity = "0.75";
+    targetBtn.style.pointerEvents = "none";
+    targetBtn.innerHTML = "<span>Membuka akun Google GenZForex...</span>";
 
-    await sb.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: SITE_URL,
-        queryParams: { prompt: "select_account" },
-      },
-    });
+    const clientId = getInstantGoogleClientId();
+    const nonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    authUrl.searchParams.set("client_id", clientId);
+    authUrl.searchParams.set("redirect_uri", getRedirectUrl());
+    authUrl.searchParams.set("response_type", "id_token");
+    authUrl.searchParams.set("scope", "openid email profile");
+    authUrl.searchParams.set("nonce", nonce);
+    authUrl.searchParams.set("prompt", "select_account");
+
+    window.location.assign(authUrl.toString());
   }
 
   function patchSupabaseNotReadyToast() {
     const observer = new MutationObserver(() => {
-      scanAndMountGoogleButtons();
       document.querySelectorAll("div, span, p").forEach((el) => {
         if (el.children.length === 0 && /supabase belum siap/i.test(el.textContent || "")) {
           el.textContent = "Menyiapkan koneksi GenZForex...";
@@ -240,11 +211,11 @@
   }
 
   function init() {
+    completeGoogleRedirectLogin();
     document.addEventListener("click", handleLogoutClick, true);
-    document.addEventListener("click", fallbackGoogleClick, true);
+    document.addEventListener("click", onGoogleButtonClick, true);
     patchSupabaseNotReadyToast();
-    scanAndMountGoogleButtons();
-    waitForSupabase().then(() => scanAndMountGoogleButtons());
+    syncGoogleClientIdInBackground();
   }
 
   if (document.readyState === "loading") {
