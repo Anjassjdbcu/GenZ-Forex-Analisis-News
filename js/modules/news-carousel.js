@@ -3,75 +3,61 @@
 
   const STYLE_ID = "gfxc-news-carousel-style";
   const CAROUSEL_ID = "gfxc-news-swiper-root";
+  const CACHE_KEY = "gfxc_news_6ai_cache_v4";
+  const ONE_HOUR_MS = 60 * 60 * 1000;
 
   const state = {
     loading: false,
-    lastUpdated: null,
+    lastUpdatedTs: 0,
+    feedSourcesActive: [],
     slide1News: [
       {
+        source: "FOREX FACTORY • FED",
         impact: "HIGH IMPACT",
         currency: "USD • XAU/USD",
-        time: "Cabang Data NVIDIA",
-        title: "Saringan Data Makro Utama (CPI / NFP / FOMC / PPI)",
-        summary: "Cabang Data NVIDIA menyaring rilis inflasi, tenaga kerja AS, dan kebijakan suku bunga The Fed yang menggerakkan DXY & Emas.",
-      },
-      {
-        impact: "HIGH IMPACT",
-        currency: "USD • EUR/USD",
-        time: "Cabang Data NVIDIA",
-        title: "Pergerakan Imbal Hasil Obligasi AS (US10Y) & Likuiditas Dolar",
-        summary: "Pemantauan perubahan ekspektasi suku bunga bank sentral dan rilis data ekonomi utama menjelang sesi New York.",
+        title: "Menarik Data Kalender Ekonomi & Kebijakan Suku Bunga AS...",
+        summary: "Mengambil jadwal rilis NFP, CPI, PPI, FOMC, dan ekspektasi suku bunga CME FedWatch secara real-time.",
       },
     ],
     slide2News: [
       {
-        impact: "HIGH IMPACT",
-        currency: "GLOBAL • GOLD",
-        time: "Cabang Data NVIDIA",
-        title: "Sentimen Geopolitik & Permintaan Aset Safe-Haven Global",
-        summary: "Cabang Data NVIDIA menyaring katalis geopolitik, cadangan emas bank sentral, dan pergeseran sentimen risk-on / risk-off.",
-      },
-      {
-        impact: "MEDIUM-HIGH",
-        currency: "GBP • JPY • INDEX",
-        time: "Cabang Data NVIDIA",
-        title: "Pernyataan Pejabat Bank Sentral (ECB, BoE, BoJ) & Volatilitas Sesi",
-        summary: "Ringkasan pernyataan pejabat moneter global yang memicu lonjakan volatilitas pada sesi London hingga awal sesi Amerika.",
+        source: "BLOOMBERG • OIL • CRYPTO",
+        impact: "GLOBAL MARKET",
+        currency: "OIL • GOLD • BTC",
+        title: "Menarik Berita Geopolitik, Minyak, Komoditas & Crypto Global...",
+        summary: "Memantau perkembangan konflik geopolitik, harga minyak WTI/Brent, emas dunia, dan arus pasar crypto.",
       },
     ],
     fourAiSummaries: [
       {
         id: "gemini",
         name: "AI 1 • Gemini 4 Hydrogen",
-        badge: "Makro & DXY",
-        text: "Siap merangkum korelasi DXY terhadap XAU/USD dan pair mayor dari data berita aktif.",
+        badge: "DXY & Emas",
+        text: "Menunggu sinkronisasi berita real-time untuk merangkum korelasi Dolar AS (DXY) dan XAU/USD.",
       },
       {
         id: "gpt",
         name: "AI 2 • GPT-6 Astra",
         badge: "Volatilitas",
-        text: "Siap memetakan skenario lonjakan volatilitas dan reaksi harga saat rilis berita.",
+        text: "Menunggu sinkronisasi berita real-time untuk memetakan dampak volatilitas ke forex, crypto, dan komoditas.",
       },
       {
         id: "claude",
         name: "AI 3 • Claude Latest",
-        badge: "Sentimen & Risiko",
-        text: "Siap mengevaluasi sentimen risk-on/risk-off serta risiko pasar global.",
+        badge: "Geopolitik & Risiko",
+        text: "Menunggu sinkronisasi berita real-time untuk membaca sentimen konflik global, minyak, dan aset aman.",
       },
       {
         id: "nvidia_data",
         name: "AI 4 • NVIDIA Cabang Data",
-        badge: "Ambil & Saring Data",
-        text: "Mengambil & menyaring data berita Slide 1-2 sekaligus memberi ringkasan ke-4.",
+        badge: "Filter Real-Time",
+        text: "Menyaring seluruh berita dari Forex Factory, CME, Bloomberg, Oil, dan Crypto sebelum diringkas.",
       },
     ],
     nvidiaBranch: {
-      feederLabel: "1) Cabang Data NVIDIA • Ambil & saring berita pasar global (Slide 1 & 2)",
-      branch1Label: "2) Cabang Ringkas NVIDIA #1 (Nemotron Ultra 253B) • Gabung & validasi 4 AI",
-      branch2Label: "3) Cabang Ringkas NVIDIA #2 (Nemotron Super 49B v1.5) • Perjelas kesimpulan akhir",
-      status: "1 Key NVIDIA → 3 Cabang (6 AI)",
+      status: "Auto-Update 1 Jam • 6 AI",
       finalSummary:
-        "Wadah ringkasan akhir aktif. Cukup 1 API Key NVIDIA akan membuka 3 cabang otomatis: 1 cabang mengambil & menyaring data berita, lalu bersama Gemini 4 Hydrogen, GPT-6 Astra, dan Claude membuat 4 ringkasan awal, kemudian 2 cabang terbaik NVIDIA menyatukan dan memperjelas hasil akhirnya di kotak ini.",
+        "Sedang menyiapkan ringkasan berita global otomatis. Seluruh berita penting dari Forex Factory, CME Group, Bloomberg, minyak, geopolitik, crypto, dan Dolar AS akan diringkas oleh 4 AI lalu disatukan oleh 2 cabang AI NVIDIA di sini agar Anda tidak perlu membaca berita panjang satu per satu.",
     },
   };
 
@@ -82,14 +68,19 @@
     style.textContent = `
       #${CAROUSEL_ID} {
         width: 100%;
+        height: calc(100dvh - 138px);
+        min-height: 480px;
         box-sizing: border-box;
-        margin-top: 10px;
+        display: flex;
+        flex-direction: column;
       }
 
-      /* Track geser horizontal tanpa scrollbar & tanpa indikator angka 1/3 */
+      /* Track 3 slide full layar tanpa scrollbar & tanpa indikator angka 1/3 */
       .gfxc-news-track {
         display: flex;
         flex-direction: row;
+        width: 100%;
+        height: 100%;
         overflow-x: auto;
         overflow-y: hidden;
         scroll-snap-type: x mandatory;
@@ -97,8 +88,7 @@
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
         -ms-overflow-style: none;
-        gap: 12px;
-        border-radius: 18px;
+        gap: 10px;
       }
       .gfxc-news-track::-webkit-scrollbar {
         display: none;
@@ -110,18 +100,24 @@
         flex: 0 0 100%;
         width: 100%;
         min-width: 100%;
+        height: 100%;
         box-sizing: border-box;
         scroll-snap-align: start;
         scroll-snap-stop: always;
         background: rgba(255, 255, 255, 0.06);
         border: 1px solid rgba(255, 255, 255, 0.14);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
-        border-radius: 18px;
-        padding: 14px;
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border-radius: 20px;
+        padding: 14px 14px 18px 14px;
         display: flex;
         flex-direction: column;
         gap: 10px;
+        overflow-y: auto;
+        scrollbar-width: none;
+      }
+      .gfxc-news-slide::-webkit-scrollbar {
+        display: none;
       }
 
       .gfxc-slide-head {
@@ -129,31 +125,63 @@
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        padding-bottom: 6px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        padding-bottom: 8px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        flex-shrink: 0;
       }
 
       .gfxc-slide-title {
-        font-size: 13px;
-        font-weight: 700;
+        font-size: 14px;
+        font-weight: 800;
         letter-spacing: 0.2px;
+      }
+
+      .gfxc-slide-sub {
+        font-size: 10px;
+        opacity: 0.75;
+        margin-top: 2px;
       }
 
       .gfxc-ai-filter-pill {
         font-size: 10px;
         font-weight: 700;
-        padding: 3px 8px;
+        padding: 4px 9px;
         border-radius: 999px;
         background: rgba(16, 185, 129, 0.18);
         color: #34d399;
-        border: 1px solid rgba(16, 185, 129, 0.35);
+        border: 1px solid rgba(16, 185, 129, 0.38);
         white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .gfxc-source-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        flex-shrink: 0;
+      }
+
+      .gfxc-source-chip {
+        font-size: 9.5px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 6px;
+        background: rgba(56, 189, 248, 0.14);
+        color: #7dd3fc;
+        border: 1px solid rgba(56, 189, 248, 0.28);
+      }
+
+      .gfxc-news-list {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        flex: 1;
       }
 
       .gfxc-news-item-card {
-        background: rgba(15, 23, 42, 0.32);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 13px;
+        background: rgba(15, 23, 42, 0.36);
+        border: 1px solid rgba(255, 255, 255, 0.11);
+        border-radius: 14px;
         padding: 12px;
         display: flex;
         flex-direction: column;
@@ -166,15 +194,16 @@
         justify-content: space-between;
         gap: 6px;
         font-size: 10px;
+        flex-wrap: wrap;
       }
 
       .gfxc-impact-badge {
-        background: rgba(244, 63, 94, 0.2);
+        background: rgba(244, 63, 94, 0.22);
         color: #fda4af;
-        border: 1px solid rgba(244, 63, 94, 0.4);
+        border: 1px solid rgba(244, 63, 94, 0.42);
         padding: 2px 7px;
         border-radius: 6px;
-        font-weight: 700;
+        font-weight: 800;
       }
 
       .gfxc-curr-tag {
@@ -185,31 +214,32 @@
       .gfxc-news-item-title {
         font-size: 13px;
         font-weight: 700;
-        line-height: 1.35;
+        line-height: 1.38;
       }
 
       .gfxc-news-item-desc {
         font-size: 11.5px;
-        line-height: 1.45;
-        opacity: 0.82;
+        line-height: 1.48;
+        opacity: 0.85;
       }
 
       .gfxc-4ai-grid {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 8px;
+        flex-shrink: 0;
       }
-      @media (max-width: 380px) {
+      @media (max-width: 390px) {
         .gfxc-4ai-grid {
           grid-template-columns: 1fr;
         }
       }
 
       .gfxc-ai-mini-card {
-        background: rgba(15, 23, 42, 0.35);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 11px;
-        padding: 9px 10px;
+        background: rgba(15, 23, 42, 0.38);
+        border: 1px solid rgba(255, 255, 255, 0.11);
+        border-radius: 12px;
+        padding: 10px;
         display: flex;
         flex-direction: column;
         gap: 4px;
@@ -231,18 +261,19 @@
 
       .gfxc-ai-mini-body {
         font-size: 11px;
-        line-height: 1.4;
-        opacity: 0.88;
+        line-height: 1.42;
+        opacity: 0.9;
       }
 
       .gfxc-nvidia-master-slot {
-        background: linear-gradient(145deg, rgba(16, 185, 129, 0.15), rgba(6, 78, 59, 0.3));
-        border: 1px solid rgba(52, 211, 153, 0.45);
-        border-radius: 14px;
-        padding: 12px;
+        background: linear-gradient(145deg, rgba(16, 185, 129, 0.16), rgba(6, 78, 59, 0.34));
+        border: 1px solid rgba(52, 211, 153, 0.48);
+        border-radius: 15px;
+        padding: 13px;
         display: flex;
         flex-direction: column;
-        gap: 7px;
+        gap: 8px;
+        flex: 1;
       }
 
       .gfxc-nvidia-header {
@@ -271,16 +302,15 @@
 
       .gfxc-nvidia-final-text {
         font-size: 12px;
-        line-height: 1.5;
+        line-height: 1.55;
         font-weight: 500;
         white-space: pre-line;
       }
 
       .gfxc-run-ai-btn {
-        align-self: flex-end;
-        background: rgba(16, 185, 129, 0.22);
+        background: rgba(16, 185, 129, 0.25);
         color: #6ee7b7;
-        border: 1px solid rgba(52, 211, 153, 0.45);
+        border: 1px solid rgba(52, 211, 153, 0.5);
         border-radius: 8px;
         padding: 6px 11px;
         font-size: 11px;
@@ -303,6 +333,42 @@
       .replace(/"/g, "&quot;");
   }
 
+  function restoreCache() {
+    try {
+      const raw = localStorage.getItem(CACHE_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.lastUpdatedTs) {
+        state.lastUpdatedTs = parsed.lastUpdatedTs;
+        if (Array.isArray(parsed.slide1News) && parsed.slide1News.length) state.slide1News = parsed.slide1News;
+        if (Array.isArray(parsed.slide2News) && parsed.slide2News.length) state.slide2News = parsed.slide2News;
+        if (Array.isArray(parsed.fourAiSummaries) && parsed.fourAiSummaries.length === 4) {
+          state.fourAiSummaries = parsed.fourAiSummaries;
+        }
+        if (parsed.nvidiaBranch) state.nvidiaBranch = parsed.nvidiaBranch;
+        if (Array.isArray(parsed.feedSourcesActive)) state.feedSourcesActive = parsed.feedSourcesActive;
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function saveCache() {
+    try {
+      localStorage.setItem(
+        CACHE_KEY,
+        JSON.stringify({
+          lastUpdatedTs: state.lastUpdatedTs,
+          feedSourcesActive: state.feedSourcesActive,
+          slide1News: state.slide1News,
+          slide2News: state.slide2News,
+          fourAiSummaries: state.fourAiSummaries,
+          nvidiaBranch: state.nvidiaBranch,
+        })
+      );
+    } catch (_) {}
+  }
+
   function getSbClient() {
     if (window.GenzDB?.sb) return window.GenzDB.sb;
     if (window.supabaseClient) return window.supabaseClient;
@@ -313,11 +379,20 @@
     return null;
   }
 
-  async function loadKeysAndSavedNews() {
-    const sb = getSbClient();
+  async function waitForSupabase(maxMs = 7000) {
+    const start = Date.now();
+    while (Date.now() - start < maxMs) {
+      const sb = getSbClient();
+      if (sb) return sb;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    return null;
+  }
+
+  async function loadAiKeys() {
+    const sb = await waitForSupabase();
     const keys = {};
     if (!sb) return keys;
-
     try {
       const { data } = await sb.from("ai_keys").select("id, api_key");
       if (Array.isArray(data)) {
@@ -328,33 +403,118 @@
         });
       }
     } catch (_) {}
-
-    try {
-      const { data: newsRows } = await sb
-        .from("ai_news")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(6);
-
-      if (Array.isArray(newsRows) && newsRows.length > 0) {
-        const mapped = newsRows.map((n) => ({
-          impact: n.impact || "HIGH IMPACT",
-          currency: n.currency || n.pair || "USD • GLOBAL",
-          time: n.time_label || "Cabang Data NVIDIA",
-          title: n.title || n.headline || "Update Berita Pasar Global",
-          summary: n.summary || n.ai_summary || n.description || "",
-        }));
-        state.slide1News = mapped.slice(0, Math.ceil(mapped.length / 2));
-        if (mapped.length > 1) {
-          state.slide2News = mapped.slice(Math.ceil(mapped.length / 2));
-        }
-      }
-    } catch (_) {}
-
     return keys;
   }
 
-  async function callNvidiaBranch(nvidiaSingleKey, models, systemPrompt, userPrompt, maxTokens = 450) {
+  // Ambil berita real-time dari Forex Factory, CME/Fed, Bloomberg/CNBC/MarketWatch, Oil/Geopolitik, dan Crypto
+  async function fetchRealTimeGlobalFeeds() {
+    const activeSources = [];
+    const macroItems = [];
+    const globalItems = [];
+
+    const rssFeeds = [
+      {
+        tag: "BLOOMBERG • MARKETS",
+        bucket: "macro",
+        url: "https://feeds.bloomberg.com/markets/news.rss",
+      },
+      {
+        tag: "CNBC • FED & ECONOMY",
+        bucket: "macro",
+        url: "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258",
+      },
+      {
+        tag: "MARKETWATCH • USD & BONDS",
+        bucket: "macro",
+        url: "https://feeds.content.dowjones.io/public/rss/mw_realtimeheadlines",
+      },
+      {
+        tag: "OIL & GEOPOLITIK",
+        bucket: "global",
+        url: "https://oilprice.com/rss/main",
+      },
+      {
+        tag: "CRYPTO GLOBAL",
+        bucket: "global",
+        url: "https://www.coindesk.com/arc/outboundfeeds/rss/",
+      },
+    ];
+
+    await Promise.allSettled([
+      // 1. Forex Factory Official Calendar JSON via CORS proxy
+      (async () => {
+        try {
+          const proxyUrl =
+            "https://api.allorigins.win/raw?url=" +
+            encodeURIComponent("https://nfs.faireconomy.media/ff_calendar_thisweek.json");
+          const res = await fetch(proxyUrl);
+          if (!res.ok) return;
+          const events = await res.json();
+          if (!Array.isArray(events)) return;
+
+          const highEvents = events
+            .filter((ev) => /high|medium/i.test(ev.impact || "") && /USD|EUR|GBP|JPY|XAU|CAD/i.test(ev.country || ""))
+            .slice(0, 6);
+
+          if (highEvents.length) {
+            activeSources.push("Forex Factory");
+            activeSources.push("CME / Fed");
+            highEvents.forEach((ev) => {
+              const dt = ev.date ? new Date(ev.date) : null;
+              const timeStr = dt && !isNaN(dt)
+                ? dt.toLocaleString("id-ID", { weekday: "short", hour: "2-digit", minute: "2-digit" }) + " WIB"
+                : "Jadwal Minggu Ini";
+              macroItems.push({
+                source: `FOREX FACTORY • ${ev.country}`,
+                impact: (ev.impact || "HIGH").toUpperCase(),
+                currency: `${ev.country} • ${timeStr}`,
+                title: ev.title,
+                summary: `Forecast: ${ev.forecast || "-"} | Previous: ${ev.previous || "-"}. Data makro resmi penggerak Dolar AS (DXY), imbal hasil CME, dan XAU/USD.`,
+              });
+            });
+          }
+        } catch (_) {}
+      })(),
+
+      // 2. RSS Bloomberg, CNBC, MarketWatch, OilPrice, CoinDesk
+      ...rssFeeds.map(async (feed) => {
+        try {
+          const apiUrl =
+            "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(feed.url);
+          const res = await fetch(apiUrl);
+          if (!res.ok) return;
+          const json = await res.json();
+          const items = Array.isArray(json.items) ? json.items.slice(0, 3) : [];
+          if (!items.length) return;
+
+          activeSources.push(feed.tag.split("•")[0].trim());
+          items.forEach((it) => {
+            const cleanDesc = String(it.description || "")
+              .replace(/<[^>]*>/g, " ")
+              .replace(/\s+/g, " ")
+              .trim()
+              .slice(0, 170);
+            const entry = {
+              source: feed.tag,
+              impact: feed.bucket === "macro" ? "USD & RATES" : "GLOBAL & COMMODITY",
+              currency: it.pubDate
+                ? new Date(it.pubDate).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB"
+                : "LIVE FEED",
+              title: String(it.title || "").trim(),
+              summary: cleanDesc || "Pembaruan berita pasar global real-time.",
+            };
+            if (feed.bucket === "macro") macroItems.push(entry);
+            else globalItems.push(entry);
+          });
+        } catch (_) {}
+      }),
+    ]);
+
+    state.feedSourcesActive = Array.from(new Set(activeSources));
+    return { macroItems, globalItems };
+  }
+
+  async function callNvidiaBranch(nvidiaSingleKey, models, systemPrompt, userPrompt, maxTokens = 520) {
     for (const model of models) {
       try {
         const res = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
@@ -406,7 +566,7 @@
   }
 
   async function callGpt6Astra(apiKey, prompt) {
-    const models = ["gpt-6-astra", "gpt-5.2", "gpt-5", "gpt-4.1", "gpt-4o"];
+    const models = ["gpt-6-astra", "gpt-5", "gpt-4.1", "gpt-4o-mini"];
     for (const model of models) {
       try {
         const res = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -418,7 +578,7 @@
           body: JSON.stringify({
             model,
             messages: [{ role: "user", content: prompt }],
-            max_tokens: 200,
+            max_tokens: 220,
           }),
         });
         if (!res.ok) continue;
@@ -431,7 +591,7 @@
   }
 
   async function callClaudeLatest(apiKey, prompt) {
-    const models = ["claude-sonnet-4-6", "claude-opus-4-6", "claude-sonnet-4-20250514", "claude-3-7-sonnet-latest"];
+    const models = ["claude-sonnet-4-6", "claude-opus-4-6", "claude-3-5-sonnet-latest", "claude-3-5-haiku-latest"];
     for (const model of models) {
       try {
         const res = await fetch("https://api.anthropic.com/v1/messages", {
@@ -444,7 +604,7 @@
           },
           body: JSON.stringify({
             model,
-            max_tokens: 200,
+            max_tokens: 220,
             messages: [{ role: "user", content: prompt }],
           }),
         });
@@ -457,75 +617,88 @@
     return "";
   }
 
-  async function runSixAiPipeline() {
+  async function runHourlySixAiUpdate(force = false) {
     if (state.loading) return;
+    if (!force && state.lastUpdatedTs && Date.now() - state.lastUpdatedTs < ONE_HOUR_MS) {
+      return;
+    }
+
     state.loading = true;
     renderCarouselContent();
 
-    const keys = await loadKeysAndSavedNews();
-    const geminiKey = keys.gemini_api_key || keys.google_ai_key || "";
+    const [keys, feeds] = await Promise.all([loadAiKeys(), fetchRealTimeGlobalFeeds()]);
+    const geminiKey = keys.gemini_api_key || "";
     const openaiKey = keys.openai_api_key || "";
-    const claudeKey = keys.claude_api_key || keys.anthropic_api_key || "";
-    // Cukup 1 API Key NVIDIA untuk membuka semua 3 cabang NVIDIA
+    const claudeKey = keys.claude_api_key || "";
     const nvidiaSingleKey = keys.nvidia_api_key || "";
 
-    // CABANG 1 DARI 1 KEY NVIDIA: Mengambil & Menyaring Data Berita Pasar Global (Slide 1 & 2)
+    const rawMacroText = feeds.macroItems
+      .slice(0, 6)
+      .map((m) => `- [${m.source}] ${m.title} (${m.summary})`)
+      .join("\n");
+
+    const rawGlobalText = feeds.globalItems
+      .slice(0, 6)
+      .map((g) => `- [${g.source}] ${g.title} (${g.summary})`)
+      .join("\n");
+
+    // CABANG 1 DARI 1 KEY NVIDIA: Menyaring & memberi penjelasan bahasa Indonesia mudah dipahami
     if (nvidiaSingleKey) {
-      const todayStr = new Date().toLocaleDateString("id-ID", {
+      const todayStr = new Date().toLocaleString("id-ID", {
         weekday: "long",
         day: "numeric",
         month: "long",
         year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
       });
 
-      const currentContext = [...state.slide1News, ...state.slide2News]
-        .map((n) => `- [${n.currency}] ${n.title}: ${n.summary}`)
-        .join("\n");
-
-      const dataFeedRaw = await callNvidiaBranch(
+      const filteredJsonRaw = await callNvidiaBranch(
         nvidiaSingleKey,
         [
           "nvidia/llama-3.1-nemotron-ultra-253b-v1",
           "nvidia/llama-3.3-nemotron-super-49b-v1.5",
           "meta/llama-3.3-70b-instruct",
         ],
-        "Anda adalah Cabang Data NVIDIA (Global Market Data Feeder) untuk GenZ Forex. Saring 4 berita makro forex, emas (XAU/USD), dan pasar global paling berdampak hari ini. Balas HANYA JSON valid.",
-        `Tanggal: ${todayStr}\nKonteks berita tersimpan:\n${currentContext}\n\nHasilkan JSON array berisi 4 item berita dengan format persis: [{"impact":"HIGH IMPACT","currency":"USD • XAU/USD","title":"...","summary":"..."}]`,
-        550
+        "Anda adalah NVIDIA Cabang Data & Penyaring Berita Global untuk GenZ Forex. Terjemahkan dan jelaskan berita ekonomi dunia (Forex Factory, CME/Fed, Bloomberg, Oil, Geopolitik/Konflik, Crypto, Komoditas, Dolar AS) ke bahasa Indonesia yang sangat jelas bagi orang awam sekalipun. Balas HANYA JSON valid.",
+        `Waktu sekarang: ${todayStr} WIB\n\nData Makro & USD:\n${rawMacroText || "Fokus data makro AS, CME FedWatch, DXY, XAU/USD"}\n\nData Global, Oil, Geopolitik & Crypto:\n${rawGlobalText || "Fokus harga minyak, geopolitik global, emas, dan crypto"}\n\nHasilkan JSON objek dengan format persis:\n{"slide1":[{"source":"FOREX FACTORY • CME","impact":"HIGH IMPACT","currency":"USD • XAU/USD","title":"...","summary":"Penjelasan singkat dampak ke Dolar AS & Emas"}],"slide2":[{"source":"BLOOMBERG • OIL • CRYPTO","impact":"GLOBAL & KONFLIK","currency":"OIL • GOLD • BTC","title":"...","summary":"Penjelasan singkat dampak geopolitik, minyak, komoditas & crypto"}]}\nMasing-masing slide berisi 3 item berita terpenting.`,
+        750
       );
 
-      if (dataFeedRaw) {
+      if (filteredJsonRaw) {
         try {
-          const jsonMatch = dataFeedRaw.match(/\[[\s\S]*\]/);
-          if (jsonMatch) {
-            const parsed = JSON.parse(jsonMatch[0]);
-            if (Array.isArray(parsed) && parsed.length >= 2) {
-              const formatted = parsed.slice(0, 4).map((item) => ({
-                impact: item.impact || "HIGH IMPACT",
-                currency: item.currency || "USD • GLOBAL",
-                time: "Cabang Data NVIDIA",
-                title: item.title || "Update Pasar Global",
-                summary: item.summary || "",
-              }));
-              state.slide1News = formatted.slice(0, 2);
-              state.slide2News = formatted.slice(2, 4).length ? formatted.slice(2, 4) : formatted.slice(0, 2);
+          const match = filteredJsonRaw.match(/\{[\s\S]*\}/);
+          if (match) {
+            const parsed = JSON.parse(match[0]);
+            if (Array.isArray(parsed.slide1) && parsed.slide1.length) {
+              state.slide1News = parsed.slide1.slice(0, 4);
+            }
+            if (Array.isArray(parsed.slide2) && parsed.slide2.length) {
+              state.slide2News = parsed.slide2.slice(0, 4);
             }
           }
         } catch (_) {}
+      } else {
+        if (feeds.macroItems.length) state.slide1News = feeds.macroItems.slice(0, 4);
+        if (feeds.globalItems.length) state.slide2News = feeds.globalItems.slice(0, 4);
       }
+    } else {
+      if (feeds.macroItems.length) state.slide1News = feeds.macroItems.slice(0, 4);
+      if (feeds.globalItems.length) state.slide2News = feeds.globalItems.slice(0, 4);
     }
 
-    const combinedHeadlines = [...state.slide1News, ...state.slide2News]
-      .map((item, i) => `${i + 1}. [${item.currency}] ${item.title}: ${item.summary}`)
-      .join("\n");
+    const digestForAi = [
+      ...state.slide1News.map((n) => `[Makro/USD] ${n.title}: ${n.summary}`),
+      ...state.slide2News.map((n) => `[Global/Oil/Crypto] ${n.title}: ${n.summary}`),
+    ].join("\n");
 
-    // 4 AI MEMBERI RINGKASAN AWAL (Gemini 4 Hydrogen, GPT-6 Astra, Claude Latest, NVIDIA Cabang Data)
+    // 4 AI MERINGKAS SECARA PARALEL
     await Promise.allSettled([
       (async () => {
         if (!geminiKey) return;
         const txt = await callGemini4Hydrogen(
           geminiKey,
-          `Anda adalah Gemini 4 Hydrogen. Ringkas dampak berita forex & emas berikut dalam 2 kalimat singkat bahasa Indonesia (fokus DXY & XAU/USD):\n${combinedHeadlines}`
+          `Anda adalah Gemini 4 Hydrogen. Jelaskan dalam 2 kalimat sederhana bahasa Indonesia dampak berita ini terhadap Dolar AS (DXY) dan Emas (XAU/USD):\n${digestForAi}`
         );
         if (txt) state.fourAiSummaries[0].text = txt;
       })(),
@@ -534,7 +707,7 @@
         if (!openaiKey) return;
         const txt = await callGpt6Astra(
           openaiKey,
-          `Anda adalah GPT-6 Astra. Ringkas skenario volatilitas dan reaksi harga dari berita berikut dalam 2 kalimat bahasa Indonesia:\n${combinedHeadlines}`
+          `Anda adalah GPT-6 Astra. Ringkas dalam 2 kalimat bahasa Indonesia yang mudah dipahami arah pergerakan Forex, Crypto, dan Komoditas dari berita ini:\n${digestForAi}`
         );
         if (txt) state.fourAiSummaries[1].text = txt;
       })(),
@@ -543,7 +716,7 @@
         if (!claudeKey) return;
         const txt = await callClaudeLatest(
           claudeKey,
-          `Anda adalah Claude versi terbaru. Ringkas sentimen risiko global dan arah arus modal dari berita berikut dalam 2 kalimat bahasa Indonesia:\n${combinedHeadlines}`
+          `Anda adalah Claude versi terbaru. Ringkas dalam 2 kalimat bahasa Indonesia pengaruh geopolitik, konflik, dan harga minyak (Oil) terhadap sentimen pasar dunia:\n${digestForAi}`
         );
         if (txt) state.fourAiSummaries[2].text = txt;
       })(),
@@ -552,63 +725,52 @@
         if (!nvidiaSingleKey) return;
         const txt = await callNvidiaBranch(
           nvidiaSingleKey,
-          [
-            "nvidia/llama-3.1-nemotron-ultra-253b-v1",
-            "meta/llama-3.3-70b-instruct",
-          ],
-          "Anda adalah Cabang Data NVIDIA (AI ke-4). Berikan ringkasan objektif 2 kalimat bahasa Indonesia atas data berita yang telah Anda saring.",
-          combinedHeadlines,
-          180
+          ["nvidia/llama-3.1-nemotron-ultra-253b-v1", "meta/llama-3.3-70b-instruct"],
+          "Anda adalah NVIDIA Cabang Data (AI ke-4). Berikan kesimpulan 2 kalimat bahasa Indonesia dari seluruh sumber berita real-time yang baru Anda saring.",
+          digestForAi,
+          200
         );
         if (txt) state.fourAiSummaries[3].text = txt;
       })(),
     ]);
 
-    // CABANG 2 & 3 DARI 1 KEY NVIDIA YANG SAMA: Menyatukan & Memperjelas Semua Hasil 4 AI
+    // CABANG 2 & 3 DARI 1 KEY NVIDIA: Menyatukan & Memperjelas Ringkasan untuk Pengguna yang Malas Baca Berita Panjang
     const fourSummariesText = state.fourAiSummaries
       .map((a) => `- ${a.name} (${a.badge}): ${a.text}`)
       .join("\n");
 
     if (nvidiaSingleKey) {
-      // Cabang Ringkas NVIDIA #1 (AI ke-5): Menggabungkan & memvalidasi silang 4 AI
-      const branchSummary1 = await callNvidiaBranch(
+      const branch1 = await callNvidiaBranch(
         nvidiaSingleKey,
-        [
-          "nvidia/llama-3.1-nemotron-ultra-253b-v1",
-          "meta/llama-3.3-70b-instruct",
-        ],
-        "Anda adalah Cabang Ringkas NVIDIA #1 (Global Market Synthesizer). Gabungkan dan validasi silang ringkasan dari Gemini 4 Hydrogen, GPT-6 Astra, Claude Latest, dan NVIDIA Cabang Data.",
-        `Data Berita:\n${combinedHeadlines}\n\nRingkasan 4 AI:\n${fourSummariesText}\n\nSusun sintesis menyeluruh dalam bahasa Indonesia.`,
-        450
+        ["nvidia/llama-3.1-nemotron-ultra-253b-v1", "meta/llama-3.3-70b-instruct"],
+        "Anda adalah Cabang Ringkas NVIDIA #1 (Global Market Synthesizer). Satukan dan validasi silang analisis dari Gemini 4 Hydrogen, GPT-6 Astra, Claude Latest, dan NVIDIA Cabang Data agar mencakup Dolar AS, Forex, Emas, Minyak/Geopolitik, dan Crypto.",
+        `Berita Terkini:\n${digestForAi}\n\nRingkasan 4 AI:\n${fourSummariesText}`,
+        480
       );
 
-      // Cabang Ringkas NVIDIA #2 (AI ke-6): Memperjelas & menyusun kesimpulan akhir terpadu
-      const branchSummary2 = await callNvidiaBranch(
+      const branch2 = await callNvidiaBranch(
         nvidiaSingleKey,
         [
           "nvidia/llama-3.3-nemotron-super-49b-v1.5",
           "nvidia/llama-3.1-nemotron-ultra-253b-v1",
           "meta/llama-3.3-70b-instruct",
         ],
-        "Anda adalah Cabang Ringkas NVIDIA #2 (Executive Clarifier GenZ Forex). Perjelas dan satukan hasil analisis berikut menjadi kesimpulan akhir yang rapi dan mudah dipahami trader.",
-        `Hasil Cabang Ringkas NVIDIA #1:\n${branchSummary1 || fourSummariesText}\n\nFormat output dalam 4 poin singkat bahasa Indonesia:\n• Bias Utama Pasar:\n• Pair & Emas (XAU/USD):\n• Katalis Berita Kunci:\n• Catatan Risiko:`,
-        420
+        "Anda adalah Cabang Ringkas NVIDIA #2 (Penjelas Utama GenZ Forex). Tuliskan ringkasan berita global bahasa Indonesia yang super jelas, santai, dan langsung ke inti agar siapa pun yang malas membaca berita panjang langsung paham kondisi dunia dan pasar saat ini.",
+        `Hasil Sintesis Cabang NVIDIA #1:\n${branch1 || fourSummariesText}\n\nSusun dalam format rapi:\n• Kondisi Dunia & Geopolitik/Oil:\n• Arah Dolar AS (DXY) & Suku Bunga:\n• Dampak ke Emas (XAU/USD), Forex & Crypto:\n• Kesimpulan Praktis Hari Ini:`,
+        460
       );
 
-      const finalOutput = branchSummary2 || branchSummary1;
-      if (finalOutput) {
-        state.nvidiaBranch.status = "Aktif • 1 Key NVIDIA (3 Cabang)";
-        state.nvidiaBranch.finalSummary = finalOutput;
+      const finalText = branch2 || branch1;
+      if (finalText) {
+        const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+        state.nvidiaBranch.status = `Update ${jam} WIB • 6 AI`;
+        state.nvidiaBranch.finalSummary = finalText;
       }
-    } else {
-      state.nvidiaBranch.status = "Menunggu nvidia_api_key di Supabase";
     }
 
-    state.lastUpdated = new Date().toLocaleTimeString("id-ID", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    state.lastUpdatedTs = Date.now();
     state.loading = false;
+    saveCache();
     renderCarouselContent();
   }
 
@@ -616,14 +778,26 @@
     const root = document.getElementById(CAROUSEL_ID);
     if (!root) return;
 
+    const jamStr = state.lastUpdatedTs
+      ? new Date(state.lastUpdatedTs).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB"
+      : "Auto 1 Jam";
+
+    const sourcesHtml = (
+      state.feedSourcesActive.length
+        ? state.feedSourcesActive
+        : ["Forex Factory", "CME Group", "Bloomberg TV", "Oil & Geopolitik", "Crypto", "USD & Gold"]
+    )
+      .map((s) => `<span class="gfxc-source-chip">${escapeHtml(s)}</span>`)
+      .join("");
+
     const renderNewsCards = (list) =>
       list
         .map(
           (item) => `
           <div class="gfxc-news-item-card">
             <div class="gfxc-news-meta">
-              <span class="gfxc-impact-badge">${escapeHtml(item.impact)}</span>
-              <span class="gfxc-curr-tag">${escapeHtml(item.currency)} • ${escapeHtml(item.time)}</span>
+              <span class="gfxc-impact-badge">${escapeHtml(item.impact || "HIGH IMPACT")}</span>
+              <span class="gfxc-curr-tag">${escapeHtml(item.source || "LIVE")} • ${escapeHtml(item.currency || "")}</span>
             </div>
             <div class="gfxc-news-item-title">${escapeHtml(item.title)}</div>
             <div class="gfxc-news-item-desc">${escapeHtml(item.summary)}</div>
@@ -649,47 +823,58 @@
 
     root.innerHTML = `
       <div class="gfxc-news-track" aria-label="Slide Berita AI">
-        <!-- SLIDE 1: Berita High Impact #1 -->
+        <!-- SLIDE 1 (FULL LAYAR): Makro, Dolar AS, Forex Factory & CME -->
         <section class="gfxc-news-slide">
           <div class="gfxc-slide-head">
-            <span class="gfxc-slide-title">Berita High Impact #1</span>
-            <span class="gfxc-ai-filter-pill">Cabang Data NVIDIA • Geser →</span>
+            <div>
+              <div class="gfxc-slide-title">Berita Makro &amp; Dolar AS</div>
+              <div class="gfxc-slide-sub">Update otomatis tiap 1 jam (${escapeHtml(jamStr)}) • Geser ke samping →</div>
+            </div>
+            <span class="gfxc-ai-filter-pill">AI Filtered</span>
           </div>
-          ${renderNewsCards(state.slide1News)}
+          <div class="gfxc-source-strip">${sourcesHtml}</div>
+          <div class="gfxc-news-list">
+            ${renderNewsCards(state.slide1News)}
+          </div>
         </section>
 
-        <!-- SLIDE 2: Berita High Impact #2 -->
+        <!-- SLIDE 2 (FULL LAYAR): Geopolitik, Konflik, Oil, Komoditas & Crypto -->
         <section class="gfxc-news-slide">
           <div class="gfxc-slide-head">
-            <span class="gfxc-slide-title">Berita High Impact #2</span>
-            <span class="gfxc-ai-filter-pill">Cabang Data NVIDIA • Geser →</span>
+            <div>
+              <div class="gfxc-slide-title">Geopolitik, Oil, Komoditas &amp; Crypto</div>
+              <div class="gfxc-slide-sub">Penjelasan AI pasar global • Geser ke ringkasan 6 AI →</div>
+            </div>
+            <span class="gfxc-ai-filter-pill">Global Feed</span>
           </div>
-          ${renderNewsCards(state.slide2News)}
+          <div class="gfxc-news-list">
+            ${renderNewsCards(state.slide2News)}
+          </div>
         </section>
 
-        <!-- SLIDE 3 (TERAKHIR): Ringkasan 4 AI + 2 Cabang Ringkas NVIDIA (Total 6 AI) -->
+        <!-- SLIDE 3 (FULL LAYAR / TERAKHIR): Ringkasan 4 AI + 2 Cabang NVIDIA -->
         <section class="gfxc-news-slide">
           <div class="gfxc-slide-head">
-            <span class="gfxc-slide-title">Ringkasan 4 AI &amp; Cabang NVIDIA</span>
-            <span class="gfxc-ai-filter-pill">${escapeHtml(state.nvidiaBranch.status)}</span>
+            <div>
+              <div class="gfxc-slide-title">Intisari Dunia &amp; Pasar (6 AI)</div>
+              <div class="gfxc-slide-sub">4 AI + 2 Cabang Terbaik NVIDIA</div>
+            </div>
+            <button id="gfxc-refresh-news-ai" class="gfxc-run-ai-btn" ${state.loading ? "disabled" : ""}>
+              ${state.loading ? "Meringkas..." : "Perbarui"}
+            </button>
           </div>
 
           <div class="gfxc-4ai-grid">
             ${renderFourAi()}
           </div>
 
-          <!-- Wadah Ringkasan Akhir dari 2 Cabang Terbaik NVIDIA -->
           <div id="gfxc-nvidia-final-summary" class="gfxc-nvidia-master-slot">
             <div class="gfxc-nvidia-header">
-              <span class="gfxc-nvidia-badge">CABANG 2 AI NVIDIA • KESIMPULAN AKHIR</span>
-              <button id="gfxc-refresh-news-ai" class="gfxc-run-ai-btn" ${state.loading ? "disabled" : ""}>
-                ${state.loading ? "Membuka Cabang AI..." : "Perbarui 6 AI"}
-              </button>
+              <span class="gfxc-nvidia-badge">CABANG 2 AI NVIDIA • RINGKASAN TERPADU</span>
+              <span style="font-size:10px;opacity:0.85;">${escapeHtml(state.nvidiaBranch.status)}</span>
             </div>
             <div class="gfxc-nvidia-models">
-              ${escapeHtml(state.nvidiaBranch.feederLabel)}<br/>
-              ${escapeHtml(state.nvidiaBranch.branch1Label)}<br/>
-              ${escapeHtml(state.nvidiaBranch.branch2Label)}
+              Cabang 1: NVIDIA Nemotron Ultra 253B • Cabang 2: NVIDIA Nemotron Super 49B v1.5
             </div>
             <div class="gfxc-nvidia-final-text">${escapeHtml(state.nvidiaBranch.finalSummary)}</div>
           </div>
@@ -699,66 +884,90 @@
 
     const btn = root.querySelector("#gfxc-refresh-news-ai");
     if (btn) {
-      btn.onclick = () => runSixAiPipeline();
+      btn.onclick = () => runHourlySixAiUpdate(true);
     }
   }
 
-  function mountNewsCarousel() {
-    if (document.getElementById(CAROUSEL_ID)) return;
-
-    const allElements = Array.from(document.querySelectorAll("div, section"));
-    const slot1 = allElements.find(
+  function findStrictNewsTabPanel() {
+    const allNodes = Array.from(document.querySelectorAll("div, section, article"));
+    const marker = allNodes.find(
       (el) =>
-        el.children.length === 0 &&
-        /slot berita high impact\s*#?1/i.test((el.textContent || "").trim())
+        el.children.length <= 2 &&
+        (/kalender ekonomi\s*&\s*news/i.test((el.textContent || "").trim()) ||
+          /slot berita high impact/i.test((el.textContent || "").trim()))
     );
+    if (!marker) return null;
 
-    if (slot1) {
-      const wrapper = slot1.parentElement?.parentElement || slot1.parentElement;
-      if (wrapper && !/kalender ekonomi/i.test(wrapper.firstElementChild?.textContent || "")) {
-        wrapper.innerHTML = "";
-        const container = document.createElement("div");
-        container.id = CAROUSEL_ID;
-        wrapper.appendChild(container);
-        renderCarouselContent();
-        return;
+    // Naik ke atas HANYA selama elemen tidak mengandung konten tab Beranda, Chart, atau Nav bawah
+    let candidate = marker;
+    while (candidate.parentElement && candidate.parentElement !== document.body) {
+      const parent = candidate.parentElement;
+      const txt = parent.textContent || "";
+      const hasOtherTabContent =
+        /akun:\s*anjas|ringkasan market|kartu sinyal cepat/i.test(txt) ||
+        /gfxc\s*•\s*genz forex chart|ai chart pattern scanner/i.test(txt) ||
+        parent.querySelector("nav") !== null;
+
+      if (hasOtherTabContent) {
+        break;
       }
+      candidate = parent;
     }
 
-    const headerCard = allElements.find(
-      (el) =>
-        el.children.length <= 3 &&
-        /kalender ekonomi\s*&\s*news/i.test((el.textContent || "").trim())
-    );
+    return candidate;
+  }
 
-    if (headerCard && headerCard.parentElement) {
-      Array.from(headerCard.parentElement.children).forEach((child) => {
-        if (child !== headerCard && /slot berita high impact/i.test(child.textContent || "")) {
-          child.remove();
-        }
-      });
+  function mountNewsCarouselStrictlyInNewsTab() {
+    const newsPanel = findStrictNewsTabPanel();
+
+    // Hapus jika ada instance nyasar di luar panel tab News
+    document.querySelectorAll(`#${CAROUSEL_ID}`).forEach((el) => {
+      if (!newsPanel || !newsPanel.contains(el)) {
+        el.remove();
+      }
+    });
+
+    if (!newsPanel) return;
+
+    if (!newsPanel.querySelector(`#${CAROUSEL_ID}`)) {
+      newsPanel.innerHTML = "";
+      newsPanel.style.paddingTop = "6px";
+      newsPanel.style.paddingBottom = "84px";
+      newsPanel.style.boxSizing = "border-box";
 
       const container = document.createElement("div");
       container.id = CAROUSEL_ID;
-      headerCard.insertAdjacentElement("afterend", container);
+      newsPanel.appendChild(container);
       renderCarouselContent();
+    }
+
+    // Jika tab News sedang terlihat di layar, jalankan update otomatis jika sudah lewat 1 jam
+    if (newsPanel.offsetParent !== null) {
+      if (!state.lastUpdatedTs || Date.now() - state.lastUpdatedTs >= ONE_HOUR_MS) {
+        runHourlySixAiUpdate(false);
+      }
     }
   }
 
   function init() {
     injectStyles();
-    mountNewsCarousel();
+    restoreCache();
+    mountNewsCarouselStrictlyInNewsTab();
 
     const observer = new MutationObserver(() => {
-      if (!document.getElementById(CAROUSEL_ID)) {
-        mountNewsCarousel();
-      }
+      mountNewsCarouselStrictlyInNewsTab();
     });
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["style", "class", "hidden"],
+    });
 
-    loadKeysAndSavedNews().then(() => {
-      renderCarouselContent();
-    });
+    // Interval otomatis setiap 1 jam penuh selama aplikasi terbuka
+    setInterval(() => {
+      runHourlySixAiUpdate(true);
+    }, ONE_HOUR_MS);
   }
 
   if (document.readyState === "loading") {
