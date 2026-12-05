@@ -3,12 +3,11 @@
 
   const STYLE_ID = "gfxc-news-carousel-style";
   const CAROUSEL_ID = "gfxc-news-swiper-root";
-  const CACHE_KEY = "gfxc_news_4plus1_cache_v7";
+  const CACHE_KEY = "gfxc_news_4plus1_cache_v8";
   const ONE_HOUR_MS = 60 * 60 * 1000;
 
-  // Akan diisi otomatis dari konfigurasi Supabase proyek Anda saat build
   const AUTO_SB_URL = "https://hirlvprzhpdypjuzfsta.supabase.co";
-  const AUTO_SB_ANON = "";
+  const AUTO_SB_ANON = "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T";
 
   let isMounting = false;
 
@@ -496,70 +495,128 @@
     } catch (_) {}
   }
 
+  function findGlobalSupabaseClient() {
+    const direct = window.GenzDB?.sb || window.supabaseClient || window.sb;
+    if (direct && typeof direct.from === "function") return direct;
+    try {
+      for (const k of Object.keys(window)) {
+        const val = window[k];
+        if (val && typeof val === "object" && typeof val.from === "function" && val.supabaseUrl) {
+          return val;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
   function resolveSupabaseCredentials() {
-    const sbObj = window.GenzDB?.sb || window.supabaseClient || window.sb;
+    const sbObj = findGlobalSupabaseClient();
     const url =
       window.SUPABASE_URL ||
       sbObj?.supabaseUrl ||
-      (AUTO_SB_URL.startsWith("http") ? AUTO_SB_URL : "");
+      (AUTO_SB_URL && !AUTO_SB_URL.startsWith("__INJECT_") ? AUTO_SB_URL : "");
     const anon =
       window.SUPABASE_ANON_KEY ||
       sbObj?.supabaseKey ||
-      (AUTO_SB_ANON.startsWith("eyJ") ? AUTO_SB_ANON : "");
+      (AUTO_SB_ANON && !AUTO_SB_ANON.startsWith("__INJECT_") ? AUTO_SB_ANON : "");
     return { sbObj, url, anon };
   }
 
+  function classifyKeyString(rawVal, contextHint = "") {
+    const v = String(rawVal || "").trim();
+    if (!v || v.length < 16 || v.startsWith("TEMPEL_")) return null;
+    const hint = contextHint.toLowerCase();
+
+    if (v.startsWith("nvapi-") || hint.includes("nvidia")) {
+      return { provider: "nvidia_api_key", key: v };
+    }
+    if (v.startsWith("sk-ant-") || hint.includes("claude") || hint.includes("anthropic")) {
+      return { provider: "claude_api_key", key: v };
+    }
+    if (v.startsWith("AQ.") || v.startsWith("AIza") || hint.includes("gemini") || hint.includes("google")) {
+      return { provider: "gemini_api_key", key: v };
+    }
+    if ((v.startsWith("sk-proj-") || v.startsWith("sk-")) && !v.startsWith("sk-ant-")) {
+      return { provider: "openai_api_key", key: v };
+    }
+    if (hint.includes("openai") || hint.includes("gpt")) {
+      return { provider: "openai_api_key", key: v };
+    }
+    return null;
+  }
+
   async function loadAiKeys() {
-    const keys = {};
+    const keys = { _diag: "" };
     const { sbObj, url, anon } = resolveSupabaseCredentials();
     let rows = [];
+    const candidateTables = ["ai_keys", "api_keys", "settings", "ai_config", "app_config"];
 
-    // 1. Coba lewat Supabase JS Client jika tersedia
-    if (sbObj && typeof sbObj.from === "function") {
-      try {
-        const { data } = await sbObj.from("ai_keys").select("*");
-        if (Array.isArray(data) && data.length) rows = data;
-      } catch (_) {}
+    // 1. Coba lewat Supabase JS Client jika ditemukan
+    if (sbObj) {
+      for (const tbl of candidateTables) {
+        try {
+          const { data, error } = await sbObj.from(tbl).select("*");
+          if (!error && Array.isArray(data) && data.length) {
+            rows = data;
+            keys._diag = `Terbaca ${data.length} baris dari ${tbl}`;
+            break;
+          }
+        } catch (_) {}
+      }
     }
 
-    // 2. Fallback langsung via Supabase REST API (100% tembus tanpa tergantung variabel global)
+    // 2. Fallback langsung ke Supabase REST API (mendukung eyJ... maupun sb_publishable_...)
     if (!rows.length && url && anon) {
-      try {
-        const res = await fetch(`${url.replace(/\/$/, "")}/rest/v1/ai_keys?select=*`, {
-          headers: {
+      for (const tbl of candidateTables) {
+        try {
+          const headers = {
             apikey: anon,
-            Authorization: `Bearer ${anon}`,
             Accept: "application/json",
-          },
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data)) rows = data;
-        }
-      } catch (_) {}
+          };
+          if (anon.startsWith("eyJ")) {
+            headers.Authorization = `Bearer ${anon}`;
+          }
+          const res = await fetch(`${url.replace(/\/$/, "")}/rest/v1/${tbl}?select=*`, { headers });
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data) && data.length) {
+              rows = data;
+              keys._diag = `REST terbaca ${data.length} baris dari ${tbl}`;
+              break;
+            } else if (Array.isArray(data) && tbl === "ai_keys") {
+              keys._diag = "Tabel ai_keys terbaca 0 baris (RLS Supabase belum diberi GRANT SELECT ke anon).";
+            }
+          } else if (tbl === "ai_keys") {
+            keys._diag = `HTTP ${res.status} saat baca ai_keys Supabase.`;
+          }
+        } catch (_) {}
+      }
+    } else if (!rows.length && !url) {
+      keys._diag = "URL/Anon Key Supabase tidak ditemukan di proyek.";
     }
 
+    // 3. Ekstrak seluruh key dari setiap kolom & nilai di baris Supabase
     for (const row of rows) {
-      const id = String(row.id || "").toLowerCase();
-      const name = String(row.name || "").toLowerCase();
-      const model = String(row.model || "").toLowerCase();
-      const apiKey = String(row.api_key || "").trim();
-      if (!apiKey || apiKey.startsWith("TEMPEL_")) continue;
-
-      if (id.includes("gemini") || name.includes("gemini") || apiKey.startsWith("AQ.") || apiKey.startsWith("AIza")) {
-        keys.gemini_api_key = apiKey;
-      } else if (id.includes("openai") || id.includes("gpt") || name.includes("gpt") || apiKey.startsWith("sk-proj-") || apiKey.startsWith("sk-")) {
-        if (!apiKey.startsWith("sk-ant-")) {
-          keys.openai_api_key = apiKey;
+      const hint = Object.values(row).join(" ");
+      for (const val of Object.values(row)) {
+        const detected = classifyKeyString(val, hint);
+        if (detected && !keys[detected.provider]) {
+          keys[detected.provider] = detected.key;
         }
       }
-      if (id.includes("claude") || id.includes("anthropic") || name.includes("claude") || apiKey.startsWith("sk-ant-")) {
-        keys.claude_api_key = apiKey;
-      }
-      if (id.includes("nvidia") || name.includes("nvidia") || model.includes("nvidia") || apiKey.startsWith("nvapi-")) {
-        keys.nvidia_api_key = apiKey;
-      }
     }
+
+    // 4. Cek juga localStorage browser jika proyek menyimpan key secara lokal
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || "";
+        const v = localStorage.getItem(k) || "";
+        const detected = classifyKeyString(v, k);
+        if (detected && !keys[detected.provider]) {
+          keys[detected.provider] = detected.key;
+        }
+      }
+    } catch (_) {}
 
     return keys;
   }
@@ -720,10 +777,11 @@
   }
 
   async function callGemini4Hydrogen(apiKey, prompt) {
-    const models = ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", "gemini-4-hydrogen"];
+    const models = ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", "gemini-1.5-flash", "gemini-4-hydrogen"];
     for (const model of models) {
       const urls = [
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        `https://generativelanguage.googleapis.com/v1/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
         `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
       ];
       for (const url of urls) {
@@ -804,7 +862,7 @@
 
   function hasPendingSummaries() {
     return state.aiSlides.some((s) =>
-      /sedang membaca|sedang menyaring|menghubungkan ke supabase|belum terbaca/i.test(s.aboutNews)
+      /sedang membaca|sedang menyaring|menghubungkan ke supabase|belum terbaca|belum ditemukan|0 baris/i.test(s.aboutNews)
     );
   }
 
@@ -827,6 +885,7 @@
     const openaiKey = keys.openai_api_key || "";
     const claudeKey = keys.claude_api_key || "";
     const nvidiaSingleKey = keys.nvidia_api_key || "";
+    const diagNote = keys._diag ? ` (${keys._diag})` : "";
 
     const macroDigest = feeds.macroItems
       .map((m, i) => `${i + 1}. [${m.source} | ${m.currency}] ${m.title} — ${m.summary}`)
@@ -843,11 +902,10 @@
     state.aiSlides[2].items = feeds.globalItems.slice(0, 3);
     state.aiSlides[3].items = [feeds.macroItems[0], feeds.globalItems[0], feeds.macroItems[1]].filter(Boolean);
 
-    // 4 AI MASING-MASING MEMBACA & MERINGKAS BERITA TENTANG APA (Slide 1 - Slide 4)
     await Promise.allSettled([
       (async () => {
         if (!geminiKey) {
-          state.aiSlides[0].aboutNews = "API key Gemini belum ditemukan di tabel ai_keys Supabase.";
+          state.aiSlides[0].aboutNews = `API key Gemini belum terbaca dari Supabase${diagNote}.`;
           return;
         }
         const txt = await callGemini4Hydrogen(
@@ -860,7 +918,7 @@
 
       (async () => {
         if (!openaiKey) {
-          state.aiSlides[1].aboutNews = "API key GPT belum ditemukan di tabel ai_keys Supabase.";
+          state.aiSlides[1].aboutNews = `API key GPT belum terbaca dari Supabase${diagNote}.`;
           return;
         }
         const txt = await callGpt6Astra(
@@ -873,7 +931,7 @@
 
       (async () => {
         if (!claudeKey) {
-          state.aiSlides[2].aboutNews = "API key Claude belum ditemukan di tabel ai_keys Supabase.";
+          state.aiSlides[2].aboutNews = `API key Claude belum terbaca dari Supabase${diagNote}.`;
           return;
         }
         const txt = await callClaudeLatest(
@@ -881,19 +939,19 @@
           `Anda adalah Claude versi terbaru. Bacalah berita real-time berikut lalu jelaskan dalam 3 kalimat bahasa Indonesia yang mudah dipahami: situasi geopolitik, konflik global, dan pergerakan harga minyak (Oil) saat ini tentang apa, serta dampaknya ke sentimen risiko dunia dan Emas:\n\n${allNewsDigest}`
         );
         state.aiSlides[2].aboutNews =
-          txt || "Kunci Claude terbaca, namun format token sk-ant-usr tidak diterima langsung oleh browser API (butuh sk-ant-api03-).";
+          txt || "Kunci Claude terbaca, namun token ditolak oleh Anthropic API (pastikan memakai sk-ant-api03-).";
       })(),
 
       (async () => {
         if (!nvidiaSingleKey) {
-          state.aiSlides[3].aboutNews = "API key NVIDIA belum ditemukan di tabel ai_keys Supabase.";
+          state.aiSlides[3].aboutNews = `API key NVIDIA belum terbaca dari Supabase${diagNote}.`;
           return;
         }
         const txt = await callNvidiaBranch(
           nvidiaSingleKey,
           [
-            "nvidia/llama-3.1-nemotron-70b-instruct",
             "meta/llama-3.3-70b-instruct",
+            "nvidia/llama-3.1-nemotron-70b-instruct",
             "nvidia/llama-3.3-nemotron-super-49b-v1.5",
             "nvidia/llama-3.1-nemotron-ultra-253b-v1",
           ],
@@ -906,7 +964,6 @@
       })(),
     ]);
 
-    // SLIDE +1 (SLIDE 5): 2 CABANG TERBAIK NVIDIA MELURUSKAN, MENYATUKAN & MENENTUKAN ARAH OTOMATIS USD & EMAS
     const fourReports = state.aiSlides
       .map((s, idx) => `Slide ${idx + 1} (${s.aiName}): ${s.aboutNews}`)
       .join("\n\n");
@@ -915,9 +972,9 @@
       const branch1Straightened = await callNvidiaBranch(
         nvidiaSingleKey,
         [
+          "meta/llama-3.3-70b-instruct",
           "nvidia/llama-3.1-nemotron-70b-instruct",
           "nvidia/llama-3.1-nemotron-ultra-253b-v1",
-          "meta/llama-3.3-70b-instruct",
         ],
         "Anda adalah Cabang NVIDIA #1 (Global Market Fact-Checker & Synthesizer). Luruskan dan satukan seluruh data berita global, serta evaluasi data ekonomi besar seperti CPI, PPI, NFP, PMI, FOMC.",
         `Data Berita Real-Time:\n${allNewsDigest}\n\nRingkasan 4 AI:\n${fourReports}`,
@@ -928,8 +985,8 @@
         nvidiaSingleKey,
         [
           "nvidia/llama-3.3-nemotron-super-49b-v1.5",
-          "nvidia/llama-3.1-nemotron-70b-instruct",
           "meta/llama-3.3-70b-instruct",
+          "nvidia/llama-3.1-nemotron-70b-instruct",
         ],
         "Anda adalah Cabang NVIDIA #2 (Executive Market Summarizer GenZ Forex). Balas HANYA JSON valid tanpa markdown.",
         `Berdasarkan data berita dan sintesis Cabang NVIDIA #1 berikut:\n${branch1Straightened || fourReports}\n\nData Berita Asli:\n${allNewsDigest}\n\nHasilkan JSON persis dengan struktur ini dalam bahasa Indonesia yang super jelas:\n{\n  "usdDirection": "BULLISH atau BEARISH atau NEUTRAL",\n  "usdVerdict": "GOOD FOR USD (Menguat) atau BAD FOR USD (Melemah) atau NETRAL / MIXED",\n  "usdReason": "Alasan 1 kalimat singkat kenapa Good/Bad for USD",\n  "goldDirection": "BULLISH atau BEARISH atau NEUTRAL",\n  "goldVerdict": "GOOD FOR GOLD (Naik) atau BAD FOR GOLD (Turun) atau NETRAL / MIXED",\n  "goldReason": "Alasan 1 kalimat singkat kenapa Good/Bad for Gold",\n  "majorEvents": [\n    {\n      "event": "Nama news besar yang terdeteksi (misal CPI / PPI / NFP / PMI / FOMC / Fed)",\n      "usdImpact": "GOOD FOR USD atau BAD FOR USD atau MENUNGGU RILIS",\n      "goldImpact": "GOOD FOR GOLD atau BAD FOR GOLD atau MENUNGGU RILIS",\n      "note": "Penjelasan singkat 1 kalimat angka/dampak berita ini"\n    }\n  ],\n  "unifiedSummary": "Ringkasan akhir terpadu 4 poin singkat (Kondisi Dunia & Geopolitik/Oil, Arah USD & Suku Bunga, Arah Emas & Forex/Crypto, Kesimpulan Praktis) untuk pengguna yang malas membaca berita panjang."\n}`,
