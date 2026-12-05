@@ -94,7 +94,7 @@
   }
 
   async function fetchGoogleClientId(sb) {
-    if (window.GOOGLE_CLIENT_ID) return window.GOOGLE_CLIENT_ID;
+    if (window.GOOGLE_CLIENT_ID) return String(window.GOOGLE_CLIENT_ID).replace(/\s+/g, "");
     try {
       const { data } = await sb
         .from("ai_keys")
@@ -102,7 +102,7 @@
         .eq("id", "google_client_id")
         .maybeSingle();
       if (data?.api_key) {
-        window.GOOGLE_CLIENT_ID = data.api_key.trim();
+        window.GOOGLE_CLIENT_ID = String(data.api_key).replace(/\s+/g, "");
         return window.GOOGLE_CLIENT_ID;
       }
     } catch (_) {}
@@ -128,12 +128,14 @@
     });
   }
 
-  function triggerGsiPopup(clientId, sb, restoreBtn) {
+  function triggerNativeGoogleChooser(clientId, sb, restoreBtn) {
     window.google.accounts.id.disableAutoSelect();
     window.google.accounts.id.initialize({
       client_id: clientId,
       auto_select: false,
-      ux_mode: "popup",
+      context: "signin",
+      itp_support: true,
+      use_fedcm_for_prompt: false,
       callback: async (response) => {
         if (!response?.credential) {
           restoreBtn();
@@ -155,34 +157,13 @@
       },
     });
 
-    let hiddenWrap = document.getElementById("gfx-gsi-hidden-btn");
-    if (!hiddenWrap) {
-      hiddenWrap = document.createElement("div");
-      hiddenWrap.id = "gfx-gsi-hidden-btn";
-      hiddenWrap.style.cssText = "position:fixed;left:-9999px;top:-9999px;opacity:0;pointer-events:none;";
-      document.body.appendChild(hiddenWrap);
-    }
-    hiddenWrap.innerHTML = "";
-    window.google.accounts.id.renderButton(hiddenWrap, {
-      type: "standard",
-      size: "large",
-    });
-
-    const gsiBtn = hiddenWrap.querySelector("div[role='button'], iframe");
-    if (gsiBtn) {
-      restoreBtn();
-      gsiBtn.click();
-      return;
-    }
-
     window.google.accounts.id.prompt((notification) => {
+      restoreBtn();
       if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
         sb.auth.signInWithOAuth({
           provider: "google",
           options: { redirectTo: SITE_URL },
         });
-      } else {
-        restoreBtn();
       }
     });
   }
@@ -219,7 +200,7 @@
     const loaded = await ensureGsiScript();
 
     if (clientId && loaded && window.google?.accounts?.id) {
-      triggerGsiPopup(clientId, sb, restoreBtn);
+      triggerNativeGoogleChooser(clientId, sb, restoreBtn);
       return;
     }
 
