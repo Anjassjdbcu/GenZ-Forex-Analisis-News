@@ -4,9 +4,10 @@
   const STYLE_ID = "gfxc-news-carousel-style";
   const CAROUSEL_ID = "gfxc-news-swiper-root";
   const TICKER_ID = "gfxc-bloomberg-fixed-bar";
-  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v18";
+  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v19";
   const ONE_HOUR_MS = 60 * 60 * 1000;
-  const TICKER_HEIGHT = 34;
+  const TICKER_HEIGHT = 54;
+  const CARD_TOP_GAP = 8;
 
   const AUTO_SB_URL = "https://hirlvprzhpdypjuzfsta.supabase.co";
   const AUTO_SB_ANON = "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T";
@@ -49,17 +50,22 @@
   const deadSlugCache = new Set();
 
   let isMounting = false;
+  let bybitWs = null;
+  let wsReconnectTimer = null;
 
   const state = {
     loading: false,
     lastUpdatedTs: 0,
     feedSourcesActive: [],
     liveQuotes: [
-      { symbol: "XAU/USD", price: "LIVE", change: "+0.00%", up: true },
-      { symbol: "BTC/USD", price: "LIVE", change: "+0.00%", up: true },
-      { symbol: "EUR/USD", price: "LIVE", change: "FX", up: true },
-      { symbol: "GBP/USD", price: "LIVE", change: "FX", up: true },
-      { symbol: "USD/JPY", price: "LIVE", change: "FX", up: false },
+      { key: "BTCUSDT", name: "Bitcoin (BTC)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+      { key: "PAXGUSDT", name: "Gold (XAU/USD)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+      { key: "ETHUSDT", name: "Ethereum (ETH)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+      { key: "SOLUSDT", name: "Solana (SOL)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+      { key: "EURUSD", name: "EUR/USD", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 4, prefix: "" },
+      { key: "GBPUSD", name: "GBP/USD", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 4, prefix: "" },
+      { key: "USDJPY", name: "USD/JPY", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "" },
+      { key: "USDIDR", name: "USD/IDR", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 0, prefix: "Rp " },
     ],
     rawMacroNews: [
       {
@@ -172,7 +178,7 @@
       }
       #${TICKER_ID} {
         position: fixed;
-        top: 56px;
+        top: 50px;
         left: 0;
         right: 0;
         width: 100%;
@@ -181,8 +187,9 @@
         padding: 0;
         box-sizing: border-box;
         display: none;
-        align-items: center;
-        background: linear-gradient(90deg, rgba(10, 15, 28, 0.96), rgba(2, 6, 23, 0.94));
+        align-items: stretch;
+        background: linear-gradient(90deg, rgba(8, 13, 24, 0.97), rgba(3, 8, 20, 0.95));
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
         border-bottom: 1px solid rgba(56, 189, 248, 0.28);
         border-radius: 0;
         overflow: hidden;
@@ -192,26 +199,38 @@
       }
       .gfxc-bb-badge {
         flex: 0 0 auto;
-        height: 100%;
-        padding: 0 11px;
+        padding: 0 10px;
         display: flex;
-        align-items: center;
-        gap: 6px;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        gap: 2px;
         background: linear-gradient(135deg, #f59e0b, #d97706);
         color: #090d16;
-        font-size: 9.5px;
-        font-weight: 900;
-        letter-spacing: 0.5px;
-        text-transform: uppercase;
         white-space: nowrap;
         z-index: 2;
+      }
+      .gfxc-bb-badge-top {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 9.5px;
+        font-weight: 900;
+        letter-spacing: 0.45px;
+        text-transform: uppercase;
+      }
+      .gfxc-bb-badge-sub {
+        font-size: 8px;
+        font-weight: 800;
+        opacity: 0.85;
+        letter-spacing: 0.3px;
       }
       .gfxc-bb-dot {
         width: 6px;
         height: 6px;
         border-radius: 50%;
         background: #dc2626;
-        animation: gfxcPulseDot 1.3s infinite ease-in-out;
+        animation: gfxcPulseDot 1.2s infinite ease-in-out;
       }
       .gfxc-bb-viewport {
         flex: 1;
@@ -219,67 +238,85 @@
         overflow: hidden;
         display: flex;
         align-items: center;
-        mask-image: linear-gradient(to right, transparent 0%, #000 2%, #000 98%, transparent 100%);
-        -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 2%, #000 98%, transparent 100%);
+        mask-image: linear-gradient(to right, transparent 0%, #000 1.5%, #000 98.5%, transparent 100%);
+        -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 1.5%, #000 98.5%, transparent 100%);
       }
       .gfxc-bb-track {
         display: flex;
-        align-items: center;
+        align-items: stretch;
+        height: 100%;
         width: max-content;
         will-change: transform;
-        animation: gfxcBloombergMarquee 42s linear infinite;
+        animation: gfxcBloombergMarquee 38s linear infinite;
       }
       #${TICKER_ID}:active .gfxc-bb-track,
       #${TICKER_ID}:hover .gfxc-bb-track {
         animation-play-state: paused;
       }
-      .gfxc-bb-item {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
+      .gfxc-bb-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 3px;
         padding: 0 14px;
-        font-size: 11px;
+        height: 100%;
+        box-sizing: border-box;
+        border-right: 1px solid rgba(255, 255, 255, 0.11);
         white-space: nowrap;
-        border-right: 1px solid rgba(255, 255, 255, 0.12);
       }
-      .gfxc-bb-sym {
+      .gfxc-bb-row-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        line-height: 1.15;
+      }
+      .gfxc-bb-name {
+        font-size: 11px;
         font-weight: 800;
         color: #f8fafc;
+        letter-spacing: 0.15px;
       }
-      .gfxc-bb-val {
-        font-weight: 700;
-        color: #cbd5e1;
-      }
-      .gfxc-bb-up {
-        font-size: 9.5px;
-        font-weight: 800;
-        color: #34d399;
-        background: rgba(16, 185, 129, 0.16);
-        padding: 1px 5px;
-        border-radius: 4px;
-      }
-      .gfxc-bb-down {
-        font-size: 9.5px;
-        font-weight: 800;
-        color: #f87171;
-        background: rgba(239, 68, 68, 0.16);
-        padding: 1px 5px;
-        border-radius: 4px;
-      }
-      .gfxc-bb-src {
-        font-size: 9.5px;
+      .gfxc-bb-price {
+        font-size: 11px;
         font-weight: 800;
         color: #38bdf8;
-        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
       }
-      .gfxc-bb-headline {
+      .gfxc-bb-row-bot {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 10px;
+        font-weight: 800;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+      }
+      .gfxc-bb-neg {
+        color: #f87171;
+      }
+      .gfxc-bb-pos {
+        color: #34d399;
+      }
+      .gfxc-bb-flat {
+        color: #94a3b8;
+      }
+      .gfxc-bb-news-src {
+        font-size: 9.5px;
+        font-weight: 800;
+        color: #fbbf24;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+      }
+      .gfxc-bb-news-title {
+        font-size: 10.5px;
         font-weight: 600;
         color: #e2e8f0;
       }
       #${CAROUSEL_ID} {
         width: 100%;
-        height: calc(100dvh - 96px);
-        min-height: 495px;
+        height: calc(100dvh - 112px);
+        min-height: 480px;
         box-sizing: border-box;
         display: flex;
         flex-direction: column;
@@ -586,17 +623,19 @@
 
   function getTopHeaderBottom() {
     const candidates = Array.from(document.querySelectorAll("header, nav, div"));
-    const topBar = candidates.find((el) => {
+    const matches = candidates.filter((el) => {
       if (el.id === TICKER_ID) return false;
       const rect = el.getBoundingClientRect();
-      if (rect.top > 12 || rect.height < 36 || rect.height > 92) return false;
+      if (rect.top > 10 || rect.height < 36 || rect.height > 85) return false;
       const txt = el.textContent || "";
       return /genz\s*forex/i.test(txt) && (/aurora/i.test(txt) || /gelap/i.test(txt));
     });
-    if (topBar) {
-      return Math.max(0, Math.round(topBar.getBoundingClientRect().bottom));
+    if (matches.length) {
+      // Ambil elemen header yang paling pas (tinggi terkecil) agar mentok tepat di garis bawah header
+      matches.sort((a, b) => a.getBoundingClientRect().height - b.getBoundingClientRect().height);
+      return Math.max(0, Math.round(matches[0].getBoundingClientRect().bottom));
     }
-    return 56;
+    return 50;
   }
 
   function ensureBloombergFixedBar() {
@@ -608,8 +647,11 @@
       bar.setAttribute("aria-label", "Bloomberg Live Market Ticker");
       bar.innerHTML = `
         <div class="gfxc-bb-badge">
-          <span class="gfxc-bb-dot"></span>
-          <span>BLOOMBERG LIVE</span>
+          <div class="gfxc-bb-badge-top">
+            <span class="gfxc-bb-dot"></span>
+            <span>BLOOMBERG</span>
+          </div>
+          <div class="gfxc-bb-badge-sub">LIVE TAPE</div>
         </div>
         <div class="gfxc-bb-viewport">
           <div class="gfxc-bb-track">
@@ -637,27 +679,26 @@
     bar.style.display = "flex";
     bar.style.top = `${headerBottom}px`;
 
-    // Rapikan padding atas kontainer pembungkus tab News agar tidak meninggalkan celah kosong
+    // Hapus padding atas ekstra pada pembungkus tab News agar tidak ada ruang kosong terbuang
     let p = root.parentElement;
     while (p && p !== document.body) {
       const pRect = p.getBoundingClientRect();
-      if (pRect.top > headerBottom + 8) {
+      if (pRect.top > headerBottom + 4) {
         const cs = getComputedStyle(p);
-        if (parseFloat(cs.paddingTop) > 4) p.style.paddingTop = "0px";
-        if (parseFloat(cs.marginTop) > 4) p.style.marginTop = "0px";
+        if (parseFloat(cs.paddingTop) > 2) p.style.paddingTop = "0px";
+        if (parseFloat(cs.marginTop) > 2) p.style.marginTop = "0px";
       }
       p = p.parentElement;
     }
 
-    const targetCardTop = headerBottom + TICKER_HEIGHT + 6;
+    // Pastikan kartu NVIDIA berada persis di bawah ticker + jarak aman CARD_TOP_GAP (tidak pernah ketutup!)
+    const targetCardTop = headerBottom + TICKER_HEIGHT + CARD_TOP_GAP;
     const currentMarginTop = parseFloat(root.style.marginTop || "0") || 0;
-    const naturalTop = root.getBoundingClientRect().top - currentMarginTop;
-    const offsetDiff = Math.round(naturalTop - targetCardTop);
+    const currentRectTop = root.getBoundingClientRect().top;
+    const delta = Math.round(targetCardTop - currentRectTop);
 
-    if (offsetDiff > 0) {
-      root.style.marginTop = `-${offsetDiff}px`;
-    } else {
-      root.style.marginTop = "0px";
+    if (delta !== 0) {
+      root.style.marginTop = `${currentMarginTop + delta}px`;
     }
 
     const exactBottomHeight = Math.max(420, Math.floor(window.innerHeight - targetCardTop));
@@ -798,107 +839,184 @@
     return pools;
   }
 
+  function updateQuoteEntry(key, lastPriceNum, pctNum) {
+    const q = state.liveQuotes.find((item) => item.key === key);
+    if (!q || isNaN(lastPriceNum)) return;
+
+    const formattedNum =
+      q.digits === 0
+        ? Math.round(lastPriceNum).toLocaleString("id-ID")
+        : lastPriceNum.toLocaleString("en-US", {
+            minimumFractionDigits: q.digits,
+            maximumFractionDigits: q.digits,
+          });
+    q.price = `${q.prefix}${formattedNum}`;
+
+    if (!isNaN(pctNum)) {
+      q.pct = pctNum;
+      const sign = pctNum > 0 ? "+" : "";
+      q.changeText = `${sign}${pctNum.toFixed(2)}%`;
+    }
+
+    // Perbarui langsung sel di DOM tanpa mereset animasi marquee berjalan
+    const bar = document.getElementById(TICKER_ID);
+    if (bar) {
+      bar.querySelectorAll(`[data-q-price="${key}"]`).forEach((el) => {
+        el.textContent = q.price;
+      });
+      bar.querySelectorAll(`[data-q-pct="${key}"]`).forEach((el) => {
+        const arrow = q.pct < 0 ? "▼" : q.pct > 0 ? "▲" : "•";
+        el.textContent = `${arrow} ${q.changeText}`;
+        el.className = `gfxc-bb-row-bot ${q.pct < 0 ? "gfxc-bb-neg" : q.pct > 0 ? "gfxc-bb-pos" : "gfxc-bb-flat"}`;
+      });
+    }
+  }
+
+  function connectLiveBybitTickerStream() {
+    try {
+      if (bybitWs && (bybitWs.readyState === WebSocket.OPEN || bybitWs.readyState === WebSocket.CONNECTING)) {
+        return;
+      }
+      bybitWs = new WebSocket("wss://stream.bybit.com/v5/public/spot");
+      bybitWs.onopen = () => {
+        bybitWs.send(
+          JSON.stringify({
+            op: "subscribe",
+            args: [
+              "tickers.BTCUSDT",
+              "tickers.PAXGUSDT",
+              "tickers.ETHUSDT",
+              "tickers.SOLUSDT",
+            ],
+          })
+        );
+      };
+      bybitWs.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          const d = msg?.data;
+          if (!d || !d.symbol) return;
+          const last = parseFloat(d.lastPrice);
+          const pct = parseFloat(d.price24hPcnt) * 100;
+          if (!isNaN(last)) {
+            updateQuoteEntry(d.symbol, last, pct);
+          }
+        } catch (_) {}
+      };
+      bybitWs.onclose = () => {
+        clearTimeout(wsReconnectTimer);
+        wsReconnectTimer = setTimeout(connectLiveBybitTickerStream, 5000);
+      };
+      bybitWs.onerror = () => {
+        try {
+          bybitWs.close();
+        } catch (_) {}
+      };
+    } catch (_) {}
+  }
+
   async function fetchLiveBloombergTickerQuotes() {
-    const quotes = [];
     await Promise.allSettled([
       (async () => {
         const res = await fetch("https://api.bybit.com/v5/market/tickers?category=spot");
         if (!res.ok) return;
         const json = await res.json();
         const list = json?.result?.list || [];
-        const wanted = [
-          { pair: "PAXGUSDT", label: "XAU/USD (GOLD)", digits: 2 },
-          { pair: "BTCUSDT", label: "BTC/USD", digits: 1 },
-          { pair: "ETHUSDT", label: "ETH/USD", digits: 2 },
-          { pair: "SOLUSDT", label: "SOL/USD", digits: 2 },
-        ];
-        wanted.forEach((w) => {
-          const item = list.find((x) => x.symbol === w.pair);
+        ["BTCUSDT", "PAXGUSDT", "ETHUSDT", "SOLUSDT"].forEach((pair) => {
+          const item = list.find((x) => x.symbol === pair);
           if (!item) return;
           const last = parseFloat(item.lastPrice);
           const pct = parseFloat(item.price24hPcnt) * 100;
-          if (!isNaN(last)) {
-            quotes.push({
-              symbol: w.label,
-              price: last.toLocaleString("en-US", {
-                minimumFractionDigits: w.digits,
-                maximumFractionDigits: w.digits,
-              }),
-              change: `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`,
-              up: pct >= 0,
-            });
-          }
+          updateQuoteEntry(pair, last, pct);
         });
       })(),
       (async () => {
-        const res = await fetch("https://open.er-api.com/v6/latest/USD");
-        if (!res.ok) return;
-        const json = await res.json();
-        const r = json?.rates;
-        if (!r) return;
-        if (r.EUR) {
-          quotes.push({
-            symbol: "EUR/USD",
-            price: (1 / r.EUR).toFixed(4),
-            change: "SPOT",
-            up: true,
-          });
+        // Ambil kurs spot + bandingkan dengan penutupan sebelumnya untuk menghitung % perubahan Forex
+        const yesterday = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        const [latestRes, prevRes] = await Promise.allSettled([
+          fetch("https://open.er-api.com/v6/latest/USD"),
+          fetch(`https://api.frankfurter.app/${yesterday}..?from=USD&to=EUR,GBP,JPY,IDR`),
+        ]);
+
+        let latestRates = null;
+        if (latestRes.status === "fulfilled" && latestRes.value.ok) {
+          const j = await latestRes.value.json();
+          latestRates = j?.rates || null;
         }
-        if (r.GBP) {
-          quotes.push({
-            symbol: "GBP/USD",
-            price: (1 / r.GBP).toFixed(4),
-            change: "SPOT",
-            up: true,
-          });
+
+        let prevRates = null;
+        if (prevRes.status === "fulfilled" && prevRes.value.ok) {
+          const fj = await prevRes.value.json();
+          const dates = Object.keys(fj?.rates || {}).sort();
+          if (dates.length >= 2) {
+            prevRates = fj.rates[dates[dates.length - 2]];
+          } else if (dates.length === 1) {
+            prevRates = fj.rates[dates[0]];
+          }
         }
-        if (r.JPY) {
-          quotes.push({
-            symbol: "USD/JPY",
-            price: Number(r.JPY).toFixed(2),
-            change: "SPOT",
-            up: true,
-          });
-        }
-        if (r.IDR) {
-          quotes.push({
-            symbol: "USD/IDR",
-            price: Math.round(Number(r.IDR)).toLocaleString("id-ID"),
-            change: "LIVE",
-            up: true,
-          });
+
+        if (latestRates) {
+          if (latestRates.EUR) {
+            const curEurUsd = 1 / latestRates.EUR;
+            const prevEurUsd = prevRates?.EUR ? 1 / prevRates.EUR : curEurUsd;
+            const pct = ((curEurUsd - prevEurUsd) / prevEurUsd) * 100;
+            updateQuoteEntry("EURUSD", curEurUsd, pct);
+          }
+          if (latestRates.GBP) {
+            const curGbpUsd = 1 / latestRates.GBP;
+            const prevGbpUsd = prevRates?.GBP ? 1 / prevRates.GBP : curGbpUsd;
+            const pct = ((curGbpUsd - prevGbpUsd) / prevGbpUsd) * 100;
+            updateQuoteEntry("GBPUSD", curGbpUsd, pct);
+          }
+          if (latestRates.JPY) {
+            const curJpy = Number(latestRates.JPY);
+            const prevJpy = prevRates?.JPY ? Number(prevRates.JPY) : curJpy;
+            const pct = ((curJpy - prevJpy) / prevJpy) * 100;
+            updateQuoteEntry("USDJPY", curJpy, pct);
+          }
+          if (latestRates.IDR) {
+            const curIdr = Number(latestRates.IDR);
+            const prevIdr = prevRates?.IDR ? Number(prevRates.IDR) : curIdr;
+            const pct = ((curIdr - prevIdr) / prevIdr) * 100;
+            updateQuoteEntry("USDIDR", curIdr, pct);
+          }
         }
       })(),
     ]);
 
-    if (quotes.length) {
-      state.liveQuotes = quotes;
-      updateTickerTrackOnly();
-    }
+    connectLiveBybitTickerStream();
   }
 
   function buildBloombergTickerInnerHtml() {
-    const quoteItems = state.liveQuotes.map(
-      (q) => `
-        <span class="gfxc-bb-item">
-          <span class="gfxc-bb-sym">${escapeHtml(q.symbol)}</span>
-          <span class="gfxc-bb-val">${escapeHtml(q.price)}</span>
-          <span class="${q.up ? "gfxc-bb-up" : "gfxc-bb-down"}">${escapeHtml(q.change)}</span>
-        </span>
-      `
-    );
+    const quoteItems = state.liveQuotes.map((q) => {
+      const cls = q.pct < 0 ? "gfxc-bb-neg" : q.pct > 0 ? "gfxc-bb-pos" : "gfxc-bb-flat";
+      const arrow = q.pct < 0 ? "▼" : q.pct > 0 ? "▲" : "•";
+      return `
+        <div class="gfxc-bb-card">
+          <div class="gfxc-bb-row-top">
+            <span class="gfxc-bb-name">${escapeHtml(q.name)}</span>
+            <span class="gfxc-bb-price" data-q-price="${escapeHtml(q.key)}">${escapeHtml(q.price)}</span>
+          </div>
+          <div class="gfxc-bb-row-bot ${cls}" data-q-pct="${escapeHtml(q.key)}">${arrow} ${escapeHtml(q.changeText)}</div>
+        </div>
+      `;
+    });
 
     const headlineSource = [
       ...(state.aiSlides[0]?.items || state.rawMacroNews),
       ...(state.aiSlides[2]?.items || state.rawGlobalNews),
-    ].slice(0, 6);
+    ].slice(0, 4);
 
     const newsItems = headlineSource.map(
       (n) => `
-        <span class="gfxc-bb-item">
-          <span class="gfxc-bb-src">${escapeHtml((n.source || "BLOOMBERG").split("•")[0].trim())}</span>
-          <span class="gfxc-bb-headline">${escapeHtml(n.title)}</span>
-        </span>
+        <div class="gfxc-bb-card">
+          <div class="gfxc-bb-row-top">
+            <span class="gfxc-bb-news-src">${escapeHtml((n.source || "BLOOMBERG").split("•")[0].trim())} • BREAKING</span>
+          </div>
+          <div class="gfxc-bb-row-bot">
+            <span class="gfxc-bb-news-title">${escapeHtml(n.title)}</span>
+          </div>
+        </div>
       `
     );
 
@@ -1645,7 +1763,7 @@ ATURAN WAJIB:
       attributeFilter: ["style", "class", "hidden"],
     });
 
-    setInterval(fetchLiveBloombergTickerQuotes, 60 * 1000);
+    setInterval(fetchLiveBloombergTickerQuotes, 30 * 1000);
     setInterval(() => runHourlyAllNvidiaUpdate(true), ONE_HOUR_MS);
   }
 
