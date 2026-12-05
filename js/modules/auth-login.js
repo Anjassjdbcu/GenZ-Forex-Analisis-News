@@ -2,8 +2,12 @@
   "use strict";
 
   const SITE_URL = "https://www.officialzainstore.my.id/";
-  const FALLBACK_GOOGLE_CLIENT_ID = "947041316202-o632mrohib8cfgamg1b2crqh78t6dd0.apps.googleusercontent.com";
+  const GOOGLE_CLIENT_ID_DEFAULT = "947041316202-o632mrohib8cfgamg1b2crqh78t6dd0.apps.googleusercontent.com";
   let gsiReady = false;
+
+  function cleanId(val) {
+    return String(val || "").replace(/\s+/g, "").trim();
+  }
 
   function getSbClient() {
     if (window.GenzDB?.sb) return window.GenzDB.sb;
@@ -94,7 +98,7 @@
   }
 
   async function fetchGoogleClientId(sb) {
-    if (window.GOOGLE_CLIENT_ID) return String(window.GOOGLE_CLIENT_ID).replace(/\s+/g, "");
+    if (window.GOOGLE_CLIENT_ID) return cleanId(window.GOOGLE_CLIENT_ID);
     try {
       const { data } = await sb
         .from("ai_keys")
@@ -102,11 +106,11 @@
         .eq("id", "google_client_id")
         .maybeSingle();
       if (data?.api_key) {
-        window.GOOGLE_CLIENT_ID = String(data.api_key).replace(/\s+/g, "");
+        window.GOOGLE_CLIENT_ID = cleanId(data.api_key);
         return window.GOOGLE_CLIENT_ID;
       }
     } catch (_) {}
-    return FALLBACK_GOOGLE_CLIENT_ID;
+    return GOOGLE_CLIENT_ID_DEFAULT;
   }
 
   function ensureGsiScript() {
@@ -131,11 +135,11 @@
   function triggerNativeGoogleChooser(clientId, sb, restoreBtn) {
     window.google.accounts.id.disableAutoSelect();
     window.google.accounts.id.initialize({
-      client_id: clientId,
+      client_id: cleanId(clientId),
       auto_select: false,
       context: "signin",
       itp_support: true,
-      use_fedcm_for_prompt: false,
+      use_fedcm_for_prompt: true,
       callback: async (response) => {
         if (!response?.credential) {
           restoreBtn();
@@ -149,7 +153,10 @@
         if (error) {
           await sb.auth.signInWithOAuth({
             provider: "google",
-            options: { redirectTo: SITE_URL },
+            options: {
+              redirectTo: SITE_URL,
+              queryParams: { prompt: "select_account" },
+            },
           });
         } else {
           window.location.replace(SITE_URL);
@@ -162,7 +169,10 @@
       if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
         sb.auth.signInWithOAuth({
           provider: "google",
-          options: { redirectTo: SITE_URL },
+          options: {
+            redirectTo: SITE_URL,
+            queryParams: { prompt: "select_account" },
+          },
         });
       }
     });
@@ -206,7 +216,10 @@
 
     await sb.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: SITE_URL },
+      options: {
+        redirectTo: SITE_URL,
+        queryParams: { prompt: "select_account" },
+      },
     });
   }
 
