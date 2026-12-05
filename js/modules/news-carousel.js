@@ -3,12 +3,13 @@
 
   const STYLE_ID = "gfxc-news-carousel-style";
   const CAROUSEL_ID = "gfxc-news-swiper-root";
-  const CACHE_KEY = "gfxc_news_4plus1_cache_v12";
+  const CACHE_KEY = "gfxc_news_4plus1_cache_v13";
   const ONE_HOUR_MS = 60 * 60 * 1000;
 
   const AUTO_SB_URL = "https://hirlvprzhpdypjuzfsta.supabase.co";
   const AUTO_SB_ANON = "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T";
   const VERIFIED_NVIDIA_MODELS = ["nvidia/nemotron-3-nano-omni-30b-a3b-reasoning","nvidia/nemotron-3-ultra-550b-a55b","nvidia/nemotron-3.5-bolt-e4b"];
+  const DEFAULT_NIM_PROXY = "https://nvidia-nim-proxy.anjassghhbv.workers.dev";
 
   let isMounting = false;
 
@@ -103,7 +104,7 @@
         },
       ],
       unifiedSummary:
-        "Menunggu penyatuan laporan Slide 1 sampai Slide 4 oleh 2 Cabang AI NVIDIA (Nemotron Ultra 253B & Nemotron Super 49B v1.5).",
+        "Menunggu penyatuan laporan Slide 1 sampai Slide 4 oleh 2 Cabang AI NVIDIA (Nemotron 3 Ultra 550B & Nemotron 3 Nano 30B).",
     },
   };
 
@@ -120,7 +121,6 @@
         display: flex;
         flex-direction: column;
       }
-
       .gfxc-news-track {
         display: flex;
         flex-direction: row;
@@ -135,12 +135,7 @@
         -ms-overflow-style: none;
         gap: 10px;
       }
-      .gfxc-news-track::-webkit-scrollbar {
-        display: none;
-        width: 0;
-        height: 0;
-      }
-
+      .gfxc-news-track::-webkit-scrollbar { display: none; width: 0; height: 0; }
       .gfxc-news-slide {
         flex: 0 0 100%;
         width: 100%;
@@ -161,10 +156,7 @@
         overflow-y: auto;
         scrollbar-width: none;
       }
-      .gfxc-news-slide::-webkit-scrollbar {
-        display: none;
-      }
-
+      .gfxc-news-slide::-webkit-scrollbar { display: none; }
       .gfxc-slide-head {
         display: flex;
         align-items: center;
@@ -174,19 +166,8 @@
         border-bottom: 1px solid rgba(255, 255, 255, 0.12);
         flex-shrink: 0;
       }
-
-      .gfxc-slide-title {
-        font-size: 14px;
-        font-weight: 800;
-        letter-spacing: 0.2px;
-      }
-
-      .gfxc-slide-sub {
-        font-size: 10px;
-        opacity: 0.78;
-        margin-top: 2px;
-      }
-
+      .gfxc-slide-title { font-size: 14px; font-weight: 800; letter-spacing: 0.2px; }
+      .gfxc-slide-sub { font-size: 10px; opacity: 0.78; margin-top: 2px; }
       .gfxc-ai-filter-pill {
         font-size: 10px;
         font-weight: 700;
@@ -198,14 +179,7 @@
         white-space: nowrap;
         flex-shrink: 0;
       }
-
-      .gfxc-source-strip {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 5px;
-        flex-shrink: 0;
-      }
-
+      .gfxc-source-strip { display: flex; flex-wrap: wrap; gap: 5px; flex-shrink: 0; }
       .gfxc-source-chip {
         font-size: 9.5px;
         font-weight: 700;
@@ -215,7 +189,6 @@
         color: #7dd3fc;
         border: 1px solid rgba(56, 189, 248, 0.28);
       }
-
       .gfxc-ai-about-box {
         background: linear-gradient(145deg, rgba(59, 130, 246, 0.16), rgba(15, 23, 42, 0.45));
         border: 1px solid rgba(96, 165, 250, 0.36);
@@ -226,7 +199,6 @@
         gap: 6px;
         flex-shrink: 0;
       }
-
       .gfxc-ai-about-label {
         font-size: 10px;
         font-weight: 800;
@@ -239,28 +211,14 @@
         gap: 6px;
         flex-wrap: wrap;
       }
-
-      .gfxc-ai-about-text {
-        font-size: 12px;
-        line-height: 1.5;
-        font-weight: 500;
-        white-space: pre-line;
-      }
-
+      .gfxc-ai-about-text { font-size: 12px; line-height: 1.5; font-weight: 500; white-space: pre-line; }
       .gfxc-key-note {
         font-size: 9.5px;
         opacity: 0.78;
         padding-top: 4px;
         border-top: 1px dashed rgba(255, 255, 255, 0.14);
       }
-
-      .gfxc-news-list {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        flex: 1;
-      }
-
+      .gfxc-news-list { display: flex; flex-direction: column; gap: 8px; flex: 1; }
       .gfxc-news-item-card {
         background: rgba(15, 23, 42, 0.38);
         border: 1px solid rgba(255, 255, 255, 0.11);
@@ -270,7 +228,6 @@
         flex-direction: column;
         gap: 5px;
       }
-
       .gfxc-news-meta {
         display: flex;
         align-items: center;
@@ -279,7 +236,6 @@
         font-size: 10px;
         flex-wrap: wrap;
       }
-
       .gfxc-impact-badge {
         background: rgba(244, 63, 94, 0.22);
         color: #fda4af;
@@ -288,31 +244,10 @@
         border-radius: 6px;
         font-weight: 800;
       }
-
-      .gfxc-curr-tag {
-        opacity: 0.85;
-        font-weight: 600;
-      }
-
-      .gfxc-news-item-title {
-        font-size: 12.5px;
-        font-weight: 700;
-        line-height: 1.38;
-      }
-
-      .gfxc-news-item-desc {
-        font-size: 11px;
-        line-height: 1.45;
-        opacity: 0.85;
-      }
-
-      .gfxc-direction-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
-        flex-shrink: 0;
-      }
-
+      .gfxc-curr-tag { opacity: 0.85; font-weight: 600; }
+      .gfxc-news-item-title { font-size: 12.5px; font-weight: 700; line-height: 1.38; }
+      .gfxc-news-item-desc { font-size: 11px; line-height: 1.45; opacity: 0.85; }
+      .gfxc-direction-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex-shrink: 0; }
       .gfxc-dir-card {
         border-radius: 13px;
         padding: 10px;
@@ -322,42 +257,13 @@
         border: 1px solid rgba(255, 255, 255, 0.14);
         background: rgba(15, 23, 42, 0.45);
       }
-
-      .gfxc-dir-good {
-        background: rgba(16, 185, 129, 0.16);
-        border-color: rgba(52, 211, 153, 0.45);
-      }
-
-      .gfxc-dir-bad {
-        background: rgba(239, 68, 68, 0.16);
-        border-color: rgba(248, 113, 113, 0.45);
-      }
-
-      .gfxc-dir-asset {
-        font-size: 10px;
-        font-weight: 800;
-        opacity: 0.85;
-      }
-
-      .gfxc-dir-verdict {
-        font-size: 11.5px;
-        font-weight: 800;
-      }
-
-      .gfxc-dir-good .gfxc-dir-verdict {
-        color: #34d399;
-      }
-
-      .gfxc-dir-bad .gfxc-dir-verdict {
-        color: #f87171;
-      }
-
-      .gfxc-dir-reason {
-        font-size: 10.5px;
-        line-height: 1.38;
-        opacity: 0.86;
-      }
-
+      .gfxc-dir-good { background: rgba(16, 185, 129, 0.16); border-color: rgba(52, 211, 153, 0.45); }
+      .gfxc-dir-bad { background: rgba(239, 68, 68, 0.16); border-color: rgba(248, 113, 113, 0.45); }
+      .gfxc-dir-asset { font-size: 10px; font-weight: 800; opacity: 0.85; }
+      .gfxc-dir-verdict { font-size: 11.5px; font-weight: 800; }
+      .gfxc-dir-good .gfxc-dir-verdict { color: #34d399; }
+      .gfxc-dir-bad .gfxc-dir-verdict { color: #f87171; }
+      .gfxc-dir-reason { font-size: 10.5px; line-height: 1.38; opacity: 0.86; }
       .gfxc-major-events-box {
         background: rgba(15, 23, 42, 0.38);
         border: 1px solid rgba(255, 255, 255, 0.11);
@@ -368,7 +274,6 @@
         gap: 7px;
         flex-shrink: 0;
       }
-
       .gfxc-major-row {
         border-top: 1px solid rgba(255, 255, 255, 0.08);
         padding-top: 6px;
@@ -376,11 +281,7 @@
         flex-direction: column;
         gap: 3px;
       }
-      .gfxc-major-row:first-child {
-        border-top: none;
-        padding-top: 0;
-      }
-
+      .gfxc-major-row:first-child { border-top: none; padding-top: 0; }
       .gfxc-major-top {
         display: flex;
         align-items: center;
@@ -390,13 +291,7 @@
         font-size: 11px;
         font-weight: 700;
       }
-
-      .gfxc-tag-row {
-        display: flex;
-        gap: 4px;
-        flex-wrap: wrap;
-      }
-
+      .gfxc-tag-row { display: flex; gap: 4px; flex-wrap: wrap; }
       .gfxc-mini-pill {
         font-size: 9.5px;
         font-weight: 800;
@@ -404,23 +299,9 @@
         border-radius: 5px;
         background: rgba(148, 163, 184, 0.2);
       }
-
-      .gfxc-pill-good {
-        background: rgba(16, 185, 129, 0.22);
-        color: #6ee7b7;
-      }
-
-      .gfxc-pill-bad {
-        background: rgba(239, 68, 68, 0.22);
-        color: #fca5a5;
-      }
-
-      .gfxc-major-note {
-        font-size: 10.5px;
-        line-height: 1.4;
-        opacity: 0.85;
-      }
-
+      .gfxc-pill-good { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
+      .gfxc-pill-bad { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+      .gfxc-major-note { font-size: 10.5px; line-height: 1.4; opacity: 0.85; }
       .gfxc-nvidia-master-slot {
         background: linear-gradient(145deg, rgba(16, 185, 129, 0.16), rgba(6, 78, 59, 0.34));
         border: 1px solid rgba(52, 211, 153, 0.48);
@@ -431,7 +312,6 @@
         gap: 7px;
         flex: 1;
       }
-
       .gfxc-nvidia-header {
         display: flex;
         align-items: center;
@@ -439,7 +319,6 @@
         gap: 6px;
         flex-wrap: wrap;
       }
-
       .gfxc-nvidia-badge {
         background: #10b981;
         color: #022c22;
@@ -448,14 +327,7 @@
         padding: 3px 8px;
         border-radius: 6px;
       }
-
-      .gfxc-nvidia-final-text {
-        font-size: 11.8px;
-        line-height: 1.52;
-        font-weight: 500;
-        white-space: pre-line;
-      }
-
+      .gfxc-nvidia-final-text { font-size: 11.8px; line-height: 1.52; font-weight: 500; white-space: pre-line; }
       .gfxc-run-ai-btn {
         background: rgba(16, 185, 129, 0.25);
         color: #6ee7b7;
@@ -466,10 +338,7 @@
         font-weight: 700;
         cursor: pointer;
       }
-      .gfxc-run-ai-btn:disabled {
-        opacity: 0.6;
-        cursor: wait;
-      }
+      .gfxc-run-ai-btn:disabled { opacity: 0.6; cursor: wait; }
     `;
     document.head.appendChild(style);
   }
@@ -585,6 +454,7 @@
       openai: [],
       claude: [],
       nvidia: [],
+      nvidiaProxies: [DEFAULT_NIM_PROXY],
       nvidiaModelsFromDb: [],
       openrouter: [],
       groq: [],
@@ -625,6 +495,9 @@
     for (const row of rows) {
       for (const [col, val] of Object.entries(row)) {
         const strVal = String(val || "").trim();
+        if (/^https:\/\/[a-z0-9.-]+(?:workers\.dev|vercel\.app|onrender\.com|supabase\.co\/functions\/v1)\S*$/i.test(strVal)) {
+          pushUnique(pools.nvidiaProxies, strVal.replace(/\/+$/, ""));
+        }
         if (/^(nvidia|meta|deepseek-ai|qwen|mistralai)\/[a-z0-9._-]+$/i.test(strVal)) {
           if (!/llama-3\.3-70b-instruct/i.test(strVal)) {
             pushUnique(pools.nvidiaModelsFromDb, strVal);
@@ -649,7 +522,7 @@
     ) {
       return false;
     }
-    return /usd|dollar|dxy|fed|powell|fomc|cpi|ppi|nfp|pmi|payroll|jobs|unemployment|inflation|interest rate|yield|treasury|bond|gold|xau|silver|oil|brent|wti|opec|crude|war|conflict|sanction|tariff|iran|israel|russia|ukraine|ecb|boe|boj|snb|bank of england|swiss national bank|euro|yen|pound|crypto|bitcoin|btc|eth|solana|recession|central bank/i.test(
+    return /usd|dollar|dxy|fed|powell|fomc|cpi|ppi|nfp|pmi|payroll|jobs|unemployment|inflation|interest rate|yield|treasury|bond|gold|xau|silver|oil|brent|wti|opec|crude|war|conflict|sanction|tariff|iran|israel|russia|ukraine|ecb|boe|boj|snb|bank of england|swiss national bank|euro|yen|pound|crypto|bitcoin|btc|eth|solana|recession|central bank|oecd/i.test(
       text
     );
   }
@@ -660,45 +533,19 @@
     const globalItems = [];
 
     const rssFeeds = [
-      {
-        tag: "BLOOMBERG • MARKETS",
-        bucket: "macro",
-        url: "https://feeds.bloomberg.com/markets/news.rss",
-      },
-      {
-        tag: "CNBC • FED & ECONOMY",
-        bucket: "macro",
-        url: "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258",
-      },
-      {
-        tag: "MARKETWATCH • USD & BONDS",
-        bucket: "macro",
-        url: "https://feeds.content.dowjones.io/public/rss/mw_realtimeheadlines",
-      },
-      {
-        tag: "FOREXLIVE • FX & GOLD",
-        bucket: "macro",
-        url: "https://www.forexlive.com/feed/news",
-      },
-      {
-        tag: "OIL & GEOPOLITIK",
-        bucket: "global",
-        url: "https://oilprice.com/rss/main",
-      },
-      {
-        tag: "CRYPTO GLOBAL",
-        bucket: "global",
-        url: "https://www.coindesk.com/arc/outboundfeeds/rss/",
-      },
+      { tag: "BLOOMBERG • MARKETS", bucket: "macro", url: "https://feeds.bloomberg.com/markets/news.rss" },
+      { tag: "CNBC • FED & ECONOMY", bucket: "macro", url: "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258" },
+      { tag: "MARKETWATCH • USD & BONDS", bucket: "macro", url: "https://feeds.content.dowjones.io/public/rss/mw_realtimeheadlines" },
+      { tag: "FOREXLIVE • FX & GOLD", bucket: "macro", url: "https://www.forexlive.com/feed/news" },
+      { tag: "OIL & GEOPOLITIK", bucket: "global", url: "https://oilprice.com/rss/main" },
+      { tag: "CRYPTO GLOBAL", bucket: "global", url: "https://www.coindesk.com/arc/outboundfeeds/rss/" },
     ];
 
     await Promise.allSettled([
       (async () => {
         const ffProxies = [
-          "https://api.allorigins.win/raw?url=" +
-            encodeURIComponent("https://nfs.faireconomy.media/ff_calendar_thisweek.json"),
-          "https://api.codetabs.com/v1/proxy/?quest=" +
-            encodeURIComponent("https://nfs.faireconomy.media/ff_calendar_thisweek.json"),
+          "https://api.allorigins.win/raw?url=" + encodeURIComponent("https://nfs.faireconomy.media/ff_calendar_thisweek.json"),
+          "https://api.codetabs.com/v1/proxy/?quest=" + encodeURIComponent("https://nfs.faireconomy.media/ff_calendar_thisweek.json"),
         ];
         for (const proxyUrl of ffProxies) {
           try {
@@ -708,11 +555,7 @@
             if (!Array.isArray(events)) continue;
 
             const highEvents = events
-              .filter(
-                (ev) =>
-                  /high|medium/i.test(ev.impact || "") &&
-                  /USD|EUR|GBP|JPY|XAU|CAD/i.test(ev.country || "")
-              )
+              .filter((ev) => /high|medium/i.test(ev.impact || "") && /USD|EUR|GBP|JPY|XAU|CAD/i.test(ev.country || ""))
               .slice(0, 8);
 
             if (highEvents.length) {
@@ -745,18 +588,12 @@
           if (!res.ok) return;
           const json = await res.json();
           const items = Array.isArray(json.items) ? json.items : [];
-          const filtered = items
-            .filter((it) => isMarketRelevant(it.title || "", it.description || ""))
-            .slice(0, 3);
+          const filtered = items.filter((it) => isMarketRelevant(it.title || "", it.description || "")).slice(0, 3);
           if (!filtered.length) return;
 
           activeSources.push(feed.tag.split("•")[0].trim());
           filtered.forEach((it) => {
-            const cleanDesc = String(it.description || "")
-              .replace(/<[^>]*>/g, " ")
-              .replace(/\s+/g, " ")
-              .trim()
-              .slice(0, 180);
+            const cleanDesc = String(it.description || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 180);
             const entry = {
               source: feed.tag,
               impact: feed.bucket === "macro" ? "USD & RATES" : "GLOBAL & COMMODITY",
@@ -779,44 +616,41 @@
     return { macroItems: state.rawMacroNews, globalItems: state.rawGlobalNews };
   }
 
-  // =========================================================================
-  // CALLER AI: PRIORITAS MODEL NVIDIA AKTIF + GEMINI + OPENAI + CLAUDE
-  // =========================================================================
-
   function buildNvidiaModelList(dbModels = []) {
     const base = [
       ...(Array.isArray(VERIFIED_NVIDIA_MODELS) ? VERIFIED_NVIDIA_MODELS : []),
       ...dbModels,
-      "nvidia/llama-3.3-nemotron-super-49b-v1.5",
-      "nvidia/llama-3.1-nemotron-ultra-253b-v1",
-      "nvidia/llama-3.1-nemotron-70b-instruct",
-      "meta/llama-4-maverick-17b-128e-instruct",
-      "meta/llama-4-scout-17b-16e-instruct",
-      "qwen/qwen2.5-72b-instruct",
-      "deepseek-ai/deepseek-r1",
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+      "nvidia/nemotron-3-ultra-550b-a55b",
+      "nvidia/nemotron-3.5-bolt-e4b",
     ];
     return Array.from(new Set(base.filter((m) => m && !/llama-3\.3-70b-instruct/i.test(m))));
   }
 
-  async function tryNvidiaPool(nvidiaKeys, preferredModels, systemPrompt, userPrompt, maxTokens = 550) {
+  async function tryNvidiaPool(nvidiaKeys, customProxies, preferredModels, systemPrompt, userPrompt, maxTokens = 550) {
     let lastErr = "Key NVIDIA tidak ada di ai_keys";
     const nimTarget = "https://integrate.api.nvidia.com/v1/chat/completions";
-    const endpoints = [
-      "https://corsproxy.io/?url=" + encodeURIComponent(nimTarget),
-      "https://corsproxy.io/?" + encodeURIComponent(nimTarget),
-      nimTarget,
-    ];
+    const { anon: sbAnon } = resolveSupabaseCredentials();
+
+    const endpoints = Array.from(
+      new Set([...(Array.isArray(customProxies) ? customProxies : []), nimTarget])
+    );
 
     for (const apiKey of nvidiaKeys) {
       for (const model of preferredModels) {
         for (const ep of endpoints) {
           try {
+            const headers = {
+              Authorization: `Bearer ${apiKey}`,
+              "Content-Type": "application/json",
+            };
+            if (ep.includes(".supabase.co/functions/") && sbAnon) {
+              headers.apikey = sbAnon;
+            }
+
             const res = await fetch(ep, {
               method: "POST",
-              headers: {
-                Authorization: `Bearer ${apiKey}`,
-                "Content-Type": "application/json",
-              },
+              headers,
               body: JSON.stringify({
                 model,
                 messages: [
@@ -829,7 +663,7 @@
             });
             if (!res.ok) {
               lastErr = `HTTP ${res.status}`;
-              if (res.status === 410 || res.status === 404) break; // Model tidak tersedia, lanjut ke model berikutnya
+              if (res.status === 410 || res.status === 404) break;
               continue;
             }
             const json = await res.json();
@@ -839,7 +673,7 @@
               return { ok: true, text: cleanText, engine: `NVIDIA (${model.split("/").pop()})` };
             }
           } catch (_) {
-            lastErr = "CORS NIM tertahan browser";
+            lastErr = "Worker NIM gagal dihubungi";
           }
         }
       }
@@ -859,7 +693,6 @@
         const urls = isVertexExpress
           ? [
               `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-              `https://aiplatform.googleapis.com/v1beta1/publishers/google/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
             ]
           : [
               `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
@@ -977,6 +810,38 @@
     return { ok: false, error: lastErr };
   }
 
+  async function tryExtraPool(pools, prompt, maxTokens = 320) {
+    for (const gKey of pools.groq) {
+      try {
+        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${gKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ model: "llama-3.3-70b-versatile", messages: [{ role: "user", content: prompt }], max_tokens: maxTokens }),
+        });
+        if (res.ok) {
+          const d = await res.json();
+          const t = d.choices?.[0]?.message?.content?.trim();
+          if (t) return { ok: true, text: t, engine: "Groq Llama 3.3" };
+        }
+      } catch (_) {}
+    }
+    for (const orKey of pools.openrouter) {
+      try {
+        const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${orKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ model: "meta-llama/llama-3.3-70b-instruct:free", messages: [{ role: "user", content: prompt }], max_tokens: maxTokens }),
+        });
+        if (res.ok) {
+          const d = await res.json();
+          const t = d.choices?.[0]?.message?.content?.trim();
+          if (t) return { ok: true, text: t, engine: "OpenRouter" };
+        }
+      } catch (_) {}
+    }
+    return { ok: false, error: "" };
+  }
+
   function buildSmartOfflineFallback(feeds, role) {
     const topMacro = feeds.macroItems[0];
     const topGlobal = feeds.globalItems[0];
@@ -1088,6 +953,7 @@
       else if (primaryRole === "nvidia") {
         primaryRes = await tryNvidiaPool(
           pools.nvidia,
+          pools.nvidiaProxies,
           nvidiaModels,
           "Anda adalah NVIDIA Cabang Data untuk GenZ Forex. Jawab langsung dalam Bahasa Indonesia yang jelas.",
           promptText,
@@ -1099,12 +965,12 @@
         return { text: primaryRes.text, engine: primaryRes.engine, note: "Key Utama Aktif" };
       }
 
-      // Auto-failover ke NVIDIA NIM yang sudah terverifikasi aktif, lalu ke pool lain
       const backups = [];
       if (primaryRole !== "nvidia" && pools.nvidia.length) {
         backups.push(() =>
           tryNvidiaPool(
             pools.nvidia,
+            pools.nvidiaProxies,
             nvidiaModels,
             "Anda adalah analis pasar GenZ Forex. Jawab langsung dalam Bahasa Indonesia yang jelas.",
             promptText,
@@ -1121,6 +987,7 @@
       if (primaryRole !== "claude" && pools.claude.length) {
         backups.push(() => tryClaudePool(pools.claude, promptText, 300));
       }
+      backups.push(() => tryExtraPool(pools, promptText, 300));
 
       for (const tryBackup of backups) {
         const bRes = await tryBackup();
@@ -1170,6 +1037,7 @@
 
       let trRes = await tryNvidiaPool(
         pools.nvidia,
+        pools.nvidiaProxies,
         nvidiaModels,
         "Terjemahkan JSON berita finansial ke Bahasa Indonesia. Balas HANYA JSON array.",
         trPrompt,
@@ -1177,6 +1045,7 @@
       );
       if (!trRes.ok) trRes = await tryGeminiPool(pools.gemini, trPrompt, 420);
       if (!trRes.ok) trRes = await tryOpenAiPool(pools.openai, trPrompt, 420);
+      if (!trRes.ok) trRes = await tryExtraPool(pools, trPrompt, 420);
 
       if (trRes.ok) {
         try {
@@ -1208,10 +1077,11 @@
       .map((s, idx) => `Slide ${idx + 1} (${s.aiName}): ${s.aboutNews}`)
       .join("\n\n");
 
-    const masterPrompt = `Berdasarkan data berita real-time dan laporan 4 AI berikut:\n${fourReports}\n\nData Berita Asli:\n${allNewsDigest}\n\nBertindaklah sebagai 2 Cabang AI NVIDIA (Nemotron Ultra 253B + Super 49B v1.5) yang meluruskan dan menyatukan semua data. Hasilkan JSON persis dengan struktur ini dalam bahasa Indonesia yang super jelas:\n{\n  "usdDirection": "BULLISH atau BEARISH atau NEUTRAL",\n  "usdVerdict": "GOOD FOR USD (Menguat) atau BAD FOR USD (Melemah) atau NETRAL / MIXED",\n  "usdReason": "Alasan 1 kalimat singkat kenapa Good/Bad for USD",\n  "goldDirection": "BULLISH atau BEARISH atau NEUTRAL",\n  "goldVerdict": "GOOD FOR GOLD (Naik) atau BAD FOR GOLD (Turun) atau NETRAL / MIXED",\n  "goldReason": "Alasan 1 kalimat singkat kenapa Good/Bad for Gold",\n  "majorEvents": [\n    {\n      "event": "Nama news besar yang terdeteksi (misal CPI / PPI / NFP / PMI / FOMC / Fed)",\n      "usdImpact": "GOOD FOR USD atau BAD FOR USD atau MENUNGGU RILIS",\n      "goldImpact": "GOOD FOR GOLD atau BAD FOR GOLD atau MENUNGGU RILIS",\n      "note": "Penjelasan singkat 1 kalimat angka/dampak berita ini"\n    }\n  ],\n  "unifiedSummary": "Ringkasan akhir terpadu 4 poin singkat (Kondisi Dunia & Geopolitik/Oil, Arah USD & Suku Bunga, Arah Emas & Forex/Crypto, Kesimpulan Praktis) untuk pengguna yang malas membaca berita panjang."\n}`;
+    const masterPrompt = `Berdasarkan data berita real-time dan laporan 4 AI berikut:\n${fourReports}\n\nData Berita Asli:\n${allNewsDigest}\n\nBertindaklah sebagai 2 Cabang AI NVIDIA (Nemotron 3 Ultra 550B + Nemotron 3 Nano 30B) yang meluruskan dan menyatukan semua data. Hasilkan JSON persis dengan struktur ini dalam bahasa Indonesia yang super jelas:\n{\n  "usdDirection": "BULLISH atau BEARISH atau NEUTRAL",\n  "usdVerdict": "GOOD FOR USD (Menguat) atau BAD FOR USD (Melemah) atau NETRAL / MIXED",\n  "usdReason": "Alasan 1 kalimat singkat kenapa Good/Bad for USD",\n  "goldDirection": "BULLISH atau BEARISH atau NEUTRAL",\n  "goldVerdict": "GOOD FOR GOLD (Naik) atau BAD FOR GOLD (Turun) atau NETRAL / MIXED",\n  "goldReason": "Alasan 1 kalimat singkat kenapa Good/Bad for Gold",\n  "majorEvents": [\n    {\n      "event": "Nama news besar yang terdeteksi (misal CPI / PPI / NFP / PMI / FOMC / Fed)",\n      "usdImpact": "GOOD FOR USD atau BAD FOR USD atau MENUNGGU RILIS",\n      "goldImpact": "GOOD FOR GOLD atau BAD FOR GOLD atau MENUNGGU RILIS",\n      "note": "Penjelasan singkat 1 kalimat angka/dampak berita ini"\n    }\n  ],\n  "unifiedSummary": "Ringkasan akhir terpadu 4 poin singkat (Kondisi Dunia & Geopolitik/Oil, Arah USD & Suku Bunga, Arah Emas & Forex/Crypto, Kesimpulan Praktis) untuk pengguna yang malas membaca berita panjang."\n}`;
 
     let masterRes = await tryNvidiaPool(
       pools.nvidia,
+      pools.nvidiaProxies,
       nvidiaModels,
       "Anda adalah 2 Cabang AI NVIDIA untuk GenZ Forex. Balas HANYA JSON valid tanpa markdown.",
       masterPrompt,
@@ -1220,6 +1090,7 @@
 
     if (!masterRes.ok) masterRes = await tryGeminiPool(pools.gemini, masterPrompt, 780);
     if (!masterRes.ok) masterRes = await tryOpenAiPool(pools.openai, masterPrompt, 780);
+    if (!masterRes.ok) masterRes = await tryExtraPool(pools, masterPrompt, 780);
 
     const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
 
@@ -1387,7 +1258,7 @@
         <div id="gfxc-nvidia-final-summary" class="gfxc-nvidia-master-slot">
           <div class="gfxc-nvidia-header">
             <span class="gfxc-nvidia-badge">2 CABANG AI NVIDIA • KESIMPULAN TERPADU</span>
-            <span style="font-size:9.5px;opacity:0.82;">Nemotron Ultra 253B + Super 49B v1.5</span>
+            <span style="font-size:9.5px;opacity:0.82;">Nemotron 3 Ultra 550B + Nano 30B</span>
           </div>
           <div class="gfxc-nvidia-final-text">${escapeHtml(state.masterSlide.unifiedSummary)}</div>
         </div>
@@ -1402,9 +1273,7 @@
     `;
 
     const btn = root.querySelector("#gfxc-refresh-news-ai");
-    if (btn) {
-      btn.onclick = () => runHourlySixAiUpdate(true);
-    }
+    if (btn) btn.onclick = () => runHourlySixAiUpdate(true);
   }
 
   function findNewsContainer() {
@@ -1434,9 +1303,7 @@
         /akun:\s*anjas|ringkasan market|kartu sinyal cepat/i.test(txt) ||
         /ai chart pattern scanner/i.test(txt);
 
-      if (touchesHeaderOrNav || touchesOtherTabs) {
-        break;
-      }
+      if (touchesHeaderOrNav || touchesOtherTabs) break;
       candidate = parent;
     }
 
@@ -1490,9 +1357,7 @@
     mountNewsCarouselSafely();
 
     const observer = new MutationObserver(() => {
-      if (!isMounting) {
-        mountNewsCarouselSafely();
-      }
+      if (!isMounting) mountNewsCarouselSafely();
     });
     observer.observe(document.body, {
       childList: true,
@@ -1501,9 +1366,7 @@
       attributeFilter: ["style", "class", "hidden"],
     });
 
-    setInterval(() => {
-      runHourlySixAiUpdate(true);
-    }, ONE_HOUR_MS);
+    setInterval(() => runHourlySixAiUpdate(true), ONE_HOUR_MS);
   }
 
   if (document.readyState === "loading") {
