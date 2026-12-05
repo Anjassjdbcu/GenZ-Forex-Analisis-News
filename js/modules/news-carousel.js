@@ -3,7 +3,7 @@
 
   const STYLE_ID = "gfxc-news-carousel-style";
   const CAROUSEL_ID = "gfxc-news-swiper-root";
-  const CACHE_KEY = "gfxc_news_4plus1_cache_v8";
+  const CACHE_KEY = "gfxc_news_4plus1_cache_v9";
   const ONE_HOUR_MS = 60 * 60 * 1000;
 
   const AUTO_SB_URL = "https://hirlvprzhpdypjuzfsta.supabase.co";
@@ -509,6 +509,20 @@
     return null;
   }
 
+  function getActiveUserAccessToken() {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || "";
+        if (k.startsWith("sb-") && k.endsWith("-auth-token")) {
+          const parsed = JSON.parse(localStorage.getItem(k) || "{}");
+          if (parsed?.access_token) return parsed.access_token;
+          if (parsed?.currentSession?.access_token) return parsed.currentSession.access_token;
+        }
+      }
+    } catch (_) {}
+    return "";
+  }
+
   function resolveSupabaseCredentials() {
     const sbObj = findGlobalSupabaseClient();
     const url =
@@ -548,10 +562,10 @@
   async function loadAiKeys() {
     const keys = { _diag: "" };
     const { sbObj, url, anon } = resolveSupabaseCredentials();
+    const userJwt = getActiveUserAccessToken();
     let rows = [];
     const candidateTables = ["ai_keys", "api_keys", "settings", "ai_config", "app_config"];
 
-    // 1. Coba lewat Supabase JS Client jika ditemukan
     if (sbObj) {
       for (const tbl of candidateTables) {
         try {
@@ -565,7 +579,6 @@
       }
     }
 
-    // 2. Fallback langsung ke Supabase REST API (mendukung eyJ... maupun sb_publishable_...)
     if (!rows.length && url && anon) {
       for (const tbl of candidateTables) {
         try {
@@ -573,8 +586,9 @@
             apikey: anon,
             Accept: "application/json",
           };
-          if (anon.startsWith("eyJ")) {
-            headers.Authorization = `Bearer ${anon}`;
+          const bearer = userJwt || (anon.startsWith("eyJ") ? anon : "");
+          if (bearer) {
+            headers.Authorization = `Bearer ${bearer}`;
           }
           const res = await fetch(`${url.replace(/\/$/, "")}/rest/v1/${tbl}?select=*`, { headers });
           if (res.ok) {
@@ -584,10 +598,15 @@
               keys._diag = `REST terbaca ${data.length} baris dari ${tbl}`;
               break;
             } else if (Array.isArray(data) && tbl === "ai_keys") {
-              keys._diag = "Tabel ai_keys terbaca 0 baris (RLS Supabase belum diberi GRANT SELECT ke anon).";
+              keys._diag = "Tabel ai_keys terbaca 0 baris (jalankan SQL Policy SELECT di Supabase).";
             }
           } else if (tbl === "ai_keys") {
-            keys._diag = `HTTP ${res.status} saat baca ai_keys Supabase.`;
+            let errDetail = "";
+            try {
+              const errJson = await res.json();
+              errDetail = errJson?.message ? ` - ${errJson.message}` : "";
+            } catch (_) {}
+            keys._diag = `HTTP ${res.status}${errDetail}`;
           }
         } catch (_) {}
       }
@@ -595,7 +614,6 @@
       keys._diag = "URL/Anon Key Supabase tidak ditemukan di proyek.";
     }
 
-    // 3. Ekstrak seluruh key dari setiap kolom & nilai di baris Supabase
     for (const row of rows) {
       const hint = Object.values(row).join(" ");
       for (const val of Object.values(row)) {
@@ -606,7 +624,6 @@
       }
     }
 
-    // 4. Cek juga localStorage browser jika proyek menyimpan key secara lokal
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i) || "";
@@ -862,7 +879,7 @@
 
   function hasPendingSummaries() {
     return state.aiSlides.some((s) =>
-      /sedang membaca|sedang menyaring|menghubungkan ke supabase|belum terbaca|belum ditemukan|0 baris/i.test(s.aboutNews)
+      /sedang membaca|sedang menyaring|menghubungkan ke supabase|belum terbaca|belum ditemukan|0 baris|http 401/i.test(s.aboutNews)
     );
   }
 
