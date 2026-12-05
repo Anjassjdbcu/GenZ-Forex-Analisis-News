@@ -3,12 +3,12 @@
 
   const STYLE_ID = "gfxc-news-carousel-style";
   const CAROUSEL_ID = "gfxc-news-swiper-root";
-  const CACHE_KEY = "gfxc_news_4plus1_cache_v11";
+  const CACHE_KEY = "gfxc_news_4plus1_cache_v12";
   const ONE_HOUR_MS = 60 * 60 * 1000;
 
   const AUTO_SB_URL = "https://hirlvprzhpdypjuzfsta.supabase.co";
   const AUTO_SB_ANON = "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T";
-  const AUTO_APP_PROXY = "";
+  const VERIFIED_NVIDIA_MODELS = ["nvidia/nemotron-3-nano-omni-30b-a3b-reasoning","nvidia/nemotron-3-ultra-550b-a55b","nvidia/nemotron-3.5-bolt-e4b"];
 
   let isMounting = false;
 
@@ -557,21 +557,15 @@
     return { sbObj, url, anon };
   }
 
-  // PEMILAH KEY STRICT: Mengabaikan UUID (id) dan Timestamp (created_at) sepenuhnya!
-  function extractPureApiKey(rawVal, colName = "", rowHint = "") {
+  function extractPureApiKey(rawVal, colName = "") {
     const v = String(rawVal || "").trim();
     if (!v || v.length < 20 || v.startsWith("TEMPEL_")) return null;
-
     const col = colName.toLowerCase();
-    // Tolak kolom metadata seperti id, uuid, created_at, updated_at, user_id
     if (/^(id|uuid|user_id|created_at|updated_at|label|name|provider|service|model)$/.test(col)) {
       return null;
     }
-    // Tolak format UUID standar (8-4-4-4-12) dan timestamp ISO
     if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)) return null;
     if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)) return null;
-
-    const hint = `${col} ${rowHint}`.toLowerCase();
 
     if (v.startsWith("nvapi-")) return { provider: "nvidia", key: v };
     if (v.startsWith("sk-ant-")) return { provider: "claude", key: v };
@@ -582,15 +576,6 @@
     if ((v.startsWith("sk-proj-") || v.startsWith("sk-")) && !v.startsWith("sk-ant-")) {
       return { provider: "openai", key: v };
     }
-
-    // Jika kolom eksplisit bernama api_key / key_value / secret / token
-    if (/key|token|secret/.test(col) && !v.includes(" ")) {
-      if (hint.includes("nvidia")) return { provider: "nvidia", key: v };
-      if (hint.includes("claude") || hint.includes("anthropic")) return { provider: "claude", key: v };
-      if (hint.includes("gemini") || hint.includes("google")) return { provider: "gemini", key: v };
-      if (hint.includes("openai") || hint.includes("gpt")) return { provider: "openai", key: v };
-    }
-
     return null;
   }
 
@@ -600,16 +585,15 @@
       openai: [],
       claude: [],
       nvidia: [],
+      nvidiaModelsFromDb: [],
       openrouter: [],
       groq: [],
       xai: [],
       totalRows: 0,
     };
 
-    const pushUnique = (provider, key) => {
-      if (pools[provider] && !pools[provider].includes(key)) {
-        pools[provider].push(key);
-      }
+    const pushUnique = (arr, val) => {
+      if (arr && val && !arr.includes(val)) arr.push(val);
     };
 
     const { sbObj, url, anon } = resolveSupabaseCredentials();
@@ -639,15 +623,16 @@
     pools.totalRows = rows.length;
 
     for (const row of rows) {
-      const rowHint = Object.entries(row)
-        .filter(([k]) => !/^(id|uuid|created_at|updated_at)$/.test(k.toLowerCase()))
-        .map(([, v]) => String(v || ""))
-        .join(" ");
-
       for (const [col, val] of Object.entries(row)) {
-        const detected = extractPureApiKey(val, col, rowHint);
+        const strVal = String(val || "").trim();
+        if (/^(nvidia|meta|deepseek-ai|qwen|mistralai)\/[a-z0-9._-]+$/i.test(strVal)) {
+          if (!/llama-3\.3-70b-instruct/i.test(strVal)) {
+            pushUnique(pools.nvidiaModelsFromDb, strVal);
+          }
+        }
+        const detected = extractPureApiKey(val, col);
         if (detected) {
-          pushUnique(detected.provider, detected.key);
+          pushUnique(pools[detected.provider], detected.key);
         }
       }
     }
@@ -657,7 +642,6 @@
 
   function isMarketRelevant(title, desc) {
     const text = `${title} ${desc}`.toLowerCase();
-    // Tolak berita gosip sosial, selebriti, antariksa, pertambangan non-komoditas trading
     if (
       /elon musk|post on x|regrets them|asteroid|space mining|lithium extraction|rock types|celebrity|movie|football|soccer/i.test(
         text
@@ -796,16 +780,80 @@
   }
 
   // =========================================================================
-  // CALLER AI (GEMINI, OPENAI, CLAUDE OAUTH/API, NVIDIA NIM VIA RELAY)
+  // CALLER AI: PRIORITAS MODEL NVIDIA AKTIF + GEMINI + OPENAI + CLAUDE
   // =========================================================================
 
+  function buildNvidiaModelList(dbModels = []) {
+    const base = [
+      ...(Array.isArray(VERIFIED_NVIDIA_MODELS) ? VERIFIED_NVIDIA_MODELS : []),
+      ...dbModels,
+      "nvidia/llama-3.3-nemotron-super-49b-v1.5",
+      "nvidia/llama-3.1-nemotron-ultra-253b-v1",
+      "nvidia/llama-3.1-nemotron-70b-instruct",
+      "meta/llama-4-maverick-17b-128e-instruct",
+      "meta/llama-4-scout-17b-16e-instruct",
+      "qwen/qwen2.5-72b-instruct",
+      "deepseek-ai/deepseek-r1",
+    ];
+    return Array.from(new Set(base.filter((m) => m && !/llama-3\.3-70b-instruct/i.test(m))));
+  }
+
+  async function tryNvidiaPool(nvidiaKeys, preferredModels, systemPrompt, userPrompt, maxTokens = 550) {
+    let lastErr = "Key NVIDIA tidak ada di ai_keys";
+    const nimTarget = "https://integrate.api.nvidia.com/v1/chat/completions";
+    const endpoints = [
+      "https://corsproxy.io/?url=" + encodeURIComponent(nimTarget),
+      "https://corsproxy.io/?" + encodeURIComponent(nimTarget),
+      nimTarget,
+    ];
+
+    for (const apiKey of nvidiaKeys) {
+      for (const model of preferredModels) {
+        for (const ep of endpoints) {
+          try {
+            const res = await fetch(ep, {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${apiKey}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                model,
+                messages: [
+                  { role: "system", content: systemPrompt },
+                  { role: "user", content: userPrompt },
+                ],
+                temperature: 0.25,
+                max_tokens: maxTokens,
+              }),
+            });
+            if (!res.ok) {
+              lastErr = `HTTP ${res.status}`;
+              if (res.status === 410 || res.status === 404) break; // Model tidak tersedia, lanjut ke model berikutnya
+              continue;
+            }
+            const json = await res.json();
+            const rawText = json.choices?.[0]?.message?.content?.trim() || "";
+            const cleanText = rawText.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+            if (cleanText) {
+              return { ok: true, text: cleanText, engine: `NVIDIA (${model.split("/").pop()})` };
+            }
+          } catch (_) {
+            lastErr = "CORS NIM tertahan browser";
+          }
+        }
+      }
+    }
+    return { ok: false, error: lastErr };
+  }
+
   async function tryGeminiPool(geminiKeys, prompt, maxTokens = 320) {
-    let lastErr = "Key Gemini tidak ada di ai_keys";
+    let lastErr = "Key Gemini tidak ada";
     for (const apiKey of geminiKeys) {
       const isVertexExpress = apiKey.startsWith("AQ.");
       const models = isVertexExpress
-        ? ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-pro", "gemini-2.0-flash-001"]
-        : ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-2.5-pro", "gemini-1.5-flash"];
+        ? ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-pro"]
+        : ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-2.5-pro"];
 
       for (const model of models) {
         const urls = isVertexExpress
@@ -815,7 +863,6 @@
             ]
           : [
               `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-              `https://generativelanguage.googleapis.com/v1/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
             ];
 
         for (const url of urls) {
@@ -829,12 +876,7 @@
               }),
             });
             if (!res.ok) {
-              let msg = `HTTP ${res.status}`;
-              try {
-                const errJ = await res.json();
-                if (errJ?.error?.message) msg += ` (${errJ.error.message.slice(0, 48)})`;
-              } catch (_) {}
-              lastErr = msg;
+              lastErr = `HTTP ${res.status}`;
               continue;
             }
             const data = await res.json();
@@ -850,8 +892,8 @@
   }
 
   async function tryOpenAiPool(openaiKeys, prompt, maxTokens = 320) {
-    let lastErr = "Key OpenAI tidak ada di ai_keys";
-    const models = ["gpt-4o-mini", "gpt-4.1-mini", "gpt-4.1-nano", "gpt-4o"];
+    let lastErr = "Key OpenAI tidak ada";
+    const models = ["gpt-4o-mini", "gpt-4.1-mini", "gpt-4o"];
     for (const apiKey of openaiKeys) {
       for (const model of models) {
         try {
@@ -869,7 +911,7 @@
             }),
           });
           if (!res.ok) {
-            lastErr = res.status === 429 ? "Kuota/Saldo OpenAI habis (429)" : `HTTP ${res.status}`;
+            lastErr = res.status === 429 ? "Saldo OpenAI habis (429)" : `HTTP ${res.status}`;
             if (res.status === 401 || res.status === 429) break;
             continue;
           }
@@ -885,20 +927,19 @@
   }
 
   async function tryClaudePool(claudeKeys, prompt, maxTokens = 320) {
-    let lastErr = "Key Claude tidak ada di ai_keys";
-    const models = [
-      "claude-3-5-haiku-latest",
-      "claude-3-5-sonnet-latest",
-      "claude-sonnet-4-20250514",
-      "claude-3-haiku-20240307",
-    ];
+    let lastErr = "Key Claude tidak ada";
+    const models = ["claude-3-5-haiku-latest", "claude-3-5-sonnet-latest", "claude-sonnet-4-20250514"];
     for (const apiKey of claudeKeys) {
+      if (apiKey.startsWith("sk-ant-usr") || apiKey.startsWith("sk-ant-sid")) {
+        lastErr = "Token web Claude (butuh sk-ant-api03-)";
+        continue;
+      }
       const isOAuth = apiKey.startsWith("sk-ant-oat");
       const headers = isOAuth
         ? {
             Authorization: `Bearer ${apiKey}`,
             "anthropic-version": "2023-06-01",
-            "anthropic-beta": "oauth-2025-04-20,claude-code-20250219,interleaved-thinking-2025-05-14",
+            "anthropic-beta": "oauth-2025-04-20",
             "anthropic-dangerous-direct-browser-access": "true",
             "Content-Type": "application/json",
           }
@@ -922,141 +963,18 @@
           });
           if (!res.ok) {
             lastErr = `HTTP ${res.status}`;
-            if (res.status === 401 || res.status === 403) break;
+            if (res.status === 401 || res.status === 403 || res.status === 400) break;
             continue;
           }
           const data = await res.json();
           const txt = data.content?.[0]?.text?.trim();
           if (txt) return { ok: true, text: txt, engine: `Claude (${model})` };
         } catch (e) {
-          lastErr = e?.message || "CORS/Network error";
+          lastErr = e?.message || "Network error";
         }
       }
     }
     return { ok: false, error: lastErr };
-  }
-
-  async function tryNvidiaPool(nvidiaKeys, models, systemPrompt, userPrompt, maxTokens = 550) {
-    let lastErr = "Key NVIDIA tidak ada di ai_keys";
-    const nimTarget = "https://integrate.api.nvidia.com/v1/chat/completions";
-    const { url: sbUrl, anon: sbAnon } = resolveSupabaseCredentials();
-
-    const endpoints = [];
-    // 1. Proxy bawaan proyek jika ditemukan
-    if (AUTO_APP_PROXY && !AUTO_APP_PROXY.startsWith("__INJECT_")) {
-      endpoints.push({ url: AUTO_APP_PROXY, mode: "custom" });
-    }
-    // 2. Relay CORS POST aktif (corsproxy.io/?url=...)
-    endpoints.push({ url: "https://corsproxy.io/?url=" + encodeURIComponent(nimTarget), mode: "nim" });
-    // 3. Panggilan langsung
-    endpoints.push({ url: nimTarget, mode: "nim" });
-
-    for (const apiKey of nvidiaKeys) {
-      for (const model of models) {
-        for (const ep of endpoints) {
-          try {
-            const headers = {
-              Authorization: `Bearer ${apiKey}`,
-              "Content-Type": "application/json",
-            };
-            if (ep.url.includes(".supabase.co/functions/") && sbAnon) {
-              headers.apikey = sbAnon;
-            }
-
-            const res = await fetch(ep.url, {
-              method: "POST",
-              headers,
-              body: JSON.stringify({
-                model,
-                messages: [
-                  { role: "system", content: systemPrompt },
-                  { role: "user", content: userPrompt },
-                ],
-                temperature: 0.25,
-                max_tokens: maxTokens,
-              }),
-            });
-            if (!res.ok) {
-              lastErr = `HTTP ${res.status}`;
-              continue;
-            }
-            const json = await res.json();
-            const text = json.choices?.[0]?.message?.content?.trim();
-            if (text) return { ok: true, text, engine: `NVIDIA (${model.split("/").pop()})` };
-          } catch (_) {
-            lastErr = "NIM butuh proxy backend (CORS)";
-          }
-        }
-      }
-    }
-    return { ok: false, error: lastErr };
-  }
-
-  async function tryExtraPool(pools, prompt, maxTokens = 320) {
-    for (const orKey of pools.openrouter) {
-      try {
-        const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${orKey}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            model: "meta-llama/llama-3.3-70b-instruct:free",
-            messages: [{ role: "user", content: prompt }],
-            max_tokens: maxTokens,
-          }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const txt = data.choices?.[0]?.message?.content?.trim();
-          if (txt) return { ok: true, text: txt, engine: "OpenRouter" };
-        }
-      } catch (_) {}
-    }
-    for (const gKey of pools.groq) {
-      try {
-        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${gKey}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            model: "llama-3.3-70b-versatile",
-            messages: [{ role: "user", content: prompt }],
-            max_tokens: maxTokens,
-          }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const txt = data.choices?.[0]?.message?.content?.trim();
-          if (txt) return { ok: true, text: txt, engine: "Groq Llama 3.3" };
-        }
-      } catch (_) {}
-    }
-    for (const xKey of pools.xai) {
-      try {
-        const res = await fetch("https://api.x.ai/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${xKey}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            model: "grok-3-mini",
-            messages: [{ role: "user", content: prompt }],
-            max_tokens: maxTokens,
-          }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const txt = data.choices?.[0]?.message?.content?.trim();
-          if (txt) return { ok: true, text: txt, engine: "xAI Grok" };
-        }
-      } catch (_) {}
-    }
-    return { ok: false, error: "" };
   }
 
   function buildSmartOfflineFallback(feeds, role) {
@@ -1149,6 +1067,7 @@
     renderCarouselContent();
 
     const [pools, feeds] = await Promise.all([loadAllAiKeyPools(), fetchRealTimeGlobalFeeds()]);
+    const nvidiaModels = buildNvidiaModelList(pools.nvidiaModelsFromDb);
 
     const macroDigest = feeds.macroItems
       .map((m, i) => `${i + 1}. [${m.source} | ${m.currency}] ${m.title} — ${m.summary}`)
@@ -1169,11 +1088,7 @@
       else if (primaryRole === "nvidia") {
         primaryRes = await tryNvidiaPool(
           pools.nvidia,
-          [
-            "meta/llama-3.3-70b-instruct",
-            "nvidia/llama-3.1-nemotron-70b-instruct",
-            "nvidia/llama-3.3-nemotron-super-49b-v1.5",
-          ],
+          nvidiaModels,
           "Anda adalah NVIDIA Cabang Data untuk GenZ Forex. Jawab langsung dalam Bahasa Indonesia yang jelas.",
           promptText,
           300
@@ -1184,20 +1099,21 @@
         return { text: primaryRes.text, engine: primaryRes.engine, note: "Key Utama Aktif" };
       }
 
+      // Auto-failover ke NVIDIA NIM yang sudah terverifikasi aktif, lalu ke pool lain
       const backups = [];
-      if (primaryRole !== "gemini" && pools.gemini.length) {
-        backups.push(() => tryGeminiPool(pools.gemini, promptText, 300));
-      }
       if (primaryRole !== "nvidia" && pools.nvidia.length) {
         backups.push(() =>
           tryNvidiaPool(
             pools.nvidia,
-            ["meta/llama-3.3-70b-instruct", "nvidia/llama-3.1-nemotron-70b-instruct"],
-            "Anda adalah analis pasar GenZ Forex. Jawab langsung dalam Bahasa Indonesia.",
+            nvidiaModels,
+            "Anda adalah analis pasar GenZ Forex. Jawab langsung dalam Bahasa Indonesia yang jelas.",
             promptText,
             300
           )
         );
+      }
+      if (primaryRole !== "gemini" && pools.gemini.length) {
+        backups.push(() => tryGeminiPool(pools.gemini, promptText, 300));
       }
       if (primaryRole !== "gpt" && pools.openai.length) {
         backups.push(() => tryOpenAiPool(pools.openai, promptText, 300));
@@ -1205,7 +1121,6 @@
       if (primaryRole !== "claude" && pools.claude.length) {
         backups.push(() => tryClaudePool(pools.claude, promptText, 300));
       }
-      backups.push(() => tryExtraPool(pools, promptText, 300));
 
       for (const tryBackup of backups) {
         const bRes = await tryBackup();
@@ -1253,19 +1168,15 @@
       );
       const trPrompt = `Terjemahkan judul dan ringkasan berita finansial berikut ke Bahasa Indonesia yang natural dan jelas untuk trader. Balas HANYA JSON array [{"title":"...","summary":"..."}]:\n${rawJson}`;
 
-      let trRes = await tryGeminiPool(pools.gemini, trPrompt, 420);
-      if (!trRes.ok) {
-        trRes = await tryNvidiaPool(
-          pools.nvidia,
-          ["meta/llama-3.3-70b-instruct", "nvidia/llama-3.1-nemotron-70b-instruct"],
-          "Terjemahkan JSON berita finansial ke Bahasa Indonesia. Balas HANYA JSON array.",
-          trPrompt,
-          420
-        );
-      }
+      let trRes = await tryNvidiaPool(
+        pools.nvidia,
+        nvidiaModels,
+        "Terjemahkan JSON berita finansial ke Bahasa Indonesia. Balas HANYA JSON array.",
+        trPrompt,
+        420
+      );
+      if (!trRes.ok) trRes = await tryGeminiPool(pools.gemini, trPrompt, 420);
       if (!trRes.ok) trRes = await tryOpenAiPool(pools.openai, trPrompt, 420);
-      if (!trRes.ok) trRes = await tryClaudePool(pools.claude, trPrompt, 420);
-      if (!trRes.ok) trRes = await tryExtraPool(pools, trPrompt, 420);
 
       if (trRes.ok) {
         try {
@@ -1301,11 +1212,7 @@
 
     let masterRes = await tryNvidiaPool(
       pools.nvidia,
-      [
-        "nvidia/llama-3.1-nemotron-ultra-253b-v1",
-        "nvidia/llama-3.3-nemotron-super-49b-v1.5",
-        "meta/llama-3.3-70b-instruct",
-      ],
+      nvidiaModels,
       "Anda adalah 2 Cabang AI NVIDIA untuk GenZ Forex. Balas HANYA JSON valid tanpa markdown.",
       masterPrompt,
       780
@@ -1313,8 +1220,6 @@
 
     if (!masterRes.ok) masterRes = await tryGeminiPool(pools.gemini, masterPrompt, 780);
     if (!masterRes.ok) masterRes = await tryOpenAiPool(pools.openai, masterPrompt, 780);
-    if (!masterRes.ok) masterRes = await tryClaudePool(pools.claude, masterPrompt, 780);
-    if (!masterRes.ok) masterRes = await tryExtraPool(pools, masterPrompt, 780);
 
     const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
 
