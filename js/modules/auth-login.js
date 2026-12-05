@@ -1,17 +1,15 @@
 (() => {
   "use strict";
 
-  const DEFAULT_CLIENT_ID = "947041316202-o632mrohib8cfgamg1b2crqh78t6dd0.apps.googleusercontent.com";
-  const CLIENT_ID_CACHE_KEY = "gfx_google_client_id_cache";
+  const OLD_CACHE_KEY = "gfx_google_client_id_cache";
 
   function cleanId(val) {
     return String(val || "").replace(/\s+/g, "").trim();
   }
 
   function getRedirectUrl() {
-    const origin = window.location.origin;
     if (/officialzainstore\.my\.id$/i.test(window.location.hostname)) {
-      return origin + "/";
+      return window.location.origin + "/";
     }
     return "https://www.officialzainstore.my.id/";
   }
@@ -39,30 +37,19 @@
     return null;
   }
 
-  function getInstantGoogleClientId() {
-    if (window.GOOGLE_CLIENT_ID) return cleanId(window.GOOGLE_CLIENT_ID);
-    try {
-      const cached = localStorage.getItem(CLIENT_ID_CACHE_KEY);
-      if (cached) return cleanId(cached);
-    } catch (_) {}
-    return DEFAULT_CLIENT_ID;
-  }
-
-  async function syncGoogleClientIdInBackground() {
-    const sb = await waitForSupabase(6000);
-    if (!sb) return;
+  async function fetchValidGoogleClientId(sb) {
     try {
       const { data } = await sb
         .from("ai_keys")
         .select("api_key")
         .eq("id", "google_client_id")
         .maybeSingle();
-      if (data?.api_key) {
-        const cleaned = cleanId(data.api_key);
-        window.GOOGLE_CLIENT_ID = cleaned;
-        localStorage.setItem(CLIENT_ID_CACHE_KEY, cleaned);
+      const cleaned = cleanId(data?.api_key);
+      if (cleaned && cleaned.endsWith(".apps.googleusercontent.com")) {
+        return cleaned;
       }
     } catch (_) {}
+    return "";
   }
 
   function extractIdTokenFromHash() {
@@ -76,7 +63,6 @@
     const idToken = extractIdTokenFromHash();
     if (!idToken) return;
 
-    // Bersihkan token dari address bar browser
     try {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
     } catch (_) {}
@@ -104,8 +90,9 @@
 
   function clearAllAuthStorage() {
     try {
+      localStorage.removeItem(OLD_CACHE_KEY);
       Object.keys(localStorage).forEach((key) => {
-        if (key !== CLIENT_ID_CACHE_KEY && /supabase|sb-|genz|gfx|auth|token|user|session|vip|dev/i.test(key)) {
+        if (/supabase|sb-|genz|gfx|auth|token|user|session|vip|dev/i.test(key)) {
           localStorage.removeItem(key);
         }
       });
@@ -167,7 +154,7 @@
     setTimeout(openLoginScreen, 150);
   }
 
-  function onGoogleButtonClick(e) {
+  async function onGoogleButtonClick(e) {
     const targetBtn = e.target.closest("button, a, [role='button']");
     if (!targetBtn) return;
     const label = (targetBtn.textContent || "").trim();
@@ -177,21 +164,41 @@
     e.stopImmediatePropagation();
     sessionStorage.removeItem("gfx_manual_logout");
 
+    const origHTML = targetBtn.innerHTML;
     targetBtn.style.opacity = "0.75";
     targetBtn.style.pointerEvents = "none";
     targetBtn.innerHTML = "<span>Membuka akun Google GenZForex...</span>";
 
-    const clientId = getInstantGoogleClientId();
-    const nonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
-    const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
-    authUrl.searchParams.set("client_id", clientId);
-    authUrl.searchParams.set("redirect_uri", getRedirectUrl());
-    authUrl.searchParams.set("response_type", "id_token");
-    authUrl.searchParams.set("scope", "openid email profile");
-    authUrl.searchParams.set("nonce", nonce);
-    authUrl.searchParams.set("prompt", "select_account");
+    const sb = await waitForSupabase();
+    if (!sb) {
+      targetBtn.style.opacity = "1";
+      targetBtn.style.pointerEvents = "auto";
+      targetBtn.innerHTML = origHTML;
+      alert("Server GenZForex belum merespons. Periksa koneksi lalu ketuk sekali lagi.");
+      return;
+    }
 
-    window.location.assign(authUrl.toString());
+    const clientId = await fetchValidGoogleClientId(sb);
+    if (clientId) {
+      const nonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
+      const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+      authUrl.searchParams.set("client_id", clientId);
+      authUrl.searchParams.set("redirect_uri", getRedirectUrl());
+      authUrl.searchParams.set("response_type", "id_token");
+      authUrl.searchParams.set("scope", "openid email profile");
+      authUrl.searchParams.set("nonce", nonce);
+      authUrl.searchParams.set("prompt", "select_account");
+      window.location.assign(authUrl.toString());
+      return;
+    }
+
+    await sb.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: getRedirectUrl(),
+        queryParams: { prompt: "select_account" },
+      },
+    });
   }
 
   function patchSupabaseNotReadyToast() {
@@ -211,11 +218,12 @@
   }
 
   function init() {
+    try { localStorage.removeItem(OLD_CACHE_KEY); } catch (_) {}
     completeGoogleRedirectLogin();
     document.addEventListener("click", handleLogoutClick, true);
     document.addEventListener("click", onGoogleButtonClick, true);
     patchSupabaseNotReadyToast();
-    syncGoogleClientIdInBackground();
+    waitForSupabase();
   }
 
   if (document.readyState === "loading") {
