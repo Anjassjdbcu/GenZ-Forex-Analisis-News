@@ -3,8 +3,10 @@
 
   const STYLE_ID = "gfxc-news-carousel-style";
   const CAROUSEL_ID = "gfxc-news-swiper-root";
-  const CACHE_KEY = "gfxc_news_6ai_cache_v4";
+  const CACHE_KEY = "gfxc_news_6ai_cache_v5";
   const ONE_HOUR_MS = 60 * 60 * 1000;
+
+  let isMounting = false;
 
   const state = {
     loading: false,
@@ -12,20 +14,34 @@
     feedSourcesActive: [],
     slide1News: [
       {
-        source: "FOREX FACTORY • FED",
+        source: "FOREX FACTORY • CME FED",
         impact: "HIGH IMPACT",
         currency: "USD • XAU/USD",
-        title: "Menarik Data Kalender Ekonomi & Kebijakan Suku Bunga AS...",
-        summary: "Mengambil jadwal rilis NFP, CPI, PPI, FOMC, dan ekspektasi suku bunga CME FedWatch secara real-time.",
+        title: "Menarik Jadwal & Data Makro Utama (CPI / NFP / FOMC / PPI)...",
+        summary: "Mengambil data kalender ekonomi real-time dan ekspektasi suku bunga The Fed penggerak Dolar AS (DXY) serta Emas.",
+      },
+      {
+        source: "BLOOMBERG • MARKETWATCH",
+        impact: "USD & BONDS",
+        currency: "US10Y • EUR/USD",
+        title: "Memantau Imbal Hasil Obligasi AS & Arus Likuiditas Dolar...",
+        summary: "Menyaring berita utama sesi London dan New York yang memengaruhi arah pair mayor.",
       },
     ],
     slide2News: [
       {
-        source: "BLOOMBERG • OIL • CRYPTO",
-        impact: "GLOBAL MARKET",
-        currency: "OIL • GOLD • BTC",
-        title: "Menarik Berita Geopolitik, Minyak, Komoditas & Crypto Global...",
-        summary: "Memantau perkembangan konflik geopolitik, harga minyak WTI/Brent, emas dunia, dan arus pasar crypto.",
+        source: "OIL • GEOPOLITIK & KONFLIK",
+        impact: "GLOBAL RISK",
+        currency: "WTI • BRENT • GOLD",
+        title: "Memantau Konflik Geopolitik, Harga Minyak & Aset Safe-Haven...",
+        summary: "Menyaring perkembangan geopolitik global, pasokan energi/minyak dunia, dan permintaan emas.",
+      },
+      {
+        source: "CRYPTO • COMMODITIES",
+        impact: "MARKET PULSE",
+        currency: "BTC • ETH • XAU",
+        title: "Memantau Sentimen Pasar Crypto & Komoditas Global...",
+        summary: "Menghubungkan sentimen risk-on / risk-off global dengan pergerakan aset kripto dan komoditas.",
       },
     ],
     fourAiSummaries: [
@@ -57,7 +73,7 @@
     nvidiaBranch: {
       status: "Auto-Update 1 Jam • 6 AI",
       finalSummary:
-        "Sedang menyiapkan ringkasan berita global otomatis. Seluruh berita penting dari Forex Factory, CME Group, Bloomberg, minyak, geopolitik, crypto, dan Dolar AS akan diringkas oleh 4 AI lalu disatukan oleh 2 cabang AI NVIDIA di sini agar Anda tidak perlu membaca berita panjang satu per satu.",
+        "Sedang menyiapkan ringkasan berita global otomatis. Seluruh berita penting dari Forex Factory, CME Group, Bloomberg, minyak, geopolitik, crypto, dan Dolar AS akan diringkas oleh 4 AI lalu disatukan oleh 2 cabang AI NVIDIA di kotak ini.",
     },
   };
 
@@ -68,14 +84,14 @@
     style.textContent = `
       #${CAROUSEL_ID} {
         width: 100%;
-        height: calc(100dvh - 138px);
-        min-height: 480px;
+        height: calc(100dvh - 144px);
+        min-height: 490px;
         box-sizing: border-box;
         display: flex;
         flex-direction: column;
       }
 
-      /* Track 3 slide full layar tanpa scrollbar & tanpa indikator angka 1/3 */
+      /* 3 Slide geser horizontal full layar tanpa scrollbar & tanpa angka 1/3 */
       .gfxc-news-track {
         display: flex;
         flex-direction: row;
@@ -138,7 +154,7 @@
 
       .gfxc-slide-sub {
         font-size: 10px;
-        opacity: 0.75;
+        opacity: 0.78;
         margin-top: 2px;
       }
 
@@ -179,7 +195,7 @@
       }
 
       .gfxc-news-item-card {
-        background: rgba(15, 23, 42, 0.36);
+        background: rgba(15, 23, 42, 0.38);
         border: 1px solid rgba(255, 255, 255, 0.11);
         border-radius: 14px;
         padding: 12px;
@@ -220,7 +236,7 @@
       .gfxc-news-item-desc {
         font-size: 11.5px;
         line-height: 1.48;
-        opacity: 0.85;
+        opacity: 0.86;
       }
 
       .gfxc-4ai-grid {
@@ -406,7 +422,6 @@
     return keys;
   }
 
-  // Ambil berita real-time dari Forex Factory, CME/Fed, Bloomberg/CNBC/MarketWatch, Oil/Geopolitik, dan Crypto
   async function fetchRealTimeGlobalFeeds() {
     const activeSources = [];
     const macroItems = [];
@@ -441,7 +456,6 @@
     ];
 
     await Promise.allSettled([
-      // 1. Forex Factory Official Calendar JSON via CORS proxy
       (async () => {
         try {
           const proxyUrl =
@@ -461,26 +475,25 @@
             activeSources.push("CME / Fed");
             highEvents.forEach((ev) => {
               const dt = ev.date ? new Date(ev.date) : null;
-              const timeStr = dt && !isNaN(dt)
-                ? dt.toLocaleString("id-ID", { weekday: "short", hour: "2-digit", minute: "2-digit" }) + " WIB"
-                : "Jadwal Minggu Ini";
+              const timeStr =
+                dt && !isNaN(dt)
+                  ? dt.toLocaleString("id-ID", { weekday: "short", hour: "2-digit", minute: "2-digit" }) + " WIB"
+                  : "Jadwal Minggu Ini";
               macroItems.push({
                 source: `FOREX FACTORY • ${ev.country}`,
                 impact: (ev.impact || "HIGH").toUpperCase(),
                 currency: `${ev.country} • ${timeStr}`,
                 title: ev.title,
-                summary: `Forecast: ${ev.forecast || "-"} | Previous: ${ev.previous || "-"}. Data makro resmi penggerak Dolar AS (DXY), imbal hasil CME, dan XAU/USD.`,
+                summary: `Forecast: ${ev.forecast || "-"} | Previous: ${ev.previous || "-"}. Data makro penggerak Dolar AS (DXY), CME FedWatch, dan XAU/USD.`,
               });
             });
           }
         } catch (_) {}
       })(),
 
-      // 2. RSS Bloomberg, CNBC, MarketWatch, OilPrice, CoinDesk
       ...rssFeeds.map(async (feed) => {
         try {
-          const apiUrl =
-            "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(feed.url);
+          const apiUrl = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(feed.url);
           const res = await fetch(apiUrl);
           if (!res.ok) return;
           const json = await res.json();
@@ -642,7 +655,6 @@
       .map((g) => `- [${g.source}] ${g.title} (${g.summary})`)
       .join("\n");
 
-    // CABANG 1 DARI 1 KEY NVIDIA: Menyaring & memberi penjelasan bahasa Indonesia mudah dipahami
     if (nvidiaSingleKey) {
       const todayStr = new Date().toLocaleString("id-ID", {
         weekday: "long",
@@ -692,7 +704,6 @@
       ...state.slide2News.map((n) => `[Global/Oil/Crypto] ${n.title}: ${n.summary}`),
     ].join("\n");
 
-    // 4 AI MERINGKAS SECARA PARALEL
     await Promise.allSettled([
       (async () => {
         if (!geminiKey) return;
@@ -734,7 +745,6 @@
       })(),
     ]);
 
-    // CABANG 2 & 3 DARI 1 KEY NVIDIA: Menyatukan & Memperjelas Ringkasan untuk Pengguna yang Malas Baca Berita Panjang
     const fourSummariesText = state.fourAiSummaries
       .map((a) => `- ${a.name} (${a.badge}): ${a.text}`)
       .join("\n");
@@ -888,8 +898,13 @@
     }
   }
 
-  function findStrictNewsTabPanel() {
-    const allNodes = Array.from(document.querySelectorAll("div, section, article"));
+  function findNewsContainer() {
+    // 1. Cek jika sudah pernah ditandai sebagai wadah News
+    const existingHost = document.querySelector('[data-gfxc-news-host="1"]');
+    if (existingHost) return existingHost;
+
+    // 2. Cari teks penanda khusus tab News
+    const allNodes = Array.from(document.querySelectorAll("div, section, article, h1, h2, h3, p"));
     const marker = allNodes.find(
       (el) =>
         el.children.length <= 2 &&
@@ -898,17 +913,22 @@
     );
     if (!marker) return null;
 
-    // Naik ke atas HANYA selama elemen tidak mengandung konten tab Beranda, Chart, atau Nav bawah
+    // 3. Naik ke pembungkus panel tab News, BERHENTI sebelum menyentuh header atas, nav bawah, atau tab lain
     let candidate = marker;
     while (candidate.parentElement && candidate.parentElement !== document.body) {
       const parent = candidate.parentElement;
       const txt = parent.textContent || "";
-      const hasOtherTabContent =
-        /akun:\s*anjas|ringkasan market|kartu sinyal cepat/i.test(txt) ||
-        /gfxc\s*•\s*genz forex chart|ai chart pattern scanner/i.test(txt) ||
+
+      const touchesHeaderOrNav =
+        (/gelap/i.test(txt) && /aurora/i.test(txt)) ||
+        (/beranda/i.test(txt) && /paket/i.test(txt) && /menu/i.test(txt)) ||
         parent.querySelector("nav") !== null;
 
-      if (hasOtherTabContent) {
+      const touchesOtherTabs =
+        /akun:\s*anjas|ringkasan market|kartu sinyal cepat/i.test(txt) ||
+        /ai chart pattern scanner/i.test(txt);
+
+      if (touchesHeaderOrNav || touchesOtherTabs) {
         break;
       }
       candidate = parent;
@@ -917,45 +937,54 @@
     return candidate;
   }
 
-  function mountNewsCarouselStrictlyInNewsTab() {
-    const newsPanel = findStrictNewsTabPanel();
+  function mountNewsCarouselSafely() {
+    if (isMounting) return;
+    isMounting = true;
 
-    // Hapus jika ada instance nyasar di luar panel tab News
-    document.querySelectorAll(`#${CAROUSEL_ID}`).forEach((el) => {
-      if (!newsPanel || !newsPanel.contains(el)) {
-        el.remove();
+    try {
+      const newsPanel = findNewsContainer();
+      if (!newsPanel) return;
+
+      newsPanel.setAttribute("data-gfxc-news-host", "1");
+
+      // Sembunyikan elemen placeholder lama TANPA menghapusnya dari DOM
+      Array.from(newsPanel.children).forEach((child) => {
+        if (child.id !== CAROUSEL_ID && child.style.display !== "none") {
+          child.style.display = "none";
+        }
+      });
+
+      if (!newsPanel.querySelector(`#${CAROUSEL_ID}`)) {
+        newsPanel.style.paddingTop = "6px";
+        newsPanel.style.paddingBottom = "84px";
+        newsPanel.style.boxSizing = "border-box";
+
+        const container = document.createElement("div");
+        container.id = CAROUSEL_ID;
+        newsPanel.appendChild(container);
+        renderCarouselContent();
       }
-    });
 
-    if (!newsPanel) return;
-
-    if (!newsPanel.querySelector(`#${CAROUSEL_ID}`)) {
-      newsPanel.innerHTML = "";
-      newsPanel.style.paddingTop = "6px";
-      newsPanel.style.paddingBottom = "84px";
-      newsPanel.style.boxSizing = "border-box";
-
-      const container = document.createElement("div");
-      container.id = CAROUSEL_ID;
-      newsPanel.appendChild(container);
-      renderCarouselContent();
-    }
-
-    // Jika tab News sedang terlihat di layar, jalankan update otomatis jika sudah lewat 1 jam
-    if (newsPanel.offsetParent !== null) {
-      if (!state.lastUpdatedTs || Date.now() - state.lastUpdatedTs >= ONE_HOUR_MS) {
-        runHourlySixAiUpdate(false);
+      // Jalankan sinkronisasi 6 AI saat tab News dibuka
+      if (newsPanel.offsetParent !== null) {
+        if (!state.lastUpdatedTs || Date.now() - state.lastUpdatedTs >= ONE_HOUR_MS) {
+          runHourlySixAiUpdate(false);
+        }
       }
+    } finally {
+      isMounting = false;
     }
   }
 
   function init() {
     injectStyles();
     restoreCache();
-    mountNewsCarouselStrictlyInNewsTab();
+    mountNewsCarouselSafely();
 
     const observer = new MutationObserver(() => {
-      mountNewsCarouselStrictlyInNewsTab();
+      if (!isMounting) {
+        mountNewsCarouselSafely();
+      }
     });
     observer.observe(document.body, {
       childList: true,
@@ -964,7 +993,6 @@
       attributeFilter: ["style", "class", "hidden"],
     });
 
-    // Interval otomatis setiap 1 jam penuh selama aplikasi terbuka
     setInterval(() => {
       runHourlySixAiUpdate(true);
     }, ONE_HOUR_MS);
