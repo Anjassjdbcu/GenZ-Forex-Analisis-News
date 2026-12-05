@@ -3,11 +3,12 @@
 
   const STYLE_ID = "gfxc-news-carousel-style";
   const CAROUSEL_ID = "gfxc-news-swiper-root";
-  const CACHE_KEY = "gfxc_news_4plus1_cache_v10";
+  const CACHE_KEY = "gfxc_news_4plus1_cache_v11";
   const ONE_HOUR_MS = 60 * 60 * 1000;
 
   const AUTO_SB_URL = "https://hirlvprzhpdypjuzfsta.supabase.co";
   const AUTO_SB_ANON = "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T";
+  const AUTO_APP_PROXY = "";
 
   let isMounting = false;
 
@@ -15,7 +16,6 @@
     loading: false,
     lastUpdatedTs: 0,
     feedSourcesActive: [],
-    keyHealthNote: "",
     rawMacroNews: [
       {
         source: "FOREX FACTORY • CME FED",
@@ -249,7 +249,7 @@
 
       .gfxc-key-note {
         font-size: 9.5px;
-        opacity: 0.75;
+        opacity: 0.78;
         padding-top: 4px;
         border-top: 1px dashed rgba(255, 255, 255, 0.14);
       }
@@ -557,36 +557,43 @@
     return { sbObj, url, anon };
   }
 
-  function classifyKeyString(rawVal, contextHint = "") {
+  // PEMILAH KEY STRICT: Mengabaikan UUID (id) dan Timestamp (created_at) sepenuhnya!
+  function extractPureApiKey(rawVal, colName = "", rowHint = "") {
     const v = String(rawVal || "").trim();
-    if (!v || v.length < 16 || v.startsWith("TEMPEL_")) return null;
-    const hint = contextHint.toLowerCase();
+    if (!v || v.length < 20 || v.startsWith("TEMPEL_")) return null;
 
-    if (v.startsWith("nvapi-") || hint.includes("nvidia")) {
-      return { provider: "nvidia", key: v };
+    const col = colName.toLowerCase();
+    // Tolak kolom metadata seperti id, uuid, created_at, updated_at, user_id
+    if (/^(id|uuid|user_id|created_at|updated_at|label|name|provider|service|model)$/.test(col)) {
+      return null;
     }
-    if (v.startsWith("sk-ant-") || hint.includes("claude") || hint.includes("anthropic")) {
-      return { provider: "claude", key: v };
-    }
-    if (v.startsWith("AQ.") || v.startsWith("AIza") || hint.includes("gemini") || hint.includes("google")) {
-      return { provider: "gemini", key: v };
-    }
-    if (v.startsWith("sk-or-") || hint.includes("openrouter")) {
-      return { provider: "openrouter", key: v };
-    }
-    if (v.startsWith("gsk_") || hint.includes("groq")) {
-      return { provider: "groq", key: v };
-    }
+    // Tolak format UUID standar (8-4-4-4-12) dan timestamp ISO
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)) return null;
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)) return null;
+
+    const hint = `${col} ${rowHint}`.toLowerCase();
+
+    if (v.startsWith("nvapi-")) return { provider: "nvidia", key: v };
+    if (v.startsWith("sk-ant-")) return { provider: "claude", key: v };
+    if (v.startsWith("AQ.") || v.startsWith("AIza")) return { provider: "gemini", key: v };
+    if (v.startsWith("sk-or-")) return { provider: "openrouter", key: v };
+    if (v.startsWith("gsk_")) return { provider: "groq", key: v };
+    if (v.startsWith("xai-")) return { provider: "xai", key: v };
     if ((v.startsWith("sk-proj-") || v.startsWith("sk-")) && !v.startsWith("sk-ant-")) {
       return { provider: "openai", key: v };
     }
-    if (hint.includes("openai") || hint.includes("gpt")) {
-      return { provider: "openai", key: v };
+
+    // Jika kolom eksplisit bernama api_key / key_value / secret / token
+    if (/key|token|secret/.test(col) && !v.includes(" ")) {
+      if (hint.includes("nvidia")) return { provider: "nvidia", key: v };
+      if (hint.includes("claude") || hint.includes("anthropic")) return { provider: "claude", key: v };
+      if (hint.includes("gemini") || hint.includes("google")) return { provider: "gemini", key: v };
+      if (hint.includes("openai") || hint.includes("gpt")) return { provider: "openai", key: v };
     }
+
     return null;
   }
 
-  // Mengumpulkan SEMUA key dari ke-10 baris Supabase ke dalam pool array per provider
   async function loadAllAiKeyPools() {
     const pools = {
       gemini: [],
@@ -595,6 +602,7 @@
       nvidia: [],
       openrouter: [],
       groq: [],
+      xai: [],
       totalRows: 0,
     };
 
@@ -631,9 +639,13 @@
     pools.totalRows = rows.length;
 
     for (const row of rows) {
-      const hint = Object.values(row).join(" ");
-      for (const val of Object.values(row)) {
-        const detected = classifyKeyString(val, hint);
+      const rowHint = Object.entries(row)
+        .filter(([k]) => !/^(id|uuid|created_at|updated_at)$/.test(k.toLowerCase()))
+        .map(([, v]) => String(v || ""))
+        .join(" ");
+
+      for (const [col, val] of Object.entries(row)) {
+        const detected = extractPureApiKey(val, col, rowHint);
         if (detected) {
           pushUnique(detected.provider, detected.key);
         }
@@ -645,10 +657,15 @@
 
   function isMarketRelevant(title, desc) {
     const text = `${title} ${desc}`.toLowerCase();
-    if (/asteroid|space mining|lithium extraction|rock types|celebrity|movie|football|soccer/i.test(text)) {
+    // Tolak berita gosip sosial, selebriti, antariksa, pertambangan non-komoditas trading
+    if (
+      /elon musk|post on x|regrets them|asteroid|space mining|lithium extraction|rock types|celebrity|movie|football|soccer/i.test(
+        text
+      )
+    ) {
       return false;
     }
-    return /usd|dollar|dxy|fed|powell|fomc|cpi|ppi|nfp|pmi|payroll|jobs|unemployment|inflation|interest rate|yield|treasury|bond|gold|xau|silver|oil|brent|wti|opec|crude|war|conflict|sanction|tariff|iran|israel|russia|ukraine|china|trump|ecb|boe|boj|euro|yen|pound|crypto|bitcoin|btc|eth|solana|market|economy|recession|bank/i.test(
+    return /usd|dollar|dxy|fed|powell|fomc|cpi|ppi|nfp|pmi|payroll|jobs|unemployment|inflation|interest rate|yield|treasury|bond|gold|xau|silver|oil|brent|wti|opec|crude|war|conflict|sanction|tariff|iran|israel|russia|ukraine|ecb|boe|boj|snb|bank of england|swiss national bank|euro|yen|pound|crypto|bitcoin|btc|eth|solana|recession|central bank/i.test(
       text
     );
   }
@@ -729,7 +746,6 @@
                   currency: `${ev.country} • ${timeStr}`,
                   title: ev.title,
                   summary: `Aktual: ${ev.actual || "Menunggu Rilis"} | Perkiraan: ${ev.forecast || "-"} | Sebelumnya: ${ev.previous || "-"}`,
-                  rawEvent: ev,
                 });
               });
               break;
@@ -780,26 +796,26 @@
   }
 
   // =========================================================================
-  // CALLER AI DENGAN PENGECEKAN SELURUH POOL KEY + PENANGANAN CORS & ENDPOINT
+  // CALLER AI (GEMINI, OPENAI, CLAUDE OAUTH/API, NVIDIA NIM VIA RELAY)
   // =========================================================================
 
   async function tryGeminiPool(geminiKeys, prompt, maxTokens = 320) {
-    let lastErr = "Key tidak tersedia";
+    let lastErr = "Key Gemini tidak ada di ai_keys";
     for (const apiKey of geminiKeys) {
       const isVertexExpress = apiKey.startsWith("AQ.");
       const models = isVertexExpress
         ? ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-pro", "gemini-2.0-flash-001"]
-        : ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro", "gemini-1.5-flash"];
+        : ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-2.5-pro", "gemini-1.5-flash"];
 
       for (const model of models) {
         const urls = isVertexExpress
           ? [
               `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-              `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+              `https://aiplatform.googleapis.com/v1beta1/publishers/google/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
             ]
           : [
               `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-              `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+              `https://generativelanguage.googleapis.com/v1/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
             ];
 
         for (const url of urls) {
@@ -813,14 +829,19 @@
               }),
             });
             if (!res.ok) {
-              lastErr = `HTTP ${res.status}`;
+              let msg = `HTTP ${res.status}`;
+              try {
+                const errJ = await res.json();
+                if (errJ?.error?.message) msg += ` (${errJ.error.message.slice(0, 48)})`;
+              } catch (_) {}
+              lastErr = msg;
               continue;
             }
             const data = await res.json();
             const txt = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
             if (txt) return { ok: true, text: txt, engine: `Gemini (${model})` };
           } catch (e) {
-            lastErr = e?.message || "Network/CORS error";
+            lastErr = e?.message || "Network error";
           }
         }
       }
@@ -829,7 +850,7 @@
   }
 
   async function tryOpenAiPool(openaiKeys, prompt, maxTokens = 320) {
-    let lastErr = "Key tidak tersedia";
+    let lastErr = "Key OpenAI tidak ada di ai_keys";
     const models = ["gpt-4o-mini", "gpt-4.1-mini", "gpt-4.1-nano", "gpt-4o"];
     for (const apiKey of openaiKeys) {
       for (const model of models) {
@@ -848,8 +869,8 @@
             }),
           });
           if (!res.ok) {
-            lastErr = res.status === 429 ? "HTTP 429 (Saldo/Kuota OpenAI habis)" : `HTTP ${res.status}`;
-            if (res.status === 401 || res.status === 429) break; // Lanjut ke key berikutnya
+            lastErr = res.status === 429 ? "Kuota/Saldo OpenAI habis (429)" : `HTTP ${res.status}`;
+            if (res.status === 401 || res.status === 429) break;
             continue;
           }
           const data = await res.json();
@@ -864,7 +885,7 @@
   }
 
   async function tryClaudePool(claudeKeys, prompt, maxTokens = 320) {
-    let lastErr = "Key tidak tersedia";
+    let lastErr = "Key Claude tidak ada di ai_keys";
     const models = [
       "claude-3-5-haiku-latest",
       "claude-3-5-sonnet-latest",
@@ -872,20 +893,27 @@
       "claude-3-haiku-20240307",
     ];
     for (const apiKey of claudeKeys) {
-      if (apiKey.startsWith("sk-ant-oat") || apiKey.startsWith("sk-ant-sid")) {
-        lastErr = "Token OAuth/Session (butuh sk-ant-api03-)";
-        continue;
-      }
+      const isOAuth = apiKey.startsWith("sk-ant-oat");
+      const headers = isOAuth
+        ? {
+            Authorization: `Bearer ${apiKey}`,
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "oauth-2025-04-20,claude-code-20250219,interleaved-thinking-2025-05-14",
+            "anthropic-dangerous-direct-browser-access": "true",
+            "Content-Type": "application/json",
+          }
+        : {
+            "x-api-key": apiKey,
+            "anthropic-version": "2023-06-01",
+            "anthropic-dangerous-direct-browser-access": "true",
+            "Content-Type": "application/json",
+          };
+
       for (const model of models) {
         try {
           const res = await fetch("https://api.anthropic.com/v1/messages", {
             method: "POST",
-            headers: {
-              "x-api-key": apiKey,
-              "anthropic-version": "2023-06-01",
-              "anthropic-dangerous-direct-browser-access": "true",
-              "Content-Type": "application/json",
-            },
+            headers,
             body: JSON.stringify({
               model,
               max_tokens: maxTokens,
@@ -909,24 +937,35 @@
   }
 
   async function tryNvidiaPool(nvidiaKeys, models, systemPrompt, userPrompt, maxTokens = 550) {
-    let lastErr = "Key tidak tersedia";
+    let lastErr = "Key NVIDIA tidak ada di ai_keys";
     const nimTarget = "https://integrate.api.nvidia.com/v1/chat/completions";
-    const endpoints = [
-      nimTarget,
-      "https://thingproxy.freeboard.io/fetch/" + nimTarget,
-      "https://cors.eu.org/" + nimTarget,
-    ];
+    const { url: sbUrl, anon: sbAnon } = resolveSupabaseCredentials();
+
+    const endpoints = [];
+    // 1. Proxy bawaan proyek jika ditemukan
+    if (AUTO_APP_PROXY && !AUTO_APP_PROXY.startsWith("__INJECT_")) {
+      endpoints.push({ url: AUTO_APP_PROXY, mode: "custom" });
+    }
+    // 2. Relay CORS POST aktif (corsproxy.io/?url=...)
+    endpoints.push({ url: "https://corsproxy.io/?url=" + encodeURIComponent(nimTarget), mode: "nim" });
+    // 3. Panggilan langsung
+    endpoints.push({ url: nimTarget, mode: "nim" });
 
     for (const apiKey of nvidiaKeys) {
       for (const model of models) {
-        for (const endpoint of endpoints) {
+        for (const ep of endpoints) {
           try {
-            const res = await fetch(endpoint, {
+            const headers = {
+              Authorization: `Bearer ${apiKey}`,
+              "Content-Type": "application/json",
+            };
+            if (ep.url.includes(".supabase.co/functions/") && sbAnon) {
+              headers.apikey = sbAnon;
+            }
+
+            const res = await fetch(ep.url, {
               method: "POST",
-              headers: {
-                Authorization: `Bearer ${apiKey}`,
-                "Content-Type": "application/json",
-              },
+              headers,
               body: JSON.stringify({
                 model,
                 messages: [
@@ -944,8 +983,8 @@
             const json = await res.json();
             const text = json.choices?.[0]?.message?.content?.trim();
             if (text) return { ok: true, text, engine: `NVIDIA (${model.split("/").pop()})` };
-          } catch (e) {
-            lastErr = "CORS Browser diblokir NIM";
+          } catch (_) {
+            lastErr = "NIM butuh proxy backend (CORS)";
           }
         }
       }
@@ -996,10 +1035,30 @@
         }
       } catch (_) {}
     }
+    for (const xKey of pools.xai) {
+      try {
+        const res = await fetch("https://api.x.ai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${xKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: "grok-3-mini",
+            messages: [{ role: "user", content: prompt }],
+            max_tokens: maxTokens,
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const txt = data.choices?.[0]?.message?.content?.trim();
+          if (txt) return { ok: true, text: txt, engine: "xAI Grok" };
+        }
+      } catch (_) {}
+    }
     return { ok: false, error: "" };
   }
 
-  // Analisis deterministik cerdas jika seluruh API eksternal sedang limit/CORS
   function buildSmartOfflineFallback(feeds, role) {
     const topMacro = feeds.macroItems[0];
     const topGlobal = feeds.globalItems[0];
@@ -1015,7 +1074,7 @@
     if (role === "claude") {
       return `Dari sisi geopolitik dan komoditas, perhatian tertuju pada "${gTitle}". Ketegangan geopolitik dan fluktuasi harga minyak mentah tetap menjadi katalis utama permintaan aset safe-haven seperti Emas dan Dolar AS saat ketidakpastian meningkat.`;
     }
-    return `Penyaring data real-time berhasil menghimpun ${feeds.macroItems.length} berita makro/kalender ekonomi dan ${feeds.globalItems.length} berita komoditas/geopolitik/crypto dari sumber global aktif untuk dievaluasi arah dampaknya ke USD dan Emas.`;
+    return `Penyaring data real-time menghimpun ${feeds.macroItems.length} berita makro/kalender ekonomi dan ${feeds.globalItems.length} berita komoditas/geopolitik/crypto dari sumber global aktif untuk dievaluasi arah dampaknya ke USD dan Emas.`;
   }
 
   function buildDeterministicMaster(feeds) {
@@ -1101,7 +1160,6 @@
 
     const allNewsDigest = `BERITA MAKRO & KALENDER EKONOMI (FOREX FACTORY / CME / BLOOMBERG):\n${macroDigest}\n\nBERITA GLOBAL, OIL, GEOPOLITIK & CRYPTO:\n${globalDigest}`;
 
-    // Jalankan fail-safe runner untuk setiap slide: coba AI utama dulu, jika gagal otomatis failover ke AI sehat lain dari 10 baris key
     async function runWithFailover(primaryRole, promptText) {
       let primaryRes = { ok: false, error: "" };
 
@@ -1126,7 +1184,6 @@
         return { text: primaryRes.text, engine: primaryRes.engine, note: "Key Utama Aktif" };
       }
 
-      // Failover otomatis ke pool AI yang aktif
       const backups = [];
       if (primaryRole !== "gemini" && pools.gemini.length) {
         backups.push(() => tryGeminiPool(pools.gemini, promptText, 300));
@@ -1156,7 +1213,7 @@
           return {
             text: bRes.text,
             engine: bRes.engine,
-            note: `Key utama (${primaryRes.error}) → Auto-Failover ke ${bRes.engine}`,
+            note: `Utama (${primaryRes.error}) → Auto-Failover ke ${bRes.engine}`,
           };
         }
       }
@@ -1164,7 +1221,7 @@
       return {
         text: buildSmartOfflineFallback(feeds, primaryRole),
         engine: "Smart Macro Engine",
-        note: `Status Key: ${primaryRes.error || "Limit/CORS"} • Ringkasan otomatis aktif`,
+        note: `Info Key: ${primaryRes.error || "Limit/CORS"}`,
       };
     }
 
@@ -1189,13 +1246,12 @@
       state.aiSlides[idx].keyStatus = r.note;
     });
 
-    // Terjemahkan kartu berita ke Bahasa Indonesia memakai engine mana pun yang aktif
     const translateItemsToIndo = async (itemsList) => {
       if (!itemsList.length) return itemsList;
       const rawJson = JSON.stringify(
         itemsList.slice(0, 3).map((x) => ({ title: x.title, summary: x.summary }))
       );
-      const trPrompt = `Terjemahkan dan jelaskan judul serta ringkasan berita finansial berikut ke Bahasa Indonesia yang natural dan jelas untuk trader. Balas HANYA JSON array [{"title":"...","summary":"..."}]:\n${rawJson}`;
+      const trPrompt = `Terjemahkan judul dan ringkasan berita finansial berikut ke Bahasa Indonesia yang natural dan jelas untuk trader. Balas HANYA JSON array [{"title":"...","summary":"..."}]:\n${rawJson}`;
 
       let trRes = await tryGeminiPool(pools.gemini, trPrompt, 420);
       if (!trRes.ok) {
@@ -1208,6 +1264,8 @@
         );
       }
       if (!trRes.ok) trRes = await tryOpenAiPool(pools.openai, trPrompt, 420);
+      if (!trRes.ok) trRes = await tryClaudePool(pools.claude, trPrompt, 420);
+      if (!trRes.ok) trRes = await tryExtraPool(pools, trPrompt, 420);
 
       if (trRes.ok) {
         try {
@@ -1235,7 +1293,6 @@
     state.aiSlides[2].items = indoGlobal;
     state.aiSlides[3].items = [indoMacro[0], indoGlobal[0], indoMacro[1]].filter(Boolean);
 
-    // SLIDE +1 (SLIDE 5): 2 CABANG TERBAIK NVIDIA (DENGAN AUTO-FAILOVER JIKA NIM CORS)
     const fourReports = state.aiSlides
       .map((s, idx) => `Slide ${idx + 1} (${s.aiName}): ${s.aboutNews}`)
       .join("\n\n");
@@ -1256,6 +1313,7 @@
 
     if (!masterRes.ok) masterRes = await tryGeminiPool(pools.gemini, masterPrompt, 780);
     if (!masterRes.ok) masterRes = await tryOpenAiPool(pools.openai, masterPrompt, 780);
+    if (!masterRes.ok) masterRes = await tryClaudePool(pools.claude, masterPrompt, 780);
     if (!masterRes.ok) masterRes = await tryExtraPool(pools, masterPrompt, 780);
 
     const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
@@ -1265,7 +1323,7 @@
         const match = masterRes.text.match(/\{[\s\S]*\}/);
         if (match) {
           const parsed = JSON.parse(match[0]);
-          state.masterSlide.status = `Update ${jam} WIB • ${pools.totalRows} Key Supabase`;
+          state.masterSlide.status = `Update ${jam} WIB • ${masterRes.engine}`;
           if (parsed.usdDirection) state.masterSlide.usdDirection = String(parsed.usdDirection).toUpperCase();
           if (parsed.usdVerdict) state.masterSlide.usdVerdict = parsed.usdVerdict;
           if (parsed.usdReason) state.masterSlide.usdReason = parsed.usdReason;
