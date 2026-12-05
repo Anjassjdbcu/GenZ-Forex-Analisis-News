@@ -3,8 +3,10 @@
 
   const STYLE_ID = "gfxc-news-carousel-style";
   const CAROUSEL_ID = "gfxc-news-swiper-root";
-  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v17";
+  const TICKER_ID = "gfxc-bloomberg-fixed-bar";
+  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v18";
   const ONE_HOUR_MS = 60 * 60 * 1000;
+  const TICKER_HEIGHT = 34;
 
   const AUTO_SB_URL = "https://hirlvprzhpdypjuzfsta.supabase.co";
   const AUTO_SB_ANON = "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T";
@@ -168,37 +170,33 @@
         0%, 100% { opacity: 1; transform: scale(1); }
         50% { opacity: 0.4; transform: scale(0.82); }
       }
-      #${CAROUSEL_ID} {
+      #${TICKER_ID} {
+        position: fixed;
+        top: 56px;
+        left: 0;
+        right: 0;
         width: 100%;
-        height: calc(100dvh - 64px);
-        min-height: 520px;
+        height: ${TICKER_HEIGHT}px;
+        margin: 0;
+        padding: 0;
         box-sizing: border-box;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        overflow: hidden;
-      }
-      .gfxc-bloomberg-bar {
-        flex: 0 0 34px;
-        height: 34px;
-        width: 100%;
-        box-sizing: border-box;
-        display: flex;
+        display: none;
         align-items: center;
-        background: linear-gradient(90deg, rgba(15, 23, 42, 0.88), rgba(2, 6, 23, 0.82));
-        border: 1px solid rgba(56, 189, 248, 0.28);
-        border-radius: 11px;
+        background: linear-gradient(90deg, rgba(10, 15, 28, 0.96), rgba(2, 6, 23, 0.94));
+        border-bottom: 1px solid rgba(56, 189, 248, 0.28);
+        border-radius: 0;
         overflow: hidden;
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        z-index: 45;
       }
       .gfxc-bb-badge {
         flex: 0 0 auto;
         height: 100%;
-        padding: 0 10px;
+        padding: 0 11px;
         display: flex;
         align-items: center;
-        gap: 5px;
+        gap: 6px;
         background: linear-gradient(135deg, #f59e0b, #d97706);
         color: #090d16;
         font-size: 9.5px;
@@ -221,8 +219,8 @@
         overflow: hidden;
         display: flex;
         align-items: center;
-        mask-image: linear-gradient(to right, transparent 0%, #000 3%, #000 97%, transparent 100%);
-        -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 3%, #000 97%, transparent 100%);
+        mask-image: linear-gradient(to right, transparent 0%, #000 2%, #000 98%, transparent 100%);
+        -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 2%, #000 98%, transparent 100%);
       }
       .gfxc-bb-track {
         display: flex;
@@ -231,8 +229,8 @@
         will-change: transform;
         animation: gfxcBloombergMarquee 42s linear infinite;
       }
-      .gfxc-bloomberg-bar:active .gfxc-bb-track,
-      .gfxc-bloomberg-bar:hover .gfxc-bb-track {
+      #${TICKER_ID}:active .gfxc-bb-track,
+      #${TICKER_ID}:hover .gfxc-bb-track {
         animation-play-state: paused;
       }
       .gfxc-bb-item {
@@ -242,7 +240,7 @@
         padding: 0 14px;
         font-size: 11px;
         white-space: nowrap;
-        border-right: 1px solid rgba(255, 255, 255, 0.1);
+        border-right: 1px solid rgba(255, 255, 255, 0.12);
       }
       .gfxc-bb-sym {
         font-weight: 800;
@@ -277,6 +275,15 @@
       .gfxc-bb-headline {
         font-weight: 600;
         color: #e2e8f0;
+      }
+      #${CAROUSEL_ID} {
+        width: 100%;
+        height: calc(100dvh - 96px);
+        min-height: 495px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
       }
       .gfxc-news-track {
         flex: 1 1 auto;
@@ -577,14 +584,84 @@
     return null;
   }
 
-  function syncFullBottomHeight() {
-    const root = document.getElementById(CAROUSEL_ID);
-    if (!root) return;
-    const rect = root.getBoundingClientRect();
-    if (rect.top > 0 && rect.top < window.innerHeight - 150) {
-      const exactFullHeight = Math.floor(window.innerHeight - rect.top);
-      root.style.height = `${exactFullHeight}px`;
+  function getTopHeaderBottom() {
+    const candidates = Array.from(document.querySelectorAll("header, nav, div"));
+    const topBar = candidates.find((el) => {
+      if (el.id === TICKER_ID) return false;
+      const rect = el.getBoundingClientRect();
+      if (rect.top > 12 || rect.height < 36 || rect.height > 92) return false;
+      const txt = el.textContent || "";
+      return /genz\s*forex/i.test(txt) && (/aurora/i.test(txt) || /gelap/i.test(txt));
+    });
+    if (topBar) {
+      return Math.max(0, Math.round(topBar.getBoundingClientRect().bottom));
     }
+    return 56;
+  }
+
+  function ensureBloombergFixedBar() {
+    let bar = document.getElementById(TICKER_ID);
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = TICKER_ID;
+      bar.setAttribute("role", "region");
+      bar.setAttribute("aria-label", "Bloomberg Live Market Ticker");
+      bar.innerHTML = `
+        <div class="gfxc-bb-badge">
+          <span class="gfxc-bb-dot"></span>
+          <span>BLOOMBERG LIVE</span>
+        </div>
+        <div class="gfxc-bb-viewport">
+          <div class="gfxc-bb-track">
+            ${buildBloombergTickerInnerHtml()}
+          </div>
+        </div>
+      `;
+      document.body.appendChild(bar);
+    }
+    return bar;
+  }
+
+  function syncFlushLayout() {
+    const bar = ensureBloombergFixedBar();
+    const newsPanel = document.querySelector('[data-gfxc-news-host="1"]');
+    const root = document.getElementById(CAROUSEL_ID);
+
+    const isNewsActive = Boolean(newsPanel && newsPanel.offsetParent !== null && root);
+    if (!isNewsActive) {
+      bar.style.display = "none";
+      return;
+    }
+
+    const headerBottom = getTopHeaderBottom();
+    bar.style.display = "flex";
+    bar.style.top = `${headerBottom}px`;
+
+    // Rapikan padding atas kontainer pembungkus tab News agar tidak meninggalkan celah kosong
+    let p = root.parentElement;
+    while (p && p !== document.body) {
+      const pRect = p.getBoundingClientRect();
+      if (pRect.top > headerBottom + 8) {
+        const cs = getComputedStyle(p);
+        if (parseFloat(cs.paddingTop) > 4) p.style.paddingTop = "0px";
+        if (parseFloat(cs.marginTop) > 4) p.style.marginTop = "0px";
+      }
+      p = p.parentElement;
+    }
+
+    const targetCardTop = headerBottom + TICKER_HEIGHT + 6;
+    const currentMarginTop = parseFloat(root.style.marginTop || "0") || 0;
+    const naturalTop = root.getBoundingClientRect().top - currentMarginTop;
+    const offsetDiff = Math.round(naturalTop - targetCardTop);
+
+    if (offsetDiff > 0) {
+      root.style.marginTop = `-${offsetDiff}px`;
+    } else {
+      root.style.marginTop = "0px";
+    }
+
+    const exactBottomHeight = Math.max(420, Math.floor(window.innerHeight - targetCardTop));
+    root.style.height = `${exactBottomHeight}px`;
   }
 
   function restoreCache() {
@@ -826,12 +903,12 @@
     );
 
     const combined = [...quoteItems, ...newsItems];
-    // Duplikasi 2x agar animasi marquee berjalan terus-menerus tanpa putus
     return [...combined, ...combined].join("");
   }
 
   function updateTickerTrackOnly() {
-    const track = document.querySelector(`#${CAROUSEL_ID} .gfxc-bb-track`);
+    const bar = ensureBloombergFixedBar();
+    const track = bar.querySelector(".gfxc-bb-track");
     if (track) {
       track.innerHTML = buildBloombergTickerInnerHtml();
     }
@@ -1320,6 +1397,8 @@ ATURAN WAJIB:
     const root = document.getElementById(CAROUSEL_ID);
     if (!root) return;
 
+    updateTickerTrackOnly();
+
     const jamStr = state.lastUpdatedTs
       ? new Date(state.lastUpdatedTs).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB"
       : "Auto 1 Jam";
@@ -1452,17 +1531,6 @@ ATURAN WAJIB:
     `;
 
     root.innerHTML = `
-      <div class="gfxc-bloomberg-bar" role="region" aria-label="Bloomberg Live Market Ticker">
-        <div class="gfxc-bb-badge">
-          <span class="gfxc-bb-dot"></span>
-          <span>LIVE TAPE</span>
-        </div>
-        <div class="gfxc-bb-viewport">
-          <div class="gfxc-bb-track">
-            ${buildBloombergTickerInnerHtml()}
-          </div>
-        </div>
-      </div>
       <div class="gfxc-news-track" aria-label="Slide Berita All-NVIDIA">
         ${fourAiSlidesHtml}
         ${masterSlideHtml}
@@ -1472,7 +1540,7 @@ ATURAN WAJIB:
     const btn = root.querySelector("#gfxc-refresh-news-ai");
     if (btn) btn.onclick = () => runHourlyAllNvidiaUpdate(true);
 
-    requestAnimationFrame(syncFullBottomHeight);
+    requestAnimationFrame(syncFlushLayout);
   }
 
   function findNewsContainer() {
@@ -1514,8 +1582,12 @@ ATURAN WAJIB:
     isMounting = true;
 
     try {
+      ensureBloombergFixedBar();
       const newsPanel = findNewsContainer();
-      if (!newsPanel) return;
+      if (!newsPanel) {
+        syncFlushLayout();
+        return;
+      }
 
       newsPanel.setAttribute("data-gfxc-news-host", "1");
 
@@ -1526,7 +1598,7 @@ ATURAN WAJIB:
       });
 
       if (!newsPanel.querySelector(`#${CAROUSEL_ID}`)) {
-        newsPanel.style.paddingTop = "4px";
+        newsPanel.style.paddingTop = "0px";
         newsPanel.style.paddingBottom = "0px";
         newsPanel.style.marginBottom = "0px";
         newsPanel.style.boxSizing = "border-box";
@@ -1537,8 +1609,9 @@ ATURAN WAJIB:
         renderCarouselContent();
       }
 
+      requestAnimationFrame(syncFlushLayout);
+
       if (newsPanel.offsetParent !== null) {
-        requestAnimationFrame(syncFullBottomHeight);
         if (
           hasPendingSummaries() ||
           !state.lastUpdatedTs ||
@@ -1558,8 +1631,9 @@ ATURAN WAJIB:
     mountNewsCarouselSafely();
     fetchLiveBloombergTickerQuotes();
 
-    window.addEventListener("resize", syncFullBottomHeight, { passive: true });
-    window.addEventListener("orientationchange", syncFullBottomHeight, { passive: true });
+    window.addEventListener("resize", syncFlushLayout, { passive: true });
+    window.addEventListener("orientationchange", syncFlushLayout, { passive: true });
+    document.addEventListener("click", () => requestAnimationFrame(syncFlushLayout), { passive: true });
 
     const observer = new MutationObserver(() => {
       if (!isMounting) mountNewsCarouselSafely();
