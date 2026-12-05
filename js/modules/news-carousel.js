@@ -4,7 +4,7 @@
   const STYLE_ID = "gfxc-news-carousel-style";
   const CAROUSEL_ID = "gfxc-news-swiper-root";
   const TICKER_ID = "gfxc-bloomberg-fixed-bar";
-  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v19";
+  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v20";
   const ONE_HOUR_MS = 60 * 60 * 1000;
   const TICKER_HEIGHT = 54;
   const CARD_TOP_GAP = 8;
@@ -52,6 +52,20 @@
   let isMounting = false;
   let bybitWs = null;
   let wsReconnectTimer = null;
+  let layoutRafScheduled = false;
+
+  // State khusus animasi marquee anti-disko (berbasis piksel stabil, bukan persen)
+  const marqueeAnim = {
+    offsetX: 0,
+    lastFrameTs: 0,
+    paused: false,
+    running: false,
+    speedPxPerSec: 46,
+  };
+
+  // Throttle tampilan harga agar angka nyaman dibaca & tidak berkedip liar
+  const pendingQuotePaints = new Map();
+  let paintTimer = null;
 
   const state = {
     loading: false,
@@ -59,7 +73,7 @@
     feedSourcesActive: [],
     liveQuotes: [
       { key: "BTCUSDT", name: "Bitcoin (BTC)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-      { key: "PAXGUSDT", name: "Gold (XAU/USD)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+      { key: "XAUUSD", name: "Gold (XAU/USD)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
       { key: "ETHUSDT", name: "Ethereum (ETH)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
       { key: "SOLUSDT", name: "Solana (SOL)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
       { key: "EURUSD", name: "EUR/USD", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 4, prefix: "" },
@@ -168,13 +182,9 @@
     const style = document.createElement("style");
     style.id = STYLE_ID;
     style.textContent = `
-      @keyframes gfxcBloombergMarquee {
-        0% { transform: translate3d(0, 0, 0); }
-        100% { transform: translate3d(-50%, 0, 0); }
-      }
       @keyframes gfxcPulseDot {
-        0%, 100% { opacity: 1; transform: scale(1); }
-        50% { opacity: 0.4; transform: scale(0.82); }
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.35; }
       }
       #${TICKER_ID} {
         position: fixed;
@@ -188,14 +198,13 @@
         box-sizing: border-box;
         display: none;
         align-items: stretch;
-        background: linear-gradient(90deg, rgba(8, 13, 24, 0.97), rgba(3, 8, 20, 0.95));
+        background: #070c18;
         border-top: 1px solid rgba(255, 255, 255, 0.08);
-        border-bottom: 1px solid rgba(56, 189, 248, 0.28);
+        border-bottom: 1px solid rgba(56, 189, 248, 0.32);
         border-radius: 0;
         overflow: hidden;
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
         z-index: 45;
+        contain: layout paint;
       }
       .gfxc-bb-badge {
         flex: 0 0 auto;
@@ -220,17 +229,17 @@
         text-transform: uppercase;
       }
       .gfxc-bb-badge-sub {
-        font-size: 8px;
+        font-size: 7.8px;
         font-weight: 800;
-        opacity: 0.85;
-        letter-spacing: 0.3px;
+        opacity: 0.88;
+        letter-spacing: 0.25px;
       }
       .gfxc-bb-dot {
         width: 6px;
         height: 6px;
         border-radius: 50%;
         background: #dc2626;
-        animation: gfxcPulseDot 1.2s infinite ease-in-out;
+        animation: gfxcPulseDot 1.4s infinite ease-in-out;
       }
       .gfxc-bb-viewport {
         flex: 1;
@@ -238,8 +247,7 @@
         overflow: hidden;
         display: flex;
         align-items: center;
-        mask-image: linear-gradient(to right, transparent 0%, #000 1.5%, #000 98.5%, transparent 100%);
-        -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 1.5%, #000 98.5%, transparent 100%);
+        position: relative;
       }
       .gfxc-bb-track {
         display: flex;
@@ -247,11 +255,8 @@
         height: 100%;
         width: max-content;
         will-change: transform;
-        animation: gfxcBloombergMarquee 38s linear infinite;
-      }
-      #${TICKER_ID}:active .gfxc-bb-track,
-      #${TICKER_ID}:hover .gfxc-bb-track {
-        animation-play-state: paused;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
       }
       .gfxc-bb-card {
         display: flex;
@@ -259,16 +264,20 @@
         justify-content: center;
         gap: 3px;
         padding: 0 14px;
+        min-width: 152px;
         height: 100%;
         box-sizing: border-box;
         border-right: 1px solid rgba(255, 255, 255, 0.11);
         white-space: nowrap;
       }
+      .gfxc-bb-card-news {
+        min-width: auto;
+      }
       .gfxc-bb-row-top {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 8px;
+        gap: 9px;
         line-height: 1.15;
       }
       .gfxc-bb-name {
@@ -292,15 +301,9 @@
         line-height: 1.1;
         font-variant-numeric: tabular-nums;
       }
-      .gfxc-bb-neg {
-        color: #f87171;
-      }
-      .gfxc-bb-pos {
-        color: #34d399;
-      }
-      .gfxc-bb-flat {
-        color: #94a3b8;
-      }
+      .gfxc-bb-neg { color: #f87171; }
+      .gfxc-bb-pos { color: #34d399; }
+      .gfxc-bb-flat { color: #94a3b8; }
       .gfxc-bb-news-src {
         font-size: 9.5px;
         font-weight: 800;
@@ -631,11 +634,39 @@
       return /genz\s*forex/i.test(txt) && (/aurora/i.test(txt) || /gelap/i.test(txt));
     });
     if (matches.length) {
-      // Ambil elemen header yang paling pas (tinggi terkecil) agar mentok tepat di garis bawah header
       matches.sort((a, b) => a.getBoundingClientRect().height - b.getBoundingClientRect().height);
       return Math.max(0, Math.round(matches[0].getBoundingClientRect().bottom));
     }
     return 50;
+  }
+
+  function startSmoothMarqueeLoop() {
+    if (marqueeAnim.running) return;
+    marqueeAnim.running = true;
+
+    const tick = (now) => {
+      if (!marqueeAnim.lastFrameTs) marqueeAnim.lastFrameTs = now;
+      const dt = Math.min(0.05, (now - marqueeAnim.lastFrameTs) / 1000);
+      marqueeAnim.lastFrameTs = now;
+
+      const bar = document.getElementById(TICKER_ID);
+      const track = bar ? bar.querySelector(".gfxc-bb-track") : null;
+
+      if (bar && bar.style.display !== "none" && track && !marqueeAnim.paused) {
+        const halfWidth = track.scrollWidth / 2;
+        if (halfWidth > 0) {
+          marqueeAnim.offsetX -= marqueeAnim.speedPxPerSec * dt;
+          if (Math.abs(marqueeAnim.offsetX) >= halfWidth) {
+            marqueeAnim.offsetX += halfWidth;
+          }
+          track.style.transform = `translate3d(${marqueeAnim.offsetX.toFixed(2)}px, 0, 0)`;
+        }
+      }
+
+      requestAnimationFrame(tick);
+    };
+
+    requestAnimationFrame(tick);
   }
 
   function ensureBloombergFixedBar() {
@@ -651,7 +682,7 @@
             <span class="gfxc-bb-dot"></span>
             <span>BLOOMBERG</span>
           </div>
-          <div class="gfxc-bb-badge-sub">LIVE TAPE</div>
+          <div class="gfxc-bb-badge-sub">BYBIT &amp; FX LIVE</div>
         </div>
         <div class="gfxc-bb-viewport">
           <div class="gfxc-bb-track">
@@ -659,9 +690,25 @@
           </div>
         </div>
       `;
+
+      bar.addEventListener("touchstart", () => { marqueeAnim.paused = true; }, { passive: true });
+      bar.addEventListener("touchend", () => { marqueeAnim.paused = false; }, { passive: true });
+      bar.addEventListener("mouseenter", () => { marqueeAnim.paused = true; });
+      bar.addEventListener("mouseleave", () => { marqueeAnim.paused = false; });
+
       document.body.appendChild(bar);
+      startSmoothMarqueeLoop();
     }
     return bar;
+  }
+
+  function scheduleSyncFlushLayout() {
+    if (layoutRafScheduled) return;
+    layoutRafScheduled = true;
+    requestAnimationFrame(() => {
+      layoutRafScheduled = false;
+      syncFlushLayout();
+    });
   }
 
   function syncFlushLayout() {
@@ -671,15 +718,15 @@
 
     const isNewsActive = Boolean(newsPanel && newsPanel.offsetParent !== null && root);
     if (!isNewsActive) {
-      bar.style.display = "none";
+      if (bar.style.display !== "none") bar.style.display = "none";
       return;
     }
 
     const headerBottom = getTopHeaderBottom();
-    bar.style.display = "flex";
-    bar.style.top = `${headerBottom}px`;
+    if (bar.style.display !== "flex") bar.style.display = "flex";
+    const desiredTop = `${headerBottom}px`;
+    if (bar.style.top !== desiredTop) bar.style.top = desiredTop;
 
-    // Hapus padding atas ekstra pada pembungkus tab News agar tidak ada ruang kosong terbuang
     let p = root.parentElement;
     while (p && p !== document.body) {
       const pRect = p.getBoundingClientRect();
@@ -691,18 +738,19 @@
       p = p.parentElement;
     }
 
-    // Pastikan kartu NVIDIA berada persis di bawah ticker + jarak aman CARD_TOP_GAP (tidak pernah ketutup!)
     const targetCardTop = headerBottom + TICKER_HEIGHT + CARD_TOP_GAP;
     const currentMarginTop = parseFloat(root.style.marginTop || "0") || 0;
     const currentRectTop = root.getBoundingClientRect().top;
     const delta = Math.round(targetCardTop - currentRectTop);
 
-    if (delta !== 0) {
+    if (Math.abs(delta) > 1) {
       root.style.marginTop = `${currentMarginTop + delta}px`;
     }
 
-    const exactBottomHeight = Math.max(420, Math.floor(window.innerHeight - targetCardTop));
-    root.style.height = `${exactBottomHeight}px`;
+    const exactBottomHeight = `${Math.max(420, Math.floor(window.innerHeight - targetCardTop))}px`;
+    if (root.style.height !== exactBottomHeight) {
+      root.style.height = exactBottomHeight;
+    }
   }
 
   function restoreCache() {
@@ -839,9 +887,29 @@
     return pools;
   }
 
+  function flushQuoteDomPaints() {
+    paintTimer = null;
+    const bar = document.getElementById(TICKER_ID);
+    if (!bar || !pendingQuotePaints.size) return;
+
+    pendingQuotePaints.forEach((q, key) => {
+      bar.querySelectorAll(`[data-q-price="${key}"]`).forEach((el) => {
+        if (el.textContent !== q.price) el.textContent = q.price;
+      });
+      bar.querySelectorAll(`[data-q-pct="${key}"]`).forEach((el) => {
+        const arrow = q.pct < 0 ? "▼" : q.pct > 0 ? "▲" : "•";
+        const nextTxt = `${arrow} ${q.changeText}`;
+        const nextCls = `gfxc-bb-row-bot ${q.pct < 0 ? "gfxc-bb-neg" : q.pct > 0 ? "gfxc-bb-pos" : "gfxc-bb-flat"}`;
+        if (el.textContent !== nextTxt) el.textContent = nextTxt;
+        if (el.className !== nextCls) el.className = nextCls;
+      });
+    });
+    pendingQuotePaints.clear();
+  }
+
   function updateQuoteEntry(key, lastPriceNum, pctNum) {
     const q = state.liveQuotes.find((item) => item.key === key);
-    if (!q || isNaN(lastPriceNum)) return;
+    if (!q || isNaN(lastPriceNum) || lastPriceNum <= 0) return;
 
     const formattedNum =
       q.digits === 0
@@ -852,23 +920,15 @@
           });
     q.price = `${q.prefix}${formattedNum}`;
 
-    if (!isNaN(pctNum)) {
+    if (typeof pctNum === "number" && !isNaN(pctNum)) {
       q.pct = pctNum;
       const sign = pctNum > 0 ? "+" : "";
       q.changeText = `${sign}${pctNum.toFixed(2)}%`;
     }
 
-    // Perbarui langsung sel di DOM tanpa mereset animasi marquee berjalan
-    const bar = document.getElementById(TICKER_ID);
-    if (bar) {
-      bar.querySelectorAll(`[data-q-price="${key}"]`).forEach((el) => {
-        el.textContent = q.price;
-      });
-      bar.querySelectorAll(`[data-q-pct="${key}"]`).forEach((el) => {
-        const arrow = q.pct < 0 ? "▼" : q.pct > 0 ? "▲" : "•";
-        el.textContent = `${arrow} ${q.changeText}`;
-        el.className = `gfxc-bb-row-bot ${q.pct < 0 ? "gfxc-bb-neg" : q.pct > 0 ? "gfxc-bb-pos" : "gfxc-bb-flat"}`;
-      });
+    pendingQuotePaints.set(key, q);
+    if (!paintTimer) {
+      paintTimer = setTimeout(flushQuoteDomPaints, 450);
     }
   }
 
@@ -884,9 +944,9 @@
             op: "subscribe",
             args: [
               "tickers.BTCUSDT",
-              "tickers.PAXGUSDT",
               "tickers.ETHUSDT",
               "tickers.SOLUSDT",
+              "tickers.PAXGUSDT",
             ],
           })
         );
@@ -897,9 +957,10 @@
           const d = msg?.data;
           if (!d || !d.symbol) return;
           const last = parseFloat(d.lastPrice);
-          const pct = parseFloat(d.price24hPcnt) * 100;
+          const pct = d.price24hPcnt !== undefined ? parseFloat(d.price24hPcnt) * 100 : NaN;
           if (!isNaN(last)) {
-            updateQuoteEntry(d.symbol, last, pct);
+            const targetKey = d.symbol === "PAXGUSDT" ? "XAUUSD" : d.symbol;
+            updateQuoteEntry(targetKey, last, pct);
           }
         } catch (_) {}
       };
@@ -917,21 +978,40 @@
 
   async function fetchLiveBloombergTickerQuotes() {
     await Promise.allSettled([
+      // 1. Bybit Spot untuk Crypto (BTC, ETH, SOL) & cadangan Emas (PAXG)
       (async () => {
         const res = await fetch("https://api.bybit.com/v5/market/tickers?category=spot");
         if (!res.ok) return;
         const json = await res.json();
         const list = json?.result?.list || [];
-        ["BTCUSDT", "PAXGUSDT", "ETHUSDT", "SOLUSDT"].forEach((pair) => {
+        ["BTCUSDT", "ETHUSDT", "SOLUSDT", "PAXGUSDT"].forEach((pair) => {
           const item = list.find((x) => x.symbol === pair);
           if (!item) return;
           const last = parseFloat(item.lastPrice);
           const pct = parseFloat(item.price24hPcnt) * 100;
-          updateQuoteEntry(pair, last, pct);
+          const targetKey = pair === "PAXGUSDT" ? "XAUUSD" : pair;
+          updateQuoteEntry(targetKey, last, pct);
         });
       })(),
+
+      // 2. Swissquote Institutional Spot untuk XAU/USD (Emas Spot asli) & Forex Mayor
+      ...["XAU/USD", "EUR/USD", "GBP/USD", "USD/JPY"].map(async (inst) => {
+        const res = await fetch(`https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/${inst}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const topSpread = data?.[0]?.spreadProfilePrices?.[0];
+        const bid = parseFloat(topSpread?.bid);
+        const ask = parseFloat(topSpread?.ask);
+        if (!isNaN(bid) && !isNaN(ask)) {
+          const mid = (bid + ask) / 2;
+          const key = inst.replace("/", "");
+          const existing = state.liveQuotes.find((x) => x.key === key);
+          updateQuoteEntry(key, mid, existing ? existing.pct : 0);
+        }
+      }),
+
+      // 3. Kurs Forex + Persentase Perubahan Harian (termasuk USD/IDR)
       (async () => {
-        // Ambil kurs spot + bandingkan dengan penutupan sebelumnya untuk menghitung % perubahan Forex
         const yesterday = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
         const [latestRes, prevRes] = await Promise.allSettled([
           fetch("https://open.er-api.com/v6/latest/USD"),
@@ -1009,7 +1089,7 @@
 
     const newsItems = headlineSource.map(
       (n) => `
-        <div class="gfxc-bb-card">
+        <div class="gfxc-bb-card gfxc-bb-card-news">
           <div class="gfxc-bb-row-top">
             <span class="gfxc-bb-news-src">${escapeHtml((n.source || "BLOOMBERG").split("•")[0].trim())} • BREAKING</span>
           </div>
@@ -1658,7 +1738,7 @@ ATURAN WAJIB:
     const btn = root.querySelector("#gfxc-refresh-news-ai");
     if (btn) btn.onclick = () => runHourlyAllNvidiaUpdate(true);
 
-    requestAnimationFrame(syncFlushLayout);
+    scheduleSyncFlushLayout();
   }
 
   function findNewsContainer() {
@@ -1703,7 +1783,7 @@ ATURAN WAJIB:
       ensureBloombergFixedBar();
       const newsPanel = findNewsContainer();
       if (!newsPanel) {
-        syncFlushLayout();
+        scheduleSyncFlushLayout();
         return;
       }
 
@@ -1727,7 +1807,7 @@ ATURAN WAJIB:
         renderCarouselContent();
       }
 
-      requestAnimationFrame(syncFlushLayout);
+      scheduleSyncFlushLayout();
 
       if (newsPanel.offsetParent !== null) {
         if (
@@ -1749,18 +1829,23 @@ ATURAN WAJIB:
     mountNewsCarouselSafely();
     fetchLiveBloombergTickerQuotes();
 
-    window.addEventListener("resize", syncFlushLayout, { passive: true });
-    window.addEventListener("orientationchange", syncFlushLayout, { passive: true });
-    document.addEventListener("click", () => requestAnimationFrame(syncFlushLayout), { passive: true });
+    window.addEventListener("resize", scheduleSyncFlushLayout, { passive: true });
+    window.addEventListener("orientationchange", scheduleSyncFlushLayout, { passive: true });
+    document.addEventListener("click", () => {
+      mountNewsCarouselSafely();
+      scheduleSyncFlushLayout();
+    }, { passive: true });
 
     const observer = new MutationObserver(() => {
-      if (!isMounting) mountNewsCarouselSafely();
+      if (!document.getElementById(CAROUSEL_ID)) {
+        mountNewsCarouselSafely();
+      } else {
+        scheduleSyncFlushLayout();
+      }
     });
     observer.observe(document.body, {
       childList: true,
       subtree: true,
-      attributes: true,
-      attributeFilter: ["style", "class", "hidden"],
     });
 
     setInterval(fetchLiveBloombergTickerQuotes, 30 * 1000);
