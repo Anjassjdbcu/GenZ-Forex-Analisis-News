@@ -2,8 +2,8 @@
   "use strict";
 
   const SITE_URL = "https://www.officialzainstore.my.id/";
-  const GOOGLE_CLIENT_ID_DEFAULT = "947041316202-o632mrohib8cfgamg1b2crqh78t6dd0.apps.googleusercontent.com";
-  let gsiReady = false;
+  let gsiScriptPromise = null;
+  let cachedClientId = "";
 
   function cleanId(val) {
     return String(val || "").replace(/\s+/g, "").trim();
@@ -30,6 +30,43 @@
       await new Promise((r) => setTimeout(r, 150));
     }
     return null;
+  }
+
+  async function fetchGoogleClientId(sb) {
+    if (cachedClientId) return cachedClientId;
+    if (window.GOOGLE_CLIENT_ID) {
+      cachedClientId = cleanId(window.GOOGLE_CLIENT_ID);
+      return cachedClientId;
+    }
+    try {
+      const { data } = await sb
+        .from("ai_keys")
+        .select("api_key")
+        .eq("id", "google_client_id")
+        .maybeSingle();
+      if (data?.api_key) {
+        cachedClientId = cleanId(data.api_key);
+        window.GOOGLE_CLIENT_ID = cachedClientId;
+        return cachedClientId;
+      }
+    } catch (_) {}
+    return "";
+  }
+
+  function ensureGsiScript() {
+    if (window.google?.accounts?.id) return Promise.resolve(true);
+    if (gsiScriptPromise) return gsiScriptPromise;
+
+    gsiScriptPromise = new Promise((resolve) => {
+      const script = document.createElement("script");
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.defer = true;
+      script.onload = () => resolve(Boolean(window.google?.accounts?.id));
+      script.onerror = () => resolve(false);
+      document.head.appendChild(script);
+    });
+    return gsiScriptPromise;
   }
 
   function clearAllAuthStorage() {
@@ -97,120 +134,82 @@
     setTimeout(openLoginScreen, 150);
   }
 
-  async function fetchGoogleClientId(sb) {
-    if (window.GOOGLE_CLIENT_ID) return cleanId(window.GOOGLE_CLIENT_ID);
-    try {
-      const { data } = await sb
-        .from("ai_keys")
-        .select("api_key")
-        .eq("id", "google_client_id")
-        .maybeSingle();
-      if (data?.api_key) {
-        window.GOOGLE_CLIENT_ID = cleanId(data.api_key);
-        return window.GOOGLE_CLIENT_ID;
-      }
-    } catch (_) {}
-    return GOOGLE_CLIENT_ID_DEFAULT;
-  }
+  async function mountGoogleOverlayOnButton(btn) {
+    if (!btn || btn.dataset.gfxGsiMounted === "1") return;
+    btn.dataset.gfxGsiMounted = "1";
 
-  function ensureGsiScript() {
-    return new Promise((resolve) => {
-      if (gsiReady || window.google?.accounts?.id) {
-        gsiReady = true;
-        return resolve(true);
-      }
-      const script = document.createElement("script");
-      script.src = "https://accounts.google.com/gsi/client";
-      script.async = true;
-      script.defer = true;
-      script.onload = () => {
-        gsiReady = true;
-        resolve(true);
-      };
-      script.onerror = () => resolve(false);
-      document.head.appendChild(script);
-    });
-  }
+    const sb = await waitForSupabase();
+    if (!sb) return;
 
-  function triggerNativeGoogleChooser(clientId, sb, restoreBtn) {
-    window.google.accounts.id.disableAutoSelect();
+    const clientId = await fetchGoogleClientId(sb);
+    const loaded = await ensureGsiScript();
+    if (!clientId || !loaded) return;
+
     window.google.accounts.id.initialize({
-      client_id: cleanId(clientId),
+      client_id: clientId,
+      ux_mode: "popup",
       auto_select: false,
-      context: "signin",
-      itp_support: true,
-      use_fedcm_for_prompt: true,
       callback: async (response) => {
-        if (!response?.credential) {
-          restoreBtn();
-          return;
-        }
+        if (!response?.credential) return;
         sessionStorage.removeItem("gfx_manual_logout");
         const { error } = await sb.auth.signInWithIdToken({
           provider: "google",
           token: response.credential,
         });
         if (error) {
-          await sb.auth.signInWithOAuth({
-            provider: "google",
-            options: {
-              redirectTo: SITE_URL,
-              queryParams: { prompt: "select_account" },
-            },
-          });
+          alert("Gagal memverifikasi akun Google: " + error.message);
         } else {
           window.location.replace(SITE_URL);
         }
       },
     });
 
-    window.google.accounts.id.prompt((notification) => {
-      restoreBtn();
-      if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-        sb.auth.signInWithOAuth({
-          provider: "google",
-          options: {
-            redirectTo: SITE_URL,
-            queryParams: { prompt: "select_account" },
-          },
-        });
+    const computedPos = window.getComputedStyle(btn).position;
+    if (computedPos === "static") {
+      btn.style.position = "relative";
+    }
+    btn.style.overflow = "hidden";
+
+    const overlay = document.createElement("div");
+    overlay.style.cssText =
+      "position:absolute;inset:0;opacity:0.01;z-index:20;display:flex;align-items:center;justify-content:center;cursor:pointer;";
+    btn.appendChild(overlay);
+
+    const btnWidth = Math.max(btn.offsetWidth || 280, 240);
+    window.google.accounts.id.renderButton(overlay, {
+      type: "standard",
+      theme: "outline",
+      size: "large",
+      width: btnWidth,
+    });
+  }
+
+  function scanAndMountGoogleButtons() {
+    document.querySelectorAll("button, a, [role='button']").forEach((el) => {
+      const label = (el.textContent || "").trim();
+      if (/continue with google|masuk dengan google|login google/i.test(label)) {
+        mountGoogleOverlayOnButton(el);
       }
     });
   }
 
-  async function onGoogleButtonClick(e) {
+  async function fallbackGoogleClick(e) {
     const targetBtn = e.target.closest("button, a, [role='button']");
     if (!targetBtn) return;
     const label = (targetBtn.textContent || "").trim();
     if (!/continue with google|masuk dengan google|login google/i.test(label)) return;
 
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    sessionStorage.removeItem("gfx_manual_logout");
-
-    const originalHTML = targetBtn.innerHTML;
-    const restoreBtn = () => {
-      targetBtn.style.opacity = "1";
-      targetBtn.style.pointerEvents = "auto";
-      targetBtn.innerHTML = originalHTML;
-    };
-
-    targetBtn.style.opacity = "0.75";
-    targetBtn.style.pointerEvents = "none";
-    targetBtn.innerHTML = "<span>Menghubungkan ke GenZForex...</span>";
-
-    const sb = await waitForSupabase();
-    if (!sb) {
-      restoreBtn();
-      alert("Server GenZForex belum merespons. Periksa koneksi lalu ketuk sekali lagi.");
+    // Jika overlay resmi Google sudah terpasang, biarkan klik diteruskan ke iframe Google
+    if (targetBtn.dataset.gfxGsiMounted === "1" && targetBtn.querySelector("iframe")) {
       return;
     }
 
-    const clientId = await fetchGoogleClientId(sb);
-    const loaded = await ensureGsiScript();
+    e.preventDefault();
+    e.stopImmediatePropagation();
 
-    if (clientId && loaded && window.google?.accounts?.id) {
-      triggerNativeGoogleChooser(clientId, sb, restoreBtn);
+    const sb = await waitForSupabase();
+    if (!sb) {
+      alert("Server GenZForex belum merespons. Periksa koneksi lalu ketuk sekali lagi.");
       return;
     }
 
@@ -225,6 +224,7 @@
 
   function patchSupabaseNotReadyToast() {
     const observer = new MutationObserver(() => {
+      scanAndMountGoogleButtons();
       document.querySelectorAll("div, span, p").forEach((el) => {
         if (el.children.length === 0 && /supabase belum siap/i.test(el.textContent || "")) {
           el.textContent = "Menyiapkan koneksi GenZForex...";
@@ -241,9 +241,10 @@
 
   function init() {
     document.addEventListener("click", handleLogoutClick, true);
-    document.addEventListener("click", onGoogleButtonClick, true);
+    document.addEventListener("click", fallbackGoogleClick, true);
     patchSupabaseNotReadyToast();
-    waitForSupabase();
+    scanAndMountGoogleButtons();
+    waitForSupabase().then(() => scanAndMountGoogleButtons());
   }
 
   if (document.readyState === "loading") {
