@@ -28,6 +28,71 @@
     return null;
   }
 
+  function clearAllAuthStorage() {
+    try {
+      Object.keys(localStorage).forEach((key) => {
+        if (/supabase|sb-|genz|gfx|auth|token|user|session|vip|dev/i.test(key)) {
+          localStorage.removeItem(key);
+        }
+      });
+      sessionStorage.clear();
+      sessionStorage.setItem("gfx_manual_logout", "1");
+    } catch (_) {}
+  }
+
+  function openLoginScreen() {
+    if (typeof window.openAuthModal === "function") return window.openAuthModal();
+    if (typeof window.openLoginModal === "function") return window.openLoginModal();
+    if (typeof window.showLoginModal === "function") return window.showLoginModal();
+
+    const modal = document.querySelector(
+      "#auth-modal, #login-modal, #authModal, #loginModal, [data-modal='auth'], [data-modal='login']"
+    );
+    if (modal) {
+      modal.style.display = "flex";
+      modal.classList.remove("hidden", "d-none");
+      return;
+    }
+
+    const triggerBtn = Array.from(document.querySelectorAll("button, a")).find((el) =>
+      /free 7 hari|masuk|login/i.test((el.textContent || "").trim())
+    );
+    if (triggerBtn) triggerBtn.click();
+  }
+
+  async function handleLogoutClick(e) {
+    const btn = e.target.closest("button, a, [role='button']");
+    if (!btn) return;
+    const text = (btn.textContent || "").trim();
+    if (!/^keluar$/i.test(text)) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    btn.textContent = "KELUAR...";
+    btn.style.opacity = "0.7";
+
+    const sb = getSbClient();
+    if (sb?.auth) {
+      try {
+        await sb.auth.signOut({ scope: "local" });
+      } catch (_) {}
+    }
+
+    clearAllAuthStorage();
+
+    document.querySelectorAll("div, span, p").forEach((el) => {
+      if (el.children.length === 0 && /akun:\s*anjas/i.test(el.textContent || "")) {
+        el.textContent = "Akses: Free 7 Hari / Dev";
+      }
+    });
+
+    btn.textContent = "FREE 7 HARI";
+    btn.style.opacity = "1";
+
+    setTimeout(openLoginScreen, 150);
+  }
+
   async function fetchGoogleClientId(sb) {
     if (window.GOOGLE_CLIENT_ID) return window.GOOGLE_CLIENT_ID;
     try {
@@ -64,20 +129,22 @@
   }
 
   function triggerGsiPopup(clientId, sb, restoreBtn) {
+    window.google.accounts.id.disableAutoSelect();
     window.google.accounts.id.initialize({
       client_id: clientId,
+      auto_select: false,
       ux_mode: "popup",
       callback: async (response) => {
         if (!response?.credential) {
           restoreBtn();
           return;
         }
+        sessionStorage.removeItem("gfx_manual_logout");
         const { error } = await sb.auth.signInWithIdToken({
           provider: "google",
           token: response.credential,
         });
         if (error) {
-          console.error("[AuthLogin] signInWithIdToken error:", error);
           await sb.auth.signInWithOAuth({
             provider: "google",
             options: { redirectTo: SITE_URL },
@@ -128,6 +195,7 @@
 
     e.preventDefault();
     e.stopImmediatePropagation();
+    sessionStorage.removeItem("gfx_manual_logout");
 
     const originalHTML = targetBtn.innerHTML;
     const restoreBtn = () => {
@@ -178,6 +246,7 @@
   }
 
   function init() {
+    document.addEventListener("click", handleLogoutClick, true);
     document.addEventListener("click", onGoogleButtonClick, true);
     patchSupabaseNotReadyToast();
     waitForSupabase();
