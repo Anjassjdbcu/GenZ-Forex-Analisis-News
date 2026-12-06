@@ -4,14 +4,32 @@
   const STYLE_ID = "gfxc-news-carousel-style";
   const CAROUSEL_ID = "gfxc-news-swiper-root";
   const TICKER_ID = "gfxc-bloomberg-fixed-bar";
-  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v21";
+  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v22";
+  const PREV_CACHE_KEY = "gfxc_news_all_nvidia_cache_v21";
+
   const ONE_HOUR_MS = 60 * 60 * 1000;
+  const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
+  // Pergantian otomatis ke aturan 2 jam sekali mulai Senin, 7 Desember 2026 pukul 00:00:00 WIB
+  const TWO_HOUR_RULE_START_TS = Date.parse("2026-12-07T00:00:00+07:00");
+
   const TICKER_HEIGHT = 54;
   const CARD_TOP_GAP = 8;
 
   const AUTO_SB_URL = "https://hirlvprzhpdypjuzfsta.supabase.co";
   const AUTO_SB_ANON = "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T";
   const DEFAULT_NIM_PROXY = "https://nvidia-nim-proxy.anjassghhbv.workers.dev";
+
+  function isTwoHourRuleActive(nowTs = Date.now()) {
+    return nowTs >= TWO_HOUR_RULE_START_TS;
+  }
+
+  function getActiveUpdateIntervalMs(nowTs = Date.now()) {
+    return isTwoHourRuleActive(nowTs) ? TWO_HOURS_MS : ONE_HOUR_MS;
+  }
+
+  function getScheduleShortLabel(nowTs = Date.now()) {
+    return isTwoHourRuleActive(nowTs) ? "Auto 2 Jam" : "Auto 1 Jam";
+  }
 
   const ALL_12_FEED_LABELS = [
     "Investing.com",
@@ -165,7 +183,7 @@
       },
     ],
     masterSlide: {
-      status: "Auto-Update 1 Jam • 12-Source All-NVIDIA NIM",
+      status: `${getScheduleShortLabel()} • 12-Source All-NVIDIA NIM`,
       activeSynthesizerModel: "Llama-3.3-Nemotron-Super-49B",
       usdVerdict: "MENYELARASKAN DATA...",
       usdDirection: "NEUTRAL",
@@ -771,7 +789,7 @@
 
   function restoreCache() {
     try {
-      const raw = localStorage.getItem(CACHE_KEY);
+      const raw = localStorage.getItem(CACHE_KEY) || localStorage.getItem(PREV_CACHE_KEY);
       if (!raw) return false;
       const parsed = JSON.parse(raw);
       if (parsed && parsed.lastUpdatedTs) {
@@ -1140,7 +1158,6 @@
     );
   }
 
-  // Dual-Parser RSS (rss2json JSON utama + allorigins XML DOMParser cadangan)
   async function fetchRssItemsDual(feedUrl) {
     try {
       const apiUrl = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(feedUrl);
@@ -1202,9 +1219,7 @@
     const macroItems = [];
     const globalItems = [];
 
-    // 12 Sumber Utama + Sub-feed Khusus untuk Akurasi Maksimal
     const multiSourceFeeds = [
-      // 1. Investing.com (Forex, Economy, Commodities, Crypto)
       {
         label: "Investing.com",
         tag: "INVESTING.COM • FOREX & MACRO",
@@ -1215,7 +1230,6 @@
           "https://news.google.com/rss/search?q=site:investing.com+(forex+OR+gold+OR+fed+OR+inflation)&hl=en-US&gl=US&ceid=US:en",
         ],
       },
-      // 2. Bloomberg Technoz (Berita Ekonomi & Market Indonesia/Global)
       {
         label: "Bloomberg Technoz",
         tag: "BLOOMBERG TECHNOZ • ID & GLOBAL",
@@ -1226,7 +1240,6 @@
           "https://news.google.com/rss/search?q=site:bloombergtechnoz.com&hl=id&gl=ID&ceid=ID:id",
         ],
       },
-      // 3. Bloomberg Feed (Global Markets)
       {
         label: "Bloomberg Feed",
         tag: "BLOOMBERG FEED • MARKETS",
@@ -1236,7 +1249,6 @@
           "https://news.google.com/rss/search?q=site:bloomberg.com+(dollar+OR+treasury+OR+gold+OR+fed)&hl=en-US&gl=US&ceid=US:en",
         ],
       },
-      // 4. CME Group (Derivatives, Futures, Gold & Rates)
       {
         label: "CME Group",
         tag: "CME GROUP • FUTURES & RATES",
@@ -1247,7 +1259,6 @@
           "https://news.google.com/rss/search?q=site:cmegroup.com+(fed+OR+gold+OR+treasury+OR+oil+OR+rates)&hl=en-US&gl=US&ceid=US:en",
         ],
       },
-      // 5. FedWatch / FeedWatch (Probabilitas Suku Bunga FOMC & The Fed)
       {
         label: "FedWatch",
         tag: "FEDWATCH • FOMC RATE ODDS",
@@ -1257,7 +1268,6 @@
           "https://news.google.com/rss/search?q=(%22CME+FedWatch%22+OR+%22FedWatch%22+OR+%22FOMC+rate%22+OR+%22Fed+rate+cut%22)&hl=en-US&gl=US&ceid=US:en",
         ],
       },
-      // 6. CNBC (Fed & Global Economy)
       {
         label: "CNBC",
         tag: "CNBC • FED & ECONOMY",
@@ -1267,7 +1277,6 @@
           "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664",
         ],
       },
-      // 7. MarketWatch (USD, Yields & Real-Time Headlines)
       {
         label: "MarketWatch",
         tag: "MARKETWATCH • USD & BONDS",
@@ -1277,7 +1286,6 @@
           "https://feeds.content.dowjones.io/public/rss/mw_topstories",
         ],
       },
-      // 8. FXStreet (Forex, Gold & Macro Analysis)
       {
         label: "FXStreet",
         tag: "FXSTREET • FX & XAU/USD",
@@ -1288,7 +1296,6 @@
           "https://news.google.com/rss/search?q=site:fxstreet.com+(XAU+OR+USD+OR+EUR+OR+Fed)&hl=en-US&gl=US&ceid=US:en",
         ],
       },
-      // 9. Forex Global (ForexLive & FX Market Pulse)
       {
         label: "Forex Global",
         tag: "FOREX GLOBAL • LIVE FX",
@@ -1298,7 +1305,6 @@
           "https://www.investing.com/rss/news_1.rss",
         ],
       },
-      // 10. Crypto Global (CoinDesk, Cointelegraph & Investing Crypto)
       {
         label: "Crypto Global",
         tag: "CRYPTO GLOBAL • BTC & ETH",
@@ -1309,7 +1315,6 @@
           "https://www.investing.com/rss/news_301.rss",
         ],
       },
-      // 11. Economy Global (Global Economic Indicators, Oil & Geopolitics)
       {
         label: "Economy Global",
         tag: "ECONOMY GLOBAL • MACRO & OIL",
@@ -1320,7 +1325,6 @@
           "https://oilprice.com/rss/main",
         ],
       },
-      // 12. The Feed (Real-time Cross-Market Stream)
       {
         label: "The Feed",
         tag: "THE FEED • CROSS-MARKET PULSE",
@@ -1335,7 +1339,6 @@
     await Promise.allSettled([
       fetchLiveBloombergTickerQuotes(),
 
-      // Kalender Ekonomi Forex Factory
       (async () => {
         const ffProxies = [
           "https://api.allorigins.win/raw?url=" + encodeURIComponent("https://nfs.faireconomy.media/ff_calendar_thisweek.json"),
@@ -1374,7 +1377,6 @@
         }
       })(),
 
-      // Tarik seluruh 12 sumber berita secara paralel dengan fallback URL per sumber
       ...multiSourceFeeds.map(async (src) => {
         for (const url of src.urls) {
           const rawList = await fetchRssItemsDual(url);
@@ -1589,13 +1591,14 @@
     );
   }
 
-  async function runHourlyAllNvidiaUpdate(force = false) {
+  async function runScheduledAllNvidiaUpdate(force = false) {
     if (state.loading) return;
+    const activeIntervalMs = getActiveUpdateIntervalMs();
     if (
       !force &&
       !hasPendingSummaries() &&
       state.lastUpdatedTs &&
-      Date.now() - state.lastUpdatedTs < ONE_HOUR_MS
+      Date.now() - state.lastUpdatedTs < activeIntervalMs
     ) {
       return;
     }
@@ -1746,11 +1749,13 @@ ATURAN WAJIB:
       2048
     );
 
-    const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+    const nowTs = Date.now();
+    const jam = new Date(nowTs).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+    const schedTag = getScheduleShortLabel(nowTs);
     const parsedMaster = masterRes.ok ? parseJsonSafely(masterRes.text) : null;
 
     if (parsedMaster && typeof parsedMaster === "object") {
-      state.masterSlide.status = `Update ${jam} WIB • 12 Sumber (${masterRes.rawModel})`;
+      state.masterSlide.status = `Update ${jam} WIB • ${schedTag} (${masterRes.rawModel})`;
       if (masterRes.rawModel) {
         state.masterSlide.activeSynthesizerModel = masterRes.rawModel;
       }
@@ -1776,10 +1781,10 @@ ATURAN WAJIB:
       }
     } else {
       Object.assign(state.masterSlide, buildDeterministicMaster(feeds));
-      state.masterSlide.status = `Update ${jam} WIB • 12 Sumber • Nemotron-Super-49B`;
+      state.masterSlide.status = `Update ${jam} WIB • ${schedTag} • Nemotron-Super-49B`;
     }
 
-    state.lastUpdatedTs = Date.now();
+    state.lastUpdatedTs = nowTs;
     state.loading = false;
     saveCache();
     renderCarouselContent();
@@ -1803,9 +1808,10 @@ ATURAN WAJIB:
 
     updateTickerTrackOnly();
 
+    const schedLabel = getScheduleShortLabel();
     const jamStr = state.lastUpdatedTs
       ? new Date(state.lastUpdatedTs).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB"
-      : "Auto 1 Jam";
+      : schedLabel;
 
     const activeSet = new Set(state.feedSourcesActive.map((x) => x.toLowerCase()));
     const sourcesHtml = ALL_12_FEED_LABELS.map((s) => {
@@ -1839,7 +1845,7 @@ ATURAN WAJIB:
             <div class="gfxc-slide-head">
               <div>
                 <div class="gfxc-slide-title">${escapeHtml(slide.aiName)}</div>
-                <div class="gfxc-slide-sub">12 Sumber Aktif • Update (${escapeHtml(jamStr)}) • Geser →</div>
+                <div class="gfxc-slide-sub">${escapeHtml(schedLabel)} (${escapeHtml(jamStr)}) • 12 Sumber • Geser →</div>
               </div>
               <span class="gfxc-ai-filter-pill">${escapeHtml(slide.roleBadge)}</span>
             </div>
@@ -1940,7 +1946,7 @@ ATURAN WAJIB:
     `;
 
     const btn = root.querySelector("#gfxc-refresh-news-ai");
-    if (btn) btn.onclick = () => runHourlyAllNvidiaUpdate(true);
+    if (btn) btn.onclick = () => runScheduledAllNvidiaUpdate(true);
 
     scheduleSyncFlushLayout();
   }
@@ -2014,16 +2020,49 @@ ATURAN WAJIB:
       scheduleSyncFlushLayout();
 
       if (newsPanel.offsetParent !== null) {
+        const activeIntervalMs = getActiveUpdateIntervalMs();
         if (
           hasPendingSummaries() ||
           !state.lastUpdatedTs ||
-          Date.now() - state.lastUpdatedTs >= ONE_HOUR_MS
+          Date.now() - state.lastUpdatedTs >= activeIntervalMs
         ) {
-          runHourlyAllNvidiaUpdate(false);
+          runScheduledAllNvidiaUpdate(false);
         }
       }
     } finally {
       isMounting = false;
+    }
+  }
+
+  function setupDynamicScheduleWatcher() {
+    let wasTwoHourMode = isTwoHourRuleActive();
+
+    const checkScheduleTick = () => {
+      const now = Date.now();
+      const nowTwoHourMode = isTwoHourRuleActive(now);
+
+      // Tepat saat pergantian ke Senin 00:00 WIB, segarkan tampilan label ke Auto 2 Jam
+      if (nowTwoHourMode && !wasTwoHourMode) {
+        wasTwoHourMode = true;
+        if (state.masterSlide.status) {
+          state.masterSlide.status = state.masterSlide.status.replace(/Auto 1 Jam/gi, "Auto 2 Jam");
+        }
+        renderCarouselContent();
+      }
+
+      const activeIntervalMs = getActiveUpdateIntervalMs(now);
+      if (!state.loading && (!state.lastUpdatedTs || now - state.lastUpdatedTs >= activeIntervalMs)) {
+        runScheduledAllNvidiaUpdate(true);
+      }
+    };
+
+    // Pengecekan ringan tiap 30 detik agar akurat mengikuti pergantian Senin 00:00 WIB & tidur layar HP
+    setInterval(checkScheduleTick, 30 * 1000);
+
+    // Timer presisi tepat pada Senin, 7 Des 2026 00:00:00 WIB jika tab sedang terbuka
+    const msUntilMondayMidnight = TWO_HOUR_RULE_START_TS - Date.now();
+    if (msUntilMondayMidnight > 0 && msUntilMondayMidnight <= 24 * 60 * 60 * 1000) {
+      setTimeout(checkScheduleTick, msUntilMondayMidnight + 250);
     }
   }
 
@@ -2032,6 +2071,7 @@ ATURAN WAJIB:
     restoreCache();
     mountNewsCarouselSafely();
     fetchLiveBloombergTickerQuotes();
+    setupDynamicScheduleWatcher();
 
     window.addEventListener("resize", scheduleSyncFlushLayout, { passive: true });
     window.addEventListener("orientationchange", scheduleSyncFlushLayout, { passive: true });
@@ -2053,7 +2093,6 @@ ATURAN WAJIB:
     });
 
     setInterval(fetchLiveBloombergTickerQuotes, 30 * 1000);
-    setInterval(() => runHourlyAllNvidiaUpdate(true), ONE_HOUR_MS);
   }
 
   if (document.readyState === "loading") {
