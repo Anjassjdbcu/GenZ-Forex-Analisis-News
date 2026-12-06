@@ -91,7 +91,7 @@ function animateSectionCards(sectionEl) {
     window.gsap.fromTo(
       cards,
       { opacity: 0, y: 18, scale: 0.97 },
-      { opacity: 1, y: 0, scale: 1, duration: 0.45, stagger: 0.055, ease: 'power3.out', clearProps: 'transform' }
+      { opacity: 1, y: 0, scale: 1, duration: 0.11, stagger: 0.055, ease: 'power3.out', clearProps: 'transform' }
     );
   }
 }
@@ -108,7 +108,7 @@ window.setTheme = function(themeName, silent = false) {
     const match = btn.getAttribute('data-theme-btn') === chosen;
     btn.classList.toggle('is-selected', match);
     if (match && window.Motion && typeof window.Motion.animate === 'function') {
-      window.Motion.animate(btn, { scale: [0.93, 1.05, 1] }, { duration: 0.3 });
+      window.Motion.animate(btn, { scale: [0.93, 1.05, 1] }, { duration: 0.11 });
     }
   });
   if (!silent) playWaterDroplet(chosen === 'aurora' ? 150 : chosen === 'light' ? 85 : 30);

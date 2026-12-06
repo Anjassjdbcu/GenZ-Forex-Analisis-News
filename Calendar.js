@@ -2,7 +2,7 @@
   "use strict";
 
   const STYLE_ID = "gfxc-calendar-data-style";
-  const CACHE_KEY = "gfxc_economic_calendar_data_v5";
+  const CACHE_KEY = "gfxc_economic_calendar_data_v6";
   const CACHE_TTL_MS = 30 * 60 * 1000;
 
   const state = {
@@ -19,7 +19,7 @@
     const style = document.createElement("style");
     style.id = STYLE_ID;
     style.textContent = `
-      /* Dock 7 menu lebar penuh & responsif */
+      /* Dock 7 menu lebar penuh agar Beranda, Chart, News, Calendar, Paket, CS, Menu muat 100% */
       .gfxc-wide-dock {
         left: 4px !important;
         right: 4px !important;
@@ -72,18 +72,17 @@
         max-width: 100% !important;
       }
 
-      /* Gelembung Kaca Cair: respon instan tanpa delay */
+      /* Gelombang Kaca Cair: respons instan tanpa delay */
       .gfxc-liquid-pill-fixed {
         position: absolute !important;
         top: 4px !important;
         bottom: 4px !important;
         height: auto !important;
         margin: 0 !important;
-        border-radius: 999px !important;
         pointer-events: none !important;
         z-index: 1 !important;
         will-change: transform, width !important;
-        transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1), width 0.18s cubic-bezier(0.2, 0.9, 0.3, 1) !important;
+        transition: transform 0.11s cubic-bezier(0.2, 0.9, 0.25, 1), width 0.11s cubic-bezier(0.2, 0.9, 0.25, 1) !important;
       }
 
       #gfxc-calendar-content {
@@ -99,7 +98,7 @@
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
         border-radius: 20px;
-        padding: 14px 14px 108px 14px;
+        padding: 14px 14px 110px 14px;
         display: flex;
         flex-direction: column;
         gap: 10px;
@@ -531,57 +530,31 @@
     render();
   }
 
-  function findAllCalendarHosts() {
-    const hosts = new Set();
-    document
-      .querySelectorAll(
-        '#gfxc-calendar-panel-host, #tab-calendar, #view-calendar, #page-calendar, #section-calendar, [data-tab="calendar"], [data-page="calendar"], [data-view="calendar"], [data-section="calendar"]'
-      )
-      .forEach((el) => {
-        if (!el.closest("nav, footer")) hosts.add(el);
-      });
+  function getCalendarHostPanel() {
     const content = document.getElementById("gfxc-calendar-content");
-    if (content && content.parentElement) hosts.add(content.parentElement);
-    return Array.from(hosts);
+    if (content && content.parentElement && !content.parentElement.closest("nav, footer")) {
+      return content.parentElement;
+    }
+    return (
+      document.getElementById("tab-calendar") ||
+      document.getElementById("view-calendar") ||
+      document.getElementById("page-calendar") ||
+      document.getElementById("section-calendar") ||
+      document.querySelector('[data-tab="calendar"]:not(button):not(a), [data-page="calendar"]:not(button):not(a), [data-view="calendar"]:not(button):not(a)')
+    );
   }
 
   function ensureTargetContainer() {
     let target = document.getElementById("gfxc-calendar-content");
     if (target) return target;
 
-    const hosts = findAllCalendarHosts();
-    if (hosts.length) {
-      target = document.createElement("div");
-      target.id = "gfxc-calendar-content";
-      hosts[0].appendChild(target);
-      return target;
-    }
-
-    // Jika belum ada panel calendar di DOM, sisipkan sejajar dengan panel Beranda/Paket/CS/Menu
-    const siblingPanel =
-      document.querySelector('[data-gfxc-news-host="1"]') ||
-      Array.from(document.querySelectorAll("section, div")).find((el) => {
-        const t = el.textContent || "";
-        return (
-          el.parentElement &&
-          el.parentElement !== document.body &&
-          /akun:\s*anjas|daftar paket berlangganan|customer service/i.test(t) &&
-          !/genz forex\s*gelap/i.test(t)
-        );
-      });
-
-    if (siblingPanel && siblingPanel.parentElement) {
-      const host = document.createElement("section");
-      host.id = "gfxc-calendar-panel-host";
-      host.className = siblingPanel.className || "";
-      host.style.display = "none";
+    const host = getCalendarHostPanel();
+    if (host) {
       target = document.createElement("div");
       target.id = "gfxc-calendar-content";
       host.appendChild(target);
-      siblingPanel.parentElement.appendChild(host);
       return target;
     }
-
     return null;
   }
 
@@ -729,47 +702,66 @@
     });
   }
 
-  function closeCalendarPanel() {
-    state.isCalendarOpen = false;
-    findAllCalendarHosts().forEach((host) => {
-      host.style.display = "none";
-      host.classList.remove("active");
-    });
-  }
-
   function openCalendarPanel() {
     state.isCalendarOpen = true;
 
     const tickerBar = document.getElementById("gfxc-bloomberg-fixed-bar");
     if (tickerBar) tickerBar.style.display = "none";
 
-    const target = ensureTargetContainer();
     render();
 
-    const hosts = findAllCalendarHosts();
-    const activeHost = (target && target.parentElement) || hosts[0];
-    if (activeHost) {
-      if (activeHost.parentElement) {
-        Array.from(activeHost.parentElement.children).forEach((sib) => {
-          if (sib !== activeHost && /^(SECTION|DIV|ARTICLE)$/i.test(sib.tagName)) {
-            const txt = sib.textContent || "";
-            if (
-              /akun:\s*anjas|ringkasan market|ai chart pattern scanner|nvidia nemotron|ringkasan berita|daftar paket|customer service|menu & pengaturan/i.test(
-                txt
-              )
-            ) {
-              sib.style.display = "none";
-              sib.classList.remove("active");
-            }
+    const host = getCalendarHostPanel();
+    if (host) {
+      // Pastikan hanya panel saudara yang merupakan tab lain yang disembunyikan, dan bisa dibuka kembali oleh router bawaan
+      if (host.parentElement) {
+        Array.from(host.parentElement.children).forEach((sib) => {
+          if (sib !== host && /^(SECTION|DIV|ARTICLE)$/i.test(sib.tagName)) {
+            sib.classList.remove("active", "is-active", "show");
+            sib.style.display = "none";
           }
         });
       }
-      activeHost.style.display = "block";
-      activeHost.classList.add("active");
-      activeHost.classList.remove("hidden");
+      host.classList.remove("hidden");
+      host.classList.add("active");
+      host.style.display = "block";
+      host.style.opacity = "1";
+      host.style.visibility = "visible";
     }
 
     fetchCalendarData(false);
+  }
+
+  function closeCalendarPanel(clickedTabLabel = "") {
+    state.isCalendarOpen = false;
+    const host = getCalendarHostPanel();
+    if (host) {
+      host.classList.remove("active", "is-active", "show");
+      host.style.display = "none";
+
+      // Kembalikan hak kontrol display ke router utama untuk semua tab saudara!
+      if (host.parentElement) {
+        Array.from(host.parentElement.children).forEach((sib) => {
+          if (sib !== host) {
+            sib.style.removeProperty("display");
+            sib.style.removeProperty("opacity");
+            sib.style.removeProperty("visibility");
+          }
+        });
+      }
+    }
+
+    // Jika router bawaan hanya mengandalkan class .active, pastikan tab yang diklik ikut aktif
+    if (clickedTabLabel && host && host.parentElement) {
+      const key = clickedTabLabel.toLowerCase();
+      const targetSibling = Array.from(host.parentElement.children).find((sib) => {
+        if (sib === host) return false;
+        const idCls = `${sib.id || ""} ${sib.className || ""} ${sib.getAttribute("data-tab") || ""} ${sib.getAttribute("data-page") || ""}`.toLowerCase();
+        return idCls.includes(key);
+      });
+      if (targetSibling) {
+        targetSibling.classList.add("active");
+      }
+    }
   }
 
   window.GenZCalendar = {
@@ -780,24 +772,24 @@
     syncDock: snapLiquidPillToButton,
   };
 
-  function handleInstantDockTouch(e) {
+  function onDockTouchStart(e) {
     const dockInfo = findBottomDockInfo();
     if (!dockInfo) return;
 
     const touchedBtn = dockInfo.navButtons.find((b) => b === e.target || b.contains(e.target));
     if (!touchedBtn) return;
 
-    // 1. Geser gelembung kaca cair INSTAN (0ms delay saat jari menyentuh layar)
+    // 1. Geser gelembung kaca cair 0ms tepat saat layar disentuh
     dockInfo.navButtons.forEach((b) => b.classList.remove("active"));
     touchedBtn.classList.add("active");
     snapLiquidPillToButton(touchedBtn);
 
-    // 2. Sinkronkan tampilan panel Calendar vs tab lainnya
+    // 2. Buka/tutup panel Calendar tanpa merusak tab lain
     const label = (touchedBtn.textContent || "").trim();
     if (/^calendar$/i.test(label)) {
       openCalendarPanel();
     } else {
-      closeCalendarPanel();
+      closeCalendarPanel(label);
     }
   }
 
@@ -808,14 +800,30 @@
     render();
 
     snapLiquidPillToButton();
-    setTimeout(() => snapLiquidPillToButton(), 150);
+    setTimeout(() => snapLiquidPillToButton(), 120);
 
-    // Gunakan pointerdown agar respon gelembung kaca cair 0ms tanpa menunggu click delay
-    document.addEventListener("pointerdown", handleInstantDockTouch, { capture: true, passive: true });
-    document.addEventListener("click", handleInstantDockTouch, { capture: true, passive: true });
+    document.addEventListener("touchstart", onDockTouchStart, { capture: true, passive: true });
+    document.addEventListener("pointerdown", onDockTouchStart, { capture: true, passive: true });
+    document.addEventListener(
+      "click",
+      (e) => {
+        const dockInfo = findBottomDockInfo();
+        if (!dockInfo) return;
+        const btn = dockInfo.navButtons.find((b) => b === e.target || b.contains(e.target));
+        if (!btn) return;
+        snapLiquidPillToButton(btn);
+        const label = (btn.textContent || "").trim();
+        if (/^calendar$/i.test(label)) {
+          requestAnimationFrame(openCalendarPanel);
+        } else {
+          requestAnimationFrame(() => closeCalendarPanel(label));
+        }
+      },
+      { capture: true, passive: true }
+    );
 
     window.addEventListener("resize", () => snapLiquidPillToButton(), { passive: true });
-    window.addEventListener("orientationchange", () => setTimeout(() => snapLiquidPillToButton(), 120), {
+    window.addEventListener("orientationchange", () => setTimeout(() => snapLiquidPillToButton(), 100), {
       passive: true,
     });
   }

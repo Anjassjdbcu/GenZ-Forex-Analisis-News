@@ -73,7 +73,7 @@
       tl.to(bolt, { attr: { 'stroke-dashoffset': 0 }, duration: 0.75, ease: 'power2.inOut' }, 0.38);
       tl.fromTo(head,
         { opacity: 0, scale: 0.3, transformOrigin: '98px 25px' },
-        { opacity: 1, scale: 1, duration: 0.3, ease: 'back.out(2)' }, 1.02);
+        { opacity: 1, scale: 1, duration: 0.11, ease: 'back.out(2)' }, 1.02);
       tl.to(chars, { opacity: 1, y: 0, duration: 0.32, stagger: 0.036, ease: 'power2.out' }, 1.05);
       tl.to(sub, { opacity: 1, y: 0, duration: 0.36, ease: 'power2.out' }, 1.4);
 

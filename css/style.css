@@ -51,7 +51,7 @@ body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   padding-bottom: 112px;
   overflow-x: hidden;
-  transition: background-color 0.18s ease, color 0.3s ease;
+  transition: background-color 0.18s ease, color 0.11s ease;
 }
 
 .aurora-layer { position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0; transition: opacity 0.18s ease; overflow: hidden; }
