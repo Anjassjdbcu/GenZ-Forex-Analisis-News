@@ -51,10 +51,10 @@ body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   padding-bottom: 112px;
   overflow-x: hidden;
-  transition: background-color 0.4s ease, color 0.3s ease;
+  transition: background-color 0.18s ease, color 0.3s ease;
 }
 
-.aurora-layer { position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0; transition: opacity 0.6s ease; overflow: hidden; }
+.aurora-layer { position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0; transition: opacity 0.18s ease; overflow: hidden; }
 [data-theme="aurora"] .aurora-layer { opacity: 1; }
 .aurora-orb { position: absolute; border-radius: 9999px; filter: blur(62px); mix-blend-mode: screen; animation: auroraDrift 9s ease-in-out infinite alternate; }
 .orb-1 { width: 310px; height: 310px; top: -40px; left: -30px; background: rgba(16, 185, 129, 0.52); }
