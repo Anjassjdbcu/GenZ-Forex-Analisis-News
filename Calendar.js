@@ -2,7 +2,7 @@
   "use strict";
 
   const STYLE_ID = "gfxc-calendar-data-style";
-  const CACHE_KEY = "gfxc_economic_calendar_data_v2";
+  const CACHE_KEY = "gfxc_economic_calendar_data_v3";
   const CACHE_TTL_MS = 30 * 60 * 1000;
 
   const state = {
@@ -11,7 +11,6 @@
     currencyFilter: "ALL",
     lastUpdatedTs: 0,
     events: [],
-    container: null,
   };
 
   function injectCalendarStyles() {
@@ -19,6 +18,10 @@
     const style = document.createElement("style");
     style.id = STYLE_ID;
     style.textContent = `
+      #gfxc-calendar-content {
+        width: 100%;
+        box-sizing: border-box;
+      }
       .gfxc-cal-wrap {
         width: 100%;
         box-sizing: border-box;
@@ -27,7 +30,7 @@
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
         border-radius: 20px;
-        padding: 14px 14px 96px 14px;
+        padding: 14px 14px 104px 14px;
         display: flex;
         flex-direction: column;
         gap: 10px;
@@ -387,19 +390,49 @@
     render();
   }
 
-  function resolveTargetContainer() {
-    if (state.container && document.body.contains(state.container)) {
-      return state.container;
-    }
-    state.container =
-      document.getElementById("gfxc-calendar-content") ||
+  function ensureTargetContainer() {
+    let target = document.getElementById("gfxc-calendar-content");
+    if (target) return target;
+
+    const panel =
       document.getElementById("tab-calendar") ||
-      document.querySelector('[data-tab-panel="calendar"], [data-page="calendar"]');
-    return state.container;
+      document.getElementById("view-calendar") ||
+      document.getElementById("page-calendar") ||
+      document.getElementById("section-calendar") ||
+      document.querySelector('[data-tab="calendar"], [data-page="calendar"], [data-view="calendar"], [data-section="calendar"]');
+
+    if (panel) {
+      target = document.createElement("div");
+      target.id = "gfxc-calendar-content";
+      panel.appendChild(target);
+      return target;
+    }
+
+    // Fallback jika panel calendar belum ada di DOM: pasang sejajar dengan panel tab lainnya
+    const siblingPanel =
+      document.querySelector('[data-gfxc-news-host="1"]') ||
+      document.getElementById("tab-news") ||
+      document.getElementById("view-news") ||
+      document.getElementById("page-news") ||
+      document.querySelector('[data-tab="news"], [data-page="news"], [data-view="news"], [data-section="news"]');
+
+    if (siblingPanel && siblingPanel.parentElement) {
+      const host = document.createElement("section");
+      host.id = "gfxc-calendar-panel-host";
+      host.className = siblingPanel.className || "";
+      host.style.display = "none";
+      target = document.createElement("div");
+      target.id = "gfxc-calendar-content";
+      host.appendChild(target);
+      siblingPanel.parentElement.appendChild(host);
+      return target;
+    }
+
+    return null;
   }
 
   function render() {
-    const target = resolveTargetContainer();
+    const target = ensureTargetContainer();
     if (!target) return;
 
     const sourceList = state.events.length ? state.events : getFallbackEvents();
@@ -542,15 +575,34 @@
     });
   }
 
-  function openCalendarTab() {
+  function showCalendarPanelOnly() {
     const tickerBar = document.getElementById("gfxc-bloomberg-fixed-bar");
     if (tickerBar) tickerBar.style.display = "none";
+
+    const target = ensureTargetContainer();
+    if (!target || !target.parentElement) return;
+
+    const panel = target.parentElement;
+    const parent = panel.parentElement;
+    if (parent) {
+      Array.from(parent.children).forEach((sib) => {
+        if (sib !== panel && /^(SECTION|DIV|ARTICLE)$/i.test(sib.tagName)) {
+          const txt = sib.textContent || "";
+          if (/akun:\s*anjas|ringkasan market|ai chart pattern scanner|nvidia nemotron|daftar paket|customer service|menu & pengaturan/i.test(txt)) {
+            sib.style.display = "none";
+          }
+        }
+      });
+    }
+
+    panel.style.display = "block";
+    panel.classList.remove("hidden");
     render();
     fetchCalendarData(false);
   }
 
   window.GenZCalendar = {
-    open: openCalendarTab,
+    open: showCalendarPanelOnly,
     refresh: () => fetchCalendarData(true),
     render,
   };
@@ -559,6 +611,28 @@
     injectCalendarStyles();
     restoreCache();
     render();
+
+    document.addEventListener(
+      "click",
+      (e) => {
+        const navTrigger = e.target.closest(
+          '[data-tab="calendar"], [data-page="calendar"], [data-view="calendar"], [data-section="calendar"], [data-target="calendar"], [href="#calendar"], #nav-calendar, #btn-calendar'
+        );
+        if (navTrigger) {
+          requestAnimationFrame(showCalendarPanelOnly);
+          return;
+        }
+
+        const otherNav = e.target.closest(
+          '[data-tab]:not([data-tab="calendar"]), [data-page]:not([data-page="calendar"]), [data-view]:not([data-view="calendar"]), [data-section]:not([data-section="calendar"])'
+        );
+        if (otherNav) {
+          const host = document.getElementById("gfxc-calendar-panel-host");
+          if (host) host.style.display = "none";
+        }
+      },
+      true
+    );
   }
 
   if (document.readyState === "loading") {

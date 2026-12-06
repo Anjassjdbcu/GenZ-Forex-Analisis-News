@@ -4,7 +4,7 @@
   const STYLE_ID = "gfxc-news-carousel-style";
   const CAROUSEL_ID = "gfxc-news-swiper-root";
   const TICKER_ID = "gfxc-bloomberg-fixed-bar";
-  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v25";
+  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v26";
 
   const ONE_HOUR_MS = 60 * 60 * 1000;
   const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
@@ -1547,9 +1547,12 @@
     };
   }
 
-  function isValidText(val) {
+  function isValidText(val, minLen = 10) {
     const s = String(val || "").trim();
-    return s.length >= 8 && !/menyusun ringkasan|menyusun penjelasan|menyusun peta|menyelaraskan data|python-filter|verifikasi silang python/i.test(s);
+    if (s.length < minLen) return false;
+    if (/menyusun ringkasan|menyusun penjelasan|menyusun peta|menyelaraskan data|python-filter|verifikasi silang python/i.test(s)) return false;
+    if (minLen >= 45 && !/[.!?]$/.test(s) && s.split(/\s+/).length < 8) return false;
+    return true;
   }
 
   async function tryLoadPythonAiSnapshot(activeIntervalMs) {
@@ -1646,28 +1649,28 @@
           domain: "macro",
           sys: "Anda adalah jurnalis dan analis makroekonomi GenZ Forex. Ringkas isi berita makro berikut dalam 3 kalimat Bahasa Indonesia yang jelas dan informatif untuk trader.",
           prompt: `Ringkas berita makro AS, arah suku bunga The Fed, DXY, dan Emas (XAU/USD) dari daftar berita berikut:\n\n${allNewsDigest}`,
-          maxTokens: 900,
+          maxTokens: 2400,
         },
         {
           idx: 1,
           domain: "volatility",
           sys: "Anda adalah analis pasar Forex & Crypto GenZ Forex. Ringkas isi berita valas & kripto berikut dalam 3 kalimat Bahasa Indonesia yang jelas.",
           prompt: `Ringkas berita pergerakan Forex mayor (EUR/USD, GBP/USD, USD/JPY, USD/IDR) dan Crypto (BTC/ETH/SOL) dari daftar berikut:\n\n${allNewsDigest}`,
-          maxTokens: 850,
+          maxTokens: 2200,
         },
         {
           idx: 2,
           domain: "geopolitics",
           sys: "Anda adalah analis geopolitik & komoditas GenZ Forex. Ringkas berita geopolitik, energi, dan safe-haven Emas dalam 3 kalimat Bahasa Indonesia.",
           prompt: `Ringkas berita geopolitik, harga minyak dunia, dan dampaknya terhadap Emas (XAU/USD) dari daftar berikut:\n\n${allNewsDigest}`,
-          maxTokens: 850,
+          maxTokens: 2200,
         },
         {
           idx: 3,
           domain: "filter",
           sys: "Anda adalah editor berita utama GenZ Forex. Rangkum 3 poin/kalimat intisari berita paling penting yang terkonfirmasi di lintas media hari ini dalam Bahasa Indonesia (JANGAN menyebut kata Python atau jumlah berita).",
           prompt: `Rangkum intisari berita paling krusial lintas 12 sumber berita berikut:\n\n${allNewsDigest}`,
-          maxTokens: 800,
+          maxTokens: 2200,
         },
       ];
 
@@ -1677,7 +1680,7 @@
 
       slideResults.forEach((res, i) => {
         const domain = tasks[i].domain;
-        if (res.ok && isValidText(res.text)) {
+        if (res.ok && isValidText(res.text, 55)) {
           state.aiSlides[i].aboutNews = res.text;
           state.aiSlides[i].engineUsed = res.engine;
           state.aiSlides[i].keyStatus = `Ringkasan AI Aktif • 12 Sumber Berita`;
