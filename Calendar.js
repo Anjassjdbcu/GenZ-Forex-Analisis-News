@@ -2,7 +2,7 @@
   "use strict";
 
   const STYLE_ID = "gfxc-calendar-data-style";
-  const CACHE_KEY = "gfxc_economic_calendar_data_v3";
+  const CACHE_KEY = "gfxc_economic_calendar_data_v4";
   const CACHE_TTL_MS = 30 * 60 * 1000;
 
   const state = {
@@ -11,6 +11,8 @@
     currencyFilter: "ALL",
     lastUpdatedTs: 0,
     events: [],
+    hiddenSiblings: [],
+    isCalendarOpen: false,
   };
 
   function injectCalendarStyles() {
@@ -18,6 +20,71 @@
     const style = document.createElement("style");
     style.id = STYLE_ID;
     style.textContent = `
+      /* Perlebar dock navigasi bawah agar 7 menu (Beranda, Chart, News, Calendar, Paket, CS, Menu) muat 100% */
+      .gfxc-wide-dock {
+        left: 4px !important;
+        right: 4px !important;
+        width: auto !important;
+        max-width: calc(100vw - 8px) !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        padding-left: 4px !important;
+        padding-right: 4px !important;
+        box-sizing: border-box !important;
+        overflow: hidden !important;
+      }
+      .gfxc-wide-dock-grid {
+        display: grid !important;
+        grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+        align-items: center !important;
+        width: 100% !important;
+        gap: 0 !important;
+      }
+      .gfxc-wide-dock-item {
+        min-width: 0 !important;
+        width: 100% !important;
+        padding-left: 1px !important;
+        padding-right: 1px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        text-align: center !important;
+        box-sizing: border-box !important;
+        position: relative !important;
+        z-index: 2 !important;
+      }
+      .gfxc-wide-dock-item svg {
+        width: 18px !important;
+        height: 18px !important;
+        flex-shrink: 0 !important;
+      }
+      .gfxc-wide-dock-item span,
+      .gfxc-wide-dock-item small,
+      .gfxc-wide-dock-item div {
+        font-size: 9.2px !important;
+        line-height: 1.15 !important;
+        letter-spacing: -0.15px !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        max-width: 100% !important;
+      }
+
+      /* Indikator Kaca Cair (Liquid Glass) yang mulus dan presisi */
+      .gfxc-liquid-pill-fixed {
+        position: absolute !important;
+        top: 4px !important;
+        bottom: 4px !important;
+        height: auto !important;
+        margin: 0 !important;
+        border-radius: 999px !important;
+        pointer-events: none !important;
+        z-index: 1 !important;
+        will-change: transform, width !important;
+        transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), width 0.34s cubic-bezier(0.22, 1, 0.36, 1) !important;
+      }
+
       #gfxc-calendar-content {
         width: 100%;
         box-sizing: border-box;
@@ -30,7 +97,7 @@
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
         border-radius: 20px;
-        padding: 14px 14px 104px 14px;
+        padding: 14px 14px 106px 14px;
         display: flex;
         flex-direction: column;
         gap: 10px;
@@ -54,7 +121,7 @@
         margin-top: 2px;
       }
       .gfxc-cal-badge {
-        font-size: 9.5px;
+        font-size: 9.2px;
         font-weight: 800;
         padding: 4px 9px;
         border-radius: 999px;
@@ -62,6 +129,7 @@
         color: #7dd3fc;
         border: 1px solid rgba(56, 189, 248, 0.38);
         white-space: nowrap;
+        flex-shrink: 0;
       }
       .gfxc-cal-filters {
         display: flex;
@@ -216,10 +284,87 @@
         hour: "2-digit",
       })
     );
-    if (h >= 19 && h < 23) return "Sesi London + New York";
-    if (h >= 14 && h < 19) return "Sesi Eropa / London";
-    if (h >= 6 && h < 14) return "Sesi Asia / Tokyo";
-    return "Sesi New York / Late US";
+    if (h >= 19 && h < 23) return "London + NY";
+    if (h >= 14 && h < 19) return "Sesi Eropa";
+    if (h >= 6 && h < 14) return "Sesi Asia";
+    return "Sesi US";
+  }
+
+  function findBottomDockInfo() {
+    const allContainers = Array.from(document.querySelectorAll("nav, footer, div"));
+    for (const box of allContainers) {
+      const rect = box.getBoundingClientRect();
+      if (rect.height < 42 || rect.height > 115) continue;
+      if (rect.bottom < window.innerHeight - 30) continue;
+
+      const navButtons = Array.from(box.querySelectorAll("button, a, [data-tab], [data-page], [data-view]")).filter(
+        (el) => {
+          const t = (el.textContent || "").trim();
+          return /^(beranda|chart|news|calendar|paket|cs|menu)$/i.test(t);
+        }
+      );
+
+      if (navButtons.length >= 6) {
+        const itemsParent = navButtons[0].parentElement || box;
+        const outerDock =
+          itemsParent.parentElement &&
+          itemsParent.parentElement !== document.body &&
+          itemsParent.parentElement.getBoundingClientRect().height <= 115
+            ? itemsParent.parentElement
+            : itemsParent;
+
+        // Cari elemen kaca cair bergerak (indicator/pill) di dalam dock
+        const indicator =
+          outerDock.querySelector(
+            '[class*="indicator"], [class*="pill"], [class*="glass"], [class*="slider"], [class*="highlight"], [id*="indicator"], [id*="pill"]'
+          ) ||
+          Array.from(itemsParent.children).find(
+            (ch) =>
+              !navButtons.includes(ch) &&
+              ch.tagName !== "SVG" &&
+              (ch.textContent || "").trim() === ""
+          );
+
+        return { outerDock, itemsParent, navButtons, indicator };
+      }
+    }
+    return null;
+  }
+
+  function syncWideDockAndLiquidPill(explicitActiveBtn = null) {
+    const info = findBottomDockInfo();
+    if (!info) return;
+
+    const { outerDock, itemsParent, navButtons, indicator } = info;
+    outerDock.classList.add("gfxc-wide-dock");
+    itemsParent.classList.add("gfxc-wide-dock-grid");
+    navButtons.forEach((btn) => btn.classList.add("gfxc-wide-dock-item"));
+
+    const activeBtn =
+      explicitActiveBtn ||
+      navButtons.find((b) =>
+        /active|selected|current|text-white|text-sky|text-emerald/i.test(b.className || "")
+      ) ||
+      navButtons[0];
+
+    if (!activeBtn || !indicator) return;
+
+    if (window.gsap && typeof window.gsap.killTweensOf === "function") {
+      window.gsap.killTweensOf(indicator);
+    }
+
+    const parentRect = itemsParent.getBoundingClientRect();
+    const btnRect = activeBtn.getBoundingClientRect();
+    if (btnRect.width <= 0 || parentRect.width <= 0) return;
+
+    const targetLeft = Math.max(0, Math.round(btnRect.left - parentRect.left));
+    const targetWidth = Math.round(btnRect.width);
+
+    indicator.classList.add("gfxc-liquid-pill-fixed");
+    indicator.style.left = "0px";
+    indicator.style.right = "auto";
+    indicator.style.width = `${targetWidth}px`;
+    indicator.style.transform = `translate3d(${targetLeft}px, 0, 0)`;
   }
 
   function restoreCache() {
@@ -390,44 +535,30 @@
     render();
   }
 
-  function ensureTargetContainer() {
-    let target = document.getElementById("gfxc-calendar-content");
-    if (target) return target;
+  function getCalendarPanelHost() {
+    const content = document.getElementById("gfxc-calendar-content");
+    if (content && content.parentElement) return content.parentElement;
 
-    const panel =
+    return (
       document.getElementById("tab-calendar") ||
       document.getElementById("view-calendar") ||
       document.getElementById("page-calendar") ||
       document.getElementById("section-calendar") ||
-      document.querySelector('[data-tab="calendar"], [data-page="calendar"], [data-view="calendar"], [data-section="calendar"]');
+      document.querySelector('[data-tab="calendar"], [data-page="calendar"], [data-view="calendar"], [data-section="calendar"]')
+    );
+  }
 
+  function ensureTargetContainer() {
+    let target = document.getElementById("gfxc-calendar-content");
+    if (target) return target;
+
+    const panel = getCalendarPanelHost();
     if (panel) {
       target = document.createElement("div");
       target.id = "gfxc-calendar-content";
       panel.appendChild(target);
       return target;
     }
-
-    // Fallback jika panel calendar belum ada di DOM: pasang sejajar dengan panel tab lainnya
-    const siblingPanel =
-      document.querySelector('[data-gfxc-news-host="1"]') ||
-      document.getElementById("tab-news") ||
-      document.getElementById("view-news") ||
-      document.getElementById("page-news") ||
-      document.querySelector('[data-tab="news"], [data-page="news"], [data-view="news"], [data-section="news"]');
-
-    if (siblingPanel && siblingPanel.parentElement) {
-      const host = document.createElement("section");
-      host.id = "gfxc-calendar-panel-host";
-      host.className = siblingPanel.className || "";
-      host.style.display = "none";
-      target = document.createElement("div");
-      target.id = "gfxc-calendar-content";
-      host.appendChild(target);
-      siblingPanel.parentElement.appendChild(host);
-      return target;
-    }
-
     return null;
   }
 
@@ -537,7 +668,7 @@
       });
     }
 
-    const badgeText = state.loading ? "MEMUAT JADWAL..." : getActiveSessionWIB();
+    const badgeText = state.loading ? "MEMUAT..." : getActiveSessionWIB();
 
     target.innerHTML = `
       <div class="gfxc-cal-wrap">
@@ -575,64 +706,111 @@
     });
   }
 
+  function hideCalendarPanelOnly() {
+    const calPanel = getCalendarPanelHost();
+    if (calPanel) {
+      calPanel.style.display = "none";
+      calPanel.classList.remove("active");
+    }
+
+    if (state.hiddenSiblings.length) {
+      state.hiddenSiblings.forEach(({ el, prevDisplay }) => {
+        if (el && el.parentElement) {
+          el.style.display = prevDisplay || "";
+        }
+      });
+      state.hiddenSiblings = [];
+    }
+
+    state.isCalendarOpen = false;
+  }
+
   function showCalendarPanelOnly() {
     const tickerBar = document.getElementById("gfxc-bloomberg-fixed-bar");
     if (tickerBar) tickerBar.style.display = "none";
 
-    const target = ensureTargetContainer();
-    if (!target || !target.parentElement) return;
+    const calPanel = getCalendarPanelHost();
+    if (!calPanel) return;
 
-    const panel = target.parentElement;
-    const parent = panel.parentElement;
-    if (parent) {
+    const parent = calPanel.parentElement;
+    if (parent && !state.isCalendarOpen) {
+      state.hiddenSiblings = [];
       Array.from(parent.children).forEach((sib) => {
-        if (sib !== panel && /^(SECTION|DIV|ARTICLE)$/i.test(sib.tagName)) {
-          const txt = sib.textContent || "";
-          if (/akun:\s*anjas|ringkasan market|ai chart pattern scanner|nvidia nemotron|daftar paket|customer service|menu & pengaturan/i.test(txt)) {
-            sib.style.display = "none";
-          }
+        if (sib !== calPanel && /^(SECTION|DIV|ARTICLE)$/i.test(sib.tagName)) {
+          state.hiddenSiblings.push({ el: sib, prevDisplay: sib.style.display });
+          sib.style.display = "none";
         }
       });
     }
 
-    panel.style.display = "block";
-    panel.classList.remove("hidden");
+    calPanel.style.display = "block";
+    calPanel.classList.add("active");
+    calPanel.classList.remove("hidden");
+    state.isCalendarOpen = true;
+
+    const info = findBottomDockInfo();
+    if (info) {
+      const calBtn = info.navButtons.find((b) => /^calendar$/i.test((b.textContent || "").trim()));
+      if (calBtn) {
+        info.navButtons.forEach((b) => b.classList.remove("active"));
+        calBtn.classList.add("active");
+        syncWideDockAndLiquidPill(calBtn);
+      }
+    }
+
     render();
     fetchCalendarData(false);
   }
 
   window.GenZCalendar = {
     open: showCalendarPanelOnly,
+    close: hideCalendarPanelOnly,
     refresh: () => fetchCalendarData(true),
     render,
+    syncDock: syncWideDockAndLiquidPill,
   };
 
   function init() {
     injectCalendarStyles();
     restoreCache();
+
+    // Pastikan panel Calendar tertutup saat pertama kali halaman dibuka (default di Beranda)
+    const initialPanel = getCalendarPanelHost();
+    if (initialPanel) {
+      initialPanel.style.display = "none";
+      initialPanel.classList.remove("active");
+    }
+
     render();
+    requestAnimationFrame(() => syncWideDockAndLiquidPill());
+    setTimeout(() => syncWideDockAndLiquidPill(), 250);
 
     document.addEventListener(
       "click",
       (e) => {
-        const navTrigger = e.target.closest(
-          '[data-tab="calendar"], [data-page="calendar"], [data-view="calendar"], [data-section="calendar"], [data-target="calendar"], [href="#calendar"], #nav-calendar, #btn-calendar'
-        );
-        if (navTrigger) {
-          requestAnimationFrame(showCalendarPanelOnly);
-          return;
-        }
+        const dockInfo = findBottomDockInfo();
+        if (!dockInfo) return;
 
-        const otherNav = e.target.closest(
-          '[data-tab]:not([data-tab="calendar"]), [data-page]:not([data-page="calendar"]), [data-view]:not([data-view="calendar"]), [data-section]:not([data-section="calendar"])'
-        );
-        if (otherNav) {
-          const host = document.getElementById("gfxc-calendar-panel-host");
-          if (host) host.style.display = "none";
+        const clickedNavBtn = dockInfo.navButtons.find((b) => b === e.target || b.contains(e.target));
+        if (!clickedNavBtn) return;
+
+        const label = (clickedNavBtn.textContent || "").trim();
+        if (/^calendar$/i.test(label)) {
+          e.preventDefault();
+          e.stopPropagation();
+          showCalendarPanelOnly();
+        } else {
+          hideCalendarPanelOnly();
+          requestAnimationFrame(() => syncWideDockAndLiquidPill(clickedNavBtn));
         }
       },
       true
     );
+
+    window.addEventListener("resize", () => syncWideDockAndLiquidPill(), { passive: true });
+    window.addEventListener("orientationchange", () => setTimeout(() => syncWideDockAndLiquidPill(), 120), {
+      passive: true,
+    });
   }
 
   if (document.readyState === "loading") {
