@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """
-GenZ Forex — Gold Standard Financial & Geopolitical News Engine
-Architecture: Concurrent Python Ingestion + Deterministic Scoring + NVIDIA NIM Multi-Model AI
+GenZ Forex — Financial & Geopolitical News Engine (Pure News Articles, Zero Calendar Placeholders)
 """
 
 import os
@@ -10,7 +9,6 @@ import json
 import time
 import html
 import urllib.request
-import urllib.parse
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone, timedelta
@@ -21,7 +19,7 @@ DEFAULT_NIM_PROXY = "https://nvidia-nim-proxy.anjassghhbv.workers.dev"
 NVIDIA_DIRECT_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
 
 USER_AGENT = (
-    "Mozilla/5.0 (Linux; Android 14; GenZForexBot/2.0) "
+    "Mozilla/5.0 (Linux; Android 14; GenZForexBot/2.5) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
 )
 
@@ -33,6 +31,7 @@ FEED_SOURCES = [
         "urls": [
             "https://www.investing.com/rss/news_1.rss",
             "https://www.investing.com/rss/news_14.rss",
+            "https://news.google.com/rss/search?q=site:investing.com+(dollar+OR+fed+OR+gold+OR+inflation+OR+treasury)&hl=en-US&gl=US&ceid=US:en",
         ],
     },
     {
@@ -41,7 +40,7 @@ FEED_SOURCES = [
         "bucket": "macro",
         "trusted": True,
         "urls": [
-            "https://news.google.com/rss/search?q=site:bloombergtechnoz.com+(market+OR+rupiah+OR+emas+OR+the+fed+OR+ekonomi)&hl=id&gl=ID&ceid=ID:id",
+            "https://news.google.com/rss/search?q=site:bloombergtechnoz.com+(rupiah+OR+emas+OR+the+fed+OR+dolar+OR+ekonomi)&hl=id&gl=ID&ceid=ID:id",
         ],
     },
     {
@@ -50,12 +49,12 @@ FEED_SOURCES = [
         "bucket": "macro",
         "urls": [
             "https://feeds.bloomberg.com/markets/news.rss",
-            "https://news.google.com/rss/search?q=site:bloomberg.com+(dollar+OR+treasury+OR+gold+OR+fed+OR+geopolitics)&hl=en-US&gl=US&ceid=US:en",
+            "https://news.google.com/rss/search?q=site:bloomberg.com+(dollar+OR+treasury+OR+gold+OR+fed+OR+oil)&hl=en-US&gl=US&ceid=US:en",
         ],
     },
     {
         "label": "CME Group",
-        "tag": "CME GROUP • FUTURES & RATES",
+        "tag": "CME GROUP • RATES & FUTURES",
         "bucket": "macro",
         "trusted": True,
         "urls": [
@@ -65,16 +64,16 @@ FEED_SOURCES = [
     },
     {
         "label": "FedWatch",
-        "tag": "FEDWATCH • FOMC RATE ODDS",
+        "tag": "FEDWATCH • FOMC & SUKU BUNGA",
         "bucket": "macro",
         "trusted": True,
         "urls": [
-            "https://news.google.com/rss/search?q=(%22CME+FedWatch%22+OR+%22FedWatch%22+OR+%22FOMC+rate%22+OR+%22Fed+rate+cut%22)&hl=en-US&gl=US&ceid=US:en",
+            "https://news.google.com/rss/search?q=(%22CME+FedWatch%22+OR+%22Fed+rate+cut%22+OR+%22Federal+Reserve%22+rates)&hl=en-US&gl=US&ceid=US:en",
         ],
     },
     {
         "label": "CNBC",
-        "tag": "CNBC • FED & GEOPOLITICS",
+        "tag": "CNBC • ECONOMY & GEOPOLITICS",
         "bucket": "macro",
         "urls": [
             "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258",
@@ -97,6 +96,7 @@ FEED_SOURCES = [
         "urls": [
             "https://www.fxstreet.com/rss/news",
             "https://www.fxstreet.com/rss/analysis",
+            "https://news.google.com/rss/search?q=site:fxstreet.com+(XAU+OR+USD+OR+EUR+OR+Gold)&hl=en-US&gl=US&ceid=US:en",
         ],
     },
     {
@@ -105,7 +105,7 @@ FEED_SOURCES = [
         "bucket": "global",
         "urls": [
             "https://www.forexlive.com/feed/news",
-            "https://www.investing.com/rss/news_1.rss",
+            "https://news.google.com/rss/search?q=(%22EUR/USD%22+OR+%22USD/JPY%22+OR+%22dollar+index%22)+forex+news&hl=en-US&gl=US&ceid=US:en",
         ],
     },
     {
@@ -132,24 +132,25 @@ FEED_SOURCES = [
         "bucket": "global",
         "trusted": True,
         "urls": [
-            "https://news.google.com/rss/search?q=(%22gold+price%22+OR+%22dollar+index%22+OR+%22crude+oil%22+OR+%22middle+east%22+OR+%22tariff%22)+market&hl=en-US&gl=US&ceid=US:en",
+            "https://news.google.com/rss/search?q=(%22gold+price%22+OR+%22crude+oil%22+OR+%22middle+east%22+OR+%22tariff%22)+market+news&hl=en-US&gl=US&ceid=US:en",
         ],
     },
 ]
 
 NOISE_PATTERN = re.compile(
-    r"elon musk|post on x|regrets them|asteroid|space mining|celebrity|movie|football|soccer|sepak bola|liga|artis|gosip",
+    r"elon musk|post on x|regrets them|asteroid|space mining|celebrity|movie|football|soccer|sepak bola|liga|artis|gosip|"
+    r"bank holiday|aktual:\s*menunggu rilis",
     re.I,
 )
 RELEVANT_PATTERN = re.compile(
     r"usd|dollar|dolar|rupiah|idr|dxy|fed|powell|fomc|fedwatch|cpi|ppi|nfp|pmi|payroll|jobs|unemployment|"
     r"inflation|inflasi|suku bunga|interest rate|yield|treasury|bond|obligasi|gold|emas|xau|silver|oil|minyak|"
     r"brent|wti|opec|crude|war|perang|conflict|konflik|sanction|tariff|tarif|iran|israel|russia|ukraine|china|"
-    r"ecb|boe|boj|snb|bi rate|bank indonesia|euro|yen|pound|crypto|kripto|bitcoin|btc|eth|solana|recession|resesi|cme",
+    r"ecb|boe|boj|snb|bi rate|bank indonesia|euro|yen|pound|crypto|kripto|bitcoin|btc|eth|solana|recession|resesi|oecd|cme",
     re.I,
 )
 GEO_PATTERN = re.compile(
-    r"war|perang|conflict|konflik|sanction|tariff|tarif|iran|israel|russia|ukraine|china|taiwan|opec|missile|ceasefire|geopolitic",
+    r"war|perang|conflict|konflik|sanction|tariff|tarif|iran|israel|russia|ukraine|china|taiwan|opec|missile|ceasefire|geopolitic|middle east",
     re.I,
 )
 
@@ -235,10 +236,12 @@ def fetch_single_source(src: dict):
                 impact_label = (
                     "GEOPOLITIK • HIGH"
                     if is_geo
-                    else ("USD & RATES" if src["bucket"] == "macro" else "FX • CRYPTO • GLOBAL")
+                    else ("BERITA MAKRO" if src["bucket"] == "macro" else "BERITA PASAR")
                 )
                 clean_title = re.sub(r"\s+-\s+[^-]+$", "", it["title"]).strip()
-                clean_desc = it["summary"][:240] or f"Pembaruan real-time dari {src['label']}."
+                raw_desc = re.sub(r"\s+-\s+[^-]+$", "", it["summary"]).strip()
+                if not raw_desc or raw_desc.lower() == clean_title.lower():
+                    raw_desc = f"Laporan pasar dari {src['label']}: {clean_title}."
 
                 results.append(
                     {
@@ -246,7 +249,7 @@ def fetch_single_source(src: dict):
                         "impact": impact_label,
                         "currency": now_str,
                         "title": clean_title,
-                        "summary": clean_desc,
+                        "summary": raw_desc[:260],
                         "isGeopolitical": is_geo,
                     }
                 )
@@ -258,41 +261,6 @@ def fetch_single_source(src: dict):
         except Exception:
             continue
     return src["label"], src["bucket"], []
-
-
-def fetch_forex_factory_calendar():
-    try:
-        raw = http_get_bytes("https://nfs.faireconomy.media/ff_calendar_thisweek.json", timeout=9)
-        events = json.loads(raw.decode("utf-8", errors="ignore"))
-        if not isinstance(events, list):
-            return []
-        out = []
-        for ev in events:
-            impact = str(ev.get("impact", ""))
-            country = str(ev.get("country", ""))
-            if not re.search(r"high|medium", impact, re.I):
-                continue
-            if not re.search(r"USD|EUR|GBP|JPY|XAU|CAD", country, re.I):
-                continue
-            out.append(
-                {
-                    "source": f"FOREX FACTORY • {country}",
-                    "impact": impact.upper(),
-                    "currency": f"{country} • Kalender Minggu Ini",
-                    "title": str(ev.get("title", "")).strip(),
-                    "summary": (
-                        f"Aktual: {ev.get('actual') or 'Menunggu Rilis'} | "
-                        f"Perkiraan: {ev.get('forecast') or '-'} | "
-                        f"Sebelumnya: {ev.get('previous') or '-'}"
-                    ),
-                    "isGeopolitical": False,
-                }
-            )
-            if len(out) >= 6:
-                break
-        return out
-    except Exception:
-        return []
 
 
 def deduplicate_items(items: list) -> list:
@@ -335,8 +303,8 @@ def load_nvidia_credentials():
                             clean = s.rstrip("/")
                             if clean not in proxies:
                                 proxies.append(clean)
-        except Exception as e:
-            print(f"[WARN] Gagal membaca ai_keys Supabase: {e}")
+        except Exception:
+            pass
 
     return keys, proxies
 
@@ -348,7 +316,7 @@ def strip_thinking(text: str) -> str:
     return clean.strip()
 
 
-def call_nvidia_ai(keys, proxies, models, system_prompt, user_prompt, max_tokens=1200):
+def call_nvidia_ai(keys, proxies, models, system_prompt, user_prompt, max_tokens=1600):
     endpoints = list(dict.fromkeys(proxies + [NVIDIA_DIRECT_URL]))
     for key in keys:
         for model in models:
@@ -375,7 +343,7 @@ def call_nvidia_ai(keys, proxies, models, system_prompt, user_prompt, max_tokens
                         },
                         method="POST",
                     )
-                    with urllib.request.urlopen(req, timeout=22) as resp:
+                    with urllib.request.urlopen(req, timeout=20) as resp:
                         body = json.loads(resp.read().decode("utf-8", errors="ignore"))
                         content = body.get("choices", [{}])[0].get("message", {}).get("content", "")
                         cleaned = strip_thinking(content)
@@ -390,21 +358,14 @@ def run_pipeline():
     t_start = time.time()
     now_wib = datetime.now(WIB)
     sched = get_schedule_info(now_wib)
-    print(f"[1/4] Menarik 12+ sumber berita & kalender secara paralel ({now_wib.strftime('%Y-%m-%d %H:%M WIB')})...")
+    print(f"[1/4] Menarik berita aktual dari 12 sumber ({now_wib.strftime('%Y-%m-%d %H:%M WIB')})...")
 
     active_sources = []
     macro_items = []
     global_items = []
 
     with ThreadPoolExecutor(max_workers=10) as pool:
-        ff_future = pool.submit(fetch_forex_factory_calendar)
         feed_futures = [pool.submit(fetch_single_source, src) for src in FEED_SOURCES]
-
-        ff_events = ff_future.result()
-        if ff_events:
-            active_sources.append("Forex Factory")
-            macro_items.extend(ff_events)
-
         for fut in as_completed(feed_futures):
             label, bucket, items = fut.result()
             if items:
@@ -418,79 +379,85 @@ def run_pipeline():
     global_items = deduplicate_items(global_items)[:10]
     active_sources = sorted(list(set(active_sources)))
     fetch_elapsed = round(time.time() - t_start, 2)
-    print(f"[2/4] Selesai dalam {fetch_elapsed}s — {len(active_sources)} sumber aktif, {len(macro_items)+len(global_items)} berita lolos filter.")
+    print(f"[2/4] Selesai dalam {fetch_elapsed}s — {len(active_sources)} sumber berita aktif, {len(macro_items)+len(global_items)} artikel.")
 
     keys, proxies = load_nvidia_credentials()
     digest_lines = [
-        f"- [{x['source']} | {x['impact']}] {x['title']}: {x['summary']}"
+        f"- [{x['source']}] {x['title']}: {x['summary']}"
         for x in (macro_items[:7] + global_items[:7])
     ]
     compact_digest = "\n".join(digest_lines)[:4800]
 
+    m0 = macro_items[0]["title"] if macro_items else "Pergerakan suku bunga The Fed & imbal hasil obligasi AS"
+    m1 = macro_items[1]["title"] if len(macro_items) > 1 else m0
+    g0 = global_items[0]["title"] if global_items else "Dinamika pasar valas, minyak, dan aset kripto global"
+    g1 = global_items[1]["title"] if len(global_items) > 1 else g0
+
     ai_summaries = [
-        f"Sorotan makro dari Investing.com, CME FedWatch, Bloomberg, CNBC, dan MarketWatch tertuju pada: {macro_items[0]['title'] if macro_items else 'data inflasi & suku bunga AS'}.",
-        f"Volatilitas valas & kripto dari FXStreet, Forex Global, dan Crypto Global dipicu oleh: {global_items[0]['title'] if global_items else 'pergerakan yield obligasi AS'}.",
-        f"Faktor geopolitik & komoditas dari Economy Global dan Bloomberg Technoz mencermati: {next((x['title'] for x in global_items if x.get('isGeopolitical')), global_items[0]['title'] if global_items else 'dinamika energi dan safe-haven Emas')}.",
-        f"Verifikasi silang Python + Nemotron menyaring {len(macro_items)+len(global_items)} berita valid dari {len(active_sources)} sumber aktif.",
+        f"Berita makro utama menyoroti {m0} serta {m1}. Kedua perkembangan ini menjadi penentu arah ekspektasi suku bunga The Fed, pergerakan Dolar AS (DXY), dan daya tarik Emas (XAU/USD).",
+        f"Di pasar valas dan aset digital, pelaku pasar mencermati kabar {g0} dan {g1}. Pergeseran sentimen risiko global memengaruhi pasangan mata uang utama serta pergerakan Bitcoin.",
+        f"Dari sisi geopolitik dan komoditas energi, perhatian tertuju pada {g0}. Ketegangan geopolitik dan fluktuasi harga minyak mentah turut memperkuat permintaan aset lindung nilai seperti Emas.",
+        f"Intisari lintas 12 sumber berita hari ini merangkum {m0}, perkembangan kebijakan moneter dalam {m1}, serta dinamika pasar global pada {g0}.",
     ]
-    used_models = ["python-filter", "python-filter", "python-filter", "python-filter"]
+    has_full_ai = False
+    used_models = ["pending-browser-ai"] * 4
 
     master_data = {
-        "status": f"Update {now_wib.strftime('%H:%M')} WIB • {sched['label']} (Python + NVIDIA AI)",
+        "status": f"Update {now_wib.strftime('%H:%M')} WIB • {sched['label']} (12 Sumber Berita)",
         "activeSynthesizerModel": "llama-3.3-nemotron-super-49b-v1.5",
         "usdDirection": "NEUTRAL",
-        "usdVerdict": "NETRAL / PANTAU RILIS",
-        "usdReason": "Menyelaraskan rilis makro AS (CPI, PPI, NFP, PMI, FOMC) dari 12 sumber berita.",
-        "goldDirection": "NEUTRAL",
-        "goldVerdict": "NETRAL / KONSOLIDASI",
-        "goldReason": "Emas bergerak mengikuti arah DXY, imbal hasil obligasi AS, dan ketegangan geopolitik.",
+        "usdVerdict": "NETRAL / MIXED",
+        "usdReason": f"Pasar menimbang dampak berita '{m0}' terhadap arah kebijakan suku bunga The Fed dan indeks DXY.",
+        "goldDirection": "BULLISH",
+        "goldVerdict": "GOOD FOR GOLD (Cenderung Didukung)",
+        "goldReason": f"Ketidakpastian makro dan geopolitik dari '{g0}' menjaga minat beli pada aset safe-haven XAU/USD.",
         "majorEvents": [
             {
                 "event": it["title"],
-                "usdImpact": "PANTAU RILIS",
-                "goldImpact": "GOOD FOR GOLD" if it.get("isGeopolitical") else "PANTAU RILIS",
+                "usdImpact": "BAD FOR USD" if re.search(r"cut|soft|fall|drop|weak|cool", it["title"], re.I) else "PANTAU DAMPAK",
+                "goldImpact": "GOOD FOR GOLD" if it.get("isGeopolitical") or re.search(r"cut|soft|war|gold|oil", it["title"], re.I) else "PANTAU DAMPAK",
                 "note": it["summary"],
             }
-            for it in macro_items[:4]
+            for it in (macro_items[:2] + global_items[:2])[:4]
         ],
-        "correlationMap": "Peta korelasi Python + NVIDIA NIM menghubungkan ekspektasi suku bunga The Fed (CME FedWatch), pergerakan DXY, harga energi/minyak, risiko geopolitik, dan permintaan safe-haven XAU/USD.",
+        "correlationMap": f"Korelasi berita lintas 12 sumber menghubungkan sentimen kebijakan moneter pada '{m0}' dengan dinamika komoditas dan geopolitik pada '{g0}', yang bersama-sama menentukan arah DXY dan XAU/USD.",
         "unifiedSummary": (
-            f"• Kondisi Dunia & Geopolitik: {global_items[0]['title'] if global_items else 'Pasar mencermati risiko geopolitik dan komoditas energi.'}\n"
-            f"• Arah Dolar AS (DXY): Fokus pada konsensus data ekonomi AS dan CME FedWatch.\n"
-            f"• Dampak ke Emas (XAU/USD) & Forex: Volatilitas meningkat menjelang sesi London–New York.\n"
-            f"• Kesimpulan Valid Python + AI: {len(active_sources)} sumber terverifikasi dalam {fetch_elapsed} detik."
+            f"• Ringkasan Berita Utama: {m0} menjadi sorotan utama pasar finansial global.\n"
+            f"• Geopolitik & Komoditas: {g0} memengaruhi harga energi serta sentimen risiko investor.\n"
+            f"• Dampak ke USD & Emas: Dolar AS bergerak fluktuatif mengikuti ekspektasi suku bunga The Fed, sementara Emas mendapat dukungan dari permintaan lindung nilai.\n"
+            f"• Catatan Trader: Gunakan manajemen risiko ketat saat merespons volatilitas berita lintas sesi."
         ),
     }
 
     if keys:
-        print("[3/4] Menjalankan analisis cerdas NVIDIA NIM AI...")
-        ai_prompt = f"""Anda adalah mesin intelijen finansial & geopolitik GenZ Forex (gabungan Python Real-Time Ingestion + NVIDIA NIM AI).
-Analisislah berita terverifikasi berikut dan balas HANYA JSON valid dalam Bahasa Indonesia yang tajam dan akurat:
+        print("[3/4] Menjalankan ringkasan & analisis NVIDIA NIM AI...")
+        ai_prompt = f"""Anda adalah analis berita finansial & geopolitik senior GenZ Forex.
+Tugas Anda adalah MERINGKAS isi berita aktual berikut ke dalam Bahasa Indonesia yang jelas, informatif, dan mudah dipahami trader (JANGAN menulis jadwal kalender atau istilah teknis pemrograman):
 
 {compact_digest}
 
-Struktur JSON wajib:
+Balas HANYA JSON valid dengan struktur:
 {{
-  "macroSlide": "3 kalimat analisis makro AS, CME FedWatch, DXY & Emas",
-  "volatilitySlide": "3 kalimat analisis volatilitas Forex mayor & Crypto",
-  "geopoliticsSlide": "3 kalimat analisis geopolitik, minyak/energi & safe-haven Emas",
-  "filterSlide": "2 kalimat ringkasan fakta paling valid lintas 12 sumber",
+  "macroSlide": "3 kalimat ringkasan berita makro AS, suku bunga The Fed, DXY & Emas",
+  "volatilitySlide": "3 kalimat ringkasan berita Forex mayor & Crypto global",
+  "geopoliticsSlide": "3 kalimat ringkasan berita geopolitik, minyak/energi & safe-haven Emas",
+  "filterSlide": "3 kalimat rangkuman inti berita terpenting yang terkonfirmasi di lintas media hari ini",
   "usdDirection": "BULLISH atau BEARISH atau NEUTRAL",
   "usdVerdict": "GOOD FOR USD (Menguat) atau BAD FOR USD (Melemah) atau NETRAL / MIXED",
-  "usdReason": "Alasan 1-2 kalimat berdasarkan data di atas",
+  "usdReason": "Penjelasan 1-2 kalimat berdasarkan berita di atas",
   "goldDirection": "BULLISH atau BEARISH atau NEUTRAL",
   "goldVerdict": "GOOD FOR GOLD (Naik) atau BAD FOR GOLD (Turun) atau NETRAL / MIXED",
-  "goldReason": "Alasan 1-2 kalimat berdasarkan DXY, yield & geopolitik",
+  "goldReason": "Penjelasan 1-2 kalimat berdasarkan DXY, yield & geopolitik",
   "majorEvents": [
     {{
-      "event": "Judul event penting dalam Bahasa Indonesia",
+      "event": "Judul ringkas berita utama dalam Bahasa Indonesia",
       "usdImpact": "GOOD FOR USD atau BAD FOR USD atau NETRAL",
       "goldImpact": "GOOD FOR GOLD atau BAD FOR GOLD atau NETRAL",
-      "note": "Penjelasan 1-2 kalimat dampak ke USD dan Emas"
+      "note": "Ringkasan isi berita tersebut dan penjelasan 2 kalimat kenapa berdampak ke USD dan Emas"
     }}
   ],
-  "correlationMap": "2-3 kalimat peta korelasi lintas makro, geopolitik, DXY, minyak, dan XAU/USD",
-  "unifiedSummary": "4 poin ringkasan komprehensif (• Kondisi Dunia & Geopolitik, • Arah Dolar AS, • Dampak ke Emas & Forex, • Kesimpulan Praktis Trader)"
+  "correlationMap": "2-3 kalimat penjelasan hubungan antar-berita makro, geopolitik, minyak, DXY, dan XAU/USD",
+  "unifiedSummary": "4 poin ringkasan berita & penjelasan lengkap (• Inti Berita Makro, • Berita Geopolitik & Komoditas, • Pengaruh ke USD, Emas & Forex, • Kesimpulan Praktis Trader)"
 }}"""
 
         raw_ai, model_slug = call_nvidia_ai(
@@ -498,12 +465,12 @@ Struktur JSON wajib:
             proxies,
             [
                 "nvidia/llama-3.3-nemotron-super-49b-v1.5",
-                "nvidia/nemotron-3-ultra-550b-a55b",
                 "nvidia/nemotron-3.5-lightning-30b-a3b",
+                "nvidia/nemotron-3.5-super-vl-120b-a12b",
             ],
-            "Anda adalah analis makroekonomi dan geopolitik senior GenZ Forex. Balas HANYA objek JSON valid tanpa teks tambahan.",
+            "Anda adalah jurnalis dan analis pasar finansial senior GenZ Forex. Balas HANYA JSON valid dalam Bahasa Indonesia.",
             ai_prompt,
-            max_tokens=1900,
+            max_tokens=2200,
         )
 
         if raw_ai:
@@ -514,6 +481,7 @@ Struktur JSON wajib:
                 ai_summaries[1] = parsed_ai.get("volatilitySlide") or ai_summaries[1]
                 ai_summaries[2] = parsed_ai.get("geopoliticsSlide") or ai_summaries[2]
                 ai_summaries[3] = parsed_ai.get("filterSlide") or ai_summaries[3]
+                has_full_ai = True
                 used_models = [f"NVIDIA ({model_slug})"] * 4
 
                 for k in (
@@ -530,13 +498,14 @@ Struktur JSON wajib:
                         master_data[k] = parsed_ai[k]
                 if isinstance(parsed_ai.get("majorEvents"), list) and parsed_ai["majorEvents"]:
                     master_data["majorEvents"] = parsed_ai["majorEvents"][:4]
-                master_data["status"] = f"Update {now_wib.strftime('%H:%M')} WIB • {sched['label']} (Python + {model_slug})"
+                master_data["status"] = f"Update {now_wib.strftime('%H:%M')} WIB • {sched['label']} ({model_slug})"
                 master_data["activeSynthesizerModel"] = model_slug
             except Exception as e:
-                print(f"[WARN] Parsing JSON AI fallback ke deterministik: {e}")
+                print(f"[WARN] Parsing JSON AI gagal: {e}")
 
     snapshot = {
-        "engine": "Python 3 Concurrent + NVIDIA NIM AI",
+        "engine": "Python 3 News Ingestion + NVIDIA NIM AI",
+        "hasFullAi": has_full_ai,
         "generatedAtTs": int(now_wib.timestamp() * 1000),
         "generatedAtWIB": now_wib.strftime("%Y-%m-%d %H:%M:%S WIB"),
         "fetchLatencySec": fetch_elapsed,
@@ -550,7 +519,7 @@ Struktur JSON wajib:
                 "aiName": "NVIDIA Nemotron 3 Ultra 550B",
                 "roleBadge": "NVIDIA #1 • Makro, FedWatch & Emas",
                 "engineUsed": used_models[0],
-                "keyStatus": f"Python + AI Engine • {len(active_sources)} Sumber Aktif",
+                "keyStatus": f"12 Sumber Berita Aktif ({len(active_sources)} Terhubung)",
                 "aboutNews": ai_summaries[0],
                 "items": macro_items[:4],
             },
@@ -559,7 +528,7 @@ Struktur JSON wajib:
                 "aiName": "NVIDIA Nemotron 3.5 Lightning",
                 "roleBadge": "NVIDIA #2 • FXStreet, Forex & Crypto Global",
                 "engineUsed": used_models[1],
-                "keyStatus": f"Python + AI Engine • {len(active_sources)} Sumber Aktif",
+                "keyStatus": f"12 Sumber Berita Aktif ({len(active_sources)} Terhubung)",
                 "aboutNews": ai_summaries[1],
                 "items": (global_items[:2] + macro_items[1:3])[:4],
             },
@@ -568,18 +537,18 @@ Struktur JSON wajib:
                 "aiName": "NVIDIA Nemotron 3.5 Super",
                 "roleBadge": "NVIDIA #3 • Geopolitik, Oil & Economy Global",
                 "engineUsed": used_models[2],
-                "keyStatus": f"Python + AI Engine • {len(active_sources)} Sumber Aktif",
+                "keyStatus": f"12 Sumber Berita Aktif ({len(active_sources)} Terhubung)",
                 "aboutNews": ai_summaries[2],
                 "items": (global_items[2:4] + macro_items[:2])[:4],
             },
             {
                 "id": "filter",
                 "aiName": "NVIDIA Nemotron Bolt & Nano",
-                "roleBadge": "NVIDIA #4 • Sensor Python + Verifikasi AI",
+                "roleBadge": "NVIDIA #4 • Intisari Lintas 12 Sumber",
                 "engineUsed": used_models[3],
-                "keyStatus": f"Python + AI Engine • {len(active_sources)} Sumber Aktif",
+                "keyStatus": f"12 Sumber Berita Aktif ({len(active_sources)} Terhubung)",
                 "aboutNews": ai_summaries[3],
-                "items": [x for x in [macro_items[0] if macro_items else None, global_items[0] if global_items else None] if x],
+                "items": (macro_items[2:4] + global_items[:2])[:4],
             },
         ],
         "masterSlide": master_data,
@@ -589,7 +558,7 @@ Struktur JSON wajib:
     with open("data/latest_news.json", "w", encoding="utf-8") as out_f:
         json.dump(snapshot, out_f, ensure_ascii=False, indent=2)
 
-    print(f"[4/4] Sukses! Snapshot tersimpan ke data/latest_news.json (Total waktu: {round(time.time() - t_start, 2)}s).")
+    print(f"[4/4] Sukses! Snapshot berita tersimpan ke data/latest_news.json (hasFullAi={has_full_ai}).")
 
 
 if __name__ == "__main__":

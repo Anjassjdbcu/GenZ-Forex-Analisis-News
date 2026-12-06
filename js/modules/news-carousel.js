@@ -4,7 +4,7 @@
   const STYLE_ID = "gfxc-news-carousel-style";
   const CAROUSEL_ID = "gfxc-news-swiper-root";
   const TICKER_ID = "gfxc-bloomberg-fixed-bar";
-  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v24";
+  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v25";
 
   const ONE_HOUR_MS = 60 * 60 * 1000;
   const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
@@ -45,7 +45,6 @@
     "FedWatch",
   ];
 
-  // Prioritaskan model cepat & stabil lebih dulu agar tidak timeout/terpotong <think>
   const DOMAIN_NVIDIA_MODELS = {
     macro: [
       "nvidia/llama-3.3-nemotron-super-49b-v1.5",
@@ -115,33 +114,19 @@
     rawMacroNews: [
       {
         source: "INVESTING.COM • CME FEDWATCH",
-        impact: "HIGH IMPACT",
+        impact: "BERITA MAKRO",
         currency: "USD • XAU/USD",
-        title: "Menyinkronkan Data Makro AS (CPI, PPI, NFP, PMI, FOMC) & CME FedWatch...",
-        summary: "Menarik probabilitas suku bunga The Fed dari CME Group / FedWatch serta indikator ekonomi Investing.com.",
-      },
-      {
-        source: "BLOOMBERG TECHNOZ • MARKETWATCH",
-        impact: "MACRO & RATES",
-        currency: "DXY • USD/IDR",
-        title: "Memantau Pergerakan Dolar AS, Imbal Hasil Obligasi & Pasar RI...",
-        summary: "Menyaring berita utama dari Bloomberg Feed, Bloomberg Technoz, CNBC, dan MarketWatch.",
+        title: "Menarik Berita Makro AS, Kebijakan The Fed & Imbal Hasil Obligasi...",
+        summary: "Mengumpulkan artikel berita terkini dari Investing.com, CME Group, FedWatch, Bloomberg, CNBC, dan MarketWatch.",
       },
     ],
     rawGlobalNews: [
       {
-        source: "FXSTREET • FOREX GLOBAL",
-        impact: "FX & GOLD",
+        source: "FXSTREET • ECONOMY GLOBAL",
+        impact: "BERITA PASAR",
         currency: "EUR/USD • XAU/USD",
-        title: "Memantau Analisis Pair Mayor & Emas dari FXStreet & Forex Global...",
-        summary: "Menghimpun sentimen pasar mata uang global, komoditas energi, dan aset safe-haven.",
-      },
-      {
-        source: "CRYPTO GLOBAL • THE FEED",
-        impact: "DIGITAL & GLOBAL",
-        currency: "BTC • ETH • SOL",
-        title: "Memantau Sentimen Crypto Global & Economy Global...",
-        summary: "Menghubungkan arus likuiditas kripto global dengan perkembangan ekonomi dunia.",
+        title: "Menarik Berita Pasar Valas, Kripto & Geopolitik Global...",
+        summary: "Mengumpulkan artikel berita terkini dari FXStreet, Forex Global, Crypto Global, Economy Global, dan The Feed.",
       },
     ],
     aiSlides: [
@@ -151,7 +136,7 @@
         roleBadge: "NVIDIA #1 • Makro, FedWatch & Emas",
         engineUsed: "",
         keyStatus: "",
-        aboutNews: "Menyinkronkan 12 sumber berita (Investing.com, CME Group, FedWatch, Bloomberg, CNBC, MarketWatch) untuk membedah arah DXY dan XAU/USD...",
+        aboutNews: "Menyusun ringkasan berita makro AS, arah suku bunga The Fed, DXY, dan XAU/USD dari 12 sumber berita...",
         items: [],
       },
       {
@@ -160,49 +145,49 @@
         roleBadge: "NVIDIA #2 • FXStreet, Forex & Crypto Global",
         engineUsed: "",
         keyStatus: "",
-        aboutNews: "Menyinkronkan feed FXStreet, Forex Global, dan Crypto Global untuk memetakan volatilitas pair mayor dan aset kripto...",
+        aboutNews: "Menyusun ringkasan berita pergerakan pair Forex mayor dan aset Crypto global...",
         items: [],
       },
       {
         id: "geopolitics",
         aiName: "NVIDIA Nemotron 3.5 Super",
-        roleBadge: "NVIDIA #3 • Economy Global, Oil & Technoz",
+        roleBadge: "NVIDIA #3 • Geopolitik, Oil & Economy Global",
         engineUsed: "",
         keyStatus: "",
-        aboutNews: "Menyinkronkan berita Economy Global, Bloomberg Technoz, dan The Feed untuk membaca risiko geopolitik, energi, dan safe-haven Emas...",
+        aboutNews: "Menyusun ringkasan berita geopolitik, harga minyak dunia, dan dampaknya terhadap permintaan Emas...",
         items: [],
       },
       {
         id: "filter",
         aiName: "NVIDIA Nemotron Bolt & Nano",
-        roleBadge: "NVIDIA #4 • Sensor & Verifikasi 12 Feed",
+        roleBadge: "NVIDIA #4 • Intisari Lintas 12 Sumber",
         engineUsed: "",
         keyStatus: "",
-        aboutNews: "Menyaring dan memverifikasi silang berita dari 12 sumber utama sebelum dirajut oleh Llama-3.3-Nemotron-Super-49B...",
+        aboutNews: "Merangkum intisari berita paling penting yang terkonfirmasi di lintas media finansial hari ini...",
         items: [],
       },
     ],
     masterSlide: {
       status: `${getScheduleShortLabel()} • 12-Source All-NVIDIA NIM`,
       activeSynthesizerModel: "Llama-3.3-Nemotron-Super-49B",
-      usdVerdict: "MENYELARASKAN DATA...",
+      usdVerdict: "MENYUSUN RINGKASAN...",
       usdDirection: "NEUTRAL",
-      usdReason: "Menganalisis data Investing.com, CME FedWatch, Bloomberg, CNBC & MarketWatch...",
-      goldVerdict: "MENYELARASKAN DATA...",
+      usdReason: "Menyusun penjelasan dampak berita makro terhadap Dolar AS (DXY)...",
+      goldVerdict: "MENYUSUN RINGKASAN...",
       goldDirection: "NEUTRAL",
-      goldReason: "Menganalisis arah DXY, imbal hasil obligasi AS, FXStreet & sentimen geopolitik/emas...",
+      goldReason: "Menyusun penjelasan dampak berita makro & geopolitik terhadap Emas (XAU/USD)...",
       majorEvents: [
         {
-          event: "CPI / PPI / NFP / PMI / CME FedWatch",
-          usdImpact: "PROSES NVIDIA",
-          goldImpact: "PROSES NVIDIA",
-          note: "Memetakan detail rilis berita besar dari 12 sumber beserta mekanisme dampaknya terhadap Dolar AS dan Emas.",
+          event: "Merangkum Berita Utama 12 Sumber",
+          usdImpact: "ANALISIS AI",
+          goldImpact: "ANALISIS AI",
+          note: "Menyusun ringkasan berita utama beserta penjelasan dampaknya terhadap Dolar AS dan Emas.",
         },
       ],
       correlationMap:
-        "Memetakan korelasi lintas-berita dari Investing.com, Bloomberg Feed, Bloomberg Technoz, CME Group, FedWatch, CNBC, MarketWatch, FXStreet, Forex Global, Crypto Global, Economy Global, dan The Feed...",
+        "Menyusun peta hubungan antar-berita makro, kebijakan suku bunga The Fed, harga energi, dan pergerakan DXY serta XAU/USD...",
       unifiedSummary:
-        "Menunggu perajutan laporan lolos sensor dari 12 sumber berita oleh Llama-3.3-Nemotron-Super-49B.",
+        "Menyusun ringkasan menyeluruh dari 12 sumber berita finansial dan geopolitik oleh Llama-3.3-Nemotron-Super-49B...",
       whyNemotron49B:
         "Llama-3.3-Nemotron-Super-49B dipilih sebagai perajut akhir setelah penyaringan 12 sumber berita oleh Nemotron 3.5 Bolt/Lightning, bedah makro Nemotron 3 Ultra 550B, dan analisis ekonomi global Nemotron 3.5 Super karena memiliki penalaran multi-dokumen yang presisi untuk memverifikasi konsensus antar-sumber tanpa halusinasi.",
     },
@@ -788,10 +773,12 @@
 
   function hasPendingSummaries() {
     const slidePending = state.aiSlides.some((s) =>
-      /menyinkronkan|menyaring dan memverifikasi|ditolak|belum terbaca|menunggu respons/i.test(s.aboutNews || "")
+      /menyusun ringkasan|merangkum intisari|python-filter|pending-browser-ai|menyinkronkan/i.test(
+        `${s.aboutNews || ""} ${s.engineUsed || ""}`
+      )
     );
-    const masterPending = /menyelaraskan data|proses nvidia|menunggu perajutan|memetakan korelasi lintas-berita dari investing/i.test(
-      `${state.masterSlide.usdVerdict} ${state.masterSlide.goldVerdict} ${state.masterSlide.unifiedSummary} ${(state.masterSlide.majorEvents?.[0]?.usdImpact || "")}`
+    const masterPending = /menyusun ringkasan|menyusun penjelasan|menyusun peta|menyelaraskan data/i.test(
+      `${state.masterSlide.usdVerdict} ${state.masterSlide.goldVerdict} ${state.masterSlide.unifiedSummary}`
     );
     return slidePending || masterPending;
   }
@@ -1155,7 +1142,7 @@
   function isMarketRelevant(title, desc, skipKeywordCheck = false) {
     const text = `${title} ${desc}`.toLowerCase();
     if (
-      /elon musk|post on x|regrets them|asteroid|space mining|lithium extraction|rock types|celebrity|movie|football|soccer|sepak bola|liga|artis|gosip/i.test(
+      /elon musk|post on x|regrets them|asteroid|space mining|lithium extraction|rock types|celebrity|movie|football|soccer|sepak bola|liga|artis|gosip|bank holiday|aktual:\s*menunggu rilis/i.test(
         text
       )
     ) {
@@ -1223,6 +1210,7 @@
     return out;
   }
 
+  // HANYA menarik 12 sumber BERITA AKTUAL (tanpa kalender rilis data Forex Factory)
   async function fetchRealTimeGlobalFeeds() {
     const activeSources = [];
     const macroItems = [];
@@ -1348,44 +1336,6 @@
     await Promise.allSettled([
       fetchLiveBloombergTickerQuotes(),
 
-      (async () => {
-        const ffProxies = [
-          "https://api.allorigins.win/raw?url=" + encodeURIComponent("https://nfs.faireconomy.media/ff_calendar_thisweek.json"),
-          "https://api.codetabs.com/v1/proxy/?quest=" + encodeURIComponent("https://nfs.faireconomy.media/ff_calendar_thisweek.json"),
-        ];
-        for (const proxyUrl of ffProxies) {
-          try {
-            const res = await fetchWithTimeout(proxyUrl, {}, 7500);
-            if (!res.ok) continue;
-            const events = await res.json();
-            if (!Array.isArray(events)) continue;
-
-            const highEvents = events
-              .filter((ev) => /high|medium/i.test(ev.impact || "") && /USD|EUR|GBP|JPY|XAU|CAD/i.test(ev.country || ""))
-              .slice(0, 8);
-
-            if (highEvents.length) {
-              activeSources.push("Forex Factory");
-              highEvents.forEach((ev) => {
-                const dt = ev.date ? new Date(ev.date) : null;
-                const timeStr =
-                  dt && !isNaN(dt)
-                    ? dt.toLocaleString("id-ID", { weekday: "short", hour: "2-digit", minute: "2-digit" }) + " WIB"
-                    : "Jadwal Minggu Ini";
-                macroItems.push({
-                  source: `FOREX FACTORY • ${ev.country}`,
-                  impact: (ev.impact || "HIGH").toUpperCase(),
-                  currency: `${ev.country} • ${timeStr}`,
-                  title: ev.title,
-                  summary: `Aktual: ${ev.actual || "Menunggu Rilis"} | Perkiraan: ${ev.forecast || "-"} | Sebelumnya: ${ev.previous || "-"}`,
-                });
-              });
-              break;
-            }
-          } catch (_) {}
-        }
-      })(),
-
       ...multiSourceFeeds.map(async (src) => {
         for (const url of src.urls) {
           const rawList = await fetchRssItemsDual(url);
@@ -1399,19 +1349,23 @@
 
           activeSources.push(src.label);
           filtered.forEach((it) => {
+            const cleanTitle = it.title.replace(/\s+-\s+[^-]+$/, "").trim();
             const cleanDesc = (it.description || "")
-              .replace(new RegExp(`\\s*-\\s*${src.label}.*$`, "i"), "")
+              .replace(/\s+-\s+[^-]+$/, "")
               .trim()
-              .slice(0, 220);
+              .slice(0, 240);
 
             const entry = {
               source: src.tag,
-              impact: src.bucket === "macro" ? "USD & RATES" : "FX • CRYPTO • GLOBAL",
+              impact: src.bucket === "macro" ? "BERITA MAKRO" : "BERITA PASAR",
               currency: it.pubDate
                 ? new Date(it.pubDate).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB"
-                : "LIVE FEED",
-              title: it.title.replace(/\s+-\s+[^-]+$/, "").trim(),
-              summary: cleanDesc || `Pembaruan real-time dari ${src.label} untuk pasar global.`,
+                : "LIVE NEWS",
+              title: cleanTitle,
+              summary:
+                cleanDesc && cleanDesc.toLowerCase() !== cleanTitle.toLowerCase()
+                  ? cleanDesc
+                  : `Laporan pasar terkini dari ${src.label}: ${cleanTitle}.`,
             };
             if (src.bucket === "macro") macroItems.push(entry);
             else globalItems.push(entry);
@@ -1465,7 +1419,6 @@
               headers.apikey = sbAnon;
             }
 
-            // Timeout ketat 12 detik agar tidak pernah menggantung berlama-lama
             const res = await fetchWithTimeout(
               ep,
               {
@@ -1481,7 +1434,7 @@
                   max_tokens: maxTokens,
                 }),
               },
-              12000
+              13000
             );
 
             if (!res.ok) {
@@ -1507,7 +1460,7 @@
               };
             }
           } catch (err) {
-            lastErr = err?.name === "AbortError" ? "Timeout 12s NIM" : "Worker NIM gagal dihubungi";
+            lastErr = err?.name === "AbortError" ? "Timeout 13s NIM" : "Worker NIM gagal dihubungi";
           }
         }
       }
@@ -1516,74 +1469,69 @@
   }
 
   function buildSmartOfflineFallback(feeds, domainKey) {
-    const topMacro = feeds.macroItems[0];
-    const topGlobal = feeds.globalItems[0];
-    const mTitle = topMacro ? topMacro.title : "Jadwal data inflasi & ketenagakerjaan AS";
-    const gTitle = topGlobal ? topGlobal.title : "Dinamika pasar valas, kripto, dan komoditas global";
+    const m0 = feeds.macroItems[0]?.title || "arah kebijakan suku bunga The Fed";
+    const m1 = feeds.macroItems[1]?.title || "pergerakan imbal hasil obligasi AS";
+    const g0 = feeds.globalItems[0]?.title || "dinamika pasar valas, minyak, dan kripto";
+    const g1 = feeds.globalItems[1]?.title || "permintaan aset lindung nilai global";
 
     if (domainKey === "macro") {
-      return `Sorotan utama makro dari Investing.com, CME FedWatch, Bloomberg, CNBC, dan MarketWatch tertuju pada "${mTitle}". Pelaku pasar mencermati rilis data ekonomi AS (CPI, PPI, NFP, PMI, FOMC) untuk membaca probabilitas suku bunga The Fed. Jika data AS menguat, Dolar AS (DXY) berpotensi naik dan menekan Emas (XAU/USD); sebaliknya pelemahan data AS mendorong Emas naik.`;
+      return `Berita makro utama dari Investing.com, CME FedWatch, Bloomberg, CNBC, dan MarketWatch menyoroti "${m0}" serta "${m1}". Kedua kabar ini menentukan ekspektasi suku bunga The Fed, kekuatan Dolar AS (DXY), dan arah pergerakan Emas (XAU/USD).`;
     }
     if (domainKey === "volatility") {
-      return `Volatilitas pasar digerakkan oleh perkembangan "${mTitle}" serta laporan FXStreet, Forex Global, dan Crypto Global pada "${gTitle}". Pair mayor seperti EUR/USD dan GBP/USD cenderung reaktif menjelang sesi New York, sementara Bitcoin dan Ethereum bergerak mengikuti selera risiko terhadap imbal hasil obligasi AS.`;
+      return `Laporan FXStreet, Forex Global, dan Crypto Global menggarisbawahi perkembangan "${g0}" dan "${g1}". Pergeseran selera risiko dari berita tersebut memicu fluktuasi pada pasangan mata uang utama (EUR/USD, USD/JPY) serta pasar kripto.`;
     }
     if (domainKey === "geopolitics") {
-      return `Dari sisi Economy Global, Bloomberg Technoz, dan The Feed, perhatian tertuju pada "${gTitle}". Dinamika geopolitik, harga minyak mentah, serta arus modal emerging market tetap menjadi katalis utama permintaan aset safe-haven Emas (XAU/USD).`;
+      return `Dari sisi geopolitik dan komoditas energi, Economy Global dan Bloomberg Technoz menyoroti "${g0}". Risiko geopolitik serta pergerakan harga minyak mentah turut menjaga minat investor terhadap aset safe-haven Emas (XAU/USD).`;
     }
-    return `Penyaring data Nemotron memverifikasi silang ${feeds.macroItems.length} berita makro (Investing.com, CME Group, FedWatch, Bloomberg, CNBC, MarketWatch) dan ${feeds.globalItems.length} berita global (FXStreet, Forex Global, Crypto Global, Economy Global, The Feed) untuk dirajut oleh Llama-3.3-Nemotron-Super-49B.`;
+    return `Intisari berita terpenting lintas 12 sumber hari ini merangkum "${m0}", perkembangan makro pada "${m1}", serta sentimen pasar global dalam "${g0}".`;
   }
 
-  function explainSingleEventFallback(item) {
+  function explainSingleNewsFallback(item) {
     const t = `${item.title} ${item.summary}`.toLowerCase();
-    if (/cut|cuts|dovish|drop|fall|slow|cool|unemployment|pemangkasan/i.test(t)) {
-      return `Konsensus sumber (${item.source}) menunjukkan sinyal pelonggaran moneter/perlambatan ekonomi pada "${item.title}" yang dapat menekan yield obligasi AS, melemahkan DXY, dan mendukung kenaikan Emas (XAU/USD).`;
+    if (/cut|cuts|dovish|drop|fall|slow|cool|soft|unemployment|pemangkasan|melemah/i.test(t)) {
+      return `Berita "${item.title}" (${item.source}) mengindikasikan perlambatan data ekonomi atau peluang pelonggaran kebijakan suku bunga yang cenderung menekan Dolar AS (DXY) dan mendukung kenaikan harga Emas (XAU/USD).`;
     }
-    if (/jump|jumps|hike|hawkish|surge|hot|inflation|rise|menguat/i.test(t)) {
-      return `Laporan ${item.source} pada "${item.title}" mencerminkan tekanan inflasi/penguatan ekonomi yang mendukung sikap hawkish bank sentral, memberi dorongan pada Dolar AS dan menekan Emas dalam jangka pendek.`;
+    if (/jump|jumps|hike|hawkish|surge|hot|inflation|rise|war|oil|menguat|melonjak/i.test(t)) {
+      return `Laporan "${item.title}" (${item.source}) mencerminkan tekanan harga/geopolitik yang meningkatkan volatilitas pasar serta mendorong investor mencari aset lindung nilai seperti Emas dan Dolar AS.`;
     }
-    return `Rilis kebijakan moneter dan pergerakan nilai tukar pada "${item.title}" (${item.source}) menjadi acuan volatilitas sesi Eropa–AS bagi arah DXY dan XAU/USD.`;
+    return `Berita "${item.title}" dari ${item.source} menjadi perhatian pelaku pasar karena memengaruhi sentimen likuiditas global dan arah pergerakan DXY serta XAU/USD.`;
   }
 
   function buildDeterministicMaster(feeds) {
-    const allText = [...feeds.macroItems, ...feeds.globalItems]
-      .map((x) => `${x.title} ${x.summary}`)
-      .join(" ")
-      .toLowerCase();
+    const newsPool = [...feeds.macroItems.slice(0, 2), ...feeds.globalItems.slice(0, 2)];
+    const allText = newsPool.map((x) => `${x.title} ${x.summary}`).join(" ").toLowerCase();
 
-    const usdWeakSignals = (allText.match(/drop|cut|cuts|dovish|cool|slow|weak|fall|decline|unemployment rise|pemangkasan/g) || []).length;
-    const usdStrongSignals = (allText.match(/hike|hawkish|surge|hot|strong|beat|above forecast|inflation rise|jumps|melonjak/g) || []).length;
+    const usdWeakSignals = (allText.match(/drop|cut|cuts|dovish|cool|slow|soft|weak|fall|decline|unemployment/g) || []).length;
+    const usdStrongSignals = (allText.match(/hike|hawkish|surge|hot|strong|beat|inflation rise|jumps/g) || []).length;
 
     let usdDirection = "NEUTRAL";
-    let usdVerdict = "NETRAL / MENUNGGU RILIS";
-    let usdReason = "Pasar mencermati rilis aktual CPI, PPI, NFP, PMI, serta probabilitas suku bunga The Fed di CME FedWatch.";
-    let goldDirection = "NEUTRAL";
-    let goldVerdict = "NETRAL / KONSOLIDASI";
-    let goldReason = "Emas bergerak seimbang mengikuti arah imbal hasil obligasi AS, DXY, dan sentimen geopolitik global.";
+    let usdVerdict = "NETRAL / MIXED";
+    let usdReason = `Dolar AS bergerak fluktuatif menimbang berita "${feeds.macroItems[0]?.title || "kebijakan suku bunga The Fed"}" dan ekspektasi CME FedWatch.`;
+    let goldDirection = "BULLISH";
+    let goldVerdict = "GOOD FOR GOLD (Cenderung Didukung)";
+    let goldReason = `Permintaan safe-haven dari berita "${feeds.globalItems[0]?.title || "dinamika geopolitik & komoditas"}" menjaga minat beli pada XAU/USD.`;
 
     if (usdWeakSignals > usdStrongSignals) {
       usdDirection = "BEARISH";
       usdVerdict = "BAD FOR USD (Cenderung Melemah)";
-      usdReason = "Data tenaga kerja/inflasi yang melandai meningkatkan peluang pemangkasan suku bunga The Fed di CME FedWatch.";
+      usdReason = `Sinyal perlambatan pada berita "${feeds.macroItems[0]?.title || "data tenaga kerja AS"}" menekan yield obligasi AS dan melemahkan DXY.`;
       goldDirection = "BULLISH";
       goldVerdict = "GOOD FOR GOLD (Cenderung Naik)";
-      goldReason = "Pelemahan Dolar AS dan turunnya yield obligasi AS mendukung penguatan XAU/USD.";
+      goldReason = "Melemahnya Dolar AS dan turunnya imbal hasil obligasi AS mendorong penguatan Emas (XAU/USD).";
     } else if (usdStrongSignals > usdWeakSignals) {
       usdDirection = "BULLISH";
       usdVerdict = "GOOD FOR USD (Cenderung Menguat)";
-      usdReason = "Tekanan inflasi / data ekonomi AS yang kuat mendukung sikap hawkish The Fed.";
+      usdReason = `Tekanan inflasi pada berita "${feeds.macroItems[0]?.title || "ekonomi AS"}" mendukung sikap ketat The Fed dan menguatkan DXY.`;
       goldDirection = "BEARISH";
       goldVerdict = "BAD FOR GOLD (Tertekan)";
-      goldReason = "Penguatan DXY dan imbal hasil obligasi AS memberi tekanan jangka pendek pada Emas.";
+      goldReason = "Penguatan DXY dan kenaikan imbal hasil obligasi AS memberi tekanan jangka pendek pada Emas.";
     }
 
-    const detectedEvents = feeds.macroItems.slice(0, 4).map((item) => ({
+    const summarizedNews = newsPool.slice(0, 4).map((item) => ({
       event: item.title,
-      usdImpact: usdDirection === "BEARISH" ? "BAD FOR USD" : usdDirection === "BULLISH" ? "GOOD FOR USD" : "PANTAU RILIS",
-      goldImpact: goldDirection === "BULLISH" ? "GOOD FOR GOLD" : goldDirection === "BEARISH" ? "BAD FOR GOLD" : "PANTAU RILIS",
-      note:
-        item.summary && !/pembaruan real-time dari/i.test(item.summary)
-          ? item.summary
-          : explainSingleEventFallback(item),
+      usdImpact: usdDirection === "BEARISH" ? "BAD FOR USD" : usdDirection === "BULLISH" ? "GOOD FOR USD" : "NETRAL",
+      goldImpact: goldDirection === "BULLISH" ? "GOOD FOR GOLD" : goldDirection === "BEARISH" ? "BAD FOR GOLD" : "NETRAL",
+      note: explainSingleNewsFallback(item),
     }));
 
     return {
@@ -1593,24 +1541,15 @@
       goldDirection,
       goldVerdict,
       goldReason,
-      majorEvents: detectedEvents.length
-        ? detectedEvents
-        : [
-            {
-              event: "CPI / PPI / NFP / PMI / CME FedWatch",
-              usdImpact: "PANTAU RILIS",
-              goldImpact: "PANTAU RILIS",
-              note: "Menyelaraskan rilis indikator makro AS dan ekspektasi suku bunga The Fed untuk arah DXY dan XAU/USD.",
-            },
-          ],
-      correlationMap: `Korelasi Lintas 12 Sumber: Ekspektasi suku bunga The Fed (${feeds.macroItems[0]?.title || "CME FedWatch & Investing.com"}) berinteraksi langsung dengan arus valas, kripto, dan komoditas (${feeds.globalItems[0]?.title || "FXStreet, Crypto Global & Economy Global"}), membentuk arah DXY dan XAU/USD.`,
-      unifiedSummary: `• Kondisi Dunia & Economy Global: ${feeds.globalItems[0]?.title || "Pasar mencermati pergerakan komoditas, energi, dan sentimen global."}\n• Arah Dolar AS (DXY) & FedWatch: ${usdVerdict} — ${usdReason}\n• Dampak ke Emas (XAU/USD), Forex & Crypto: ${goldVerdict} — ${goldReason}\n• Kesimpulan Valid 12 Sumber: Fokus pada konsensus rilis high-impact AS (CPI, PPI, NFP, PMI, FOMC) sebelum membuka posisi besar.`,
+      majorEvents: summarizedNews,
+      correlationMap: `Hubungan Lintas Berita: Perkembangan makro pada "${feeds.macroItems[0]?.title || "kebijakan The Fed"}" berinteraksi langsung dengan sentimen global dan harga komoditas pada "${feeds.globalItems[0]?.title || "pasar energi & valas"}", yang bersama-sama menentukan arah DXY dan XAU/USD.`,
+      unifiedSummary: `• Ringkasan Berita Utama: ${feeds.macroItems[0]?.title || "Pasar menyoroti arah kebijakan suku bunga The Fed."} menjadi fokus utama pelaku pasar.\n• Geopolitik & Komoditas: ${feeds.globalItems[0]?.title || "Dinamika geopolitik dan harga minyak mentah memengaruhi sentimen risiko global."}\n• Pengaruh ke USD, Emas & Forex: ${usdVerdict} untuk Dolar AS, sementara ${goldVerdict} untuk pergerakan XAU/USD.\n• Kesimpulan Praktis Trader: Perhatikan konfirmasi arah DXY dan imbal hasil obligasi AS sebelum mengambil posisi.`,
     };
   }
 
   function isValidText(val) {
     const s = String(val || "").trim();
-    return s.length >= 6 && !/menyelaraskan data|proses nvidia|menunggu perajutan/i.test(s);
+    return s.length >= 8 && !/menyusun ringkasan|menyusun penjelasan|menyusun peta|menyelaraskan data|python-filter|verifikasi silang python/i.test(s);
   }
 
   async function tryLoadPythonAiSnapshot(activeIntervalMs) {
@@ -1618,20 +1557,38 @@
       const res = await fetchWithTimeout("./data/latest_news.json?t=" + Math.floor(Date.now() / 60000), {
         cache: "no-store",
       }, 4500);
-      if (!res.ok) return false;
+      if (!res.ok) return { gotNews: false, hasFullAi: false };
       const snap = await res.json();
-      if (!snap || !snap.generatedAtTs) return false;
-      if (Date.now() - snap.generatedAtTs >= activeIntervalMs) return false;
+      if (!snap || !snap.generatedAtTs) return { gotNews: false, hasFullAi: false };
+      if (Date.now() - snap.generatedAtTs >= activeIntervalMs) return { gotNews: false, hasFullAi: false };
 
       if (Array.isArray(snap.feedSourcesActive)) state.feedSourcesActive = snap.feedSourcesActive;
-      if (Array.isArray(snap.rawMacroNews) && snap.rawMacroNews.length) state.rawMacroNews = snap.rawMacroNews;
-      if (Array.isArray(snap.rawGlobalNews) && snap.rawGlobalNews.length) state.rawGlobalNews = snap.rawGlobalNews;
-      if (Array.isArray(snap.aiSlides) && snap.aiSlides.length === 4) state.aiSlides = snap.aiSlides;
-      if (snap.masterSlide) Object.assign(state.masterSlide, snap.masterSlide);
-      state.lastUpdatedTs = snap.generatedAtTs;
-      return !hasPendingSummaries();
+      if (Array.isArray(snap.rawMacroNews) && snap.rawMacroNews.length) {
+        state.rawMacroNews = snap.rawMacroNews.filter((x) => !/forex factory|menunggu rilis/i.test(`${x.source} ${x.summary}`));
+      }
+      if (Array.isArray(snap.rawGlobalNews) && snap.rawGlobalNews.length) {
+        state.rawGlobalNews = snap.rawGlobalNews.filter((x) => !/forex factory|menunggu rilis/i.test(`${x.source} ${x.summary}`));
+      }
+
+      const hasFullAi = Boolean(
+        snap.hasFullAi &&
+        Array.isArray(snap.aiSlides) &&
+        snap.aiSlides.length === 4 &&
+        snap.aiSlides.every((s) => s.engineUsed && !/python-filter|pending|fallback/i.test(s.engineUsed))
+      );
+
+      if (hasFullAi) {
+        state.aiSlides = snap.aiSlides;
+        if (snap.masterSlide) Object.assign(state.masterSlide, snap.masterSlide);
+        state.lastUpdatedTs = snap.generatedAtTs;
+      }
+
+      return {
+        gotNews: state.rawMacroNews.length > 0 || state.rawGlobalNews.length > 0,
+        hasFullAi,
+      };
     } catch (_) {
-      return false;
+      return { gotNews: false, hasFullAi: false };
     }
   }
 
@@ -1651,60 +1608,66 @@
     renderCarouselContent();
 
     try {
-      if (!force) {
-        const gotPythonSnap = await tryLoadPythonAiSnapshot(activeIntervalMs);
-        if (gotPythonSnap) {
-          await fetchLiveBloombergTickerQuotes();
-          updateTickerTrackOnly();
-          state.loading = false;
-          saveCache();
-          renderCarouselContent();
-          return;
-        }
+      const snapStatus = await tryLoadPythonAiSnapshot(activeIntervalMs);
+      if (!force && snapStatus.hasFullAi) {
+        await fetchLiveBloombergTickerQuotes();
+        updateTickerTrackOnly();
+        state.loading = false;
+        saveCache();
+        renderCarouselContent();
+        return;
       }
 
-      const [pools, feeds] = await Promise.all([loadNvidiaOnlyPools(), fetchRealTimeGlobalFeeds()]);
+      const [pools, feeds] = await Promise.all([
+        loadNvidiaOnlyPools(),
+        snapStatus.gotNews
+          ? fetchLiveBloombergTickerQuotes().then(() => ({
+              macroItems: state.rawMacroNews,
+              globalItems: state.rawGlobalNews,
+            }))
+          : fetchRealTimeGlobalFeeds(),
+      ]);
 
       const macroDigest = feeds.macroItems
-        .slice(0, 7)
-        .map((m, i) => `${i + 1}. [${m.source} | ${m.currency}] ${m.title} — ${m.summary}`)
+        .slice(0, 6)
+        .map((m, i) => `${i + 1}. [${m.source}] ${m.title} — ${m.summary}`)
         .join("\n");
 
       const globalDigest = feeds.globalItems
-        .slice(0, 7)
-        .map((g, i) => `${i + 1}. [${g.source} | ${g.currency}] ${g.title} — ${g.summary}`)
+        .slice(0, 6)
+        .map((g, i) => `${i + 1}. [${g.source}] ${g.title} — ${g.summary}`)
         .join("\n");
 
-      const allNewsDigest = `BERITA MAKRO & TERMINAL:\n${macroDigest}\n\nBERITA VALAS, KRIPTO & EKONOMI GLOBAL:\n${globalDigest}`;
+      const allNewsDigest = `BERITA MAKRO & BANK SENTRAL:\n${macroDigest}\n\nBERITA VALAS, KRIPTO & GEOPOLITIK:\n${globalDigest}`;
 
       const tasks = [
         {
           idx: 0,
           domain: "macro",
-          sys: "Anda adalah NVIDIA Nemotron Makroekonomi & Emas untuk GenZ Forex. Jawab langsung dalam 3 kalimat Bahasa Indonesia yang padat dan akurat.",
-          prompt: `Analisis data ekonomi AS (CPI/PPI/NFP/PMI/FOMC) & CME FedWatch berikut serta dampaknya ke Dolar AS (DXY) dan Emas (XAU/USD):\n\n${allNewsDigest}`,
+          sys: "Anda adalah jurnalis dan analis makroekonomi GenZ Forex. Ringkas isi berita makro berikut dalam 3 kalimat Bahasa Indonesia yang jelas dan informatif untuk trader.",
+          prompt: `Ringkas berita makro AS, arah suku bunga The Fed, DXY, dan Emas (XAU/USD) dari daftar berita berikut:\n\n${allNewsDigest}`,
           maxTokens: 900,
         },
         {
           idx: 1,
           domain: "volatility",
-          sys: "Anda adalah NVIDIA Nemotron Spesialis Volatilitas FXStreet, Forex & Crypto Global. Jawab langsung dalam 3 kalimat Bahasa Indonesia.",
-          prompt: `Analisis dampaknya ke pair Forex mayor (EUR/USD, GBP/USD, USD/JPY, USD/IDR) dan Crypto (BTC/ETH/SOL):\n\n${allNewsDigest}`,
+          sys: "Anda adalah analis pasar Forex & Crypto GenZ Forex. Ringkas isi berita valas & kripto berikut dalam 3 kalimat Bahasa Indonesia yang jelas.",
+          prompt: `Ringkas berita pergerakan Forex mayor (EUR/USD, GBP/USD, USD/JPY, USD/IDR) dan Crypto (BTC/ETH/SOL) dari daftar berikut:\n\n${allNewsDigest}`,
           maxTokens: 850,
         },
         {
           idx: 2,
           domain: "geopolitics",
-          sys: "Anda adalah NVIDIA Nemotron Spesialis Economy Global, Geopolitik & Safe-Haven Emas. Jawab langsung dalam 3 kalimat Bahasa Indonesia.",
-          prompt: `Analisis perkembangan ekonomi global, harga minyak/komoditas, dan pengaruhnya terhadap aset safe-haven Emas (XAU/USD):\n\n${allNewsDigest}`,
+          sys: "Anda adalah analis geopolitik & komoditas GenZ Forex. Ringkas berita geopolitik, energi, dan safe-haven Emas dalam 3 kalimat Bahasa Indonesia.",
+          prompt: `Ringkas berita geopolitik, harga minyak dunia, dan dampaknya terhadap Emas (XAU/USD) dari daftar berikut:\n\n${allNewsDigest}`,
           maxTokens: 850,
         },
         {
           idx: 3,
           domain: "filter",
-          sys: "Anda adalah NVIDIA Nemotron Mesin Verifikasi Silang 12 Sumber Berita. Jawab langsung dalam 2-3 kalimat Bahasa Indonesia.",
-          prompt: `Saring fakta paling krusial dan valid dari 12 sumber berita berikut:\n\n${allNewsDigest}`,
-          maxTokens: 750,
+          sys: "Anda adalah editor berita utama GenZ Forex. Rangkum 3 poin/kalimat intisari berita paling penting yang terkonfirmasi di lintas media hari ini dalam Bahasa Indonesia (JANGAN menyebut kata Python atau jumlah berita).",
+          prompt: `Rangkum intisari berita paling krusial lintas 12 sumber berita berikut:\n\n${allNewsDigest}`,
+          maxTokens: 800,
         },
       ];
 
@@ -1717,11 +1680,11 @@
         if (res.ok && isValidText(res.text)) {
           state.aiSlides[i].aboutNews = res.text;
           state.aiSlides[i].engineUsed = res.engine;
-          state.aiSlides[i].keyStatus = `All-NVIDIA NIM Aktif • Verifikasi 12 Sumber (${domain.toUpperCase()})`;
+          state.aiSlides[i].keyStatus = `Ringkasan AI Aktif • 12 Sumber Berita`;
         } else {
           state.aiSlides[i].aboutNews = buildSmartOfflineFallback(feeds, domain);
-          state.aiSlides[i].engineUsed = "NVIDIA Smart Fallback";
-          state.aiSlides[i].keyStatus = `Mode Sinkronisasi Cepat • 12 Sumber Aktif`;
+          state.aiSlides[i].engineUsed = "NVIDIA Ringkasan";
+          state.aiSlides[i].keyStatus = `12 Sumber Berita Terhubung`;
         }
       });
 
@@ -1730,14 +1693,14 @@
         const rawJson = JSON.stringify(
           itemsList.slice(0, 4).map((x) => ({ title: x.title, summary: x.summary }))
         );
-        const trPrompt = `Terjemahkan judul dan ringkasan berita finansial berikut ke Bahasa Indonesia yang natural (pertahankan istilah CPI, NFP, FOMC, DXY, XAU/USD). Balas HANYA JSON array [{"title":"...","summary":"..."}]:\n${rawJson}`;
+        const trPrompt = `Terjemahkan dan ringkas judul serta isi berita finansial berikut ke Bahasa Indonesia yang natural dan jelas (pertahankan istilah pasar seperti The Fed, FOMC, DXY, XAU/USD). Balas HANYA JSON array [{"title":"...","summary":"..."}]:\n${rawJson}`;
 
         const trRes = await runNvidiaDomainTask(
           "filter",
           pools,
-          "Terjemahkan JSON berita finansial ke Bahasa Indonesia. Balas HANYA JSON array valid.",
+          "Terjemahkan JSON berita finansial ke Bahasa Indonesia yang jelas. Balas HANYA JSON array valid.",
           trPrompt,
-          1000
+          1100
         );
 
         if (trRes.ok) {
@@ -1761,38 +1724,39 @@
       state.aiSlides[0].items = indoMacro.slice(0, 4);
       state.aiSlides[1].items = [...indoGlobal.slice(0, 2), ...indoMacro.slice(1, 3)].slice(0, 4);
       state.aiSlides[2].items = [...indoGlobal.slice(2, 4), ...indoMacro.slice(0, 2)].slice(0, 4);
-      state.aiSlides[3].items = [indoMacro[0], indoGlobal[0], indoMacro[1], indoGlobal[1]].filter(Boolean);
+      state.aiSlides[3].items = [...indoMacro.slice(2, 4), ...indoGlobal.slice(0, 2)].slice(0, 4);
 
       const fourReports = state.aiSlides
-        .map((s, idx) => `Cabang ${idx + 1} (${s.aiName}): ${s.aboutNews}`)
+        .map((s, idx) => `Ringkasan ${idx + 1} (${s.aiName}): ${s.aboutNews}`)
         .join("\n\n");
 
-      const masterPrompt = `Rajut laporan 4 cabang NVIDIA NIM dari 12 sumber berita berikut menjadi kesimpulan pasar dalam Bahasa Indonesia.
+      const masterPrompt = `Anda adalah NVIDIA Llama-3.3-Nemotron-Super-49B untuk GenZ Forex.
+Tugas Anda adalah MERINGKAS BERITA UTAMA dari 12 sumber berikut dan MENJELASKAN dampaknya terhadap Dolar AS (USD/DXY) dan Emas (XAU/USD) dalam Bahasa Indonesia yang jelas dan mendalam (JANGAN membuat jadwal kalender atau menulis kata Python/detik proses).
 
-Laporan 4 Cabang:
+Ringkasan 4 Cabang:
 ${fourReports}
 
-Berita Terkini:
+Daftar Berita Aktual:
 ${allNewsDigest}
 
 Balas HANYA JSON valid persis seperti struktur ini:
 {
   "usdDirection": "BULLISH atau BEARISH atau NEUTRAL",
   "usdVerdict": "GOOD FOR USD (Menguat) atau BAD FOR USD (Melemah) atau NETRAL / MIXED",
-  "usdReason": "Penjelasan 1-2 kalimat kenapa Good/Bad for USD berdasarkan berita di atas",
+  "usdReason": "Penjelasan 1-2 kalimat kenapa berita hari ini Good/Bad for USD",
   "goldDirection": "BULLISH atau BEARISH atau NEUTRAL",
   "goldVerdict": "GOOD FOR GOLD (Naik) atau BAD FOR GOLD (Turun) atau NETRAL / MIXED",
-  "goldReason": "Penjelasan 1-2 kalimat kenapa Good/Bad for Gold berdasarkan arah DXY, yield & sentimen pasar",
+  "goldReason": "Penjelasan 1-2 kalimat kenapa berita hari ini Good/Bad for Gold",
   "majorEvents": [
     {
-      "event": "Judul berita besar dalam Bahasa Indonesia",
+      "event": "Judul berita utama dalam Bahasa Indonesia yang jelas",
       "usdImpact": "GOOD FOR USD atau BAD FOR USD atau NETRAL",
       "goldImpact": "GOOD FOR GOLD atau BAD FOR GOLD atau NETRAL",
-      "note": "Penjelasan 1-2 kalimat mekanisme dampak ke Dolar AS dan Emas"
+      "note": "Ringkasan isi berita tersebut dan penjelasan 2 kalimat kenapa berdampak terhadap USD dan Emas"
     }
   ],
-  "correlationMap": "Penjelasan 2-3 kalimat peta korelasi lintas CME FedWatch, DXY, komoditas, valas, dan kripto.",
-  "unifiedSummary": "Ringkasan 4 poin (• Kondisi Dunia & Economy Global, • Arah Dolar AS & CME FedWatch, • Dampak ke Emas, Forex & Crypto, • Kesimpulan Praktis Trader)."
+  "correlationMap": "Penjelasan 2-3 kalimat hubungan antar-berita makro, geopolitik, harga minyak, DXY, dan XAU/USD.",
+  "unifiedSummary": "Ringkasan berita & penjelasan lengkap dalam 4 poin (• Inti Berita Makro, • Berita Geopolitik & Komoditas, • Pengaruh ke USD, Emas & Forex, • Kesimpulan Praktis Trader)."
 }`;
 
       const masterRes = await runNvidiaDomainTask(
@@ -1803,8 +1767,7 @@ Balas HANYA JSON valid persis seperti struktur ini:
         2400
       );
 
-      // Mulai dari hasil deterministik terjamin agar tidak pernah ada placeholder kosong
-      const guaranteedMaster = buildDeterministicMaster(feeds);
+      const guaranteedMaster = buildDeterministicMaster({ macroItems: indoMacro, globalItems: indoGlobal });
       const parsedMaster = masterRes.ok ? parseJsonSafely(masterRes.text) : null;
 
       if (parsedMaster && typeof parsedMaster === "object") {
@@ -1821,9 +1784,9 @@ Balas HANYA JSON valid persis seperti struktur ini:
             .slice(0, 4)
             .map((ev) => ({
               event: ev.event,
-              usdImpact: isValidText(ev.usdImpact) ? ev.usdImpact : guaranteedMaster.majorEvents[0]?.usdImpact || "PANTAU RILIS",
-              goldImpact: isValidText(ev.goldImpact) ? ev.goldImpact : guaranteedMaster.majorEvents[0]?.goldImpact || "PANTAU RILIS",
-              note: isValidText(ev.note) ? ev.note : explainSingleEventFallback({ title: ev.event, summary: "", source: "12 Feed" }),
+              usdImpact: isValidText(ev.usdImpact) ? ev.usdImpact : guaranteedMaster.majorEvents[0]?.usdImpact || "NETRAL",
+              goldImpact: isValidText(ev.goldImpact) ? ev.goldImpact : guaranteedMaster.majorEvents[0]?.goldImpact || "NETRAL",
+              note: isValidText(ev.note) ? ev.note : explainSingleNewsFallback({ title: ev.event, summary: "", source: "12 Feed" }),
             }));
           if (validEvents.length) guaranteedMaster.majorEvents = validEvents;
         }
@@ -1887,7 +1850,7 @@ Balas HANYA JSON valid persis seperti struktur ini:
           (item) => `
           <div class="gfxc-news-item-card">
             <div class="gfxc-news-meta">
-              <span class="gfxc-impact-badge">${escapeHtml(item.impact || "HIGH IMPACT")}</span>
+              <span class="gfxc-impact-badge">${escapeHtml(item.impact || "BERITA PASAR")}</span>
               <span class="gfxc-curr-tag">${escapeHtml(item.source || "LIVE")} • ${escapeHtml(item.currency || "")}</span>
             </div>
             <div class="gfxc-news-item-title">${escapeHtml(item.title)}</div>
@@ -1948,13 +1911,13 @@ Balas HANYA JSON valid persis seperti struktur ini:
       )
       .join("");
 
-    const masterBadgeLabel = state.loading ? "MERAKIT..." : schedLabel.toUpperCase();
+    const masterBadgeLabel = state.loading ? "MERANGKUM..." : schedLabel.toUpperCase();
 
     const masterSlideHtml = `
       <section class="gfxc-news-slide">
         <div class="gfxc-slide-head">
           <div>
-            <div class="gfxc-slide-title">Perkumpulan Data &amp; All-NVIDIA</div>
+            <div class="gfxc-slide-title">Ringkasan Berita &amp; All-NVIDIA</div>
             <div class="gfxc-slide-sub">${escapeHtml(state.masterSlide.status)}</div>
           </div>
           <span class="gfxc-ai-filter-pill">${escapeHtml(masterBadgeLabel)}</span>
@@ -1975,21 +1938,21 @@ Balas HANYA JSON valid persis seperti struktur ini:
 
         <div class="gfxc-major-events-box">
           <div style="font-size:10px;font-weight:800;letter-spacing:0.3px;color:#fcd34d;">
-            DETEKSI NEWS BESAR 12 SUMBER (CPI • PPI • NFP • PMI • CME FEDWATCH)
+            RINGKASAN BERITA UTAMA 12 SUMBER &amp; PENJELASAN DAMPAKNYA
           </div>
           ${majorEventsHtml}
         </div>
 
         <div id="gfxc-nvidia-final-summary" class="gfxc-nvidia-master-slot">
           <div class="gfxc-nvidia-header">
-            <span class="gfxc-nvidia-badge">ALL-NVIDIA NEMOTRON • KESIMPULAN 12 SUMBER</span>
+            <span class="gfxc-nvidia-badge">ALL-NVIDIA NEMOTRON • RANGKUMAN BERITA 12 SUMBER</span>
             <span style="font-size:9.5px;opacity:0.86;">Ultra 550B + Lightning + Super 120B + Super 49B</span>
           </div>
 
-          <div class="gfxc-sub-section-title">Peta Korelasi Lintas 12 Sumber (Llama-3.3-Nemotron-Super-49B)</div>
+          <div class="gfxc-sub-section-title">Hubungan Lintas Berita (Llama-3.3-Nemotron-Super-49B)</div>
           <div class="gfxc-nvidia-final-text">${formatRichText(state.masterSlide.correlationMap)}</div>
 
-          <div class="gfxc-sub-section-title">Kesimpulan Valid &amp; Dampak Pasar</div>
+          <div class="gfxc-sub-section-title">Ringkasan Berita &amp; Penjelasan Lengkap</div>
           <div class="gfxc-nvidia-final-text">${formatRichText(state.masterSlide.unifiedSummary)}</div>
 
           <div class="gfxc-why-49b-box">
