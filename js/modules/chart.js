@@ -2,14 +2,16 @@
   "use strict";
 
   const STYLE_ID = "gfxc-chart-slides-style";
+  const SCANNER_BAR_ID = "gfxc-ai-pattern-scanner-fixed";
   const ROOT_ID = "gfxc-chart-workspace-root";
-  const TOP_GAP = 4;
+  const SCANNER_HEIGHT = 64;
+  const TOP_GAP = 8;
 
   const SLIDE_CATEGORIES = [
     {
       id: "crypto",
       label: "Crypto",
-      badge: "PEPPERSTONE • CRYPTO CFD",
+      badge: "PEPPERSTONE • CRYPTO",
       slotId: "gfxc-chart-slot-crypto",
       defaultSymbol: "BTC/USD",
       symbols: ["BTC/USD", "ETH/USD", "SOL/USD", "XRP/USD"],
@@ -18,7 +20,7 @@
     {
       id: "forex",
       label: "Forex",
-      badge: "PEPPERSTONE • MAJOR & CROSS FX",
+      badge: "PEPPERSTONE • FOREX",
       slotId: "gfxc-chart-slot-forex",
       defaultSymbol: "EUR/USD",
       symbols: ["EUR/USD", "GBP/USD", "USD/JPY", "USD/CHF"],
@@ -27,7 +29,7 @@
     {
       id: "stock",
       label: "Stock",
-      badge: "PEPPERSTONE • US & GLOBAL STOCKS",
+      badge: "PEPPERSTONE • STOCK",
       slotId: "gfxc-chart-slot-stock",
       defaultSymbol: "NVDA.US",
       symbols: ["NVDA.US", "AAPL.US", "TSLA.US", "MSFT.US"],
@@ -36,25 +38,25 @@
     {
       id: "comoditi",
       label: "Comoditi",
-      badge: "PEPPERSTONE • HARD COMMODITIES",
+      badge: "PEPPERSTONE • COMODITI",
       slotId: "gfxc-chart-slot-comoditi",
       defaultSymbol: "XAU/USD",
       symbols: ["XAU/USD", "XAG/USD", "XPT/USD", "COPPER"],
-      desc: "Wadah Chart Comoditi Logam Mulia (Pepperstone Feed) — Siap Dibangun",
+      desc: "Wadah Chart Comoditi (Pepperstone Feed) — Siap Dibangun",
     },
     {
       id: "energi",
       label: "Energi",
-      badge: "PEPPERSTONE • ENERGY FUTURES",
+      badge: "PEPPERSTONE • ENERGI",
       slotId: "gfxc-chart-slot-energi",
       defaultSymbol: "XTI/USD",
       symbols: ["XTI/USD", "XBR/USD", "XNG/USD"],
-      desc: "Wadah Chart Energi Minyak & Gas (Pepperstone Feed) — Siap Dibangun",
+      desc: "Wadah Chart Energi (Pepperstone Feed) — Siap Dibangun",
     },
     {
       id: "soft-comoditi",
       label: "Soft Comoditi",
-      badge: "PEPPERSTONE • SOFT COMMODITIES",
+      badge: "PEPPERSTONE • SOFT",
       slotId: "gfxc-chart-slot-soft-comoditi",
       defaultSymbol: "COCOA",
       symbols: ["COCOA", "COFFEE", "SUGAR", "COTTON"],
@@ -74,12 +76,12 @@
 
   let isMounting = false;
   let layoutRafScheduled = false;
+  let programmaticScrollLockUntil = 0;
 
-  // Ekspos state & ID wadah ke global window agar mudah disambungkan dengan file JS lain nanti
   window.GFXCChartContainers = {
     source: "Pepperstone (cTrader Open API)",
     categories: SLIDE_CATEGORIES,
-    getState: () => ({ ...chartState }),
+    getState: () => ({ ...chartState, selectedSymbols: { ...chartState.selectedSymbols } }),
     getSlotElement: (categoryId) =>
       document.getElementById(`gfxc-chart-slot-${categoryId}`),
   };
@@ -89,29 +91,34 @@
     const style = document.createElement("style");
     style.id = STYLE_ID;
     style.textContent = `
-      #${ROOT_ID} {
-        width: 100%;
-        height: calc(100dvh - 54px);
-        min-height: 520px;
-        box-sizing: border-box;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        overflow: hidden;
+      @keyframes gfxcScannerPulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.35; }
       }
 
-      /* 1. AI CHART PATTERN SCANNER MENTOK ATAS */
-      .gfxc-top-scanner-card {
-        flex: 0 0 auto;
-        background: linear-gradient(135deg, rgba(88, 28, 135, 0.34), rgba(30, 41, 59, 0.62));
-        border: 1px solid rgba(168, 85, 247, 0.42);
+      /* 1. AI CHART PATTERN SCANNER DIKUNCI MENTOK GARIS ATAS GENZ FOREX */
+      #${SCANNER_BAR_ID} {
+        position: fixed;
+        top: 50px;
+        left: 0;
+        right: 0;
+        width: 100%;
+        height: ${SCANNER_HEIGHT}px;
+        margin: 0;
+        padding: 7px 12px;
+        box-sizing: border-box;
+        display: none;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        background: linear-gradient(135deg, rgba(30, 16, 58, 0.96), rgba(11, 18, 34, 0.96));
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        border-bottom: 1px solid rgba(168, 85, 247, 0.45);
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
-        border-radius: 14px;
-        padding: 9px 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 5px;
+        border-radius: 0;
+        z-index: 45;
+        contain: layout paint;
       }
       .gfxc-scanner-head {
         display: flex;
@@ -120,59 +127,84 @@
         gap: 8px;
       }
       .gfxc-scanner-title {
-        font-size: 11px;
+        font-size: 10.5px;
         font-weight: 900;
         letter-spacing: 0.45px;
         text-transform: uppercase;
-        color: #e9d5ff;
+        color: #f3e8ff;
         display: flex;
         align-items: center;
         gap: 6px;
+        white-space: nowrap;
       }
       .gfxc-scanner-dot {
-        width: 7px;
-        height: 7px;
+        width: 6px;
+        height: 6px;
         border-radius: 50%;
-        background: #a855f7;
+        background: #c084fc;
         box-shadow: 0 0 8px #a855f7;
+        animation: gfxcScannerPulse 1.5s infinite ease-in-out;
       }
       .gfxc-scanner-pill {
-        font-size: 9.5px;
+        font-size: 9px;
         font-weight: 800;
         padding: 2px 8px;
         border-radius: 999px;
-        background: rgba(168, 85, 247, 0.22);
-        color: #d8b4fe;
-        border: 1px solid rgba(192, 132, 252, 0.4);
+        background: rgba(168, 85, 247, 0.24);
+        color: #e9d5ff;
+        border: 1px solid rgba(192, 132, 252, 0.42);
         white-space: nowrap;
       }
       .gfxc-scanner-slot-box {
         border: 1px dashed rgba(192, 132, 252, 0.36);
-        background: rgba(15, 23, 42, 0.35);
-        border-radius: 10px;
-        padding: 7px 10px;
+        background: rgba(15, 23, 42, 0.5);
+        border-radius: 8px;
+        padding: 4px 9px;
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        font-size: 11px;
-        color: #f3e8ff;
+        font-size: 10.5px;
+        font-weight: 700;
+        color: #f5f3ff;
+        overflow: hidden;
       }
-      .gfxc-scanner-slot-sub {
-        font-size: 9.5px;
-        opacity: 0.8;
+      #gfxc-scanner-active-target {
+        overflow: hidden;
+        text-overflow: ellipsis;
         white-space: nowrap;
       }
+      .gfxc-scanner-slot-sub {
+        font-size: 9px;
+        font-weight: 800;
+        color: #c4b5fd;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
 
-      /* 2. NAVIGASI CEPAT 6 KATEGORI SLIDE */
+      /* 2. WORKSPACE CHART FULL MENTOK BAWAH & TERKUNCI */
+      #${ROOT_ID} {
+        width: 100%;
+        height: calc(100dvh - 122px);
+        min-height: 460px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        overflow: hidden;
+        overscroll-behavior: none;
+      }
+
+      /* 3. BAR NAVIGASI 6 KATEGORI */
       .gfxc-chart-cat-bar {
         flex: 0 0 auto;
         display: flex;
         align-items: center;
         gap: 6px;
         overflow-x: auto;
+        overflow-y: hidden;
         scrollbar-width: none;
-        padding: 1px 0;
+        padding: 1px 2px;
       }
       .gfxc-chart-cat-bar::-webkit-scrollbar { display: none; }
       .gfxc-cat-tab {
@@ -182,19 +214,19 @@
         font-size: 10.5px;
         font-weight: 800;
         border: 1px solid rgba(255, 255, 255, 0.16);
-        background: rgba(15, 23, 42, 0.42);
+        background: rgba(15, 23, 42, 0.45);
         color: #cbd5e1;
         cursor: pointer;
-        transition: all 0.18s ease;
+        transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
         white-space: nowrap;
       }
       .gfxc-cat-tab.active {
-        background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(6, 182, 212, 0.28));
-        border-color: rgba(52, 211, 153, 0.65);
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.3), rgba(6, 182, 212, 0.3));
+        border-color: rgba(52, 211, 153, 0.72);
         color: #ecfdf5;
       }
 
-      /* 3. TRACK 6 SLIDE HORIZONTAL FULL MENTOK BAWAH */
+      /* 4. TRACK 6 SLIDE HORIZONTAL */
       .gfxc-chart-slides-track {
         flex: 1 1 auto;
         min-height: 0;
@@ -207,6 +239,8 @@
         scroll-snap-type: x mandatory;
         scroll-behavior: smooth;
         -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+        overscroll-behavior-y: none;
         scrollbar-width: none;
         gap: 10px;
       }
@@ -226,10 +260,10 @@
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
         border-radius: 20px 20px 0 0;
-        padding: 12px 12px 86px 12px;
+        padding: 12px 12px 88px 12px;
         display: flex;
         flex-direction: column;
-        gap: 9px;
+        gap: 8px;
         overflow: hidden;
       }
 
@@ -243,15 +277,16 @@
       .gfxc-chart-slide-title {
         font-size: 13px;
         font-weight: 900;
-        letter-spacing: 0.3px;
+        letter-spacing: 0.25px;
+        white-space: nowrap;
       }
       .gfxc-chart-slide-sub {
         font-size: 9.8px;
         opacity: 0.8;
-        margin-top: 1px;
+        margin-top: 2px;
       }
       .gfxc-pepperstone-badge {
-        font-size: 9.5px;
+        font-size: 9.2px;
         font-weight: 800;
         padding: 4px 8px;
         border-radius: 8px;
@@ -259,6 +294,7 @@
         color: #7dd3fc;
         border: 1px solid rgba(56, 189, 248, 0.38);
         white-space: nowrap;
+        flex-shrink: 0;
       }
 
       .gfxc-toolbar-row {
@@ -278,33 +314,34 @@
       .gfxc-sym-pill, .gfxc-tf-pill {
         font-size: 9.5px;
         font-weight: 800;
-        padding: 3px 7px;
+        padding: 4px 8px;
         border-radius: 6px;
         border: 1px solid rgba(255, 255, 255, 0.14);
-        background: rgba(15, 23, 42, 0.45);
+        background: rgba(15, 23, 42, 0.48);
         color: #cbd5e1;
         cursor: pointer;
+        user-select: none;
       }
       .gfxc-sym-pill.active {
-        background: rgba(16, 185, 129, 0.24);
-        border-color: rgba(52, 211, 153, 0.55);
+        background: rgba(16, 185, 129, 0.26);
+        border-color: rgba(52, 211, 153, 0.65);
         color: #6ee7b7;
       }
       .gfxc-tf-pill.active {
-        background: rgba(56, 189, 248, 0.24);
-        border-color: rgba(56, 189, 248, 0.55);
+        background: rgba(56, 189, 248, 0.26);
+        border-color: rgba(56, 189, 248, 0.65);
         color: #7dd3fc;
       }
 
-      /* 4. WADAH CHART DIPERLUAS (BELUM MENAMPILKAN GRAFIK) */
+      /* 5. WADAH CHART DIPERLUAS */
       .gfxc-chart-receptacle {
         flex: 1 1 auto;
-        min-height: 290px;
+        min-height: 310px;
         width: 100%;
         box-sizing: border-box;
-        border: 1.5px dashed rgba(148, 163, 184, 0.38);
+        border: 1.5px dashed rgba(148, 163, 184, 0.4);
         border-radius: 16px;
-        background: linear-gradient(160deg, rgba(16, 185, 129, 0.08), rgba(15, 23, 42, 0.42));
+        background: linear-gradient(160deg, rgba(16, 185, 129, 0.08), rgba(15, 23, 42, 0.44));
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -318,10 +355,10 @@
         font-size: 10px;
         font-weight: 800;
         letter-spacing: 0.4px;
-        padding: 3px 9px;
+        padding: 3px 10px;
         border-radius: 999px;
-        background: rgba(15, 23, 42, 0.62);
-        border: 1px solid rgba(56, 189, 248, 0.35);
+        background: rgba(15, 23, 42, 0.68);
+        border: 1px solid rgba(56, 189, 248, 0.4);
         color: #38bdf8;
       }
       .gfxc-receptacle-main {
@@ -331,8 +368,8 @@
       }
       .gfxc-receptacle-meta {
         font-size: 10.5px;
-        opacity: 0.78;
-        max-width: 280px;
+        opacity: 0.8;
+        max-width: 290px;
         line-height: 1.45;
       }
     `;
@@ -350,6 +387,7 @@
   function getTopHeaderBottom() {
     const candidates = Array.from(document.querySelectorAll("header, nav, div"));
     const matches = candidates.filter((el) => {
+      if (el.id === SCANNER_BAR_ID) return false;
       const rect = el.getBoundingClientRect();
       if (rect.top > 10 || rect.height < 36 || rect.height > 85) return false;
       const txt = el.textContent || "";
@@ -362,6 +400,34 @@
     return 50;
   }
 
+  function ensureFixedScannerBar() {
+    let bar = document.getElementById(SCANNER_BAR_ID);
+    if (!bar) {
+      const activeCat = SLIDE_CATEGORIES[chartState.activeSlideIndex] || SLIDE_CATEGORIES[0];
+      const activeSym = chartState.selectedSymbols[activeCat.id] || activeCat.defaultSymbol;
+
+      bar = document.createElement("div");
+      bar.id = SCANNER_BAR_ID;
+      bar.setAttribute("role", "region");
+      bar.setAttribute("aria-label", "AI Chart Pattern Scanner");
+      bar.innerHTML = `
+        <div class="gfxc-scanner-head">
+          <div class="gfxc-scanner-title">
+            <span class="gfxc-scanner-dot"></span>
+            <span>AI CHART PATTERN SCANNER</span>
+          </div>
+          <span class="gfxc-scanner-pill">PEPPERSTONE • STANDBY</span>
+        </div>
+        <div class="gfxc-scanner-slot-box">
+          <span id="gfxc-scanner-active-target">[ Slot Deteksi Pola AI • ${escapeHtml(activeCat.label)}: ${escapeHtml(activeSym)} (${escapeHtml(chartState.activeTimeframe)}) ]</span>
+          <span class="gfxc-scanner-slot-sub">6 Slide Siap</span>
+        </div>
+      `;
+      document.body.appendChild(bar);
+    }
+    return bar;
+  }
+
   function scheduleSyncChartLayout() {
     if (layoutRafScheduled) return;
     layoutRafScheduled = true;
@@ -372,13 +438,24 @@
   }
 
   function syncChartFlushLayout() {
+    const scannerBar = ensureFixedScannerBar();
     const chartPanel = document.querySelector('[data-gfxc-chart-host="1"]');
     const root = document.getElementById(ROOT_ID);
-    if (!chartPanel || chartPanel.offsetParent === null || !root) return;
+
+    const isChartActive = Boolean(chartPanel && chartPanel.offsetParent !== null && root);
+    if (!isChartActive) {
+      if (scannerBar.style.display !== "none") scannerBar.style.display = "none";
+      return;
+    }
 
     const headerBottom = getTopHeaderBottom();
+    if (scannerBar.style.display !== "flex") scannerBar.style.display = "flex";
+    const desiredScannerTop = `${headerBottom}px`;
+    if (scannerBar.style.top !== desiredScannerTop) {
+      scannerBar.style.top = desiredScannerTop;
+    }
 
-    // Hilangkan padding/margin atas pembungkus agar AI Chart Pattern Scanner mentok ke garis bawah GenZ Forex
+    // Kunci wrapper agar halaman tidak ikut ter-scroll vertikal
     let p = root.parentElement;
     while (p && p !== document.body) {
       const pRect = p.getBoundingClientRect();
@@ -387,20 +464,20 @@
         if (parseFloat(cs.paddingTop) > 0) p.style.paddingTop = "0px";
         if (parseFloat(cs.marginTop) > 0) p.style.marginTop = "0px";
       }
+      if (p.scrollTop !== 0) p.scrollTop = 0;
       p = p.parentElement;
     }
 
-    const targetTop = headerBottom + TOP_GAP;
+    const targetRootTop = headerBottom + SCANNER_HEIGHT + TOP_GAP;
     const currentMarginTop = parseFloat(root.style.marginTop || "0") || 0;
     const currentRectTop = root.getBoundingClientRect().top;
-    const delta = Math.round(targetTop - currentRectTop);
+    const delta = Math.round(targetRootTop - currentRectTop);
 
     if (Math.abs(delta) > 1) {
       root.style.marginTop = `${currentMarginTop + delta}px`;
     }
 
-    // Tinggi penuh sampai mentok bawah layar (sama seperti tab News)
-    const fullHeight = `${Math.max(460, Math.floor(window.innerHeight - targetTop))}px`;
+    const fullHeight = `${Math.max(440, Math.floor(window.innerHeight - targetRootTop))}px`;
     if (root.style.height !== fullHeight) {
       root.style.height = fullHeight;
     }
@@ -415,12 +492,54 @@
     }
   }
 
-  function renderChartWorkspace() {
+  function syncActiveCategoryTab(scrollTabIntoView = true) {
+    const root = document.getElementById(ROOT_ID);
+    if (!root) return;
+    const catTabs = Array.from(root.querySelectorAll(".gfxc-cat-tab"));
+    catTabs.forEach((t, i) => {
+      const isActive = i === chartState.activeSlideIndex;
+      t.classList.toggle("active", isActive);
+      if (isActive && scrollTabIntoView) {
+        try {
+          t.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        } catch (_) {}
+      }
+    });
+  }
+
+  // Pembaruan langsung (in-place) tanpa menghapus DOM sehingga posisi slide tidak pernah reset
+  function applySelectionInPlace() {
     const root = document.getElementById(ROOT_ID);
     if (!root) return;
 
-    const activeCat = SLIDE_CATEGORIES[chartState.activeSlideIndex] || SLIDE_CATEGORIES[0];
-    const activeSym = chartState.selectedSymbols[activeCat.id] || activeCat.defaultSymbol;
+    SLIDE_CATEGORIES.forEach((cat) => {
+      const selectedSym = chartState.selectedSymbols[cat.id] || cat.defaultSymbol;
+
+      root.querySelectorAll(`.gfxc-sym-pill[data-cat-id="${cat.id}"]`).forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-symbol") === selectedSym);
+      });
+
+      const slot = document.getElementById(cat.slotId);
+      if (slot) {
+        slot.setAttribute("data-symbol", selectedSym);
+        slot.setAttribute("data-timeframe", chartState.activeTimeframe);
+        const tag = slot.querySelector(".gfxc-receptacle-tag");
+        if (tag) {
+          tag.textContent = `PEPPERSTONE • ${selectedSym} • ${chartState.activeTimeframe}`;
+        }
+      }
+    });
+
+    root.querySelectorAll(".gfxc-tf-pill").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-tf") === chartState.activeTimeframe);
+    });
+
+    updateScannerInfoBar();
+  }
+
+  function renderChartWorkspace() {
+    const root = document.getElementById(ROOT_ID);
+    if (!root) return;
 
     const categoryTabsHtml = SLIDE_CATEGORIES.map(
       (cat, idx) => `
@@ -468,8 +587,8 @@
         <section class="gfxc-chart-slide" data-category="${escapeHtml(cat.id)}">
           <div class="gfxc-chart-slide-head">
             <div>
-              <div class="gfxc-chart-slide-title">GFXC • Wadah Chart ${escapeHtml(cat.label)} (${idx + 1}/6)</div>
-              <div class="gfxc-chart-slide-sub">Geser kiri/kanan untuk pindah kategori • Sumber: Pepperstone</div>
+              <div class="gfxc-chart-slide-title">GFXC • ${escapeHtml(cat.label)} (${idx + 1}/6)</div>
+              <div class="gfxc-chart-slide-sub">Sumber: Pepperstone • Geser kiri/kanan →</div>
             </div>
             <span class="gfxc-pepperstone-badge">${escapeHtml(cat.badge)}</span>
           </div>
@@ -498,20 +617,6 @@
     }).join("");
 
     root.innerHTML = `
-      <div id="gfxc-ai-pattern-scanner-top" class="gfxc-top-scanner-card">
-        <div class="gfxc-scanner-head">
-          <div class="gfxc-scanner-title">
-            <span class="gfxc-scanner-dot"></span>
-            <span>AI CHART PATTERN SCANNER</span>
-          </div>
-          <span class="gfxc-scanner-pill">PEPPERSTONE • STANDBY</span>
-        </div>
-        <div class="gfxc-scanner-slot-box">
-          <span id="gfxc-scanner-active-target">[ Slot Deteksi Pola AI • ${escapeHtml(activeCat.label)}: ${escapeHtml(activeSym)} (${escapeHtml(chartState.activeTimeframe)}) ]</span>
-          <span class="gfxc-scanner-slot-sub">6 Kategori Siap</span>
-        </div>
-      </div>
-
       <div class="gfxc-chart-cat-bar" role="tablist" aria-label="Kategori Wadah Chart">
         ${categoryTabsHtml}
       </div>
@@ -522,6 +627,7 @@
     `;
 
     bindWorkspaceEvents();
+    updateScannerInfoBar();
     scheduleSyncChartLayout();
   }
 
@@ -533,10 +639,12 @@
     const catTabs = Array.from(root.querySelectorAll(".gfxc-cat-tab"));
 
     catTabs.forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
         const idx = Number(btn.getAttribute("data-slide-idx") || 0);
         chartState.activeSlideIndex = idx;
-        catTabs.forEach((t, i) => t.classList.toggle("active", i === idx));
+        programmaticScrollLockUntil = Date.now() + 450;
+        syncActiveCategoryTab(true);
         updateScannerInfoBar();
         if (track) {
           const slideEl = track.children[idx];
@@ -552,46 +660,44 @@
       track.addEventListener(
         "scroll",
         () => {
+          if (Date.now() < programmaticScrollLockUntil) return;
           clearTimeout(scrollDebounce);
           scrollDebounce = setTimeout(() => {
-            const width = track.clientWidth || 1;
+            const firstSlide = track.children[0];
+            const stepWidth = firstSlide ? firstSlide.offsetWidth + 10 : track.clientWidth || 1;
             const idx = Math.min(
               SLIDE_CATEGORIES.length - 1,
-              Math.max(0, Math.round(track.scrollLeft / width))
+              Math.max(0, Math.round(track.scrollLeft / stepWidth))
             );
             if (idx !== chartState.activeSlideIndex) {
               chartState.activeSlideIndex = idx;
-              catTabs.forEach((t, i) => t.classList.toggle("active", i === idx));
+              syncActiveCategoryTab(true);
               updateScannerInfoBar();
             }
-          }, 70);
+          }, 60);
         },
         { passive: true }
       );
     }
 
     root.querySelectorAll(".gfxc-sym-pill").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
         const catId = btn.getAttribute("data-cat-id");
         const sym = btn.getAttribute("data-symbol");
         if (!catId || !sym) return;
         chartState.selectedSymbols[catId] = sym;
-        const keepScrollLeft = track ? track.scrollLeft : 0;
-        renderChartWorkspace();
-        const newTrack = document.getElementById("gfxc-chart-slides-track");
-        if (newTrack) newTrack.scrollLeft = keepScrollLeft;
+        applySelectionInPlace();
       });
     });
 
     root.querySelectorAll(".gfxc-tf-pill").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
         const tf = btn.getAttribute("data-tf");
         if (!tf) return;
         chartState.activeTimeframe = tf;
-        const keepScrollLeft = track ? track.scrollLeft : 0;
-        renderChartWorkspace();
-        const newTrack = document.getElementById("gfxc-chart-slides-track");
-        if (newTrack) newTrack.scrollLeft = keepScrollLeft;
+        applySelectionInPlace();
       });
     });
   }
@@ -639,8 +745,12 @@
     isMounting = true;
 
     try {
+      ensureFixedScannerBar();
       const chartPanel = findChartContainer();
-      if (!chartPanel) return;
+      if (!chartPanel) {
+        scheduleSyncChartLayout();
+        return;
+      }
 
       chartPanel.setAttribute("data-gfxc-chart-host", "1");
 
@@ -655,6 +765,7 @@
         chartPanel.style.paddingBottom = "0px";
         chartPanel.style.marginTop = "0px";
         chartPanel.style.marginBottom = "0px";
+        chartPanel.style.overflow = "hidden";
         chartPanel.style.boxSizing = "border-box";
 
         const container = document.createElement("div");
