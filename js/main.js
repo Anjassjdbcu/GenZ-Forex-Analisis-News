@@ -1,4 +1,4 @@
-const TABS = ['beranda', 'chart', 'news', 'paket', 'cs', 'menu'];
+const TABS = ['beranda', 'chart', 'news', "calendar", 'paket', 'cs', 'menu'];
 const THEME_KEY = 'genz_forex_theme';
 let lenisInstance = null;
 let currentIndex = 0;
