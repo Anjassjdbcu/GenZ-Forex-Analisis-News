@@ -1591,6 +1591,29 @@
     );
   }
 
+  
+  async function tryLoadPythonAiSnapshot(activeIntervalMs) {
+    try {
+      const res = await fetch("./data/latest_news.json?t=" + Math.floor(Date.now() / 60000), {
+        cache: "no-store"
+      });
+      if (!res.ok) return false;
+      const snap = await res.json();
+      if (!snap || !snap.generatedAtTs) return false;
+      if (Date.now() - snap.generatedAtTs >= activeIntervalMs) return false;
+
+      if (Array.isArray(snap.feedSourcesActive)) state.feedSourcesActive = snap.feedSourcesActive;
+      if (Array.isArray(snap.rawMacroNews) && snap.rawMacroNews.length) state.rawMacroNews = snap.rawMacroNews;
+      if (Array.isArray(snap.rawGlobalNews) && snap.rawGlobalNews.length) state.rawGlobalNews = snap.rawGlobalNews;
+      if (Array.isArray(snap.aiSlides) && snap.aiSlides.length === 4) state.aiSlides = snap.aiSlides;
+      if (snap.masterSlide) Object.assign(state.masterSlide, snap.masterSlide);
+      state.lastUpdatedTs = snap.generatedAtTs;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   async function runScheduledAllNvidiaUpdate(force = false) {
     if (state.loading) return;
     const activeIntervalMs = getActiveUpdateIntervalMs();
@@ -1605,6 +1628,18 @@
 
     state.loading = true;
     renderCarouselContent();
+
+    if (!force) {
+      const gotPythonSnap = await tryLoadPythonAiSnapshot(activeIntervalMs);
+      if (gotPythonSnap) {
+        await fetchLiveBloombergTickerQuotes();
+        updateTickerTrackOnly();
+        state.loading = false;
+        saveCache();
+        renderCarouselContent();
+        return;
+      }
+    }
 
     const [pools, feeds] = await Promise.all([loadNvidiaOnlyPools(), fetchRealTimeGlobalFeeds()]);
 
