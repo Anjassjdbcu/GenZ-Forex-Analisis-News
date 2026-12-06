@@ -2,14 +2,19 @@
   "use strict";
 
   const STYLE_ID = "gfxc-calendar-data-style";
-  const CACHE_KEY = "gfxc_economic_calendar_data_v6";
-  const CACHE_TTL_MS = 30 * 60 * 1000;
+  const CACHE_KEY = "gfxc_economic_calendar_data_v9";
+  const SNAPSHOT_URL = "./data/latest_calendar.json";
+  const CACHE_TTL_MS = 10 * 60 * 1000;
 
   const state = {
     loading: false,
     impactFilter: "ALL",
     currencyFilter: "ALL",
     lastUpdatedTs: 0,
+    sourceLabel: "RapidAPI • 1 Hari Trading",
+    targetDayKey: "",
+    isWeekendPreview: false,
+    generatedAtWIB: "",
     events: [],
     isCalendarOpen: false,
   };
@@ -19,7 +24,6 @@
     const style = document.createElement("style");
     style.id = STYLE_ID;
     style.textContent = `
-      /* Dock 7 menu lebar penuh agar Beranda, Chart, News, Calendar, Paket, CS, Menu muat 100% */
       .gfxc-wide-dock {
         left: 4px !important;
         right: 4px !important;
@@ -72,7 +76,6 @@
         max-width: 100% !important;
       }
 
-      /* Gelombang Kaca Cair: respons instan tanpa delay */
       .gfxc-liquid-pill-fixed {
         position: absolute !important;
         top: 4px !important;
@@ -118,7 +121,7 @@
       }
       .gfxc-cal-subtitle {
         font-size: 10px;
-        opacity: 0.8;
+        opacity: 0.84;
         margin-top: 2px;
       }
       .gfxc-cal-badge {
@@ -126,11 +129,21 @@
         font-weight: 800;
         padding: 4px 9px;
         border-radius: 999px;
-        background: rgba(56, 189, 248, 0.18);
-        color: #7dd3fc;
-        border: 1px solid rgba(56, 189, 248, 0.38);
+        background: rgba(16, 185, 129, 0.18);
+        color: #6ee7b7;
+        border: 1px solid rgba(52, 211, 153, 0.42);
         white-space: nowrap;
         flex-shrink: 0;
+      }
+      .gfxc-cal-banner {
+        font-size: 10.5px;
+        line-height: 1.35;
+        padding: 8px 10px;
+        border-radius: 11px;
+        background: rgba(245, 158, 11, 0.14);
+        border: 1px solid rgba(251, 191, 36, 0.35);
+        color: #fde68a;
+        font-weight: 600;
       }
       .gfxc-cal-filters {
         display: flex;
@@ -192,13 +205,19 @@
         align-items: center;
         justify-content: space-between;
         gap: 6px;
+        flex-wrap: wrap;
       }
       .gfxc-cal-meta {
         display: flex;
         align-items: center;
         gap: 6px;
-        font-size: 10.5px;
+        font-size: 10.2px;
         font-weight: 800;
+        flex-wrap: wrap;
+      }
+      .gfxc-cal-date-pill {
+        color: #e2e8f0;
+        opacity: 0.92;
       }
       .gfxc-cal-time {
         color: #38bdf8;
@@ -207,7 +226,7 @@
       .gfxc-cal-curr {
         padding: 2px 6px;
         border-radius: 5px;
-        background: rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.12);
         font-size: 9.5px;
         font-weight: 800;
       }
@@ -275,20 +294,6 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
-  }
-
-  function getActiveSessionWIB() {
-    const h = Number(
-      new Date().toLocaleTimeString("en-US", {
-        timeZone: "Asia/Jakarta",
-        hour12: false,
-        hour: "2-digit",
-      })
-    );
-    if (h >= 19 && h < 23) return "London + NY";
-    if (h >= 14 && h < 19) return "Sesi Eropa";
-    if (h >= 6 && h < 14) return "Sesi Asia";
-    return "Sesi US";
   }
 
   function findBottomDockInfo() {
@@ -368,6 +373,10 @@
       if (saved && Array.isArray(saved.events) && saved.events.length) {
         state.events = saved.events;
         state.lastUpdatedTs = saved.lastUpdatedTs || 0;
+        state.sourceLabel = saved.sourceLabel || state.sourceLabel;
+        state.targetDayKey = saved.targetDayKey || "";
+        state.isWeekendPreview = Boolean(saved.isWeekendPreview);
+        state.generatedAtWIB = saved.generatedAtWIB || "";
         return true;
       }
     } catch (_) {}
@@ -380,71 +389,14 @@
         CACHE_KEY,
         JSON.stringify({
           lastUpdatedTs: state.lastUpdatedTs,
+          sourceLabel: state.sourceLabel,
+          targetDayKey: state.targetDayKey,
+          isWeekendPreview: state.isWeekendPreview,
+          generatedAtWIB: state.generatedAtWIB,
           events: state.events,
         })
       );
     } catch (_) {}
-  }
-
-  function getFallbackEvents() {
-    const dayStr = new Date().toLocaleDateString("id-ID", {
-      timeZone: "Asia/Jakarta",
-      weekday: "long",
-      day: "numeric",
-      month: "short",
-    });
-    return [
-      {
-        dayKey: dayStr,
-        timeWib: "19:30 WIB",
-        currency: "USD",
-        impact: "High",
-        title: "Non-Farm Employment Change & Unemployment Rate",
-        actual: "Menunggu",
-        forecast: "185K",
-        previous: "199K",
-      },
-      {
-        dayKey: dayStr,
-        timeWib: "19:30 WIB",
-        currency: "USD",
-        impact: "High",
-        title: "Core CPI m/m & Consumer Price Index y/y",
-        actual: "Menunggu",
-        forecast: "0.3%",
-        previous: "0.3%",
-      },
-      {
-        dayKey: dayStr,
-        timeWib: "21:00 WIB",
-        currency: "USD",
-        impact: "High",
-        title: "ISM Services PMI & JOLTS Job Openings",
-        actual: "Menunggu",
-        forecast: "52.4",
-        previous: "51.8",
-      },
-      {
-        dayKey: dayStr,
-        timeWib: "21:30 WIB",
-        currency: "USD",
-        impact: "Medium",
-        title: "Crude Oil Inventories (EIA)",
-        actual: "Menunggu",
-        forecast: "-1.2M",
-        previous: "1.8M",
-      },
-      {
-        dayKey: dayStr,
-        timeWib: "01:00 WIB",
-        currency: "USD",
-        impact: "High",
-        title: "FOMC Federal Funds Rate & Press Conference",
-        actual: "Menunggu",
-        forecast: "4.50%",
-        previous: "4.75%",
-      },
-    ];
   }
 
   function compareActual(actual, forecast) {
@@ -465,66 +417,28 @@
     state.loading = true;
     render();
 
-    const endpoints = [
-      "https://api.allorigins.win/raw?url=" +
-        encodeURIComponent("https://nfs.faireconomy.media/ff_calendar_thisweek.json"),
-      "https://api.codetabs.com/v1/proxy/?quest=" +
-        encodeURIComponent("https://nfs.faireconomy.media/ff_calendar_thisweek.json"),
-    ];
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 7000);
+      const res = await fetch(`${SNAPSHOT_URL}?t=${Math.floor(Date.now() / 60000)}`, {
+        cache: "no-store",
+        signal: ctrl.signal,
+      });
+      clearTimeout(timer);
 
-    let fetched = [];
-    for (const url of endpoints) {
-      try {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 8000);
-        const res = await fetch(url, { signal: ctrl.signal });
-        clearTimeout(timer);
-        if (!res.ok) continue;
-
-        const list = await res.json();
-        if (!Array.isArray(list) || !list.length) continue;
-
-        fetched = list
-          .filter((ev) => ev && ev.title && !/holiday/i.test(ev.impact || ""))
-          .map((ev) => {
-            const dt = ev.date ? new Date(ev.date) : null;
-            const valid = dt && !isNaN(dt.getTime());
-            return {
-              dayKey: valid
-                ? dt.toLocaleDateString("id-ID", {
-                    timeZone: "Asia/Jakarta",
-                    weekday: "long",
-                    day: "numeric",
-                    month: "short",
-                  })
-                : "Jadwal Minggu Ini",
-              timeWib: valid
-                ? dt.toLocaleTimeString("id-ID", {
-                    timeZone: "Asia/Jakarta",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  }) + " WIB"
-                : "Tentatif",
-              currency: String(ev.country || "USD").toUpperCase(),
-              impact: String(ev.impact || "Medium"),
-              title: String(ev.title || "").trim(),
-              actual: String(ev.actual || "").trim() || "Menunggu",
-              forecast: String(ev.forecast || "").trim() || "-",
-              previous: String(ev.previous || "").trim() || "-",
-            };
-          });
-
-        if (fetched.length) break;
-      } catch (_) {}
-    }
-
-    if (fetched.length) {
-      state.events = fetched;
-      state.lastUpdatedTs = Date.now();
-      saveCache();
-    } else if (!state.events.length) {
-      state.events = getFallbackEvents();
-    }
+      if (res.ok) {
+        const snap = await res.json();
+        if (snap && Array.isArray(snap.events)) {
+          state.events = snap.events;
+          state.sourceLabel = snap.sourceLabel || "RapidAPI • 1 Hari Trading";
+          state.targetDayKey = snap.targetDayKey || "";
+          state.isWeekendPreview = Boolean(snap.isWeekendPreview);
+          state.generatedAtWIB = snap.generatedAtWIB || "";
+          state.lastUpdatedTs = Date.now();
+          saveCache();
+        }
+      }
+    } catch (_) {}
 
     state.loading = false;
     render();
@@ -562,8 +476,7 @@
     const target = ensureTargetContainer();
     if (!target) return;
 
-    const sourceList = state.events.length ? state.events : getFallbackEvents();
-    const filtered = sourceList.filter((ev) => {
+    const filtered = state.events.filter((ev) => {
       if (state.impactFilter === "HIGH" && !/high/i.test(ev.impact)) return false;
       if (state.impactFilter === "MEDIUM" && !/medium/i.test(ev.impact)) return false;
       if (state.currencyFilter === "OTHER") {
@@ -572,12 +485,6 @@
         if (ev.currency !== state.currencyFilter) return false;
       }
       return true;
-    });
-
-    const grouped = new Map();
-    filtered.forEach((ev) => {
-      if (!grouped.has(ev.dayKey)) grouped.set(ev.dayKey, []);
-      grouped.get(ev.dayKey).push(ev);
     });
 
     const impactBtns = [
@@ -605,76 +512,87 @@
       )
       .join("");
 
+    const headerDayLabel = state.targetDayKey || (state.events[0] && state.events[0].dayKey) || "Jadwal Trading";
+    const weekendBanner = state.isWeekendPreview
+      ? `<div class="gfxc-cal-banner">Pasar akhir pekan libur — menampilkan seluruh jadwal pembukaan hari <strong>${escapeHtml(headerDayLabel)}</strong> (hemat 1 request/hari).</div>`
+      : "";
+
     let listHtml = "";
-    if (!grouped.size) {
+    if (!filtered.length) {
       listHtml = `
         <div class="gfxc-cal-item" style="text-align:center;padding:18px;">
-          <div class="gfxc-cal-ev-name">Tidak ada jadwal rilis untuk filter ini</div>
-          <div style="font-size:10.5px;opacity:0.78;">Pilih "Semua Dampak" atau "Semua Pair" untuk melihat seluruh jadwal minggu ini.</div>
+          <div class="gfxc-cal-ev-name">${state.loading ? "Memuat jadwal 1 hari dari RapidAPI..." : "Tidak ada jadwal rilis untuk filter ini"}</div>
+          <div style="font-size:10.5px;opacity:0.78;">${state.loading ? "Sinkronisasi Hari, Tanggal, Jam WIB, Forecast, Previous & Actual." : "Pilih \"Semua Dampak\" atau \"Semua Pair\" untuk melihat seluruh rilis hari ini."}</div>
         </div>
       `;
     } else {
-      grouped.forEach((items, dayLabel) => {
-        const cards = items
-          .map((ev) => {
-            const impClass = /high/i.test(ev.impact)
-              ? "gfxc-imp-high"
-              : /medium/i.test(ev.impact)
-              ? "gfxc-imp-med"
-              : "gfxc-imp-low";
-            const actualClass = compareActual(ev.actual, ev.forecast);
-            return `
-              <div class="gfxc-cal-item">
-                <div class="gfxc-cal-item-top">
-                  <div class="gfxc-cal-meta">
-                    <span class="gfxc-cal-time">${escapeHtml(ev.timeWib)}</span>
-                    <span class="gfxc-cal-curr">${escapeHtml(ev.currency)}</span>
-                  </div>
-                  <span class="gfxc-cal-imp ${impClass}">${escapeHtml(ev.impact)}</span>
+      const cards = filtered
+        .map((ev) => {
+          const impClass = /high/i.test(ev.impact)
+            ? "gfxc-imp-high"
+            : /medium/i.test(ev.impact)
+            ? "gfxc-imp-med"
+            : "gfxc-imp-low";
+          const actualClass = compareActual(ev.actual, ev.forecast);
+          const dayAndDate = ev.dayKey || headerDayLabel;
+          return `
+            <div class="gfxc-cal-item">
+              <div class="gfxc-cal-item-top">
+                <div class="gfxc-cal-meta">
+                  <span class="gfxc-cal-date-pill">${escapeHtml(dayAndDate)}</span>
+                  <span>•</span>
+                  <span class="gfxc-cal-time">${escapeHtml(ev.timeWib)}</span>
+                  <span class="gfxc-cal-curr">${escapeHtml(ev.currency)}</span>
                 </div>
-                <div class="gfxc-cal-ev-name">${escapeHtml(ev.title)}</div>
-                <div class="gfxc-cal-grid">
-                  <div class="gfxc-cal-cell">
-                    <span class="gfxc-cal-lbl">Aktual</span>
-                    <span class="gfxc-cal-val ${actualClass}">${escapeHtml(ev.actual)}</span>
-                  </div>
-                  <div class="gfxc-cal-cell">
-                    <span class="gfxc-cal-lbl">Perkiraan</span>
-                    <span class="gfxc-cal-val">${escapeHtml(ev.forecast)}</span>
-                  </div>
-                  <div class="gfxc-cal-cell">
-                    <span class="gfxc-cal-lbl">Sebelumnya</span>
-                    <span class="gfxc-cal-val">${escapeHtml(ev.previous)}</span>
-                  </div>
+                <span class="gfxc-cal-imp ${impClass}">${escapeHtml(ev.impact)}</span>
+              </div>
+              <div class="gfxc-cal-ev-name">${escapeHtml(ev.title)}</div>
+              <div class="gfxc-cal-grid">
+                <div class="gfxc-cal-cell">
+                  <span class="gfxc-cal-lbl">Actual</span>
+                  <span class="gfxc-cal-val ${actualClass}">${escapeHtml(ev.actual)}</span>
+                </div>
+                <div class="gfxc-cal-cell">
+                  <span class="gfxc-cal-lbl">Forecast</span>
+                  <span class="gfxc-cal-val">${escapeHtml(ev.forecast)}</span>
+                </div>
+                <div class="gfxc-cal-cell">
+                  <span class="gfxc-cal-lbl">Previous</span>
+                  <span class="gfxc-cal-val">${escapeHtml(ev.previous)}</span>
                 </div>
               </div>
-            `;
-          })
-          .join("");
-
-        listHtml += `
-          <div class="gfxc-cal-day-group">
-            <div class="gfxc-cal-day-head">
-              <span>${escapeHtml(dayLabel)}</span>
-              <span style="opacity:0.75;font-size:9.5px;">${items.length} Rilis</span>
             </div>
-            ${cards}
+          `;
+        })
+        .join("");
+
+      listHtml = `
+        <div class="gfxc-cal-day-group">
+          <div class="gfxc-cal-day-head">
+            <span>${escapeHtml(headerDayLabel)}</span>
+            <span style="opacity:0.78;font-size:9.5px;">${filtered.length} Berita</span>
           </div>
-        `;
-      });
+          ${cards}
+        </div>
+      `;
     }
 
-    const badgeText = state.loading ? "MEMUAT..." : getActiveSessionWIB();
+    const subInfo = state.generatedAtWIB
+      ? `${state.sourceLabel} • Update ${state.generatedAtWIB}`
+      : `${state.sourceLabel} • Zona Waktu WIB`;
+    const badgeText = state.loading ? "MEMUAT..." : "1-Day Mode";
 
     target.innerHTML = `
       <div class="gfxc-cal-wrap">
         <div class="gfxc-cal-header">
           <div>
-            <div class="gfxc-cal-title">Kalender Ekonomi Global</div>
-            <div class="gfxc-cal-subtitle">Forex Factory • Zona Waktu WIB (Asia/Jakarta)</div>
+            <div class="gfxc-cal-title">Kalender Ekonomi • ${escapeHtml(headerDayLabel)}</div>
+            <div class="gfxc-cal-subtitle">${escapeHtml(subInfo)}</div>
           </div>
           <span class="gfxc-cal-badge">${escapeHtml(badgeText)}</span>
         </div>
+
+        ${weekendBanner}
 
         <div class="gfxc-cal-filters">
           <div class="gfxc-cal-row">${impactBtns}</div>
@@ -712,7 +630,6 @@
 
     const host = getCalendarHostPanel();
     if (host) {
-      // Pastikan hanya panel saudara yang merupakan tab lain yang disembunyikan, dan bisa dibuka kembali oleh router bawaan
       if (host.parentElement) {
         Array.from(host.parentElement.children).forEach((sib) => {
           if (sib !== host && /^(SECTION|DIV|ARTICLE)$/i.test(sib.tagName)) {
@@ -738,7 +655,6 @@
       host.classList.remove("active", "is-active", "show");
       host.style.display = "none";
 
-      // Kembalikan hak kontrol display ke router utama untuk semua tab saudara!
       if (host.parentElement) {
         Array.from(host.parentElement.children).forEach((sib) => {
           if (sib !== host) {
@@ -750,7 +666,6 @@
       }
     }
 
-    // Jika router bawaan hanya mengandalkan class .active, pastikan tab yang diklik ikut aktif
     if (clickedTabLabel && host && host.parentElement) {
       const key = clickedTabLabel.toLowerCase();
       const targetSibling = Array.from(host.parentElement.children).find((sib) => {
@@ -779,12 +694,10 @@
     const touchedBtn = dockInfo.navButtons.find((b) => b === e.target || b.contains(e.target));
     if (!touchedBtn) return;
 
-    // 1. Geser gelembung kaca cair 0ms tepat saat layar disentuh
     dockInfo.navButtons.forEach((b) => b.classList.remove("active"));
     touchedBtn.classList.add("active");
     snapLiquidPillToButton(touchedBtn);
 
-    // 2. Buka/tutup panel Calendar tanpa merusak tab lain
     const label = (touchedBtn.textContent || "").trim();
     if (/^calendar$/i.test(label)) {
       openCalendarPanel();
@@ -798,6 +711,7 @@
     restoreCache();
     closeCalendarPanel();
     render();
+    fetchCalendarData(false);
 
     snapLiquidPillToButton();
     setTimeout(() => snapLiquidPillToButton(), 120);
