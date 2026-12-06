@@ -100,9 +100,10 @@ def get_target_trading_day(now_wib: datetime):
 def query_supabase_table(sb_url: str, sb_key: str, table_name: str) -> list:
     headers = {
         "apikey": sb_key,
-        "Authorization": f"Bearer {sb_key}",
         "Accept": "application/json",
     }
+    if sb_key.startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {sb_key}"
     req = urllib.request.Request(f"{sb_url}/rest/v1/{table_name}?select=*", headers=headers)
     with urllib.request.urlopen(req, timeout=12) as resp:
         data = json.loads(resp.read().decode("utf-8", errors="ignore"))
