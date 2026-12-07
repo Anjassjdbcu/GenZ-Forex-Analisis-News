@@ -8,61 +8,110 @@
   const TOP_GAP = 8;
 
   const SLIDE_CATEGORIES = [
-    {
-      id: "crypto",
-      label: "Crypto",
-      badge: "PEPPERSTONE • CRYPTO",
-      slotId: "gfxc-chart-slot-crypto",
-      defaultSymbol: "BTC/USD",
-      symbols: ["BTC/USD", "ETH/USD", "SOL/USD", "XRP/USD"],
-      desc: "Wadah Chart Crypto (Pepperstone Feed) — Siap Dibangun",
-    },
-    {
-      id: "forex",
-      label: "Forex",
-      badge: "PEPPERSTONE • FOREX",
-      slotId: "gfxc-chart-slot-forex",
-      defaultSymbol: "EUR/USD",
-      symbols: ["EUR/USD", "GBP/USD", "USD/JPY", "USD/CHF"],
-      desc: "Wadah Chart Forex (Pepperstone Feed) — Siap Dibangun",
-    },
-    {
-      id: "stock",
-      label: "Stock",
-      badge: "PEPPERSTONE • STOCK",
-      slotId: "gfxc-chart-slot-stock",
-      defaultSymbol: "NVDA.US",
-      symbols: ["NVDA.US", "AAPL.US", "TSLA.US", "MSFT.US"],
-      desc: "Wadah Chart Stock (Pepperstone Feed) — Siap Dibangun",
-    },
-    {
-      id: "comoditi",
-      label: "Comoditi",
-      badge: "PEPPERSTONE • COMODITI",
-      slotId: "gfxc-chart-slot-comoditi",
-      defaultSymbol: "XAU/USD",
-      symbols: ["XAU/USD", "XAG/USD", "XPT/USD", "COPPER"],
-      desc: "Wadah Chart Comoditi (Pepperstone Feed) — Siap Dibangun",
-    },
-    {
-      id: "energi",
-      label: "Energi",
-      badge: "PEPPERSTONE • ENERGI",
-      slotId: "gfxc-chart-slot-energi",
-      defaultSymbol: "XTI/USD",
-      symbols: ["XTI/USD", "XBR/USD", "XNG/USD"],
-      desc: "Wadah Chart Energi (Pepperstone Feed) — Siap Dibangun",
-    },
-    {
-      id: "soft-comoditi",
-      label: "Soft Comoditi",
-      badge: "PEPPERSTONE • SOFT",
-      slotId: "gfxc-chart-slot-soft-comoditi",
-      defaultSymbol: "COCOA",
-      symbols: ["COCOA", "COFFEE", "SUGAR", "COTTON"],
-      desc: "Wadah Chart Soft Comoditi (Pepperstone Feed) — Siap Dibangun",
-    },
-  ];
+  {
+    id: "crypto",
+    label: "Crypto",
+    badge: "PEPPERSTONE • CRYPTO",
+    slotId: "gfxc-chart-slot-crypto",
+    defaultSymbol: "BTC/USD",
+    symbols: ["BTC/USD", "ETH/USD", "LTC/USD", "XRP/USD", "BCH/USD"],
+    desc: "Wadah Chart Crypto (Pepperstone Feed) — Siap Dibangun"
+  },
+  {
+    id: "forex",
+    label: "Forex",
+    badge: "PEPPERSTONE • FOREX",
+    slotId: "gfxc-chart-slot-forex",
+    defaultSymbol: "EUR/USD",
+    symbols: [
+      "EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD", "USD/CHF", "NZD/USD",
+      "USD/CAD", "EUR/GBP", "EUR/JPY", "GBP/JPY", "AUD/NZD", "CHF/JPY",
+      "USD/IDR", "USDX", "USD/SGD", "USD/MXN", "USD/ZAR", "EUR/TRY"
+    ],
+    desc: "Wadah Chart Forex (Pepperstone Feed) — Siap Dibangun"
+  },
+  {
+    id: "stock",
+    label: "Stock",
+    badge: "PEPPERSTONE • STOCK",
+    slotId: "gfxc-chart-slot-stock",
+    defaultSymbol: "AAPL",
+    symbols: ["AAPL", "TSLA", "NVDA", "MSFT", "AMZN"],
+    desc: "Wadah Chart Stock AS (Pepperstone Feed) — Siap Dibangun"
+  },
+  {
+    id: "comoditi",
+    label: "Comoditi",
+    badge: "PEPPERSTONE • COMODITI",
+    slotId: "gfxc-chart-slot-comoditi",
+    defaultSymbol: "XAU/USD",
+    symbols: ["XAU/USD", "XAG/USD", "XPT/USD", "XPD/USD"],
+    desc: "Wadah Chart Comoditi (Pepperstone Feed) — Siap Dibangun"
+  },
+  {
+    id: "energi",
+    label: "Energi",
+    badge: "PEPPERSTONE • ENERGI",
+    slotId: "gfxc-chart-slot-energi",
+    defaultSymbol: "BRENT",
+    symbols: ["BRENT", "WTI", "NATGAS"],
+    desc: "Wadah Chart Energi (Pepperstone Feed) — Siap Dibangun"
+  },
+  {
+    id: "soft-comoditi",
+    label: "Soft Comoditi",
+    badge: "PEPPERSTONE • SOFT",
+    slotId: "gfxc-chart-slot-soft-comoditi",
+    defaultSymbol: "COCOA",
+    symbols: ["COCOA", "COFFEE", "COTTON", "SUGAR", "CORN", "WHEAT", "SOYBN"],
+    desc: "Wadah Chart Soft Comoditi (Pepperstone Feed) — Siap Dibangun"
+  },
+  {
+    id: "stock-intl",
+    label: "Stock Intl",
+    badge: "PEPPERSTONE • INTL STOCK",
+    slotId: "gfxc-chart-slot-stock-intl",
+    defaultSymbol: "SHEL.UK",
+    symbols: ["SHEL.UK", "AZN.UK", "HSBA.UK", "BHP.AU", "CBA.AU", "SAP.DE", "SIE.DE", "MC.FR", "TTE.FR"],
+    desc: "Wadah Chart Stock Internasional UK, ASX, Jerman & Prancis (Pepperstone Feed) — Siap Dibangun"
+  },
+  {
+    id: "etfs",
+    label: "ETFs",
+    badge: "PEPPERSTONE • ETFs",
+    slotId: "gfxc-chart-slot-etfs",
+    defaultSymbol: "SPY",
+    symbols: ["SPY", "QQQ"],
+    desc: "Wadah Chart ETFs (Pepperstone Feed) — Siap Dibangun"
+  },
+  {
+    id: "indices",
+    label: "Indices",
+    badge: "PEPPERSTONE • INDICES",
+    slotId: "gfxc-chart-slot-indices",
+    defaultSymbol: "US500",
+    symbols: ["US500", "NAS100", "US30", "UK100", "GER40", "AUS200", "HK50", "JPN225"],
+    desc: "Wadah Chart Indices Global (Pepperstone Feed) — Siap Dibangun"
+  },
+  {
+    id: "alt-meme",
+    label: "Alt & Meme",
+    badge: "PEPPERSTONE • ALT & MEME",
+    slotId: "gfxc-chart-slot-alt-meme",
+    defaultSymbol: "SOL",
+    symbols: ["SOL", "ADA", "DOGE", "SHIB", "PEPE", "LINK"],
+    desc: "Wadah Chart Alt Coin & Meme Coin (Pepperstone Feed) — Siap Dibangun"
+  },
+  {
+    id: "currency-index",
+    label: "Currency Index",
+    badge: "PEPPERSTONE • INDEX FX",
+    slotId: "gfxc-chart-slot-currency-index",
+    defaultSymbol: "USDX",
+    symbols: ["USDX", "EURX", "GBPX"],
+    desc: "Wadah Chart Currency Index (Pepperstone Feed) — Siap Dibangun"
+  }
+];
 
   const TIMEFRAMES = ["M1", "M5", "M15", "H1", "H4", "D1"];
 
@@ -335,6 +384,11 @@
 
       /* 5. WADAH CHART DIPERLUAS */
       
+      .gfxc-symbol-row, [class*="symbol-list"], [class*="pair-list"] {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+      }
       .gfxc-chart-receptacle {
         margin-bottom: 12px !important;
       }
