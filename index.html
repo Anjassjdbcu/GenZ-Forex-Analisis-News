@@ -41,6 +41,31 @@
     pointer-events: none !important;
   }
 </style>
+<style id="gfxc-chart-reorder-style">
+  #gfxc-top-chart-stage {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    display: flex;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    margin-bottom: 10px;
+    border-radius: 16px;
+  }
+  #gfxc-top-chart-stage::-webkit-scrollbar {
+    display: none;
+  }
+  #gfxc-top-chart-stage > [id^="gfxc-chart-slot-"] {
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    min-width: 100% !important;
+    scroll-snap-align: start;
+    box-sizing: border-box;
+    margin: 0 !important;
+  }
+</style>
 </head>
 <body class="min-h-screen relative">
   <div class="aurora-layer" aria-hidden="true">
@@ -668,6 +693,161 @@
     syncChartRunway();
   }
   new MutationObserver(syncChartRunway).observe(document.documentElement, {
+    childList: true,
+    subtree: true
+  });
+})();
+</script>
+<script id="gfxc-chart-reorder-script">
+(() => {
+  let syncing = false;
+
+  function findDirectChildContaining(parent, predicate) {
+    return Array.from(parent.children).find((el) => predicate(el));
+  }
+
+  function arrangeChartTabLayout() {
+    const firstSlot = document.querySelector('[id^="gfxc-chart-slot-"]');
+    if (!firstSlot) return;
+
+    // Cari kontainer root tab Chart
+    let viewRoot = firstSlot.parentElement;
+    while (viewRoot && viewRoot !== document.body) {
+      if (
+        viewRoot.id === "view-chart" ||
+        viewRoot.matches('[data-view="chart"], [data-page="chart"]') ||
+        (viewRoot.parentElement &&
+          (viewRoot.parentElement.tagName === "MAIN" ||
+            viewRoot.parentElement.id === "app" ||
+            viewRoot.parentElement === document.body))
+      ) {
+        break;
+      }
+      viewRoot = viewRoot.parentElement;
+    }
+    if (!viewRoot || viewRoot === document.body) return;
+
+    const aiBox = findDirectChildContaining(
+      viewRoot,
+      (el) => /AIs*CHARTs*PATTERN/i.test(el.textContent || "") && !el.querySelector('[id^="gfxc-chart-slot-"]')
+    );
+    const catBar = findDirectChildContaining(
+      viewRoot,
+      (el) => /1.s*Crypto/i.test(el.textContent || "") && !el.querySelector('[id^="gfxc-chart-slot-"]')
+    );
+    const gfxcWrap = findDirectChildContaining(
+      viewRoot,
+      (el) => Boolean(el.querySelector('[id^="gfxc-chart-slot-"]')) || /GFXCs*[•·-]/i.test(el.textContent || "")
+    );
+
+    if (!aiBox || !gfxcWrap) return;
+
+    // Buat panggung carousel chart di posisi paling atas jika belum ada
+    let topStage = document.getElementById("gfxc-top-chart-stage");
+    if (!topStage) {
+      topStage = document.createElement("div");
+      topStage.id = "gfxc-top-chart-stage";
+    }
+
+    // Pindahkan seluruh slot chart ke panggung atas tanpa melepas event listener tombol di kartu GFXC
+    const slots = Array.from(gfxcWrap.querySelectorAll('[id^="gfxc-chart-slot-"]'));
+    if (slots.length > 0) {
+      slots.forEach((slot) => {
+        if (slot.parentElement !== topStage) {
+          topStage.appendChild(slot);
+        }
+      });
+    }
+
+    // Susun urutan: 1. Chart Atas -> 2. AI Pattern -> 3. Kategori & Panel GFXC Bawah
+    const desiredOrder = [topStage, aiBox, catBar, gfxcWrap].filter(Boolean);
+    let anchor = viewRoot.firstElementChild;
+    for (const node of desiredOrder) {
+      if (node !== anchor) {
+        viewRoot.insertBefore(node, anchor || null);
+      }
+      anchor = node.nextElementSibling;
+    }
+
+    // Pastikan runway scroll bawah tetap di akhir
+    const runway = document.getElementById("gfxc-chart-scroll-runway");
+    if (runway && viewRoot.lastElementChild !== runway) {
+      viewRoot.appendChild(runway);
+    }
+
+    // Sinkronkan slide chart atas dengan geseran/pilihan panel GFXC bawah
+    const lowerTrack =
+      Array.from(gfxcWrap.querySelectorAll("*")).find((el) => {
+        const cs = window.getComputedStyle(el);
+        return (cs.display === "flex" || cs.display === "grid") && el.scrollWidth > el.clientWidth + 40;
+      }) || gfxcWrap;
+
+    if (!topStage.dataset.syncBound) {
+      topStage.dataset.syncBound = "1";
+
+      // Saat chart atas digeser kiri/kanan -> ikuti slide GFXC bawah
+      topStage.addEventListener(
+        "scroll",
+        () => {
+          if (syncing) return;
+          const w = topStage.clientWidth || 1;
+          const idx = Math.round(topStage.scrollLeft / w);
+          syncing = true;
+          if (lowerTrack && lowerTrack.scrollWidth > lowerTrack.clientWidth + 40) {
+            lowerTrack.scrollTo({ left: idx * lowerTrack.clientWidth, behavior: "smooth" });
+          }
+          const catBtns = catBar ? Array.from(catBar.querySelectorAll("button")) : [];
+          if (catBtns[idx]) catBtns[idx].click();
+          setTimeout(() => {
+            syncing = false;
+          }, 260);
+        },
+        { passive: true }
+      );
+
+      // Saat panel GFXC bawah digeser kiri/kanan -> ikuti chart atas
+      if (lowerTrack && lowerTrack !== gfxcWrap) {
+        lowerTrack.addEventListener(
+          "scroll",
+          () => {
+            if (syncing) return;
+            const w = lowerTrack.clientWidth || 1;
+            const idx = Math.round(lowerTrack.scrollLeft / w);
+            syncing = true;
+            topStage.scrollTo({ left: idx * topStage.clientWidth, behavior: "smooth" });
+            setTimeout(() => {
+              syncing = false;
+            }, 260);
+          },
+          { passive: true }
+        );
+      }
+
+      // Saat tombol kategori (1. Crypto - 6. Soft Comoditi) diketuk -> geser chart atas ke slide tersebut
+      if (catBar) {
+        catBar.addEventListener("click", (e) => {
+          const btn = e.target.closest("button");
+          if (!btn) return;
+          const btns = Array.from(catBar.querySelectorAll("button"));
+          const idx = btns.indexOf(btn);
+          if (idx >= 0) {
+            syncing = true;
+            topStage.scrollTo({ left: idx * topStage.clientWidth, behavior: "smooth" });
+            setTimeout(() => {
+              syncing = false;
+            }, 260);
+          }
+        });
+      }
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", arrangeChartTabLayout);
+  } else {
+    arrangeChartTabLayout();
+  }
+  new MutationObserver(arrangeChartTabLayout).observe(document.documentElement, {
     childList: true,
     subtree: true
   });
