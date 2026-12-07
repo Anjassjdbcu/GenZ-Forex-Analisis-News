@@ -15,35 +15,29 @@
 <link rel="preconnect" href="https://www.tradingview-widget.com" crossorigin>
 <style id="gfxc-chart-scroll-expand">
   html, body {
-    overflow-x: hidden !important;
-    -webkit-overflow-scrolling: touch !important;
-  }
-  #view-chart:not(.hidden),
-  [data-view="chart"]:not(.hidden),
-  [data-page="chart"]:not(.hidden),
-  .gfxc-chart-scroll-area:not(.hidden) {
-    display: block !important;
-    height: 100dvh !important;
-    max-height: 100dvh !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
     -webkit-overflow-scrolling: touch !important;
+    height: auto !important;
+  }
+  #view-chart:not(.hidden),
+  .gfxc-chart-natural-page:not(.hidden) {
+    display: block !important;
+    height: auto !important;
+    min-height: 175vh !important;
+    max-height: none !important;
+    overflow: visible !important;
     touch-action: pan-x pan-y !important;
-    overscroll-behavior-y: contain;
-    padding-bottom: 360px !important;
   }
   #view-chart *,
-  [data-view="chart"] *,
-  [data-page="chart"] *,
-  .gfxc-chart-scroll-area * {
+  .gfxc-chart-natural-page * {
     touch-action: pan-x pan-y !important;
   }
-  #gfxc-chart-empty-tail {
+  #gfxc-chart-scroll-runway {
     display: block !important;
     width: 100% !important;
-    height: 260px !important;
-    min-height: 260px !important;
-    flex: 0 0 260px !important;
+    height: 75vh !important;
+    min-height: 520px !important;
     pointer-events: none !important;
   }
 </style>
@@ -626,8 +620,8 @@
   <script src="js/modules/chart.js?v=2"></script>
 <script id="gfxc-chart-scroll-init">
 (() => {
-  const applyChartExpand = () => {
-    const marker =
+  const syncChartRunway = () => {
+    const chartView =
       document.getElementById("view-chart") ||
       document.querySelector('[data-view="chart"], [data-page="chart"]') ||
       (() => {
@@ -642,21 +636,38 @@
         return slot.parentElement;
       })();
 
-    if (!marker || marker === document.body) return;
-    marker.classList.add("gfxc-chart-scroll-area");
-    if (!document.getElementById("gfxc-chart-empty-tail")) {
-      const tail = document.createElement("div");
-      tail.id = "gfxc-chart-empty-tail";
-      marker.appendChild(tail);
+    if (!chartView || chartView === document.body) return;
+
+    chartView.classList.add("gfxc-chart-natural-page");
+
+    let p = chartView.parentElement;
+    while (p && p !== document.body && p !== document.documentElement) {
+      const cs = window.getComputedStyle(p);
+      if (cs.overflowY === "hidden" || cs.maxHeight !== "none") {
+        p.style.overflowY = "visible";
+        p.style.height = "auto";
+        p.style.maxHeight = "none";
+      }
+      p = p.parentElement;
+    }
+
+    let runway = document.getElementById("gfxc-chart-scroll-runway");
+    if (!runway) {
+      runway = document.createElement("div");
+      runway.id = "gfxc-chart-scroll-runway";
+      runway.setAttribute("aria-hidden", "true");
+    }
+    if (chartView.lastElementChild !== runway) {
+      chartView.appendChild(runway);
     }
   };
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", applyChartExpand);
+    document.addEventListener("DOMContentLoaded", syncChartRunway);
   } else {
-    applyChartExpand();
+    syncChartRunway();
   }
-  new MutationObserver(applyChartExpand).observe(document.documentElement, {
+  new MutationObserver(syncChartRunway).observe(document.documentElement, {
     childList: true,
     subtree: true
   });
