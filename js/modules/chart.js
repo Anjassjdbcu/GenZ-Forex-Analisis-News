@@ -334,6 +334,17 @@
       }
 
       /* 5. WADAH CHART DIPERLUAS */
+      
+      .gfxc-chart-receptacle {
+        margin-bottom: 12px !important;
+      }
+      #view-chart:not(.hidden) {
+        height: auto !important;
+        min-height: 135vh !important;
+        overflow-y: auto !important;
+        padding-bottom: 140px !important;
+      }
+
       .gfxc-chart-receptacle {
         flex: 1 1 auto;
         min-height: 310px;
@@ -585,20 +596,7 @@
 
       return `
         <section class="gfxc-chart-slide" data-category="${escapeHtml(cat.id)}">
-          <div class="gfxc-chart-slide-head">
-            <div>
-              <div class="gfxc-chart-slide-title">GFXC • ${escapeHtml(cat.label)} (${idx + 1}/6)</div>
-              <div class="gfxc-chart-slide-sub">Sumber: Pepperstone • Geser kiri/kanan →</div>
-            </div>
-            <span class="gfxc-pepperstone-badge">${escapeHtml(cat.badge)}</span>
-          </div>
-
-          <div class="gfxc-toolbar-row">
-            <div class="gfxc-pill-group">${symPillsHtml}</div>
-            <div class="gfxc-pill-group">${tfPillsHtml}</div>
-          </div>
-
-          <div
+              <div
             id="${escapeHtml(cat.slotId)}"
             class="gfxc-chart-receptacle"
             data-source="pepperstone"
@@ -612,7 +610,19 @@
               Container ID: <code>#${escapeHtml(cat.slotId)}</code> • Siap diisi mesin candlestick &amp; indikator Pepperstone pada tahap berikutnya.
             </div>
           </div>
-        </section>
+              <div class="gfxc-chart-slide-head">
+            <div>
+              <div class="gfxc-chart-slide-title">GFXC • ${escapeHtml(cat.label)} (${idx + 1}/6)</div>
+              <div class="gfxc-chart-slide-sub">Sumber: Pepperstone • Geser kiri/kanan →</div>
+            </div>
+            <span class="gfxc-pepperstone-badge">${escapeHtml(cat.badge)}</span>
+          </div>
+
+          <div class="gfxc-toolbar-row">
+            <div class="gfxc-pill-group">${symPillsHtml}</div>
+            <div class="gfxc-pill-group">${tfPillsHtml}</div>
+          </div>
+            </section>
       `;
     }).join("");
 
