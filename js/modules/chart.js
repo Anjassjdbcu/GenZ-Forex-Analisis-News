@@ -416,40 +416,36 @@
         gap: 6px !important;
       }
       /* GFXC-EXPAND-SCROLL-START */
-      .gfxc-tab-scroll-host {
+      #view-chart:not(.hidden),
+      [data-tab-panel="chart"]:not(.hidden),
+      [data-view="chart"]:not(.hidden) {
         display: block !important;
-        height: 100dvh !important;
-        max-height: 100dvh !important;
-        overflow-y: auto !important;
+        height: auto !important;
+        min-height: 175vh !important;
+        max-height: none !important;
+        overflow-y: visible !important;
         overflow-x: hidden !important;
+        padding-bottom: 260px !important;
         -webkit-overflow-scrolling: touch !important;
-        overscroll-behavior-y: contain !important;
         touch-action: pan-x pan-y !important;
-        padding-bottom: 320px !important;
-        box-sizing: border-box !important;
       }
-      #gfxc-chart-slides-track,
-      .gfxc-chart-slides-track {
+      #view-chart:not(.hidden) #gfxc-chart-slides-track,
+      #view-chart:not(.hidden) .gfxc-chart-slides-track,
+      [data-tab-panel="chart"]:not(.hidden) .gfxc-chart-slides-track {
         height: auto !important;
         max-height: none !important;
         overflow-y: visible !important;
         align-items: flex-start !important;
         touch-action: pan-x pan-y !important;
       }
-      #gfxc-chart-slides-track > section,
-      .gfxc-chart-slides-track > section {
+      #view-chart:not(.hidden) #gfxc-chart-slides-track > section,
+      #view-chart:not(.hidden) .gfxc-chart-slides-track > section,
+      [data-tab-panel="chart"]:not(.hidden) .gfxc-chart-slides-track > section {
         height: auto !important;
         max-height: none !important;
         overflow: visible !important;
-        padding-bottom: 48px !important;
+        padding-bottom: 220px !important;
         touch-action: pan-x pan-y !important;
-      }
-      .gfxc-bottom-spacer {
-        display: block !important;
-        width: 100% !important;
-        height: 220px !important;
-        min-height: 220px !important;
-        pointer-events: none !important;
       }
       /* GFXC-EXPAND-SCROLL-END */
       .gfxc-chart-receptacle {
@@ -730,7 +726,7 @@
           </div>
               <div class="gfxc-chart-slide-head">
             <div>
-              <div class="gfxc-chart-slide-title">GFXC • ${escapeHtml(cat.label)} (${idx + 1}/6)</div>
+              <div class="gfxc-chart-slide-title">GFXC • ${escapeHtml(cat.label)} (${idx + 1}/${SLIDE_CATEGORIES.length})</div>
               <div class="gfxc-chart-slide-sub">Sumber: Pepperstone • Geser kiri/kanan →</div>
             </div>
             <span class="gfxc-pepperstone-badge">${escapeHtml(cat.badge)}</span>
