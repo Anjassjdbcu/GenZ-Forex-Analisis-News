@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="css/splash.css?v=2" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round">
 <link rel="preconnect" href="https://www.tradingview-widget.com" crossorigin>
-<style id="gfxc-chart-layout-clean">
+<style id="gfxc-chart-layout-v20">
   #gfxc-top-chart-stage {
     width: 100%;
     display: flex;
@@ -187,24 +187,24 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-  <script src="js/splash.js?v=2"></script>
+  <script src="js/splash.js?v=58390"></script>
   <script src="https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/motion.js"></script>
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
-  <script src="js/main.js?v=7"></script>
+  <script src="js/main.js?v=58390"></script>
   <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="js/config.js?v=1"></script>
-  <script src="js/ai-config.js?v=1"></script>
-  <script src="js/db.js?v=2"></script>
-  <script src="js/app-bridge.js?v=2"></script>
+  <script src="js/config.js?v=58390"></script>
+  <script src="js/ai-config.js?v=58390"></script>
+  <script src="js/db.js?v=58390"></script>
+  <script src="js/app-bridge.js?v=58390"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="js/lucide-setup.js?v=1"></script>
-  <script src="js/material-setup.js?v=1"></script>
+  <script src="js/lucide-setup.js?v=58390"></script>
+  <script src="js/material-setup.js?v=58390"></script>
   <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
   <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
-  <script src="js/ionicons-setup.js?v=1"></script>
+  <script src="js/ionicons-setup.js?v=58390"></script>
 <!-- ==================== MODUL FINAL GENZ FOREX ==================== -->
 <style>
   #gzfx-menu-widget, #gzfx-username-modal {
@@ -621,78 +621,80 @@
 })();
 </script>
 <!-- ==================== AKHIR MODUL FINAL GENZ FOREX ==================== -->
-<script src="js/core/view-loader.js?v=1" defer></script>
-  <script src="js/modules/auth-login.js?v=7" defer></script>
-      <script src="js/modules/gfxc-hybrid-engine.js?v=1"></script>
-  <script src="Calendar.js?v=9"></script>
-  <script src="js/modules/news-carousel.js?v=26" defer></script>
-  <script src="js/modules/chart.js?v=2"></script>
-<script id="gfxc-chart-layout-sync">
+<script src="js/core/view-loader.js?v=58390" defer></script>
+  <script src="js/modules/auth-login.js?v=58390" defer></script>
+      <script src="js/modules/gfxc-hybrid-engine.js?v=58390"></script>
+  <script src="Calendar.js?v=58390"></script>
+  <script src="js/modules/news-carousel.js?v=58390" defer></script>
+  <script src="js/modules/chart.js?v=58390"></script>
+<script id="gfxc-chart-script-v20">
 (() => {
   let syncing = false;
-  const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "HEAD", "META", "LINK"]);
 
-  function findAiCard(root) {
-    const nodes = root.querySelectorAll("div, section, article, span, p, h1, h2, h3, h4");
-    let label = null;
-    for (const el of nodes) {
-      if (SKIP_TAGS.has(el.tagName) || el.children.length > 0) continue;
-      if (/AIs*CHARTs*PATTERNs*SCANNER/i.test((el.textContent || "").trim())) {
-        label = el;
-        break;
+  function findAiScannerCard() {
+    if (!document.body) return null;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let textNode;
+    while ((textNode = walker.nextNode())) {
+      const parent = textNode.parentElement;
+      if (!parent || parent.tagName === "SCRIPT" || parent.tagName === "STYLE") continue;
+      if (/AIs*CHARTs*PATTERNs*SCANNER/i.test(textNode.nodeValue || "")) {
+        let card = parent;
+        while (
+          card.parentElement &&
+          card.parentElement !== document.body &&
+          !/1.s*Crypto/i.test(card.parentElement.textContent || "") &&
+          !card.parentElement.querySelector('[id^="gfxc-chart-slot-"]')
+        ) {
+          card = card.parentElement;
+        }
+        return card;
       }
     }
-    if (!label) return null;
-
-    let card = label;
-    while (
-      card.parentElement &&
-      card.parentElement !== document.body &&
-      !/1.s*Crypto/i.test(card.parentElement.textContent || "") &&
-      !card.parentElement.querySelector('[id^="gfxc-chart-slot-"]')
-    ) {
-      card = card.parentElement;
-    }
-    return card;
+    return null;
   }
 
-  function initChartLayoutSync() {
-    const slots = Array.from(document.querySelectorAll('[id^="gfxc-chart-slot-"]'));
-    if (!slots.length) return;
+  function applyChartAboveAiLayout() {
+    const allSlots = Array.from(document.querySelectorAll('[id^="gfxc-chart-slot-"]'));
+    if (!allSlots.length) return;
 
-    const vc = document.getElementById("view-chart");
-    if (vc) vc.classList.add("gfxc-chart-scroll-ready");
+    const aiCard = findAiScannerCard();
+    if (!aiCard || !aiCard.parentElement) return;
 
-    const aiCard = findAiCard(document);
+    const chartRoot = aiCard.parentElement;
+    chartRoot.classList.add("gfxc-chart-scroll-ready");
+
     let topStage = document.getElementById("gfxc-top-chart-stage");
-
-    if (aiCard && aiCard.parentElement) {
-      if (!topStage) {
-        topStage = document.createElement("div");
-        topStage.id = "gfxc-top-chart-stage";
-      }
-      if (topStage.parentElement !== aiCard.parentElement || topStage.nextElementSibling !== aiCard) {
-        aiCard.parentElement.insertBefore(topStage, aiCard);
-      }
+    if (!topStage) {
+      topStage = document.createElement("div");
+      topStage.id = "gfxc-top-chart-stage";
     }
 
-    if (topStage) {
-      slots.forEach((slot) => {
-        if (slot.parentElement !== topStage) {
-          topStage.appendChild(slot);
-        }
-      });
+    // Tempatkan panggung chart tepat DI ATAS kartu AI Chart Pattern Scanner
+    if (topStage.parentElement !== chartRoot || topStage.nextElementSibling !== aiCard) {
+      chartRoot.insertBefore(topStage, aiCard);
     }
 
-    if (!topStage || topStage.dataset.syncReady === "1") return;
-    topStage.dataset.syncReady = "1";
+    // Pindahkan atau perbarui setiap wadah chart ke panggung atas tanpa merusak urutan slide
+    allSlots.forEach((slot) => {
+      if (slot.parentElement === topStage) return;
+      const existingInStage = Array.from(topStage.children).find((el) => el.id === slot.id);
+      if (existingInStage) {
+        existingInStage.replaceWith(slot);
+      } else {
+        topStage.appendChild(slot);
+      }
+    });
 
-    const parent = topStage.parentElement || document.body;
-    const catBar = Array.from(parent.querySelectorAll("div, nav")).find(
-      (el) => el !== topStage && /1.s*Crypto/i.test(el.textContent || "") && el.querySelectorAll("button").length >= 4
+    if (topStage.dataset.syncBound === "1") return;
+    topStage.dataset.syncBound = "1";
+
+    const catBar = Array.from(chartRoot.querySelectorAll("div, nav")).find(
+      (el) => el !== topStage && el !== aiCard && /1.s*Crypto/i.test(el.textContent || "") && el.querySelectorAll("button").length >= 4
     );
-    const gfxcTrack = Array.from(parent.querySelectorAll("div")).find((el) => {
-      if (el === topStage || el.contains(topStage)) return false;
+
+    const gfxcTrack = Array.from(chartRoot.querySelectorAll("div")).find((el) => {
+      if (el === topStage || el === aiCard || el.contains(topStage)) return false;
       const cs = window.getComputedStyle(el);
       return (
         (cs.display === "flex" || cs.display === "grid") &&
@@ -701,16 +703,20 @@
       );
     });
 
+    // Geser chart atas -> ikuti kategori & panel GFXC di bawah
     topStage.addEventListener("scroll", () => {
       if (syncing) return;
       const idx = Math.round(topStage.scrollLeft / (topStage.clientWidth || 1));
       syncing = true;
-      if (gfxcTrack) gfxcTrack.scrollTo({ left: idx * gfxcTrack.clientWidth, behavior: "smooth" });
+      if (gfxcTrack) {
+        gfxcTrack.scrollTo({ left: idx * gfxcTrack.clientWidth, behavior: "smooth" });
+      }
       const catBtns = catBar ? Array.from(catBar.querySelectorAll("button")) : [];
       if (catBtns[idx]) catBtns[idx].click();
       setTimeout(() => { syncing = false; }, 250);
     }, { passive: true });
 
+    // Geser panel GFXC bawah -> ikuti chart atas
     if (gfxcTrack) {
       gfxcTrack.addEventListener("scroll", () => {
         if (syncing) return;
@@ -721,6 +727,7 @@
       }, { passive: true });
     }
 
+    // Ketuk kategori (1. Crypto - 6. Soft Comoditi) -> geser chart atas ke slide tersebut
     if (catBar) {
       catBar.addEventListener("click", (e) => {
         const btn = e.target.closest("button");
@@ -736,11 +743,11 @@
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initChartLayoutSync);
+    document.addEventListener("DOMContentLoaded", applyChartAboveAiLayout);
   } else {
-    initChartLayoutSync();
+    applyChartAboveAiLayout();
   }
-  new MutationObserver(initChartLayoutSync).observe(document.body || document.documentElement, {
+  new MutationObserver(applyChartAboveAiLayout).observe(document.documentElement, {
     childList: true,
     subtree: true
   });
