@@ -13,40 +13,12 @@
   <link rel="stylesheet" href="css/splash.css?v=2" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round">
 <link rel="preconnect" href="https://www.tradingview-widget.com" crossorigin>
-<style id="gfxc-chart-scroll-expand">
-  html, body {
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
-    -webkit-overflow-scrolling: touch !important;
-    height: auto !important;
-  }
-  #view-chart:not(.hidden),
-  .gfxc-chart-natural-page:not(.hidden) {
-    display: block !important;
-    height: auto !important;
-    min-height: 175vh !important;
-    max-height: none !important;
-    overflow: visible !important;
-    touch-action: pan-x pan-y !important;
-  }
-  #view-chart *,
-  .gfxc-chart-natural-page * {
-    touch-action: pan-x pan-y !important;
-  }
-  #gfxc-chart-scroll-runway {
-    display: block !important;
-    width: 100% !important;
-    height: 75vh !important;
-    min-height: 520px !important;
-    pointer-events: none !important;
-  }
-</style>
-<style id="gfxc-chart-reorder-style">
+<style id="gfxc-chart-layout-clean">
   #gfxc-top-chart-stage {
     width: 100%;
+    display: flex;
     overflow-x: auto;
     overflow-y: hidden;
-    display: flex;
     scroll-snap-type: x mandatory;
     scroll-behavior: smooth;
     scrollbar-width: none;
@@ -65,6 +37,16 @@
     scroll-snap-align: start;
     box-sizing: border-box;
     margin: 0 !important;
+    touch-action: pan-x pan-y !important;
+  }
+  #view-chart:not(.hidden),
+  .gfxc-chart-scroll-ready:not(.hidden) {
+    display: block !important;
+    height: auto !important;
+    min-height: 170vh !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding-bottom: 240px !important;
     touch-action: pan-x pan-y !important;
   }
 </style>
@@ -645,199 +627,104 @@
   <script src="Calendar.js?v=9"></script>
   <script src="js/modules/news-carousel.js?v=26" defer></script>
   <script src="js/modules/chart.js?v=2"></script>
-<script id="gfxc-chart-scroll-init">
-(() => {
-  const syncChartRunway = () => {
-    const chartView =
-      document.getElementById("view-chart") ||
-      document.querySelector('[data-view="chart"], [data-page="chart"]') ||
-      (() => {
-        const slot = document.querySelector('[id^="gfxc-chart-slot-"]');
-        if (!slot) return null;
-        let el = slot.parentElement;
-        while (el && el !== document.body) {
-          const p = el.parentElement;
-          if (p && (p.tagName === "MAIN" || p.id === "app" || p === document.body)) return el;
-          el = p;
-        }
-        return slot.parentElement;
-      })();
-
-    if (!chartView || chartView === document.body) return;
-
-    chartView.classList.add("gfxc-chart-natural-page");
-
-    let p = chartView.parentElement;
-    while (p && p !== document.body && p !== document.documentElement) {
-      const cs = window.getComputedStyle(p);
-      if (cs.overflowY === "hidden" || cs.maxHeight !== "none") {
-        p.style.overflowY = "visible";
-        p.style.height = "auto";
-        p.style.maxHeight = "none";
-      }
-      p = p.parentElement;
-    }
-
-    let runway = document.getElementById("gfxc-chart-scroll-runway");
-    if (!runway) {
-      runway = document.createElement("div");
-      runway.id = "gfxc-chart-scroll-runway";
-      runway.setAttribute("aria-hidden", "true");
-    }
-    if (chartView.lastElementChild !== runway) {
-      chartView.appendChild(runway);
-    }
-  };
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", syncChartRunway);
-  } else {
-    syncChartRunway();
-  }
-  new MutationObserver(syncChartRunway).observe(document.documentElement, {
-    childList: true,
-    subtree: true
-  });
-})();
-</script>
-<script id="gfxc-chart-reorder-script">
+<script id="gfxc-chart-layout-sync">
 (() => {
   let syncing = false;
-  const IGNORED_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "HEAD", "META", "LINK", "TITLE"]);
 
-  function findVisibleAiLabel() {
-    const candidates = document.querySelectorAll("div, span, p, h1, h2, h3, h4, section, header");
-    for (const el of candidates) {
-      if (IGNORED_TAGS.has(el.tagName)) continue;
-      if (el.children.length > 0) continue;
-      const txt = (el.textContent || "").trim();
-      if (/^AIs*CHARTs*PATTERNs*SCANNER$/i.test(txt)) {
-        return el;
-      }
-    }
-    return null;
-  }
-
-  function placeChartAboveAiPattern() {
+  function initChartLayoutSync() {
     const slots = Array.from(document.querySelectorAll('[id^="gfxc-chart-slot-"]'));
     if (!slots.length) return;
 
-    const aiLabel = findVisibleAiLabel();
-    if (!aiLabel) return;
+    // Pastikan pembungkus tab Chart memiliki ruang scroll vertikal penuh seperti menu News
+    const vc = document.getElementById("view-chart");
+    if (vc) vc.classList.add("gfxc-chart-scroll-ready");
 
-    // Naik dari teks AI Pattern sampai menemukan kartu tepat di bawah kontainer bersama dengan slot chart
-    let aiCard = aiLabel;
-    while (
-      aiCard.parentElement &&
-      aiCard.parentElement !== document.body &&
-      !aiCard.parentElement.querySelector('[id^="gfxc-chart-slot-"]')
-    ) {
-      aiCard = aiCard.parentElement;
-    }
-
-    const sharedParent = aiCard.parentElement;
-    if (!sharedParent || sharedParent === document.body) return;
-
+    // Jika template dirender dinamis oleh modul JS, pindahkan slot ke panggung atas di atas kartu AI Pattern
     let topStage = document.getElementById("gfxc-top-chart-stage");
     if (!topStage) {
-      topStage = document.createElement("div");
-      topStage.id = "gfxc-top-chart-stage";
-    }
-
-    // Sisipkan panggung chart di posisi paling atas tepat sebelum kartu AI Chart Pattern Scanner
-    if (topStage.parentElement !== sharedParent || topStage.nextElementSibling !== aiCard) {
-      sharedParent.insertBefore(topStage, aiCard);
-    }
-
-    // Pindahkan seluruh slot chart ke panggung atas sehingga kartu GFXC di bawah hanya berisi tombol kontrol
-    slots.forEach((slot) => {
-      if (slot.parentElement !== topStage) {
-        topStage.appendChild(slot);
+      const aiNode = Array.from(document.querySelectorAll("div, section, article")).find(
+        (el) =>
+          /AIs*CHARTs*PATTERNs*SCANNER/i.test(el.textContent || "") &&
+          !/1.s*Crypto/i.test(el.textContent || "") &&
+          !el.querySelector('[id^="gfxc-chart-slot-"]')
+      );
+      if (aiNode && aiNode.parentElement) {
+        topStage = document.createElement("div");
+        topStage.id = "gfxc-top-chart-stage";
+        aiNode.parentElement.insertBefore(topStage, aiNode);
       }
+    }
+
+    if (topStage) {
+      slots.forEach((slot) => {
+        if (slot.parentElement !== topStage) {
+          topStage.appendChild(slot);
+        }
+      });
+    }
+
+    if (!topStage || topStage.dataset.syncReady === "1") return;
+    topStage.dataset.syncReady = "1";
+
+    const parent = topStage.parentElement || document.body;
+    const catBar = Array.from(parent.querySelectorAll("div, nav")).find(
+      (el) => el !== topStage && /1.s*Crypto/i.test(el.textContent || "") && el.querySelectorAll("button").length >= 4
+    );
+    const gfxcTrack = Array.from(parent.querySelectorAll("div")).find((el) => {
+      if (el === topStage || el.contains(topStage)) return false;
+      const cs = window.getComputedStyle(el);
+      return (
+        (cs.display === "flex" || cs.display === "grid") &&
+        el.scrollWidth > el.clientWidth + 40 &&
+        /GFXCs*[•·-]/i.test(el.textContent || "")
+      );
     });
 
-    // Pastikan runway scroll bawah tetap berada paling akhir
-    const runway = document.getElementById("gfxc-chart-scroll-runway");
-    if (runway && sharedParent.lastElementChild !== runway) {
-      sharedParent.appendChild(runway);
+    // Geser chart atas -> ikuti kategori & panel GFXC bawah
+    topStage.addEventListener("scroll", () => {
+      if (syncing) return;
+      const idx = Math.round(topStage.scrollLeft / (topStage.clientWidth || 1));
+      syncing = true;
+      if (gfxcTrack) {
+        gfxcTrack.scrollTo({ left: idx * gfxcTrack.clientWidth, behavior: "smooth" });
+      }
+      const catBtns = catBar ? Array.from(catBar.querySelectorAll("button")) : [];
+      if (catBtns[idx]) catBtns[idx].click();
+      setTimeout(() => { syncing = false; }, 250);
+    }, { passive: true });
+
+    // Geser panel GFXC bawah -> ikuti chart atas
+    if (gfxcTrack) {
+      gfxcTrack.addEventListener("scroll", () => {
+        if (syncing) return;
+        const idx = Math.round(gfxcTrack.scrollLeft / (gfxcTrack.clientWidth || 1));
+        syncing = true;
+        topStage.scrollTo({ left: idx * topStage.clientWidth, behavior: "smooth" });
+        setTimeout(() => { syncing = false; }, 250);
+      }, { passive: true });
     }
 
-    // Sinkronkan slide chart atas dengan bar kategori & panel GFXC di bawah
-    const siblings = Array.from(sharedParent.children).filter(
-      (el) => el !== topStage && el !== aiCard && el.id !== "gfxc-chart-scroll-runway"
-    );
-    const catBar = siblings.find((el) => /1.s*Crypto/i.test(el.textContent || ""));
-    const gfxcSection = siblings.find((el) => /GFXCs*[•·-]/i.test(el.textContent || ""));
-    const lowerTrack = gfxcSection
-      ? Array.from(gfxcSection.querySelectorAll("*")).find((el) => {
-          const cs = window.getComputedStyle(el);
-          return (cs.display === "flex" || cs.display === "grid") && el.scrollWidth > el.clientWidth + 40;
-        }) || gfxcSection
-      : null;
-
-    if (!topStage.dataset.bound) {
-      topStage.dataset.bound = "1";
-
-      topStage.addEventListener(
-        "scroll",
-        () => {
-          if (syncing) return;
-          const w = topStage.clientWidth || 1;
-          const idx = Math.round(topStage.scrollLeft / w);
+    // Ketuk kategori (1. Crypto - 6. Soft Comoditi) -> geser chart atas ke slide terkait
+    if (catBar) {
+      catBar.addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        const idx = Array.from(catBar.querySelectorAll("button")).indexOf(btn);
+        if (idx >= 0) {
           syncing = true;
-          if (lowerTrack && lowerTrack.scrollWidth > lowerTrack.clientWidth + 40) {
-            lowerTrack.scrollTo({ left: idx * lowerTrack.clientWidth, behavior: "smooth" });
-          }
-          const catBtns = catBar ? Array.from(catBar.querySelectorAll("button")) : [];
-          if (catBtns[idx]) catBtns[idx].click();
-          setTimeout(() => {
-            syncing = false;
-          }, 260);
-        },
-        { passive: true }
-      );
-
-      if (lowerTrack) {
-        lowerTrack.addEventListener(
-          "scroll",
-          () => {
-            if (syncing) return;
-            const w = lowerTrack.clientWidth || 1;
-            const idx = Math.round(lowerTrack.scrollLeft / w);
-            syncing = true;
-            topStage.scrollTo({ left: idx * topStage.clientWidth, behavior: "smooth" });
-            setTimeout(() => {
-              syncing = false;
-            }, 260);
-          },
-          { passive: true }
-        );
-      }
-
-      if (catBar) {
-        catBar.addEventListener("click", (e) => {
-          const btn = e.target.closest("button");
-          if (!btn) return;
-          const btns = Array.from(catBar.querySelectorAll("button"));
-          const idx = btns.indexOf(btn);
-          if (idx >= 0) {
-            syncing = true;
-            topStage.scrollTo({ left: idx * topStage.clientWidth, behavior: "smooth" });
-            setTimeout(() => {
-              syncing = false;
-            }, 260);
-          }
-        });
-      }
+          topStage.scrollTo({ left: idx * topStage.clientWidth, behavior: "smooth" });
+          setTimeout(() => { syncing = false; }, 250);
+        }
+      });
     }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", placeChartAboveAiPattern);
+    document.addEventListener("DOMContentLoaded", initChartLayoutSync);
   } else {
-    placeChartAboveAiPattern();
+    initChartLayoutSync();
   }
-  new MutationObserver(placeChartAboveAiPattern).observe(document.body || document.documentElement, {
+  new MutationObserver(initChartLayoutSync).observe(document.body || document.documentElement, {
     childList: true,
     subtree: true
   });
