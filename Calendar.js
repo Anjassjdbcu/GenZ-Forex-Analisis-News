@@ -747,4 +747,47 @@
   } else {
     init();
   }
+
+/* AUTO_MIDNIGHT_WIB_REFRESH */
+(() => {
+  const getTodayWibIso = () => {
+    const nowWib = new Date(Date.now() + 7 * 3600 * 1000);
+    return nowWib.toISOString().slice(0, 10);
+  };
+
+  const scheduleMidnightWibSync = () => {
+    const nowUtc = Date.now();
+    const wibOffset = 7 * 3600 * 1000;
+    const nowWib = new Date(nowUtc + wibOffset);
+    const nextMidnightWibUtc = Date.UTC(
+      nowWib.getUTCFullYear(),
+      nowWib.getUTCMonth(),
+      nowWib.getUTCDate() + 1,
+      0, 0, 10
+    ) - wibOffset;
+    const waitMs = Math.max(5000, nextMidnightWibUtc - nowUtc);
+
+    setTimeout(() => {
+      if (typeof fetchCalendarData === "function") {
+        fetchCalendarData(true);
+        // Cek ulang setelah GitHub Actions selesai commit JSON baru
+        setTimeout(() => fetchCalendarData(true), 45000);
+        setTimeout(() => fetchCalendarData(true), 90000);
+      }
+      scheduleMidnightWibSync();
+    }, waitMs);
+  };
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && typeof state !== "undefined" && typeof fetchCalendarData === "function") {
+      const todayIso = getTodayWibIso();
+      if (state.targetIsoDate && state.targetIsoDate !== todayIso) {
+        fetchCalendarData(true);
+      }
+    }
+  });
+
+  scheduleMidnightWibSync();
+})();
+
 })();
