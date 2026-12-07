@@ -51,8 +51,9 @@
     scroll-behavior: smooth;
     scrollbar-width: none;
     -ms-overflow-style: none;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
     border-radius: 16px;
+    touch-action: pan-x pan-y !important;
   }
   #gfxc-top-chart-stage::-webkit-scrollbar {
     display: none;
@@ -64,6 +65,7 @@
     scroll-snap-align: start;
     box-sizing: border-box;
     margin: 0 !important;
+    touch-action: pan-x pan-y !important;
   }
 </style>
 </head>
@@ -702,90 +704,74 @@
 (() => {
   let syncing = false;
 
-  function findDirectChildContaining(parent, predicate) {
-    return Array.from(parent.children).find((el) => predicate(el));
-  }
+  function placeChartAboveAiPattern() {
+    const slots = Array.from(document.querySelectorAll('[id^="gfxc-chart-slot-"]'));
+    if (!slots.length) return;
 
-  function arrangeChartTabLayout() {
-    const firstSlot = document.querySelector('[id^="gfxc-chart-slot-"]');
-    if (!firstSlot) return;
+    // Cari teks "AI CHART PATTERN SCANNER" secara langsung
+    const aiLabel = Array.from(document.querySelectorAll("*")).find(
+      (el) =>
+        el.children.length === 0 &&
+        /AIs*CHARTs*PATTERNs*SCANNER/i.test((el.textContent || "").trim())
+    );
+    if (!aiLabel) return;
 
-    // Cari kontainer root tab Chart
-    let viewRoot = firstSlot.parentElement;
-    while (viewRoot && viewRoot !== document.body) {
-      if (
-        viewRoot.id === "view-chart" ||
-        viewRoot.matches('[data-view="chart"], [data-page="chart"]') ||
-        (viewRoot.parentElement &&
-          (viewRoot.parentElement.tagName === "MAIN" ||
-            viewRoot.parentElement.id === "app" ||
-            viewRoot.parentElement === document.body))
-      ) {
-        break;
-      }
-      viewRoot = viewRoot.parentElement;
+    // Naik ke pembungkus kartu AI Pattern tepat di bawah parent yang juga memuat slot chart
+    let aiCard = aiLabel;
+    while (
+      aiCard.parentElement &&
+      aiCard.parentElement !== document.body &&
+      !aiCard.parentElement.querySelector('[id^="gfxc-chart-slot-"]')
+    ) {
+      aiCard = aiCard.parentElement;
     }
-    if (!viewRoot || viewRoot === document.body) return;
 
-    const aiBox = findDirectChildContaining(
-      viewRoot,
-      (el) => /AIs*CHARTs*PATTERN/i.test(el.textContent || "") && !el.querySelector('[id^="gfxc-chart-slot-"]')
-    );
-    const catBar = findDirectChildContaining(
-      viewRoot,
-      (el) => /1.s*Crypto/i.test(el.textContent || "") && !el.querySelector('[id^="gfxc-chart-slot-"]')
-    );
-    const gfxcWrap = findDirectChildContaining(
-      viewRoot,
-      (el) => Boolean(el.querySelector('[id^="gfxc-chart-slot-"]')) || /GFXCs*[•·-]/i.test(el.textContent || "")
-    );
+    const sharedParent = aiCard.parentElement;
+    if (!sharedParent || sharedParent === document.body) return;
 
-    if (!aiBox || !gfxcWrap) return;
-
-    // Buat panggung carousel chart di posisi paling atas jika belum ada
+    // Buat panggung chart atas jika belum ada
     let topStage = document.getElementById("gfxc-top-chart-stage");
     if (!topStage) {
       topStage = document.createElement("div");
       topStage.id = "gfxc-top-chart-stage";
     }
 
-    // Pindahkan seluruh slot chart ke panggung atas tanpa melepas event listener tombol di kartu GFXC
-    const slots = Array.from(gfxcWrap.querySelectorAll('[id^="gfxc-chart-slot-"]'));
-    if (slots.length > 0) {
-      slots.forEach((slot) => {
-        if (slot.parentElement !== topStage) {
-          topStage.appendChild(slot);
-        }
-      });
+    // Sisipkan panggung chart tepat SEBELUM kartu AI Chart Pattern Scanner
+    if (topStage.parentElement !== sharedParent || topStage.nextElementSibling !== aiCard) {
+      sharedParent.insertBefore(topStage, aiCard);
     }
 
-    // Susun urutan: 1. Chart Atas -> 2. AI Pattern -> 3. Kategori & Panel GFXC Bawah
-    const desiredOrder = [topStage, aiBox, catBar, gfxcWrap].filter(Boolean);
-    let anchor = viewRoot.firstElementChild;
-    for (const node of desiredOrder) {
-      if (node !== anchor) {
-        viewRoot.insertBefore(node, anchor || null);
+    // Pindahkan ke-6 slot chart ke panggung atas
+    slots.forEach((slot) => {
+      if (slot.parentElement !== topStage) {
+        topStage.appendChild(slot);
       }
-      anchor = node.nextElementSibling;
-    }
+    });
 
-    // Pastikan runway scroll bawah tetap di akhir
+    // Pastikan runway scroll bawah berada di paling bawah sharedParent
     const runway = document.getElementById("gfxc-chart-scroll-runway");
-    if (runway && viewRoot.lastElementChild !== runway) {
-      viewRoot.appendChild(runway);
+    if (runway && sharedParent.lastElementChild !== runway) {
+      sharedParent.appendChild(runway);
     }
 
-    // Sinkronkan slide chart atas dengan geseran/pilihan panel GFXC bawah
-    const lowerTrack =
-      Array.from(gfxcWrap.querySelectorAll("*")).find((el) => {
-        const cs = window.getComputedStyle(el);
-        return (cs.display === "flex" || cs.display === "grid") && el.scrollWidth > el.clientWidth + 40;
-      }) || gfxcWrap;
+    // Cari bar kategori (1. Crypto - 6. Soft Comoditi) & track carousel GFXC bawah
+    const catBar = Array.from(sharedParent.children).find(
+      (el) => el !== topStage && el !== aiCard && /1.s*Crypto/i.test(el.textContent || "")
+    );
+    const gfxcSection = Array.from(sharedParent.children).find(
+      (el) => el !== topStage && el !== aiCard && /GFXCs*[•·-]/i.test(el.textContent || "")
+    );
+    const lowerTrack = gfxcSection
+      ? Array.from(gfxcSection.querySelectorAll("*")).find((el) => {
+          const cs = window.getComputedStyle(el);
+          return (cs.display === "flex" || cs.display === "grid") && el.scrollWidth > el.clientWidth + 40;
+        }) || gfxcSection
+      : null;
 
-    if (!topStage.dataset.syncBound) {
-      topStage.dataset.syncBound = "1";
+    if (!topStage.dataset.bound) {
+      topStage.dataset.bound = "1";
 
-      // Saat chart atas digeser kiri/kanan -> ikuti slide GFXC bawah
+      // Geser chart atas -> sinkronkan kategori & panel GFXC bawah
       topStage.addEventListener(
         "scroll",
         () => {
@@ -805,8 +791,8 @@
         { passive: true }
       );
 
-      // Saat panel GFXC bawah digeser kiri/kanan -> ikuti chart atas
-      if (lowerTrack && lowerTrack !== gfxcWrap) {
+      // Geser panel GFXC bawah -> sinkronkan chart atas
+      if (lowerTrack) {
         lowerTrack.addEventListener(
           "scroll",
           () => {
@@ -823,7 +809,7 @@
         );
       }
 
-      // Saat tombol kategori (1. Crypto - 6. Soft Comoditi) diketuk -> geser chart atas ke slide tersebut
+      // Ketuk kategori (1. Crypto - 6. Soft Comoditi) -> geser chart atas ke slide tersebut
       if (catBar) {
         catBar.addEventListener("click", (e) => {
           const btn = e.target.closest("button");
@@ -843,11 +829,11 @@
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", arrangeChartTabLayout);
+    document.addEventListener("DOMContentLoaded", placeChartAboveAiPattern);
   } else {
-    arrangeChartTabLayout();
+    placeChartAboveAiPattern();
   }
-  new MutationObserver(arrangeChartTabLayout).observe(document.documentElement, {
+  new MutationObserver(placeChartAboveAiPattern).observe(document.documentElement, {
     childList: true,
     subtree: true
   });
