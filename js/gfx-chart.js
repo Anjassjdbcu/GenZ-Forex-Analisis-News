@@ -1,8 +1,7 @@
 (() => {
   "use strict";
 
-  const STYLE_ID = "gfxc-chart-scroll-space-v7";
-  const SPACER_ID = "gfxc-chart-bottom-spacer";
+  const STYLE_ID = "gfxc-chart-v8-style";
 
   const SYMBOL_MAP = {
     "BTC/USD": "PEPPERSTONE:BTCUSD",
@@ -67,7 +66,7 @@
   let tvLoaderPromise = null;
   let ctraderMode = "LIVE";
 
-  function injectChartStyles() {
+  function injectStyles() {
     if (document.getElementById(STYLE_ID)) return;
     const style = document.createElement("style");
     style.id = STYLE_ID;
@@ -76,28 +75,15 @@
         overflow-y: auto !important;
         overflow-x: hidden !important;
         -webkit-overflow-scrolling: touch !important;
-        touch-action: pan-x pan-y !important;
         height: auto !important;
       }
-      .gfxc-chart-scroll-parent {
+      .gfxc-chart-unclipped {
         overflow-y: visible !important;
         height: auto !important;
         max-height: none !important;
-        touch-action: pan-x pan-y !important;
       }
-      .gfxc-chart-view-root {
-        overflow-y: visible !important;
-        height: auto !important;
-        max-height: none !important;
-        padding-bottom: 40px !important;
-        touch-action: pan-x pan-y !important;
-      }
-      #${SPACER_ID} {
-        width: 100%;
-        height: 170px;
-        flex-shrink: 0;
-        pointer-events: none;
-        display: block;
+      .gfxc-chart-carousel-clearance {
+        margin-bottom: 185px !important;
       }
       [id^="gfxc-chart-slot-"] {
         background: #090d14 !important;
@@ -113,45 +99,36 @@
     document.head.appendChild(style);
   }
 
-  function ensureChartScrollSpace() {
+  function applyChartPageScrollClearance() {
     const firstSlot = document.querySelector('[id^="gfxc-chart-slot-"]');
     if (!firstSlot) return;
 
     let el = firstSlot.parentElement;
-    let viewRoot = null;
+    let carouselWrapper = null;
 
     while (el && el !== document.body && el !== document.documentElement) {
       const cs = window.getComputedStyle(el);
-      const isHorizontalCarousel =
-        cs.display === "flex" &&
+      const isHorizontalTrack =
+        (cs.display === "flex" || cs.display === "grid") &&
         el.children.length >= 2 &&
         el.scrollWidth > el.clientWidth + 40;
 
-      if (!isHorizontalCarousel) {
-        el.classList.add("gfxc-chart-scroll-parent");
-        if (cs.overflowY === "hidden" || cs.overflow === "hidden") {
-          el.style.overflowY = "visible";
-        }
-        if (cs.touchAction === "pan-x" || cs.touchAction === "none") {
-          el.style.touchAction = "pan-x pan-y";
-        }
-        if (el.getBoundingClientRect().width >= window.innerWidth * 0.85) {
-          viewRoot = el;
-        }
+      if (isHorizontalTrack) {
+        // Pembungkus luar carousel horizontal diberi jarak bawah 185px agar halaman bisa digulir ke bawah
+        carouselWrapper = el.parentElement || el;
       } else {
-        el.style.touchAction = "pan-x pan-y";
+        el.classList.add("gfxc-chart-unclipped");
       }
 
       el = el.parentElement;
     }
 
-    if (viewRoot) {
-      viewRoot.classList.add("gfxc-chart-view-root");
-      if (!document.getElementById(SPACER_ID)) {
-        const spacer = document.createElement("div");
-        spacer.id = SPACER_ID;
-        viewRoot.appendChild(spacer);
-      }
+    if (carouselWrapper && carouselWrapper !== document.body) {
+      carouselWrapper.classList.add("gfxc-chart-carousel-clearance");
+    } else {
+      // Fallback langsung pada kartu induk slot jika struktur carousel berbeda
+      const card = firstSlot.parentElement;
+      if (card) card.classList.add("gfxc-chart-carousel-clearance");
     }
   }
 
@@ -186,8 +163,8 @@
   }
 
   function resolveInterval(rawTf) {
-    const clean = String(rawTf || "M5").trim().toUpperCase();
-    return TF_MAP[clean] || (/^(1|5|15|30|60|240|D|W)$/.test(clean) ? clean : "5");
+    const clean = String(rawTf || "H1").trim().toUpperCase();
+    return TF_MAP[clean] || (/^(1|5|15|30|60|240|D|W)$/.test(clean) ? clean : "60");
   }
 
   function isHighlighted(btn) {
@@ -244,14 +221,14 @@
 
     return {
       pair: slot.id.includes("forex") ? "XAU/USD" : "BTC/USD",
-      tf: "M5"
+      tf: "H1"
     };
   }
 
   async function renderSlot(slot, force = false) {
     if (!slot || !slot.id) return;
 
-    const chartH = 430;
+    const chartH = 420;
     const { pair, tf } = detectSelection(slot);
     const key = `${pair}|${tf}`;
     const hasIframe = Boolean(slot.querySelector("iframe"));
@@ -306,7 +283,7 @@
   }
 
   function scanAndMountAll(force = false) {
-    ensureChartScrollSpace();
+    applyChartPageScrollClearance();
     const slots = Array.from(document.querySelectorAll('[id^="gfxc-chart-slot-"]'));
     slots.forEach((slot) => renderSlot(slot, force));
 
@@ -335,7 +312,7 @@
   }
 
   function boot() {
-    injectChartStyles();
+    injectStyles();
     checkCtraderStatus();
     scanAndMountAll(false);
     setTimeout(() => scanAndMountAll(false), 300);
