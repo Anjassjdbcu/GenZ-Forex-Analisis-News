@@ -630,28 +630,49 @@
 <script id="gfxc-chart-layout-sync">
 (() => {
   let syncing = false;
+  const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "HEAD", "META", "LINK"]);
+
+  function findAiCard(root) {
+    const nodes = root.querySelectorAll("div, section, article, span, p, h1, h2, h3, h4");
+    let label = null;
+    for (const el of nodes) {
+      if (SKIP_TAGS.has(el.tagName) || el.children.length > 0) continue;
+      if (/AIs*CHARTs*PATTERNs*SCANNER/i.test((el.textContent || "").trim())) {
+        label = el;
+        break;
+      }
+    }
+    if (!label) return null;
+
+    let card = label;
+    while (
+      card.parentElement &&
+      card.parentElement !== document.body &&
+      !/1.s*Crypto/i.test(card.parentElement.textContent || "") &&
+      !card.parentElement.querySelector('[id^="gfxc-chart-slot-"]')
+    ) {
+      card = card.parentElement;
+    }
+    return card;
+  }
 
   function initChartLayoutSync() {
     const slots = Array.from(document.querySelectorAll('[id^="gfxc-chart-slot-"]'));
     if (!slots.length) return;
 
-    // Pastikan pembungkus tab Chart memiliki ruang scroll vertikal penuh seperti menu News
     const vc = document.getElementById("view-chart");
     if (vc) vc.classList.add("gfxc-chart-scroll-ready");
 
-    // Jika template dirender dinamis oleh modul JS, pindahkan slot ke panggung atas di atas kartu AI Pattern
+    const aiCard = findAiCard(document);
     let topStage = document.getElementById("gfxc-top-chart-stage");
-    if (!topStage) {
-      const aiNode = Array.from(document.querySelectorAll("div, section, article")).find(
-        (el) =>
-          /AIs*CHARTs*PATTERNs*SCANNER/i.test(el.textContent || "") &&
-          !/1.s*Crypto/i.test(el.textContent || "") &&
-          !el.querySelector('[id^="gfxc-chart-slot-"]')
-      );
-      if (aiNode && aiNode.parentElement) {
+
+    if (aiCard && aiCard.parentElement) {
+      if (!topStage) {
         topStage = document.createElement("div");
         topStage.id = "gfxc-top-chart-stage";
-        aiNode.parentElement.insertBefore(topStage, aiNode);
+      }
+      if (topStage.parentElement !== aiCard.parentElement || topStage.nextElementSibling !== aiCard) {
+        aiCard.parentElement.insertBefore(topStage, aiCard);
       }
     }
 
@@ -680,20 +701,16 @@
       );
     });
 
-    // Geser chart atas -> ikuti kategori & panel GFXC bawah
     topStage.addEventListener("scroll", () => {
       if (syncing) return;
       const idx = Math.round(topStage.scrollLeft / (topStage.clientWidth || 1));
       syncing = true;
-      if (gfxcTrack) {
-        gfxcTrack.scrollTo({ left: idx * gfxcTrack.clientWidth, behavior: "smooth" });
-      }
+      if (gfxcTrack) gfxcTrack.scrollTo({ left: idx * gfxcTrack.clientWidth, behavior: "smooth" });
       const catBtns = catBar ? Array.from(catBar.querySelectorAll("button")) : [];
       if (catBtns[idx]) catBtns[idx].click();
       setTimeout(() => { syncing = false; }, 250);
     }, { passive: true });
 
-    // Geser panel GFXC bawah -> ikuti chart atas
     if (gfxcTrack) {
       gfxcTrack.addEventListener("scroll", () => {
         if (syncing) return;
@@ -704,7 +721,6 @@
       }, { passive: true });
     }
 
-    // Ketuk kategori (1. Crypto - 6. Soft Comoditi) -> geser chart atas ke slide terkait
     if (catBar) {
       catBar.addEventListener("click", (e) => {
         const btn = e.target.closest("button");
