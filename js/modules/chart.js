@@ -389,6 +389,34 @@
         flex-wrap: wrap !important;
         gap: 6px !important;
       }
+      /* GFXC-EXPAND-SCROLL-START */
+      #view-chart:not(.hidden) {
+        display: block !important;
+        height: auto !important;
+        min-height: 185vh !important;
+        max-height: none !important;
+        overflow-y: visible !important;
+        overflow-x: hidden !important;
+        padding-bottom: 280px !important;
+        touch-action: pan-x pan-y !important;
+      }
+      #gfxc-chart-slides-track,
+      .gfxc-chart-slides-track {
+        height: auto !important;
+        max-height: none !important;
+        overflow-y: visible !important;
+        align-items: flex-start !important;
+        touch-action: pan-x pan-y !important;
+      }
+      #gfxc-chart-slides-track > section,
+      .gfxc-chart-slides-track > section {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        padding-bottom: 240px !important;
+        touch-action: pan-x pan-y !important;
+      }
+      /* GFXC-EXPAND-SCROLL-END */
       .gfxc-chart-receptacle {
         margin-bottom: 12px !important;
       }
