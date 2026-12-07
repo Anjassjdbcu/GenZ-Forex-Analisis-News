@@ -13,6 +13,40 @@
   <link rel="stylesheet" href="css/splash.css?v=2" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round">
 <link rel="preconnect" href="https://www.tradingview-widget.com" crossorigin>
+<style id="gfxc-chart-scroll-expand">
+  html, body {
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  #view-chart:not(.hidden),
+  [data-view="chart"]:not(.hidden),
+  [data-page="chart"]:not(.hidden),
+  .gfxc-chart-scroll-area:not(.hidden) {
+    display: block !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x pan-y !important;
+    overscroll-behavior-y: contain;
+    padding-bottom: 360px !important;
+  }
+  #view-chart *,
+  [data-view="chart"] *,
+  [data-page="chart"] *,
+  .gfxc-chart-scroll-area * {
+    touch-action: pan-x pan-y !important;
+  }
+  #gfxc-chart-empty-tail {
+    display: block !important;
+    width: 100% !important;
+    height: 260px !important;
+    min-height: 260px !important;
+    flex: 0 0 260px !important;
+    pointer-events: none !important;
+  }
+</style>
 </head>
 <body class="min-h-screen relative">
   <div class="aurora-layer" aria-hidden="true">
@@ -590,5 +624,43 @@
   <script src="Calendar.js?v=9"></script>
   <script src="js/modules/news-carousel.js?v=26" defer></script>
   <script src="js/modules/chart.js?v=2"></script>
+<script id="gfxc-chart-scroll-init">
+(() => {
+  const applyChartExpand = () => {
+    const marker =
+      document.getElementById("view-chart") ||
+      document.querySelector('[data-view="chart"], [data-page="chart"]') ||
+      (() => {
+        const slot = document.querySelector('[id^="gfxc-chart-slot-"]');
+        if (!slot) return null;
+        let el = slot.parentElement;
+        while (el && el !== document.body) {
+          const p = el.parentElement;
+          if (p && (p.tagName === "MAIN" || p.id === "app" || p === document.body)) return el;
+          el = p;
+        }
+        return slot.parentElement;
+      })();
+
+    if (!marker || marker === document.body) return;
+    marker.classList.add("gfxc-chart-scroll-area");
+    if (!document.getElementById("gfxc-chart-empty-tail")) {
+      const tail = document.createElement("div");
+      tail.id = "gfxc-chart-empty-tail";
+      marker.appendChild(tail);
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", applyChartExpand);
+  } else {
+    applyChartExpand();
+  }
+  new MutationObserver(applyChartExpand).observe(document.documentElement, {
+    childList: true,
+    subtree: true
+  });
+})();
+</script>
 </body>
 </html>
