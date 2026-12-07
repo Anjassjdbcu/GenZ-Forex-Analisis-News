@@ -135,6 +135,32 @@
       document.getElementById(`gfxc-chart-slot-${categoryId}`),
   };
 
+  
+  function enableChartBottomScroll() {
+    const track = document.getElementById("gfxc-chart-slides-track");
+    if (!track) return;
+
+    // Cari kontainer halaman tab Chart tepat di bawah <main> / #app / <body>
+    let host = track.parentElement;
+    while (host && host !== document.body) {
+      const p = host.parentElement;
+      if (!p || p === document.body || p.tagName === "MAIN" || p.id === "app") {
+        break;
+      }
+      host = p;
+    }
+
+    if (host && host !== document.body) {
+      host.classList.add("gfxc-tab-scroll-host");
+      if (!host.querySelector(".gfxc-bottom-spacer")) {
+        const sp = document.createElement("div");
+        sp.className = "gfxc-bottom-spacer";
+        sp.setAttribute("aria-hidden", "true");
+        host.appendChild(sp);
+      }
+    }
+  }
+
   function injectStyles() {
     if (document.getElementById(STYLE_ID)) return;
     const style = document.createElement("style");
@@ -390,15 +416,17 @@
         gap: 6px !important;
       }
       /* GFXC-EXPAND-SCROLL-START */
-      #view-chart:not(.hidden) {
+      .gfxc-tab-scroll-host {
         display: block !important;
-        height: auto !important;
-        min-height: 185vh !important;
-        max-height: none !important;
-        overflow-y: visible !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        overflow-y: auto !important;
         overflow-x: hidden !important;
-        padding-bottom: 280px !important;
+        -webkit-overflow-scrolling: touch !important;
+        overscroll-behavior-y: contain !important;
         touch-action: pan-x pan-y !important;
+        padding-bottom: 320px !important;
+        box-sizing: border-box !important;
       }
       #gfxc-chart-slides-track,
       .gfxc-chart-slides-track {
@@ -413,8 +441,15 @@
         height: auto !important;
         max-height: none !important;
         overflow: visible !important;
-        padding-bottom: 240px !important;
+        padding-bottom: 48px !important;
         touch-action: pan-x pan-y !important;
+      }
+      .gfxc-bottom-spacer {
+        display: block !important;
+        width: 100% !important;
+        height: 220px !important;
+        min-height: 220px !important;
+        pointer-events: none !important;
       }
       /* GFXC-EXPAND-SCROLL-END */
       .gfxc-chart-receptacle {
@@ -522,6 +557,7 @@
   }
 
   function scheduleSyncChartLayout() {
+    enableChartBottomScroll();
     if (layoutRafScheduled) return;
     layoutRafScheduled = true;
     requestAnimationFrame(() => {
