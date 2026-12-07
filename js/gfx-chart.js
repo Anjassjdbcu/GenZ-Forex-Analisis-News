@@ -1,7 +1,8 @@
 (() => {
   "use strict";
 
-  const STYLE_ID = "gfxc-chart-layout-fix-v6";
+  const STYLE_ID = "gfxc-chart-scroll-space-v7";
+  const SPACER_ID = "gfxc-chart-bottom-spacer";
 
   const SYMBOL_MAP = {
     "BTC/USD": "PEPPERSTONE:BTCUSD",
@@ -66,12 +67,7 @@
   let tvLoaderPromise = null;
   let ctraderMode = "LIVE";
 
-  function getIdealChartHeight() {
-    const vh = window.innerHeight || 820;
-    return Math.max(430, Math.min(540, Math.round(vh * 0.56)));
-  }
-
-  function injectPageScrollFix() {
+  function injectChartStyles() {
     if (document.getElementById(STYLE_ID)) return;
     const style = document.createElement("style");
     style.id = STYLE_ID;
@@ -82,46 +78,57 @@
         -webkit-overflow-scrolling: touch !important;
         touch-action: pan-x pan-y !important;
         height: auto !important;
-        min-height: 100dvh !important;
       }
-      .gfxc-chart-page-unlocked {
+      .gfxc-chart-scroll-parent {
         overflow-y: visible !important;
         height: auto !important;
         max-height: none !important;
         touch-action: pan-x pan-y !important;
       }
-      .gfxc-chart-page-padded {
-        padding-bottom: 135px !important;
+      .gfxc-chart-view-root {
+        overflow-y: visible !important;
+        height: auto !important;
+        max-height: none !important;
+        padding-bottom: 40px !important;
+        touch-action: pan-x pan-y !important;
+      }
+      #${SPACER_ID} {
+        width: 100%;
+        height: 170px;
+        flex-shrink: 0;
+        pointer-events: none;
+        display: block;
       }
       [id^="gfxc-chart-slot-"] {
-        touch-action: auto !important;
+        background: #090d14 !important;
       }
       [id^="gfxc-chart-slot-"] iframe {
         width: 100% !important;
         height: 100% !important;
         display: block !important;
-        touch-action: auto !important;
+        background: #090d14 !important;
+        color-scheme: dark;
       }
     `;
     document.head.appendChild(style);
   }
 
-  function unlockChartPageContainers() {
+  function ensureChartScrollSpace() {
     const firstSlot = document.querySelector('[id^="gfxc-chart-slot-"]');
     if (!firstSlot) return;
 
     let el = firstSlot.parentElement;
-    let outermostPageBox = null;
+    let viewRoot = null;
 
     while (el && el !== document.body && el !== document.documentElement) {
       const cs = window.getComputedStyle(el);
-      const isHorizontalTrack =
+      const isHorizontalCarousel =
         cs.display === "flex" &&
         el.children.length >= 2 &&
         el.scrollWidth > el.clientWidth + 40;
 
-      if (!isHorizontalTrack) {
-        el.classList.add("gfxc-chart-page-unlocked");
+      if (!isHorizontalCarousel) {
+        el.classList.add("gfxc-chart-scroll-parent");
         if (cs.overflowY === "hidden" || cs.overflow === "hidden") {
           el.style.overflowY = "visible";
         }
@@ -129,7 +136,7 @@
           el.style.touchAction = "pan-x pan-y";
         }
         if (el.getBoundingClientRect().width >= window.innerWidth * 0.85) {
-          outermostPageBox = el;
+          viewRoot = el;
         }
       } else {
         el.style.touchAction = "pan-x pan-y";
@@ -138,8 +145,13 @@
       el = el.parentElement;
     }
 
-    if (outermostPageBox) {
-      outermostPageBox.classList.add("gfxc-chart-page-padded");
+    if (viewRoot) {
+      viewRoot.classList.add("gfxc-chart-view-root");
+      if (!document.getElementById(SPACER_ID)) {
+        const spacer = document.createElement("div");
+        spacer.id = SPACER_ID;
+        viewRoot.appendChild(spacer);
+      }
     }
   }
 
@@ -174,7 +186,7 @@
   }
 
   function resolveInterval(rawTf) {
-    const clean = String(rawTf || "M1").trim().toUpperCase();
+    const clean = String(rawTf || "M5").trim().toUpperCase();
     return TF_MAP[clean] || (/^(1|5|15|30|60|240|D|W)$/.test(clean) ? clean : "5");
   }
 
@@ -239,20 +251,19 @@
   async function renderSlot(slot, force = false) {
     if (!slot || !slot.id) return;
 
-    const chartH = getIdealChartHeight();
+    const chartH = 430;
     const { pair, tf } = detectSelection(slot);
     const key = `${pair}|${tf}`;
     const hasIframe = Boolean(slot.querySelector("iframe"));
     const hasMount = Boolean(slot.querySelector(".gfxc-tv-mount"));
-
-    slot.style.height = `${chartH}px`;
-    slot.style.minHeight = `${chartH}px`;
 
     if (!force && (hasIframe || hasMount) && slot.dataset.renderedKey === key) {
       return;
     }
 
     slot.dataset.renderedKey = key;
+    slot.style.height = `${chartH}px`;
+    slot.style.minHeight = `${chartH}px`;
     slot.style.padding = "0";
     slot.style.overflow = "hidden";
     slot.style.borderStyle = "solid";
@@ -260,7 +271,7 @@
     slot.style.background = "#090d14";
 
     const frameId = `${slot.id}-tv-frame`;
-    slot.innerHTML = `<div id="${frameId}" class="gfxc-tv-mount" style="width:100%;height:${chartH}px;"></div>`;
+    slot.innerHTML = `<div id="${frameId}" class="gfxc-tv-mount" style="width:100%;height:${chartH}px;background:#090d14;"></div>`;
 
     try {
       await loadTvScript();
@@ -295,7 +306,7 @@
   }
 
   function scanAndMountAll(force = false) {
-    unlockChartPageContainers();
+    ensureChartScrollSpace();
     const slots = Array.from(document.querySelectorAll('[id^="gfxc-chart-slot-"]'));
     slots.forEach((slot) => renderSlot(slot, force));
 
@@ -324,7 +335,7 @@
   }
 
   function boot() {
-    injectPageScrollFix();
+    injectChartStyles();
     checkCtraderStatus();
     scanAndMountAll(false);
     setTimeout(() => scanAndMountAll(false), 300);
