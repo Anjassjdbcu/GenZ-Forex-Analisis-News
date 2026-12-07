@@ -8,12 +8,14 @@
     "XRP/USD": "PEPPERSTONE:XRPUSD",
     "DOGE/USD": "PEPPERSTONE:DOGEUSD",
     "ADA/USD": "PEPPERSTONE:ADAUSD",
+    "AVAX/USD": "PEPPERSTONE:AVAXUSD",
     "XAU/USD": "PEPPERSTONE:XAUUSD",
     "XAG/USD": "PEPPERSTONE:XAGUSD",
     "EUR/USD": "PEPPERSTONE:EURUSD",
     "GBP/USD": "PEPPERSTONE:GBPUSD",
     "USD/JPY": "PEPPERSTONE:USDJPY",
     "GBP/JPY": "PEPPERSTONE:GBPJPY",
+    "EUR/JPY": "PEPPERSTONE:EURJPY",
     "AUD/USD": "PEPPERSTONE:AUDUSD",
     "USD/CAD": "PEPPERSTONE:USDCAD",
     "USD/CHF": "PEPPERSTONE:USDCHF",
@@ -24,13 +26,28 @@
     "US500": "PEPPERSTONE:US500",
     "GER40": "PEPPERSTONE:GER40",
     "UK100": "PEPPERSTONE:UK100",
+    "AAPL": "NASDAQ:AAPL",
+    "TSLA": "NASDAQ:TSLA",
+    "NVDA": "NASDAQ:NVDA",
+    "MSFT": "NASDAQ:MSFT",
+    "AMZN": "NASDAQ:AMZN",
+    "META": "NASDAQ:META",
+    "GOOGL": "NASDAQ:GOOGL",
     "USOIL": "PEPPERSTONE:XTIUSD",
     "WTI": "PEPPERSTONE:XTIUSD",
     "UKOIL": "PEPPERSTONE:XBRUSD",
     "BRENT": "PEPPERSTONE:XBRUSD",
     "XTI/USD": "PEPPERSTONE:XTIUSD",
     "XBR/USD": "PEPPERSTONE:XBRUSD",
-    "XNG/USD": "PEPPERSTONE:XNGUSD"
+    "XNG/USD": "PEPPERSTONE:XNGUSD",
+    "NATGAS": "PEPPERSTONE:XNGUSD",
+    "COPPER": "PEPPERSTONE:COPPER",
+    "XCU/USD": "PEPPERSTONE:COPPER",
+    "COFFEE": "PEPPERSTONE:COFFEE",
+    "COCOA": "PEPPERSTONE:COCOA",
+    "SUGAR": "PEPPERSTONE:SUGAR",
+    "WHEAT": "PEPPERSTONE:WHEAT",
+    "CORN": "PEPPERSTONE:CORN"
   };
 
   const TF_MAP = {
@@ -69,21 +86,20 @@
     return tvLoaderPromise;
   }
 
-  function resolvePepperstoneSymbol(rawPair) {
+  function resolveSymbol(rawPair) {
     const clean = String(rawPair || "BTC/USD").trim().toUpperCase();
     if (SYMBOL_MAP[clean]) return SYMBOL_MAP[clean];
     const compact = clean.replace(/[^A-Z0-9]/g, "");
     if (!compact) return "PEPPERSTONE:XAUUSD";
-    if (compact.includes(":")) return compact;
     return `PEPPERSTONE:${compact}`;
   }
 
   function resolveInterval(rawTf) {
-    const clean = String(rawTf || "H1").trim().toUpperCase();
+    const clean = String(rawTf || "M1").trim().toUpperCase();
     return TF_MAP[clean] || (/^(1|5|15|30|60|240|D|W)$/.test(clean) ? clean : "60");
   }
 
-  function isButtonHighlighted(btn) {
+  function isHighlighted(btn) {
     if (!btn) return false;
     if (btn.classList.contains("active") || btn.classList.contains("selected") || btn.getAttribute("aria-pressed") === "true") {
       return true;
@@ -105,52 +121,49 @@
     return false;
   }
 
-  function detectSelectionForSlot(slot) {
-    const originalText = slot.dataset.origText || slot.textContent || "";
-    const hintMatch = originalText.match(/PEPPERSTONE\s*[•·-]\s*([A-Z0-9/_-]+)\s*[•·-]\s*(M1|M5|M15|M30|H1|H4|D1|W1)/i);
-
-    let pair = hintMatch ? hintMatch[1].toUpperCase() : "";
-    let tf = hintMatch ? hintMatch[2].toUpperCase() : "";
-
-    const card = slot.parentElement || document.getElementById("view-chart");
-    if (card) {
-      const buttons = Array.from(card.querySelectorAll("button"));
-      const tfBtns = buttons.filter((b) => /^(M1|M5|M15|M30|H1|H4|D1|W1)$/i.test((b.textContent || "").trim()));
-      const pairBtns = buttons.filter(
-        (b) =>
-          !tfBtns.includes(b) &&
-          /^[A-Z0-9]{2,8}(\/[A-Z]{2,5})?$/i.test((b.textContent || "").trim()) &&
-          !/^(AI|CS|ID|EN)$/i.test((b.textContent || "").trim())
-      );
-
-      const activePairBtn = pairBtns.find(isButtonHighlighted) || pairBtns[0];
-      const activeTfBtn = tfBtns.find(isButtonHighlighted) || tfBtns.find((b) => (b.textContent || "").trim().toUpperCase() === "H1") || tfBtns[0];
-
-      if (activePairBtn) pair = (activePairBtn.textContent || "").trim().toUpperCase();
-      if (activeTfBtn) tf = (activeTfBtn.textContent || "").trim().toUpperCase();
+  function detectSelection(slot) {
+    // 1. Jika modul UI bawaan baru saja menulis "PEPPERSTONE • PAIR • TF" ke dalam slot, baca langsung
+    const currentText = slot.textContent || "";
+    const liveHint = currentText.match(/PEPPERSTONE\s*[•·-]\s*([A-Z0-9/_-]+)\s*[•·-]\s*(M1|M5|M15|M30|H1|H4|D1|W1)/i);
+    if (liveHint) {
+      return {
+        pair: liveHint[1].toUpperCase(),
+        tf: liveHint[2].toUpperCase()
+      };
     }
 
-    if (!pair) {
-      pair = slot.id.includes("forex") ? "XAU/USD" : "BTC/USD";
-    }
-    if (!tf) {
-      tf = "H1";
-    }
+    // 2. Baca dari tombol Pair & TF yang sedang menyala di kartu induk slot
+    const card = slot.parentElement || document.body;
+    const buttons = Array.from(card.querySelectorAll("button"));
+    const tfBtns = buttons.filter((b) => /^(M1|M5|M15|M30|H1|H4|D1|W1)$/i.test((b.textContent || "").trim()));
+    const pairBtns = buttons.filter(
+      (b) =>
+        !tfBtns.includes(b) &&
+        /^[A-Z0-9]{2,8}(\/[A-Z]{2,5})?$/i.test((b.textContent || "").trim()) &&
+        !/^(AI|CS|ID|EN)$/i.test((b.textContent || "").trim())
+    );
+
+    const activePairBtn = pairBtns.find(isHighlighted) || pairBtns[0];
+    const activeTfBtn = tfBtns.find(isHighlighted) || tfBtns[0];
+
+    const pair = activePairBtn
+      ? (activePairBtn.textContent || "").trim().toUpperCase()
+      : slot.id.includes("forex")
+      ? "XAU/USD"
+      : "BTC/USD";
+    const tf = activeTfBtn ? (activeTfBtn.textContent || "").trim().toUpperCase() : "H1";
+
     return { pair, tf };
   }
 
-  async function renderSlot(slot, forceReload = false) {
+  async function renderSlot(slot, force = false) {
     if (!slot || !slot.id) return;
 
-    if (!slot.dataset.origText && /wadah chart|siap dibangun/i.test(slot.textContent || "")) {
-      slot.dataset.origText = slot.textContent.trim();
-    }
-
-    const { pair, tf } = detectSelectionForSlot(slot);
+    const { pair, tf } = detectSelection(slot);
     const key = `${pair}|${tf}`;
-    const hasWidget = Boolean(slot.querySelector(".gfxc-tv-mount"));
+    const hasMount = Boolean(slot.querySelector(".gfxc-tv-mount"));
 
-    if (!forceReload && hasWidget && slot.dataset.renderedKey === key) {
+    if (!force && hasMount && slot.dataset.renderedKey === key) {
       return;
     }
 
@@ -160,7 +173,7 @@
     slot.style.padding = "0";
     slot.style.overflow = "hidden";
     slot.style.borderStyle = "solid";
-    slot.style.borderColor = "rgba(52, 211, 153, 0.28)";
+    slot.style.borderColor = "rgba(52, 211, 153, 0.35)";
     slot.style.background = "#090d14";
 
     const frameId = `${slot.id}-tv-frame`;
@@ -169,17 +182,21 @@
     try {
       await loadTvScript();
     } catch (_) {
-      slot.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:380px;padding:16px;text-align:center;font-size:12px;color:#cbd5e1;">Gagal memuat grafik Pepperstone (${pair}). Periksa koneksi internet lalu ketuk ulang pair.</div>`;
+      slot.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:380px;padding:16px;text-align:center;font-size:12px;color:#cbd5e1;">Gagal memuat grafik Pepperstone (${pair}). Periksa jaringan lalu ketuk ulang pair.</div>`;
       delete slot.dataset.renderedKey;
       return;
     }
 
     if (!window.TradingView || !document.getElementById(frameId)) return;
 
-    const isLight = document.body.classList.contains("theme-light") || document.documentElement.classList.contains("light");
+    const isLight =
+      document.body.classList.contains("theme-light") ||
+      document.body.classList.contains("light") ||
+      document.documentElement.classList.contains("light");
+
     new window.TradingView.widget({
       autosize: true,
-      symbol: resolvePepperstoneSymbol(pair),
+      symbol: resolveSymbol(pair),
       interval: resolveInterval(tf),
       timezone: "Asia/Jakarta",
       theme: isLight ? "light" : "dark",
@@ -194,15 +211,22 @@
     });
   }
 
-  function renderAllSlots(forceReload = false) {
-    const vc = document.getElementById("view-chart");
-    if (!vc || vc.classList.contains("hidden")) return;
+  function scanAndMountAll(force = false) {
+    const slots = Array.from(document.querySelectorAll('[id^="gfxc-chart-slot-"]'));
+    slots.forEach((slot) => renderSlot(slot, force));
 
-    const slots = Array.from(vc.querySelectorAll('[id^="gfxc-chart-slot-"]'));
-    slots.forEach((slot) => renderSlot(slot, forceReload));
+    const badges = Array.from(document.querySelectorAll("span, div")).filter(
+      (el) => !el.children.length && /^PEPPERSTONE\s*[•·-]\s*STANDBY$/i.test((el.textContent || "").trim())
+    );
+    badges.forEach((pill) => {
+      pill.textContent = `PEPPERSTONE • ${ctraderMode}`;
+      pill.style.background = "rgba(16, 185, 129, 0.22)";
+      pill.style.color = "#6ee7b7";
+      pill.style.borderColor = "rgba(52, 211, 153, 0.45)";
+    });
   }
 
-  async function syncTopPepperstoneStatus() {
+  async function checkCtraderStatus() {
     try {
       const res = await fetch(`./data/ctrader_status.json?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-store" });
       if (res.ok) {
@@ -212,56 +236,25 @@
         }
       }
     } catch (_) {}
-
-    const vc = document.getElementById("view-chart");
-    if (!vc) return;
-    const pill = Array.from(vc.querySelectorAll("span, div, badge")).find(
-      (el) => !el.children.length && /pepperstone\s*[•·-]\s*(standby|live)/i.test((el.textContent || "").trim())
-    );
-    if (pill) {
-      pill.textContent = `PEPPERSTONE • ${ctraderMode}`;
-      pill.style.background = "rgba(16, 185, 129, 0.22)";
-      pill.style.color = "#6ee7b7";
-      pill.style.borderColor = "rgba(52, 211, 153, 0.45)";
-    }
+    scanAndMountAll(false);
   }
 
   function boot() {
-    const vc = document.getElementById("view-chart");
-    if (!vc) return;
+    checkCtraderStatus();
+    scanAndMountAll(false);
+    setTimeout(() => scanAndMountAll(false), 300);
 
-    syncTopPepperstoneStatus();
-    if (!vc.classList.contains("hidden")) {
-      renderAllSlots(false);
-    }
+    document.addEventListener("click", (e) => {
+      if (e.target.closest("button, [data-tab], [data-slide]")) {
+        setTimeout(() => scanAndMountAll(false), 60);
+      }
+    }, true);
 
-    // Deteksi perpindahan tab ke Chart
-    document.getElementById("nav-chart")?.addEventListener("click", () => {
-      setTimeout(() => {
-        syncTopPepperstoneStatus();
-        renderAllSlots(false);
-      }, 60);
-    });
-
-    // Deteksi klik tombol Pair (BTC/USD, XAU/USD, dll), Timeframe (M1-D1), atau kategori slide
-    vc.addEventListener("click", (e) => {
-      const btn = e.target.closest("button");
-      if (!btn) return;
-      setTimeout(() => renderAllSlots(false), 50);
-    });
-
-    // Deteksi jika carousel mereset isi #gfxc-chart-slot-* saat swipe/ganti slide
-    let debounceTimer = null;
+    let timer = null;
     new MutationObserver(() => {
-      if (vc.classList.contains("hidden")) return;
-      clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => {
-        syncTopPepperstoneStatus();
-        renderAllSlots(false);
-      }, 60);
-    }).observe(vc, {
-      attributes: true,
-      attributeFilter: ["class"],
+      clearTimeout(timer);
+      timer = setTimeout(() => scanAndMountAll(false), 70);
+    }).observe(document.body, {
       childList: true,
       subtree: true
     });
