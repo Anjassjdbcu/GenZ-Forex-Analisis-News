@@ -1,7 +1,8 @@
 (() => {
   "use strict";
 
-  const STYLE_ID = "gfxc-chart-v8-style";
+  const STYLE_ID = "gfxc-chart-v9-style";
+  const TAIL_ID = "gfxc-chart-tail-spacer";
 
   const SYMBOL_MAP = {
     "BTC/USD": "PEPPERSTONE:BTCUSD",
@@ -53,18 +54,19 @@
   };
 
   const TF_MAP = {
-    "M1": "1",
-    "M5": "5",
-    "M15": "15",
-    "M30": "30",
-    "H1": "60",
-    "H4": "240",
-    "D1": "D",
-    "W1": "W"
+    "M1": { tv: "1", mins: 1 },
+    "M5": { tv: "5", mins: 5 },
+    "M15": { tv: "15", mins: 15 },
+    "M30": { tv: "30", mins: 30 },
+    "H1": { tv: "60", mins: 60 },
+    "H4": { tv: "240", mins: 240 },
+    "D1": { tv: "D", mins: 1440 },
+    "W1": { tv: "W", mins: 10080 }
   };
 
   let tvLoaderPromise = null;
   let ctraderMode = "LIVE";
+  let clockTimer = null;
 
   function injectStyles() {
     if (document.getElementById(STYLE_ID)) return;
@@ -77,34 +79,94 @@
         -webkit-overflow-scrolling: touch !important;
         height: auto !important;
       }
-      .gfxc-chart-unclipped {
+      .gfxc-chart-scroll-host {
+        overflow-y: auto !important;
+        height: auto !important;
+        max-height: none !important;
+        padding-bottom: 220px !important;
+      }
+      .gfxc-chart-flow-box {
         overflow-y: visible !important;
         height: auto !important;
         max-height: none !important;
       }
-      .gfxc-chart-carousel-clearance {
-        margin-bottom: 185px !important;
+      #${TAIL_ID} {
+        display: block !important;
+        width: 100% !important;
+        height: 220px !important;
+        min-height: 220px !important;
+        flex: 0 0 220px !important;
+        pointer-events: none !important;
       }
       [id^="gfxc-chart-slot-"] {
+        position: relative !important;
         background: #090d14 !important;
+        overflow: hidden !important;
       }
-      [id^="gfxc-chart-slot-"] iframe {
+      .gfxc-candle-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        height: 28px;
+        padding: 0 10px;
+        background: #0d131f;
+        border-bottom: 1px solid rgba(52, 211, 153, 0.18);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 10.5px;
+        color: #cbd5e1;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .gfxc-candle-bar .gfxc-cd-pill {
+        padding: 2px 7px;
+        border-radius: 6px;
+        background: rgba(16, 185, 129, 0.16);
+        border: 1px solid rgba(52, 211, 153, 0.35);
+        color: #6ee7b7;
+        font-weight: 700;
+      }
+      .gfxc-tv-stage {
+        position: relative;
+        width: 100%;
+        height: 417px;
+        background: #090d14;
+      }
+      .gfxc-tv-frame {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        background: #090d14;
+      }
+      .gfxc-tv-frame iframe {
         width: 100% !important;
         height: 100% !important;
         display: block !important;
         background: #090d14 !important;
         color-scheme: dark;
       }
+      .gfxc-tv-logo-guard {
+        position: absolute;
+        left: 6px;
+        bottom: 28px;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        z-index: 25;
+        background: transparent;
+        pointer-events: auto;
+      }
     `;
     document.head.appendChild(style);
   }
 
-  function applyChartPageScrollClearance() {
+  function ensureChartPageScrollable() {
     const firstSlot = document.querySelector('[id^="gfxc-chart-slot-"]');
     if (!firstSlot) return;
 
     let el = firstSlot.parentElement;
-    let carouselWrapper = null;
+    let pageHost = null;
 
     while (el && el !== document.body && el !== document.documentElement) {
       const cs = window.getComputedStyle(el);
@@ -113,22 +175,22 @@
         el.children.length >= 2 &&
         el.scrollWidth > el.clientWidth + 40;
 
-      if (isHorizontalTrack) {
-        // Pembungkus luar carousel horizontal diberi jarak bawah 185px agar halaman bisa digulir ke bawah
-        carouselWrapper = el.parentElement || el;
-      } else {
-        el.classList.add("gfxc-chart-unclipped");
+      if (!isHorizontalTrack) {
+        el.classList.add("gfxc-chart-flow-box");
+        if (el.getBoundingClientRect().width >= window.innerWidth * 0.85) {
+          pageHost = el;
+        }
       }
-
       el = el.parentElement;
     }
 
-    if (carouselWrapper && carouselWrapper !== document.body) {
-      carouselWrapper.classList.add("gfxc-chart-carousel-clearance");
-    } else {
-      // Fallback langsung pada kartu induk slot jika struktur carousel berbeda
-      const card = firstSlot.parentElement;
-      if (card) card.classList.add("gfxc-chart-carousel-clearance");
+    if (pageHost && pageHost !== document.body) {
+      pageHost.classList.add("gfxc-chart-scroll-host");
+      if (!document.getElementById(TAIL_ID)) {
+        const tail = document.createElement("div");
+        tail.id = TAIL_ID;
+        pageHost.appendChild(tail);
+      }
     }
   }
 
@@ -162,9 +224,77 @@
     return `PEPPERSTONE:${compact}`;
   }
 
-  function resolveInterval(rawTf) {
+  function resolveTfMeta(rawTf) {
     const clean = String(rawTf || "H1").trim().toUpperCase();
-    return TF_MAP[clean] || (/^(1|5|15|30|60|240|D|W)$/.test(clean) ? clean : "60");
+    return TF_MAP[clean] || { tv: "60", mins: 60 };
+  }
+
+  function pad2(n) {
+    return String(n).padStart(2, "0");
+  }
+
+  function formatWibClock(ms) {
+    const d = new Date(ms);
+    return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
+  }
+
+  function computeCandleTiming(tfCode) {
+    const meta = resolveTfMeta(tfCode);
+    const wibNowMs = Date.now() + 7 * 3600 * 1000;
+    const wibDate = new Date(wibNowMs);
+    const nowText = `${pad2(wibDate.getUTCHours())}:${pad2(wibDate.getUTCMinutes())}:${pad2(wibDate.getUTCSeconds())} WIB`;
+
+    if (meta.mins >= 10080) {
+      const dayOfWeek = (wibDate.getUTCDay() + 6) % 7;
+      const startOfDay = Date.UTC(wibDate.getUTCFullYear(), wibDate.getUTCMonth(), wibDate.getUTCDate());
+      const openMs = startOfDay - dayOfWeek * 86400000;
+      const closeMs = openMs + 7 * 86400000;
+      const remSec = Math.max(0, Math.floor((closeMs - wibNowMs) / 1000));
+      const h = Math.floor(remSec / 3600);
+      const m = Math.floor((remSec % 3600) / 60);
+      const s = remSec % 60;
+      return {
+        openText: "Sen 00:00",
+        closeText: "Sen 00:00",
+        countdownText: `${h}j ${pad2(m)}m ${pad2(s)}d`,
+        nowText
+      };
+    }
+
+    const periodMs = meta.mins * 60 * 1000;
+    const openMs = Math.floor(wibNowMs / periodMs) * periodMs;
+    const closeMs = openMs + periodMs;
+    const remSec = Math.max(0, Math.floor((closeMs - wibNowMs) / 1000));
+    const h = Math.floor(remSec / 3600);
+    const m = Math.floor((remSec % 3600) / 60);
+    const s = remSec % 60;
+    const countdownText = h > 0 ? `${pad2(h)}:${pad2(m)}:${pad2(s)}` : `${pad2(m)}:${pad2(s)}`;
+
+    return {
+      openText: formatWibClock(openMs),
+      closeText: formatWibClock(closeMs),
+      countdownText,
+      nowText
+    };
+  }
+
+  function updateAllCandleBars() {
+    const bars = document.querySelectorAll(".gfxc-candle-bar[data-tf]");
+    bars.forEach((bar) => {
+      const tf = bar.dataset.tf || "H1";
+      const t = computeCandleTiming(tf);
+      const ocEl = bar.querySelector(".gfxc-oc-text");
+      const cdEl = bar.querySelector(".gfxc-cd-pill");
+      const clkEl = bar.querySelector(".gfxc-wib-clock");
+      if (ocEl) ocEl.textContent = `Buka ${t.openText} • Tutup ${t.closeText}`;
+      if (cdEl) cdEl.textContent = `Tutup ${t.countdownText}`;
+      if (clkEl) clkEl.textContent = t.nowText;
+    });
+  }
+
+  function startClockLoop() {
+    if (clockTimer) return;
+    clockTimer = setInterval(updateAllCandleBars, 1000);
   }
 
   function isHighlighted(btn) {
@@ -225,40 +355,93 @@
     };
   }
 
-  async function renderSlot(slot, force = false) {
-    if (!slot || !slot.id) return;
+  function isSlotNearViewport(slot) {
+    const rect = slot.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return false;
+    const vw = window.innerWidth || 400;
+    return rect.right > -vw * 0.5 && rect.left < vw * 1.5;
+  }
 
-    const chartH = 420;
-    const { pair, tf } = detectSelection(slot);
-    const key = `${pair}|${tf}`;
-    const hasIframe = Boolean(slot.querySelector("iframe"));
-    const hasMount = Boolean(slot.querySelector(".gfxc-tv-mount"));
-
-    if (!force && (hasIframe || hasMount) && slot.dataset.renderedKey === key) {
-      return;
-    }
-
-    slot.dataset.renderedKey = key;
-    slot.style.height = `${chartH}px`;
-    slot.style.minHeight = `${chartH}px`;
+  function ensureSlotShell(slot) {
+    slot.style.height = "445px";
+    slot.style.minHeight = "445px";
     slot.style.padding = "0";
-    slot.style.overflow = "hidden";
     slot.style.borderStyle = "solid";
     slot.style.borderColor = "rgba(52, 211, 153, 0.35)";
     slot.style.background = "#090d14";
 
-    const frameId = `${slot.id}-tv-frame`;
-    slot.innerHTML = `<div id="${frameId}" class="gfxc-tv-mount" style="width:100%;height:${chartH}px;background:#090d14;"></div>`;
+    let bar = slot.querySelector(".gfxc-candle-bar");
+    let stage = slot.querySelector(".gfxc-tv-stage");
+    if (!bar || !stage) {
+      slot.innerHTML = `
+        <div class="gfxc-candle-bar" data-tf="H1">
+          <span class="gfxc-oc-text">Buka --:-- • Tutup --:--</span>
+          <span class="gfxc-cd-pill">Tutup --:--</span>
+          <span class="gfxc-wib-clock">--:--:-- WIB</span>
+        </div>
+        <div class="gfxc-tv-stage">
+          <div class="gfxc-tv-logo-guard" aria-hidden="true"></div>
+        </div>
+      `;
+      bar = slot.querySelector(".gfxc-candle-bar");
+      stage = slot.querySelector(".gfxc-tv-stage");
+    }
+    return { bar, stage };
+  }
+
+  async function renderSlot(slot, force = false) {
+    if (!slot || !slot.id) return;
+
+    const { bar, stage } = ensureSlotShell(slot);
+    const { pair, tf } = detectSelection(slot);
+    const key = `${pair}|${tf}`;
+
+    bar.dataset.tf = tf;
+    updateAllCandleBars();
+
+    const cachedFrames = Array.from(stage.querySelectorAll(".gfxc-tv-frame"));
+    const existingFrame = cachedFrames.find((f) => f.dataset.key === key);
+
+    if (!force && existingFrame) {
+      cachedFrames.forEach((f) => {
+        f.style.display = f === existingFrame ? "block" : "none";
+      });
+      slot.dataset.renderedKey = key;
+      return;
+    }
+
+    // Tunda render slide tersembunyi di luar layar agar slide aktif memuat secepat mungkin tanpa rebutan CPU/jaringan
+    if (!force && !isSlotNearViewport(slot) && cachedFrames.length === 0) {
+      return;
+    }
+
+    // Batasi maksimal 3 cache frame per slot agar memori HP tetap ringan
+    if (cachedFrames.length >= 3) {
+      const oldest = cachedFrames.find((f) => f.dataset.key !== key);
+      if (oldest) oldest.remove();
+    }
+
+    cachedFrames.forEach((f) => {
+      f.style.display = "none";
+    });
+
+    const safeId = `${slot.id}-${pair.replace(/[^A-Z0-9]/g, "")}-${tf}-${Date.now().toString(36)}`;
+    const frameDiv = document.createElement("div");
+    frameDiv.id = safeId;
+    frameDiv.className = "gfxc-tv-frame";
+    frameDiv.dataset.key = key;
+    frameDiv.style.display = "block";
+    stage.insertBefore(frameDiv, stage.querySelector(".gfxc-tv-logo-guard"));
+    slot.dataset.renderedKey = key;
 
     try {
       await loadTvScript();
     } catch (_) {
-      slot.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:${chartH}px;padding:16px;text-align:center;font-size:12px;color:#cbd5e1;">Gagal memuat grafik Pepperstone (${pair}). Periksa jaringan lalu ketuk ulang pair.</div>`;
-      delete slot.dataset.renderedKey;
+      frameDiv.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;padding:16px;text-align:center;font-size:12px;color:#cbd5e1;">Gagal memuat grafik Pepperstone (${pair}). Periksa jaringan lalu ketuk ulang pair.</div>`;
       return;
     }
 
-    if (!window.TradingView || !document.getElementById(frameId)) return;
+    if (!window.TradingView || !document.getElementById(safeId)) return;
 
     const isLight =
       document.body.classList.contains("theme-light") ||
@@ -268,7 +451,7 @@
     new window.TradingView.widget({
       autosize: true,
       symbol: resolveSymbol(pair),
-      interval: resolveInterval(tf),
+      interval: resolveTfMeta(tf).tv,
       timezone: "Asia/Jakarta",
       theme: isLight ? "light" : "dark",
       style: "1",
@@ -278,12 +461,16 @@
       hide_side_toolbar: true,
       allow_symbol_change: false,
       save_image: false,
-      container_id: frameId
+      overrides: {
+        "scalesProperties.showCountdown": true,
+        "scalesProperties.showSeriesLastValue": true
+      },
+      container_id: safeId
     });
   }
 
   function scanAndMountAll(force = false) {
-    applyChartPageScrollClearance();
+    ensureChartPageScrollable();
     const slots = Array.from(document.querySelectorAll('[id^="gfxc-chart-slot-"]'));
     slots.forEach((slot) => renderSlot(slot, force));
 
@@ -313,25 +500,36 @@
 
   function boot() {
     injectStyles();
+    loadTvScript().catch(() => {});
+    startClockLoop();
     checkCtraderStatus();
     scanAndMountAll(false);
-    setTimeout(() => scanAndMountAll(false), 300);
+    setTimeout(() => scanAndMountAll(false), 200);
 
     document.addEventListener("click", (e) => {
+      if (e.target.closest(".gfxc-tv-logo-guard")) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       if (e.target.closest("button, [data-tab], [data-slide]")) {
-        setTimeout(() => scanAndMountAll(false), 60);
+        setTimeout(() => scanAndMountAll(false), 40);
       }
     }, true);
+
+    document.addEventListener("touchend", () => {
+      setTimeout(() => scanAndMountAll(false), 120);
+    }, { passive: true });
 
     let timer = null;
     new MutationObserver((mutations) => {
       const hasExternalChange = mutations.some(
-        (m) => !(m.target && m.target.closest && m.target.closest(".gfxc-tv-mount"))
+        (m) => !(m.target && m.target.closest && (m.target.closest(".gfxc-tv-stage") || m.target.closest(".gfxc-candle-bar")))
       );
       if (!hasExternalChange) return;
 
       clearTimeout(timer);
-      timer = setTimeout(() => scanAndMountAll(false), 80);
+      timer = setTimeout(() => scanAndMountAll(false), 60);
     }).observe(document.body, {
       childList: true,
       subtree: true
