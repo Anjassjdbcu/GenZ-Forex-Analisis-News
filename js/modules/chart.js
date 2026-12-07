@@ -485,7 +485,7 @@
         </div>
         <div class="gfxc-scanner-slot-box">
           <span id="gfxc-scanner-active-target">[ Slot Deteksi Pola AI • ${escapeHtml(activeCat.label)}: ${escapeHtml(activeSym)} (${escapeHtml(chartState.activeTimeframe)}) ]</span>
-          <span class="gfxc-scanner-slot-sub">6 Slide Siap</span>
+          <span class="gfxc-scanner-slot-sub">11 Slide Siap</span>
         </div>
       `;
       document.body.appendChild(bar);
