@@ -50,6 +50,43 @@
     touch-action: pan-x pan-y !important;
   }
 </style>
+<style id="gfxc-chart-layout-clean">
+  #gfxc-top-chart-stage {
+    width: 100%;
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    margin-bottom: 12px;
+    border-radius: 16px;
+    touch-action: pan-x pan-y !important;
+  }
+  #gfxc-top-chart-stage::-webkit-scrollbar {
+    display: none;
+  }
+  #gfxc-top-chart-stage > [id^="gfxc-chart-slot-"] {
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    min-width: 100% !important;
+    scroll-snap-align: start;
+    box-sizing: border-box;
+    margin: 0 !important;
+    touch-action: pan-x pan-y !important;
+  }
+  #view-chart:not(.hidden),
+  .gfxc-chart-scroll-ready:not(.hidden) {
+    display: block !important;
+    height: auto !important;
+    min-height: 170vh !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding-bottom: 240px !important;
+    touch-action: pan-x pan-y !important;
+  }
+</style>
 </head>
 <body class="min-h-screen relative">
   <div class="aurora-layer" aria-hidden="true">
@@ -748,6 +785,127 @@
     applyChartAboveAiLayout();
   }
   new MutationObserver(applyChartAboveAiLayout).observe(document.documentElement, {
+    childList: true,
+    subtree: true
+  });
+})();
+</script>
+<script id="gfxc-chart-layout-sync">
+(() => {
+  let syncing = false;
+  const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "HEAD", "META", "LINK", "HTML", "BODY"]);
+
+  function findAiCard() {
+    const all = Array.from(document.querySelectorAll("div, section, article, header, span, p, h1, h2, h3, h4"));
+    // Cari elemen terdalam yang memuat teks AI CHART PATTERN SCANNER (meski punya ikon/titik di dalamnya)
+    let deepest = null;
+    for (const el of all) {
+      if (SKIP_TAGS.has(el.tagName)) continue;
+      const txt = (el.textContent || "").trim();
+      if (!/AIs*CHARTs*PATTERNs*SCANNER/i.test(txt)) continue;
+      if (/1.s*Crypto/i.test(txt) || /GFXCs*[•·-]/i.test(txt)) continue;
+      deepest = el;
+    }
+    if (!deepest) return null;
+
+    // Naik ke pembungkus kartu AI Pattern tepat di bawah kontainer yang juga memuat 1. Crypto / GFXC
+    let card = deepest;
+    while (
+      card.parentElement &&
+      card.parentElement !== document.body &&
+      !/1.s*Crypto/i.test(card.parentElement.textContent || "") &&
+      !card.parentElement.querySelector('[id^="gfxc-chart-slot-"]')
+    ) {
+      card = card.parentElement;
+    }
+    return card;
+  }
+
+  function moveChartAboveAi() {
+    const slots = Array.from(document.querySelectorAll('[id^="gfxc-chart-slot-"]'));
+    if (!slots.length) return;
+
+    const vc = document.getElementById("view-chart");
+    if (vc) vc.classList.add("gfxc-chart-scroll-ready");
+
+    const aiCard = findAiCard();
+    if (!aiCard || !aiCard.parentElement) return;
+
+    const container = aiCard.parentElement;
+    let topStage = document.getElementById("gfxc-top-chart-stage");
+    if (!topStage) {
+      topStage = document.createElement("div");
+      topStage.id = "gfxc-top-chart-stage";
+    }
+
+    // Tempatkan panggung chart tepat DI ATAS kartu AI Chart Pattern Scanner
+    if (topStage.parentElement !== container || topStage.nextElementSibling !== aiCard) {
+      container.insertBefore(topStage, aiCard);
+    }
+
+    // Pindahkan seluruh wadah chart ke atas sehingga panel GFXC & timeframe tetap di bawah
+    slots.forEach((slot) => {
+      if (slot.parentElement !== topStage) {
+        topStage.appendChild(slot);
+      }
+    });
+
+    if (topStage.dataset.syncBound === "1") return;
+    topStage.dataset.syncBound = "1";
+
+    const catBar = Array.from(container.querySelectorAll("div, nav")).find(
+      (el) => el !== topStage && !el.contains(topStage) && /1.s*Crypto/i.test(el.textContent || "") && el.querySelectorAll("button").length >= 4
+    );
+    const gfxcTrack = Array.from(container.querySelectorAll("div")).find((el) => {
+      if (el === topStage || el.contains(topStage)) return false;
+      const cs = window.getComputedStyle(el);
+      return (
+        (cs.display === "flex" || cs.display === "grid") &&
+        el.scrollWidth > el.clientWidth + 40 &&
+        /GFXCs*[•·-]/i.test(el.textContent || "")
+      );
+    });
+
+    topStage.addEventListener("scroll", () => {
+      if (syncing) return;
+      const idx = Math.round(topStage.scrollLeft / (topStage.clientWidth || 1));
+      syncing = true;
+      if (gfxcTrack) gfxcTrack.scrollTo({ left: idx * gfxcTrack.clientWidth, behavior: "smooth" });
+      const catBtns = catBar ? Array.from(catBar.querySelectorAll("button")) : [];
+      if (catBtns[idx]) catBtns[idx].click();
+      setTimeout(() => { syncing = false; }, 250);
+    }, { passive: true });
+
+    if (gfxcTrack) {
+      gfxcTrack.addEventListener("scroll", () => {
+        if (syncing) return;
+        const idx = Math.round(gfxcTrack.scrollLeft / (gfxcTrack.clientWidth || 1));
+        syncing = true;
+        topStage.scrollTo({ left: idx * topStage.clientWidth, behavior: "smooth" });
+        setTimeout(() => { syncing = false; }, 250);
+      }, { passive: true });
+    }
+
+    if (catBar) {
+      catBar.addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        const idx = Array.from(catBar.querySelectorAll("button")).indexOf(btn);
+        if (idx >= 0) {
+          syncing = true;
+          topStage.scrollTo({ left: idx * topStage.clientWidth, behavior: "smooth" });
+          setTimeout(() => { syncing = false; }, 250);
+        }
+      });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", moveChartAboveAi);
+  } else {
+    moveChartAboveAi();
+  }
+  new MutationObserver(moveChartAboveAi).observe(document.body || document.documentElement, {
     childList: true,
     subtree: true
   });
