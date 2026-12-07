@@ -703,20 +703,29 @@
 <script id="gfxc-chart-reorder-script">
 (() => {
   let syncing = false;
+  const IGNORED_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "HEAD", "META", "LINK", "TITLE"]);
+
+  function findVisibleAiLabel() {
+    const candidates = document.querySelectorAll("div, span, p, h1, h2, h3, h4, section, header");
+    for (const el of candidates) {
+      if (IGNORED_TAGS.has(el.tagName)) continue;
+      if (el.children.length > 0) continue;
+      const txt = (el.textContent || "").trim();
+      if (/^AIs*CHARTs*PATTERNs*SCANNER$/i.test(txt)) {
+        return el;
+      }
+    }
+    return null;
+  }
 
   function placeChartAboveAiPattern() {
     const slots = Array.from(document.querySelectorAll('[id^="gfxc-chart-slot-"]'));
     if (!slots.length) return;
 
-    // Cari teks "AI CHART PATTERN SCANNER" secara langsung
-    const aiLabel = Array.from(document.querySelectorAll("*")).find(
-      (el) =>
-        el.children.length === 0 &&
-        /AIs*CHARTs*PATTERNs*SCANNER/i.test((el.textContent || "").trim())
-    );
+    const aiLabel = findVisibleAiLabel();
     if (!aiLabel) return;
 
-    // Naik ke pembungkus kartu AI Pattern tepat di bawah parent yang juga memuat slot chart
+    // Naik dari teks AI Pattern sampai menemukan kartu tepat di bawah kontainer bersama dengan slot chart
     let aiCard = aiLabel;
     while (
       aiCard.parentElement &&
@@ -729,38 +738,36 @@
     const sharedParent = aiCard.parentElement;
     if (!sharedParent || sharedParent === document.body) return;
 
-    // Buat panggung chart atas jika belum ada
     let topStage = document.getElementById("gfxc-top-chart-stage");
     if (!topStage) {
       topStage = document.createElement("div");
       topStage.id = "gfxc-top-chart-stage";
     }
 
-    // Sisipkan panggung chart tepat SEBELUM kartu AI Chart Pattern Scanner
+    // Sisipkan panggung chart di posisi paling atas tepat sebelum kartu AI Chart Pattern Scanner
     if (topStage.parentElement !== sharedParent || topStage.nextElementSibling !== aiCard) {
       sharedParent.insertBefore(topStage, aiCard);
     }
 
-    // Pindahkan ke-6 slot chart ke panggung atas
+    // Pindahkan seluruh slot chart ke panggung atas sehingga kartu GFXC di bawah hanya berisi tombol kontrol
     slots.forEach((slot) => {
       if (slot.parentElement !== topStage) {
         topStage.appendChild(slot);
       }
     });
 
-    // Pastikan runway scroll bawah berada di paling bawah sharedParent
+    // Pastikan runway scroll bawah tetap berada paling akhir
     const runway = document.getElementById("gfxc-chart-scroll-runway");
     if (runway && sharedParent.lastElementChild !== runway) {
       sharedParent.appendChild(runway);
     }
 
-    // Cari bar kategori (1. Crypto - 6. Soft Comoditi) & track carousel GFXC bawah
-    const catBar = Array.from(sharedParent.children).find(
-      (el) => el !== topStage && el !== aiCard && /1.s*Crypto/i.test(el.textContent || "")
+    // Sinkronkan slide chart atas dengan bar kategori & panel GFXC di bawah
+    const siblings = Array.from(sharedParent.children).filter(
+      (el) => el !== topStage && el !== aiCard && el.id !== "gfxc-chart-scroll-runway"
     );
-    const gfxcSection = Array.from(sharedParent.children).find(
-      (el) => el !== topStage && el !== aiCard && /GFXCs*[•·-]/i.test(el.textContent || "")
-    );
+    const catBar = siblings.find((el) => /1.s*Crypto/i.test(el.textContent || ""));
+    const gfxcSection = siblings.find((el) => /GFXCs*[•·-]/i.test(el.textContent || ""));
     const lowerTrack = gfxcSection
       ? Array.from(gfxcSection.querySelectorAll("*")).find((el) => {
           const cs = window.getComputedStyle(el);
@@ -771,7 +778,6 @@
     if (!topStage.dataset.bound) {
       topStage.dataset.bound = "1";
 
-      // Geser chart atas -> sinkronkan kategori & panel GFXC bawah
       topStage.addEventListener(
         "scroll",
         () => {
@@ -791,7 +797,6 @@
         { passive: true }
       );
 
-      // Geser panel GFXC bawah -> sinkronkan chart atas
       if (lowerTrack) {
         lowerTrack.addEventListener(
           "scroll",
@@ -809,7 +814,6 @@
         );
       }
 
-      // Ketuk kategori (1. Crypto - 6. Soft Comoditi) -> geser chart atas ke slide tersebut
       if (catBar) {
         catBar.addEventListener("click", (e) => {
           const btn = e.target.closest("button");
@@ -833,7 +837,7 @@
   } else {
     placeChartAboveAiPattern();
   }
-  new MutationObserver(placeChartAboveAiPattern).observe(document.documentElement, {
+  new MutationObserver(placeChartAboveAiPattern).observe(document.body || document.documentElement, {
     childList: true,
     subtree: true
   });
