@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const STYLE_ID = "gfxc-chart-smooth-scroll-style";
+  const STYLE_ID = "gfxc-chart-layout-fix-v6";
 
   const SYMBOL_MAP = {
     "BTC/USD": "PEPPERSTONE:BTCUSD",
@@ -66,78 +66,80 @@
   let tvLoaderPromise = null;
   let ctraderMode = "LIVE";
 
-  function injectSmoothScrollStyles() {
+  function getIdealChartHeight() {
+    const vh = window.innerHeight || 820;
+    return Math.max(430, Math.min(540, Math.round(vh * 0.56)));
+  }
+
+  function injectPageScrollFix() {
     if (document.getElementById(STYLE_ID)) return;
     const style = document.createElement("style");
     style.id = STYLE_ID;
     style.textContent = `
       html, body {
         overflow-y: auto !important;
-        -webkit-overflow-scrolling: touch !important;
-        touch-action: pan-x pan-y !important;
-      }
-      #view-chart, [data-view="chart"], [data-page="chart"], [data-tab="chart"]:not(button):not(a) {
-        overflow-y: auto !important;
         overflow-x: hidden !important;
         -webkit-overflow-scrolling: touch !important;
         touch-action: pan-x pan-y !important;
-        padding-bottom: 130px !important;
+        height: auto !important;
+        min-height: 100dvh !important;
+      }
+      .gfxc-chart-page-unlocked {
+        overflow-y: visible !important;
         height: auto !important;
         max-height: none !important;
-      }
-      [id^="gfxc-chart-slot-"] {
-        position: relative !important;
         touch-action: pan-x pan-y !important;
       }
-      .gfxc-scroll-shield {
-        position: absolute;
-        inset: 0;
-        z-index: 5;
-        background: transparent;
-        touch-action: pan-x pan-y;
-        cursor: grab;
+      .gfxc-chart-page-padded {
+        padding-bottom: 135px !important;
       }
-      .gfxc-scroll-shield.unlocked {
-        pointer-events: none;
+      [id^="gfxc-chart-slot-"] {
+        touch-action: auto !important;
       }
-      .gfxc-interact-btn {
-        position: absolute;
-        top: 8px;
-        right: 8px;
-        z-index: 6;
-        padding: 4px 9px;
-        border-radius: 999px;
-        font-size: 10px;
-        font-weight: 800;
-        letter-spacing: 0.2px;
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        background: rgba(15, 23, 42, 0.78);
-        color: #e2e8f0;
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
-        cursor: pointer;
-        touch-action: manipulation;
-      }
-      .gfxc-interact-btn.active {
-        background: rgba(16, 185, 129, 0.88);
-        border-color: rgba(110, 231, 183, 0.8);
-        color: #ffffff;
+      [id^="gfxc-chart-slot-"] iframe {
+        width: 100% !important;
+        height: 100% !important;
+        display: block !important;
+        touch-action: auto !important;
       }
     `;
     document.head.appendChild(style);
   }
 
-  function ensureChartPageBottomSpace() {
+  function unlockChartPageContainers() {
     const firstSlot = document.querySelector('[id^="gfxc-chart-slot-"]');
     if (!firstSlot) return;
+
     let el = firstSlot.parentElement;
-    while (el && el !== document.body) {
-      const rect = el.getBoundingClientRect();
-      if (rect.width >= window.innerWidth * 0.85 && rect.height >= 350) {
-        el.style.paddingBottom = "125px";
-        el.style.overflowY = "visible";
+    let outermostPageBox = null;
+
+    while (el && el !== document.body && el !== document.documentElement) {
+      const cs = window.getComputedStyle(el);
+      const isHorizontalTrack =
+        cs.display === "flex" &&
+        el.children.length >= 2 &&
+        el.scrollWidth > el.clientWidth + 40;
+
+      if (!isHorizontalTrack) {
+        el.classList.add("gfxc-chart-page-unlocked");
+        if (cs.overflowY === "hidden" || cs.overflow === "hidden") {
+          el.style.overflowY = "visible";
+        }
+        if (cs.touchAction === "pan-x" || cs.touchAction === "none") {
+          el.style.touchAction = "pan-x pan-y";
+        }
+        if (el.getBoundingClientRect().width >= window.innerWidth * 0.85) {
+          outermostPageBox = el;
+        }
+      } else {
+        el.style.touchAction = "pan-x pan-y";
       }
+
       el = el.parentElement;
+    }
+
+    if (outermostPageBox) {
+      outermostPageBox.classList.add("gfxc-chart-page-padded");
     }
   }
 
@@ -172,7 +174,7 @@
   }
 
   function resolveInterval(rawTf) {
-    const clean = String(rawTf || "M5").trim().toUpperCase();
+    const clean = String(rawTf || "M1").trim().toUpperCase();
     return TF_MAP[clean] || (/^(1|5|15|30|60|240|D|W)$/.test(clean) ? clean : "5");
   }
 
@@ -199,9 +201,8 @@
   }
 
   function detectSelection(slot) {
-    // 1. Prioritaskan tombol Pair & Timeframe yang sedang aktif menyala di kartu slot ini
     const card = slot.parentElement || document.body;
-    const buttons = Array.from(card.querySelectorAll("button")).filter((b) => !b.classList.contains("gfxc-interact-btn"));
+    const buttons = Array.from(card.querySelectorAll("button"));
     const tfBtns = buttons.filter((b) => /^(M1|M5|M15|M30|H1|H4|D1|W1)$/i.test((b.textContent || "").trim()));
     const pairBtns = buttons.filter(
       (b) =>
@@ -220,7 +221,6 @@
       };
     }
 
-    // 2. Fallback dari teks placeholder jika tombol belum terdeteksi
     const currentText = slot.textContent || "";
     const liveHint = currentText.match(/PEPPERSTONE\s*[•·-]\s*([A-Z0-9/_-]+)\s*[•·-]\s*(M1|M5|M15|M30|H1|H4|D1|W1)/i);
     if (liveHint) {
@@ -231,7 +231,7 @@
     }
 
     return {
-      pair: slot.id.includes("forex") ? "EUR/USD" : "BTC/USD",
+      pair: slot.id.includes("forex") ? "XAU/USD" : "BTC/USD",
       tf: "M5"
     };
   }
@@ -239,20 +239,20 @@
   async function renderSlot(slot, force = false) {
     if (!slot || !slot.id) return;
 
+    const chartH = getIdealChartHeight();
     const { pair, tf } = detectSelection(slot);
     const key = `${pair}|${tf}`;
     const hasIframe = Boolean(slot.querySelector("iframe"));
     const hasMount = Boolean(slot.querySelector(".gfxc-tv-mount"));
 
-    // Jangan render ulang jika pair & timeframe sama dan chart sudah terpasang (anti-kedip saat scroll)
+    slot.style.height = `${chartH}px`;
+    slot.style.minHeight = `${chartH}px`;
+
     if (!force && (hasIframe || hasMount) && slot.dataset.renderedKey === key) {
       return;
     }
 
     slot.dataset.renderedKey = key;
-    slot.style.position = "relative";
-    slot.style.height = "365px";
-    slot.style.minHeight = "365px";
     slot.style.padding = "0";
     slot.style.overflow = "hidden";
     slot.style.borderStyle = "solid";
@@ -260,38 +260,12 @@
     slot.style.background = "#090d14";
 
     const frameId = `${slot.id}-tv-frame`;
-    slot.innerHTML = `
-      <div id="${frameId}" class="gfxc-tv-mount" style="width:100%;height:365px;"></div>
-      <div class="gfxc-scroll-shield" title="Geser atas/bawah untuk scroll halaman"></div>
-      <button type="button" class="gfxc-interact-btn">Geser Chart</button>
-    `;
-
-    const shield = slot.querySelector(".gfxc-scroll-shield");
-    const toggleBtn = slot.querySelector(".gfxc-interact-btn");
-
-    const setInteractive = (interactive) => {
-      if (!shield || !toggleBtn) return;
-      if (interactive) {
-        shield.classList.add("unlocked");
-        toggleBtn.classList.add("active");
-        toggleBtn.textContent = "Kunci Scroll";
-      } else {
-        shield.classList.remove("unlocked");
-        toggleBtn.classList.remove("active");
-        toggleBtn.textContent = "Geser Chart";
-      }
-    };
-
-    toggleBtn?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const isNowUnlocked = !shield.classList.contains("unlocked");
-      setInteractive(isNowUnlocked);
-    });
+    slot.innerHTML = `<div id="${frameId}" class="gfxc-tv-mount" style="width:100%;height:${chartH}px;"></div>`;
 
     try {
       await loadTvScript();
     } catch (_) {
-      slot.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:365px;padding:16px;text-align:center;font-size:12px;color:#cbd5e1;">Gagal memuat grafik Pepperstone (${pair}). Periksa jaringan lalu ketuk ulang pair.</div>`;
+      slot.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:${chartH}px;padding:16px;text-align:center;font-size:12px;color:#cbd5e1;">Gagal memuat grafik Pepperstone (${pair}). Periksa jaringan lalu ketuk ulang pair.</div>`;
       delete slot.dataset.renderedKey;
       return;
     }
@@ -321,7 +295,7 @@
   }
 
   function scanAndMountAll(force = false) {
-    ensureChartPageBottomSpace();
+    unlockChartPageContainers();
     const slots = Array.from(document.querySelectorAll('[id^="gfxc-chart-slot-"]'));
     slots.forEach((slot) => renderSlot(slot, force));
 
@@ -350,13 +324,12 @@
   }
 
   function boot() {
-    injectSmoothScrollStyles();
+    injectPageScrollFix();
     checkCtraderStatus();
     scanAndMountAll(false);
     setTimeout(() => scanAndMountAll(false), 300);
 
     document.addEventListener("click", (e) => {
-      if (e.target.closest(".gfxc-interact-btn")) return;
       if (e.target.closest("button, [data-tab], [data-slide]")) {
         setTimeout(() => scanAndMountAll(false), 60);
       }
@@ -364,7 +337,6 @@
 
     let timer = null;
     new MutationObserver((mutations) => {
-      // Abaikan mutasi internal di dalam .gfxc-tv-mount agar chart tidak kedip saat digulir
       const hasExternalChange = mutations.some(
         (m) => !(m.target && m.target.closest && m.target.closest(".gfxc-tv-mount"))
       );
