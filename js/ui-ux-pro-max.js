@@ -266,3 +266,26 @@
     mo.observe(document.body, { childList: true, subtree: true });
   }
 })();
+
+/* === GENZ FOREX: MOON ICON FOR DARK THEME === */
+(() => {
+  const MOON_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+  function applyMoonIcon() {
+    const header = document.querySelector("header");
+    if (!header) return;
+    const themeBtns = header.querySelectorAll("button, [data-theme], [data-set-theme]");
+    for (const btn of themeBtns) {
+      if (btn.closest("#liquidDock")) continue;
+      const html = btn.innerHTML || "";
+      if (html.includes("polygon") || html.includes("15.09") || html.includes("21.02") || html.includes("☆") || html.includes("★")) {
+        btn.innerHTML = MOON_SVG;
+        break;
+      }
+    }
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", applyMoonIcon);
+  } else {
+    applyMoonIcon();
+  }
+})();

@@ -9,9 +9,9 @@
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#090A0D" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <link rel="stylesheet" href="css/style.css?v=67" />
-  <link rel="stylesheet" href="css/ui-ux-pro-max.css?v=67" />
-  <link rel="stylesheet" href="css/splash.css?v=67" />
+  <link rel="stylesheet" href="css/style.css?v=68" />
+  <link rel="stylesheet" href="css/ui-ux-pro-max.css?v=68" />
+  <link rel="stylesheet" href="css/splash.css?v=68" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round">
 <link rel="preconnect" href="https://www.tradingview-widget.com" crossorigin>
 </head>
@@ -26,7 +26,7 @@
     <div class="font-extrabold text-sm tracking-tight">GenZ Forex</div>
     <div class="theme-segmented" role="group" aria-label="Pilih Tema">
       <button type="button" data-theme-btn="dark" onclick="setTheme('dark')" class="theme-pill-btn theme-icon-btn" title="Dark Mode" aria-label="Dark Mode">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
         </button>
         <button type="button" data-theme-btn="sunset" onclick="setTheme('sunset')" class="theme-pill-btn theme-icon-btn is-selected" title="Sunset Sore Hari" aria-label="Sunset Sore Hari">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10V2"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m16 6-4 4-4-4"/><path d="M16 18a4 4 0 0 0-8 0"/></svg>
@@ -109,24 +109,24 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-  <script src="js/splash.js?v=67"></script>
+  <script src="js/splash.js?v=68"></script>
   <script src="https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/motion.js"></script>
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
-  <script src="js/main.js?v=67"></script>
+  <script src="js/main.js?v=68"></script>
   <script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});}if('caches' in window){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))).catch(()=>{});}</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="js/config.js?v=67"></script>
-  <script src="js/ai-config.js?v=67"></script>
-  <script src="js/db.js?v=67"></script>
-  <script src="js/app-bridge.js?v=67"></script>
+  <script src="js/config.js?v=68"></script>
+  <script src="js/ai-config.js?v=68"></script>
+  <script src="js/db.js?v=68"></script>
+  <script src="js/app-bridge.js?v=68"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="js/lucide-setup.js?v=67"></script>
-  <script src="js/material-setup.js?v=67"></script>
+  <script src="js/lucide-setup.js?v=68"></script>
+  <script src="js/material-setup.js?v=68"></script>
   <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
   <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
-  <script src="js/ionicons-setup.js?v=67"></script>
+  <script src="js/ionicons-setup.js?v=68"></script>
 
 <!-- === GENZHUB: JANTUNG PENYAMBUNG MODUL & ISOLASI ERROR === -->
 <script>
@@ -198,7 +198,7 @@
 
   window.addEventListener("error", (ev) => {
     const src = (ev.filename || "").split("/").pop();
-    if (["Chart.js?v=67", "News.js?v=67", "Calendar.js?v=67", "Paket.js?v=67", "Cs.js?v=67", "menu.js?v=67"].includes(src)) {
+    if (["Chart.js?v=68", "News.js?v=68", "Calendar.js?v=68", "Paket.js?v=68", "Cs.js?v=68", "menu.js?v=68"].includes(src)) {
       console.warn(`[GenZHub Isolated Error] ${src}: ${ev.message}`);
       errors.push({ module: src, message: ev.message, ts: Date.now() });
     }
@@ -230,23 +230,23 @@
 })();
 </script>
 
-<script src="js/core/view-loader.js?v=67" defer></script>
-  <script src="js/modules/auth-login.js?v=67" defer></script>
-      <script src="js/modules/gfxc-hybrid-engine.js?v=67"></script>
-  <script src="Calendar.js?v=67"></script>
-  <script src="js/anti-slop.js?v=67"></script>
-  <script src="js/ui-ux-pro-max.js?v=67" defer></script>
-  <script src="js/modules/news-carousel.js?v=67" defer></script>
-  <script src="./Chart.js?v=67" defer></script>
-  <script src="./News.js?v=67" defer></script>
-  <script src="./Cs.js?v=67" defer></script>
-  <script src="./menu.js?v=67" defer></script>
-  <script src="./Paket.js?v=67" defer></script>
-  <script src="js/trading-tools.js?v=67" defer></script>
+<script src="js/core/view-loader.js?v=68" defer></script>
+  <script src="js/modules/auth-login.js?v=68" defer></script>
+      <script src="js/modules/gfxc-hybrid-engine.js?v=68"></script>
+  <script src="Calendar.js?v=68"></script>
+  <script src="js/anti-slop.js?v=68"></script>
+  <script src="js/ui-ux-pro-max.js?v=68" defer></script>
+  <script src="js/modules/news-carousel.js?v=68" defer></script>
+  <script src="./Chart.js?v=68" defer></script>
+  <script src="./News.js?v=68" defer></script>
+  <script src="./Cs.js?v=68" defer></script>
+  <script src="./menu.js?v=68" defer></script>
+  <script src="./Paket.js?v=68" defer></script>
+  <script src="js/trading-tools.js?v=68" defer></script>
   <script src="https://unpkg.com/rough-notation/lib/rough-notation.iife.js" defer></script>
-  <script src="js/rough-notation-ui.js?v=67" defer></script>
-  <script src="js/scroll-craft.js?v=67" defer></script>
-  <script src="js/agent-workflow-guard.js?v=67" defer></script>
-  <script src="js/graphify-map.js?v=67" defer></script>
+  <script src="js/rough-notation-ui.js?v=68" defer></script>
+  <script src="js/scroll-craft.js?v=68" defer></script>
+  <script src="js/agent-workflow-guard.js?v=68" defer></script>
+  <script src="js/graphify-map.js?v=68" defer></script>
 </body>
 </html>
