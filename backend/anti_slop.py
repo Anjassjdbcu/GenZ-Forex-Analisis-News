@@ -1,63 +1,69 @@
 import re
 
-ANTI_SLOP_SYSTEM_RULE = (
-    " ATURAN ANTI-SLOP WAJIB: Dilarang keras memakai pembuka atau penutup klise AI "
-    "(seperti Berikut adalah, Penting untuk dicatat, Dalam lanskap pasar, Kesimpulannya, "
-    "Secara keseluruhan, Perlu diingat). Dilarang menerjemahkan istilah finansial secara kaku "
-    "(gunakan sikap hawkish menahan suku bunga bukan mencurigakan menahan, gunakan pelemahan dolar AS "
-    "bukan napas lepasnya dolar). Tulis dengan gaya analis meja trading institusional: padat, "
-    "tajam, berbasis katalis harga, tanpa pengulangan kalimat, dan tanpa simbol markdown."
+SYSTEM_RULE = (
+    "Gunakan bahasa Indonesia profesional layaknya analis meja trading institusional. "
+    "Langsung masuk ke fakta pasar, level harga kunci, dan katalis utama pada kalimat pertama. "
+    "Dilarang memakai pembuka/penutup klise seperti 'Berikut adalah ringkasan', "
+    "'Penting untuk dicatat', 'Dalam lanskap pasar', 'Secara keseluruhan', atau 'Kesimpulannya'. "
+    "Dilarang mengeluarkan tag <think>, simbol Markdown (** atau ###), atau pengulangan kalimat."
 )
 
-SLOP_PREFIXES = [
-    r"^(?:berikut(?:\s+ini)?\s+adalah\s+(?:ringkasan|analisis|rangkuman|ulasan)[^:\n]*[:\-]\s*)",
-    r"^(?:ringkasan\s+berita\s+tentang\s+apa\s*[:\-]\s*)",
-    r"^(?:penting\s+untuk\s+dicatat\s+(?:bahwa\s+)?)",
-    r"^(?:perlu\s+(?:dicatat|diingat)\s+(?:bahwa\s+)?)",
-    r"^(?:secara\s+keseluruhan[,:\s]+)",
-    r"^(?:kesimpulannya[,:\s]+)",
-    r"^(?:sebagai\s+kesimpulan[,:\s]+)",
-    r"^(?:dalam\s+lanskap\s+(?:pasar|ekonomi)[^,\n]*,\s*)",
-    r"^(?:mari\s+kita\s+(?:lihat|bahas|tinjau)[^:\n]*[:\-]\s*)",
+OPENERS = [
+    re.compile(r"^(?:berikut(?:\s+ini)?\s+(?:adalah|merupakan)\s+(?:ringkasan|analisis|ulasan|poin(?:-poin)?|gambaran|penjelasan)[^:.\n]*[:.\n]\s*)", re.I),
+    re.compile(r"^(?:dalam\s+(?:lanskap|dinamika|kondisi)\s+pasar\s+(?:yang\s+terus\s+berkembang|saat\s+ini|global)[^,.\n]*[,.\n]\s*)", re.I),
+    re.compile(r"^(?:penting\s+untuk\s+(?:dicatat|diingat|diketahui)\s+bahwa\s+)", re.I),
+    re.compile(r"^(?:perlu\s+(?:dicatat|diingat|digarisbawahi)\s+bahwa\s+)", re.I),
+    re.compile(r"^(?:secara\s+(?:keseluruhan|umum|singkat)[,\s]+)", re.I),
 ]
 
-IDIOM_REPAIRS = [
-    (r"\bmencurigakan\s+menahan\b", "sikap hawkish menahan suku bunga"),
-    (r"\bseiringnya\s+dipengaruhi\b", "turut dipengaruhi"),
-    (r"\bnapas\s+lepasnya\s+dolar\b", "pelemahan sementara dolar AS"),
-    (r"\bmendapat\s+ruang\s+bernapas\s+sementara\b", "menguat terbatas"),
-    (r"\bmenahan\s+kebijakan\s+moneter\s+restriktif\b", "mempertahankan suku bunga ketat"),
+CLOSERS = [
+    re.compile(r"(?:\s*(?:kesimpulannya|pada\s+akhirnya|sebagai\s+penutup|dengan\s+demikian|semoga\s+(?:analisis|informasi)\s+ini\s+bermanfaat)[,\s:][^.!?]*[.!?]\s*)$", re.I),
 ]
 
-def clean_slop_text(raw):
+TERM_MAP = [
+    (re.compile(r"\bhawkish\s+hold\b", re.I), "sikap hawkish menahan suku bunga"),
+    (re.compile(r"\bdovish\s+pivot\b", re.I), "pergeseran dovish"),
+    (re.compile(r"\bsafe\s+haven\b", re.I), "aset safe-haven"),
+    (re.compile(r"\bprice\s+action\b", re.I), "pergerakan harga"),
+    (re.compile(r"\bprofit\s+taking\b", re.I), "aksi ambil untung"),
+]
+
+def clean_anti_slop(raw: str) -> str:
     if not isinstance(raw, str):
         return raw
-    txt = re.sub(r"<think>[\s\S]*?</think>", "", raw, flags=re.IGNORECASE).strip()
-    txt = re.sub(r"\*\*|__|###+|```(?:json)?|```", "", txt)
-    lines = []
-    seen = set()
-    for line in txt.splitlines():
-        s = re.sub(r"\s+", " ", line).strip()
-        if not s:
-            continue
-        for pat in SLOP_PREFIXES:
-            s = re.sub(pat, "", s, flags=re.IGNORECASE).strip()
-        for pat, rep in IDIOM_REPAIRS:
-            s = re.sub(pat, rep, s, flags=re.IGNORECASE)
-        s = re.sub(r"\s+([,.!?;:])", r"\1", s)
-        if s and s[0].islower():
-            s = s[0].upper() + s[1:]
-        norm = s.lower()
-        if len(s) > 2 and norm not in seen:
-            seen.add(norm)
-            lines.append(s)
-    return "\n".join(lines).strip()
+    text = raw.strip()
+    if not text:
+        return text
 
-def clean_slop_payload(obj):
-    if isinstance(obj, str):
-        return clean_slop_text(obj)
-    if isinstance(obj, list):
-        return [clean_slop_payload(x) for x in obj]
-    if isinstance(obj, dict):
-        return {k: clean_slop_payload(v) for k, v in obj.items()}
-    return obj\n
+    text = re.sub(r"<think>[\s\S]*?</think>", " ", text, flags=re.I)
+    text = re.sub(r"^[\s\S]*?</think>", " ", text, flags=re.I)
+    text = re.sub(r"```[a-z]*\n?|```", "", text, flags=re.I)
+    text = re.sub(r"^#{1,6}\s+", "", text, flags=re.M)
+    text = re.sub(r"\*\*([^*]+)\*\*", r"\1", text)
+    text = re.sub(r"__([^_]+)__", r"\1", text)
+    text = re.sub(r"^\s*[-*•]\s+", "• ", text, flags=re.M)
+
+    for _ in range(2):
+        for rx in OPENERS:
+            text = rx.sub("", text)
+        for rx in CLOSERS:
+            text = rx.sub("", text)
+
+    for rx, rep in TERM_MAP:
+        text = rx.sub(rep, text)
+
+    parts = re.split(r"(?<=[.!?])\s+", text)
+    seen = set()
+    deduped = []
+    for p in parts:
+        key = re.sub(r"[^a-z0-9]", "", p.lower())
+        if key and key in seen:
+            continue
+        if key:
+            seen.add(key)
+        deduped.append(p)
+
+    text = re.sub(r"[ \t]{2,}", " ", re.sub(r"\n{3,}", "\n\n", " ".join(deduped))).strip()
+    if len(text) > 1:
+        text = text[0].upper() + text[1:]
+    return text

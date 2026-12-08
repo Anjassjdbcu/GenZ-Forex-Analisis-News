@@ -92,3 +92,15 @@ window.GENZ_AI_CONFIG = {
     return this.orchestrationOrder.map((k) => this.engines[k]);
   }
 };
+
+/* GENZ_ANTISLOP_HOOK */
+(() => {
+  const rule = "Gunakan bahasa Indonesia tajam layaknya analis meja trading institusional. Langsung ke level harga dan katalis tanpa basa-basi pembuka/penutup AI, tanpa tag <think>, dan tanpa simbol Markdown mentah.";
+  window.GENZ_ANTISLOP_SYSTEM_PROMPT = rule;
+  if (window.AI_CONFIG && typeof window.AI_CONFIG === "object") {
+    window.AI_CONFIG.antiSlopRule = rule;
+    if (typeof window.AI_CONFIG.systemPrompt === "string" && !window.AI_CONFIG.systemPrompt.includes("analis meja trading")) {
+      window.AI_CONFIG.systemPrompt = window.AI_CONFIG.systemPrompt.trim() + "\n\n" + rule;
+    }
+  }
+})();

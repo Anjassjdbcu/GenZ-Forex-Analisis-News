@@ -1,1 +1,9 @@
 .env
+
+# Agent skill symlinks
+.agents/
+.claude/
+.cursor/
+.opencode/
+.github/skills/
+skills-lock.json

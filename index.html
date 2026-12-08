@@ -9,9 +9,9 @@
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#090A0D" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <link rel="stylesheet" href="css/style.css?v=49" />
-  <link rel="stylesheet" href="css/ui-ux-pro-max.css?v=49" />
-  <link rel="stylesheet" href="css/splash.css?v=49" />
+  <link rel="stylesheet" href="css/style.css?v=50" />
+  <link rel="stylesheet" href="css/ui-ux-pro-max.css?v=50" />
+  <link rel="stylesheet" href="css/splash.css?v=50" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round">
 <link rel="preconnect" href="https://www.tradingview-widget.com" crossorigin>
 </head>
@@ -44,7 +44,7 @@
         <span class="px-2.5 py-1 rounded-full theme-sub text-[10px] font-bold tracking-wide">FREE • 7 HARI</span>
       </div>
       <div class="wireframe-box anim-card space-y-2.5">
-        <div class="text-[11px] font-bold uppercase tracking-wider theme-muted">Ringkasan Market (Slot)</div>
+        <div class="text-[11px] font-bold uppercase tracking-wider theme-muted">RINGKASAN MARKET</div>
         <div class="grid grid-cols-3 gap-2">
           <div class="wireframe-slot !p-3">BTC/USD</div>
           <div class="wireframe-slot !p-3">XAU/USD</div>
@@ -52,12 +52,12 @@
         </div>
       </div>
       <div class="wireframe-box anim-card space-y-2.5">
-        <div class="text-[11px] font-bold uppercase tracking-wider theme-muted">Kartu Sinyal Cepat (Slot)</div>
-        <div class="wireframe-slot h-28 flex items-center justify-center">[ Slot Sinyal BUY / SELL ]</div>
+        <div class="text-[11px] font-bold uppercase tracking-wider theme-muted">SINYAL CEPAT</div>
+        <div class="wireframe-slot h-28 flex items-center justify-center">Menunggu konfirmasi setup BUY / SELL...</div>
       </div>
       <div class="wireframe-box anim-card space-y-2.5">
-        <div class="text-[11px] font-bold uppercase tracking-wider theme-muted">Kalkulator Lot (Slot)</div>
-        <div class="wireframe-slot h-20 flex items-center justify-center">[ Slot Input Modal &amp; Lot ]</div>
+        <div class="text-[11px] font-bold uppercase tracking-wider theme-muted">KALKULATOR LOT</div>
+        <div class="wireframe-slot h-20 flex items-center justify-center">Hitung ukuran lot & risiko modal</div>
       </div>
     </section>
 
@@ -109,24 +109,24 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-  <script src="js/splash.js?v=49"></script>
+  <script src="js/splash.js?v=50"></script>
   <script src="https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/motion.js"></script>
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
-  <script src="js/main.js?v=49"></script>
+  <script src="js/main.js?v=50"></script>
   <script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});}if('caches' in window){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))).catch(()=>{});}</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="js/config.js?v=49"></script>
-  <script src="js/ai-config.js?v=49"></script>
-  <script src="js/db.js?v=49"></script>
-  <script src="js/app-bridge.js?v=49"></script>
+  <script src="js/config.js?v=50"></script>
+  <script src="js/ai-config.js?v=50"></script>
+  <script src="js/db.js?v=50"></script>
+  <script src="js/app-bridge.js?v=50"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="js/lucide-setup.js?v=49"></script>
-  <script src="js/material-setup.js?v=49"></script>
+  <script src="js/lucide-setup.js?v=50"></script>
+  <script src="js/material-setup.js?v=50"></script>
   <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
   <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
-  <script src="js/ionicons-setup.js?v=49"></script>
+  <script src="js/ionicons-setup.js?v=50"></script>
 
 <!-- === GENZHUB: JANTUNG PENYAMBUNG MODUL & ISOLASI ERROR === -->
 <script>
@@ -198,7 +198,7 @@
 
   window.addEventListener("error", (ev) => {
     const src = (ev.filename || "").split("/").pop();
-    if (["Chart.js?v=49", "News.js?v=49", "Calendar.js?v=49", "Paket.js?v=49", "Cs.js?v=49", "menu.js?v=49"].includes(src)) {
+    if (["Chart.js?v=50", "News.js?v=50", "Calendar.js?v=50", "Paket.js?v=50", "Cs.js?v=50", "menu.js?v=50"].includes(src)) {
       console.warn(`[GenZHub Isolated Error] ${src}: ${ev.message}`);
       errors.push({ module: src, message: ev.message, ts: Date.now() });
     }
@@ -230,17 +230,17 @@
 })();
 </script>
 
-<script src="js/core/view-loader.js?v=49" defer></script>
-  <script src="js/modules/auth-login.js?v=49" defer></script>
-      <script src="js/modules/gfxc-hybrid-engine.js?v=49"></script>
-  <script src="Calendar.js?v=49"></script>
-  <script src="js/anti-slop.js?v=49"></script>
-  <script src="js/ui-ux-pro-max.js?v=49" defer></script>
-  <script src="js/modules/news-carousel.js?v=49" defer></script>
-  <script src="./Chart.js?v=49" defer></script>
-  <script src="./News.js?v=49" defer></script>
-  <script src="./Cs.js?v=49" defer></script>
-  <script src="./menu.js?v=49" defer></script>
-  <script src="./Paket.js?v=49" defer></script>
+<script src="js/core/view-loader.js?v=50" defer></script>
+  <script src="js/modules/auth-login.js?v=50" defer></script>
+      <script src="js/modules/gfxc-hybrid-engine.js?v=50"></script>
+  <script src="Calendar.js?v=50"></script>
+  <script src="js/anti-slop.js?v=50"></script>
+  <script src="js/ui-ux-pro-max.js?v=50" defer></script>
+  <script src="js/modules/news-carousel.js?v=50" defer></script>
+  <script src="./Chart.js?v=50" defer></script>
+  <script src="./News.js?v=50" defer></script>
+  <script src="./Cs.js?v=50" defer></script>
+  <script src="./menu.js?v=50" defer></script>
+  <script src="./Paket.js?v=50" defer></script>
 </body>
 </html>
