@@ -1,7 +1,7 @@
-/* === GENZ FOREX: LIQUID ANIMATION POLISH (POSISI TETAP SEPERTI SEMULA) === */
+/* === GENZ FOREX: CLEAN LIQUID WAVE ANIMATION (NO WHITE DOTS, NO POSITION CHANGE) === */
 :root {
   --ux-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --ux-liquid-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ux-liquid-glide: cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 html, body {
@@ -11,7 +11,6 @@ html, body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Angka harga & persentase stabil tanpa geser */
 .gfxc-bb-price,
 .gfxc-bb-row-bot,
 [data-q-price],
@@ -21,127 +20,63 @@ html, body {
   font-feature-settings: "tnum" 1, "cv02" 1;
 }
 
-/* Lapisan animasi liquid di dalam #liquidDock tanpa mengubah posisinya */
-.ux-gooey-stage {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: 0;
-  overflow: visible;
-  filter: url(#gfxcGooeyWaterV5);
-}
-
-.ux-gooey-droplet {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  transform: translate3d(-50%, -50%, 0) scale(0.9);
-  background: radial-gradient(
-    circle at 35% 30%,
-    rgba(255, 255, 255, 0.65) 0%,
-    rgba(255, 255, 255, 0.24) 62%,
-    rgba(255, 255, 255, 0.44) 100%
-  );
-  transition:
-    left 0.45s var(--ux-liquid-spring),
-    transform 0.45s var(--ux-ease);
-  will-change: left, transform;
-}
-
-.ux-gooey-droplet.is-popping {
-  transform: translate3d(-50%, -135%, 0) scale(1.06, 1.12);
-}
-
-.ux-droplet-icon-clone {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transform: translate3d(-50%, -50%, 0) scale(0.8);
-  opacity: 0;
-  pointer-events: none;
-  z-index: 4;
-  transition:
-    left 0.45s var(--ux-liquid-spring),
-    transform 0.45s var(--ux-ease),
-    opacity 0.25s ease;
-}
-
-.ux-droplet-icon-clone.is-popping {
-  opacity: 1;
-  transform: translate3d(-50%, -138%, 0) scale(1.03);
-}
-
-.ux-dock-active-dot {
-  position: absolute;
-  bottom: 4px;
-  left: 0;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-  transform: translateX(-50%);
-  transition: left 0.4s var(--ux-liquid-spring);
-  pointer-events: none;
-  z-index: 5;
-}
-
-/* Butiran embun air halus tanpa mengubah posisi elemen utama */
-.ux-water-drop-layer {
+/* Gelombang cairan halus di dalam dock tanpa mengubah posisi dock */
+.ux-liquid-wave-layer {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   overflow: hidden;
   pointer-events: none;
-  z-index: 2;
+  z-index: 0;
 }
 
-.ux-water-drop {
+.ux-liquid-wave-blob {
   position: absolute;
-  border-radius: 54% 46% 52% 48% / 48% 55% 45% 52%;
+  top: 50%;
+  left: 0;
+  width: 68px;
+  height: 42px;
+  border-radius: 9999px;
+  transform: translate3d(-50%, -50%, 0) scaleX(0.85);
   background: radial-gradient(
-    circle at 32% 28%,
-    rgba(255, 255, 255, 0.9) 0%,
-    rgba(255, 255, 255, 0.25) 30%,
-    rgba(255, 255, 255, 0.04) 65%,
-    rgba(255, 255, 255, 0.45) 100%
+    ellipse at center,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0.10) 55%,
+    transparent 78%
   );
-  opacity: 0.85;
-  pointer-events: none;
+  filter: blur(4px);
+  opacity: 0;
+  transition:
+    left 0.42s var(--ux-liquid-glide),
+    transform 0.42s var(--ux-liquid-glide),
+    opacity 0.35s var(--ux-ease);
+  will-change: left, transform, opacity;
 }
 
-.ux-water-ripple {
+.ux-liquid-wave-blob.is-gliding {
+  opacity: 1;
+  transform: translate3d(-50%, -50%, 0) scaleX(1.22);
+}
+
+/* Satu titik kecil indikator aktif di bawah tab seperti video_2 */
+.ux-dock-active-dot {
   position: absolute;
+  bottom: 5px;
+  left: 0;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
-  transform: scale(0);
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.42) 0%, transparent 72%);
-  animation: uxWaterRippleAnim 0.6s var(--ux-ease) forwards;
+  background: currentColor;
+  opacity: 0.85;
+  transform: translateX(-50%);
+  transition: left 0.4s var(--ux-liquid-glide);
   pointer-events: none;
-  z-index: 3;
-}
-
-@keyframes uxWaterRippleAnim {
-  to {
-    transform: scale(2.6);
-    opacity: 0;
-  }
+  z-index: 4;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ux-gooey-droplet,
-  .ux-droplet-icon-clone,
-  .ux-dock-active-dot,
-  .ux-water-ripple {
+  .ux-liquid-wave-blob,
+  .ux-dock-active-dot {
     transition: none !important;
-    animation: none !important;
   }
 }
