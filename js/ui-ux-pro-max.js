@@ -1,59 +1,59 @@
-/* === GENZ FOREX: LIQUID DROPLET POP-MERGE LIKE VIDEO_2 (NO POSITION OVERRIDE) === */
+/* === GENZ FOREX: LIQUID GLASS V5 ELASTIC GOOEY DOCK (NO POSITION CHANGE) === */
 (() => {
   "use strict";
 
   const prefersReducedMotion = () =>
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Bersihkan sisa layer lama jika ada
-  document.querySelectorAll(".ux-water-drop-layer, .ux-liquid-wave-layer, .ux-water-ripple").forEach((n) => n.remove());
+  document.querySelectorAll(".ux-gooey-stage, .ux-droplet-icon-clone, .ux-dock-active-dot, .ux-water-drop-layer").forEach((n) => n.remove());
 
-  let popTimer = null;
+  let stretchTimer = null;
+  let settleTimer = null;
 
-  function ensureGooeyFilter() {
-    if (document.getElementById("gfxcGooeyWaterV5")) return;
+  function ensureV5Filter() {
+    if (document.getElementById("gfxcV5GooeyFilter")) return;
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("aria-hidden", "true");
-    svg.style.cssText = "position:absolute;width:0;height:0;pointer-events:none;";
+    svg.style.cssText = "position:fixed;width:0;height:0;pointer-events:none;";
     svg.innerHTML = `
       <defs>
-        <filter id="gfxcGooeyWaterV5" x="-30%" y="-180%" width="160%" height="340%">
-          <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="blur" />
+        <filter id="gfxcV5GooeyFilter" x="-35%" y="-220%" width="170%" height="420%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="8.5" result="blur" />
           <feColorMatrix in="blur" mode="matrix"
             values="1 0 0 0 0
                     0 1 0 0 0
                     0 0 1 0 0
-                    0 0 0 21 -8" result="goo" />
+                    0 0 0 24 -9" result="goo" />
           <feComposite in="SourceGraphic" in2="goo" operator="atop" />
         </filter>
       </defs>`;
     document.body.appendChild(svg);
   }
 
-  function initLiquidDock() {
+  function initElasticV5Dock() {
     const dock = document.getElementById("liquidDock");
-    if (!dock || dock.dataset.liquidV2 === "1") return;
-    dock.dataset.liquidV2 = "1";
+    if (!dock || dock.dataset.v5Elastic === "1") return;
+    dock.dataset.v5Elastic = "1";
 
-    ensureGooeyFilter();
+    ensureV5Filter();
 
-    const stage = document.createElement("div");
-    stage.className = "ux-gooey-stage";
-    stage.setAttribute("aria-hidden", "true");
-    stage.innerHTML = `<div class="ux-gooey-droplet"></div>`;
-    dock.prepend(stage);
+    const gooeyWrap = document.createElement("div");
+    gooeyWrap.className = "ux-v5-gooey-wrap";
+    gooeyWrap.setAttribute("aria-hidden", "true");
+    gooeyWrap.innerHTML = `<div class="ux-v5-dock-pill"></div><div class="ux-v5-bubble"></div>`;
+    dock.prepend(gooeyWrap);
 
-    const iconClone = document.createElement("div");
-    iconClone.className = "ux-droplet-icon-clone";
-    iconClone.setAttribute("aria-hidden", "true");
-    dock.appendChild(iconClone);
+    const glassPod = document.createElement("div");
+    glassPod.className = "ux-v5-glass-pod";
+    glassPod.setAttribute("aria-hidden", "true");
+    dock.appendChild(glassPod);
 
-    const activeDot = document.createElement("span");
-    activeDot.className = "ux-dock-active-dot";
-    activeDot.setAttribute("aria-hidden", "true");
-    dock.appendChild(activeDot);
+    const dot = document.createElement("span");
+    dot.className = "ux-v5-dot";
+    dot.setAttribute("aria-hidden", "true");
+    dock.appendChild(dot);
 
-    const droplet = stage.querySelector(".ux-gooey-droplet");
+    const bubble = gooeyWrap.querySelector(".ux-v5-bubble");
 
     function getNavItems() {
       return Array.from(dock.querySelectorAll("button, a, .nav-item")).filter(
@@ -61,42 +61,56 @@
       );
     }
 
-    function animateTo(item, withPop = true) {
+    function playElasticMorph(item, animate = true) {
       if (!item) return;
       const dockRect = dock.getBoundingClientRect();
       const itemRect = item.getBoundingClientRect();
       const centerX = itemRect.left - dockRect.left + itemRect.width / 2;
 
-      droplet.style.left = `${centerX}px`;
-      iconClone.style.left = `${centerX}px`;
-      activeDot.style.left = `${centerX}px`;
+      bubble.style.left = `${centerX}px`;
+      glassPod.style.left = `${centerX}px`;
+      dot.style.left = `${centerX}px`;
 
       const iconEl = item.querySelector("svg, i, .material-icons-round, ion-icon");
       if (iconEl) {
-        iconClone.innerHTML = iconEl.outerHTML;
+        glassPod.innerHTML = iconEl.outerHTML;
       }
 
-      if (withPop && !prefersReducedMotion()) {
-        clearTimeout(popTimer);
-        droplet.classList.add("is-popping");
-        iconClone.classList.add("is-popping");
-        popTimer = setTimeout(() => {
-          droplet.classList.remove("is-popping");
-          iconClone.classList.remove("is-popping");
-        }, 430);
-      }
+      if (!animate || prefersReducedMotion()) return;
+
+      clearTimeout(stretchTimer);
+      clearTimeout(settleTimer);
+
+      bubble.classList.remove("is-settle");
+      glassPod.classList.remove("is-settle");
+      void bubble.offsetWidth;
+
+      bubble.classList.add("is-stretch");
+      glassPod.classList.add("is-stretch");
+
+      stretchTimer = setTimeout(() => {
+        bubble.classList.remove("is-stretch");
+        glassPod.classList.remove("is-stretch");
+        bubble.classList.add("is-settle");
+        glassPod.classList.add("is-settle");
+
+        settleTimer = setTimeout(() => {
+          bubble.classList.remove("is-settle");
+          glassPod.classList.remove("is-settle");
+        }, 280);
+      }, 240);
     }
 
     const items = getNavItems();
-    const activeItem =
+    const initialActive =
       items.find((el) => el.classList.contains("active") || el.getAttribute("aria-selected") === "true") ||
       items[0];
-    setTimeout(() => animateTo(activeItem, false), 60);
+    setTimeout(() => playElasticMorph(initialActive, false), 60);
 
     dock.addEventListener("click", (e) => {
       const btn = e.target.closest("button, a, .nav-item");
       if (btn && dock.contains(btn)) {
-        animateTo(btn, true);
+        playElasticMorph(btn, true);
       }
     });
 
@@ -104,19 +118,19 @@
       "resize",
       () => {
         const cur = getNavItems().find((el) => el.classList.contains("active")) || getNavItems()[0];
-        animateTo(cur, false);
+        playElasticMorph(cur, false);
       },
       { passive: true }
     );
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initLiquidDock);
+    document.addEventListener("DOMContentLoaded", initElasticV5Dock);
   } else {
-    initLiquidDock();
+    initElasticV5Dock();
   }
 
-  const mo = new MutationObserver(() => initLiquidDock());
+  const mo = new MutationObserver(() => initElasticV5Dock());
   if (document.body) {
     mo.observe(document.body, { childList: true, subtree: true });
   }
