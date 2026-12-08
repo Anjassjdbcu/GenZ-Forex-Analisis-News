@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "project": "GenZ Forex Analisis & News",
+  "nodes": [
+    { "id": "index-html", "type": "module", "label": "index.html (Shell & Cache v=67)" },
+    { "id": "v15-css", "type": "style", "label": "css/ui-ux-pro-max.css (Tema & Mobile)" },
+    { "id": "v15-js", "type": "module", "label": "js/ui-ux-pro-max.js (GenZUI & Tabular)" },
+    { "id": "rough-ui", "type": "module", "label": "js/rough-notation-ui.js (Anotasi)" },
+    { "id": "scroll-craft", "type": "module", "label": "js/scroll-craft.js (Reveal Gulir)" },
+    { "id": "agent-guard", "type": "module", "label": "js/agent-workflow-guard.js (Audit)" },
+    { "id": "trading-soon", "type": "slot", "label": "js/trading-tools.js (Coming Soon)" },
+    { "id": "macro-fomc-cpi", "type": "macro", "label": "Rilis Makro (NFP / CPI / FOMC)" },
+    { "id": "xau-usd", "type": "instrument", "label": "XAU/USD (Emas)" },
+    { "id": "news-feed", "type": "feed", "label": "Berita & Kalender Ekonomi" }
+  ],
+  "edges": [
+    { "source": "index-html", "target": "v15-css", "relation": "loads_stylesheet", "confidence": "EXTRACTED" },
+    { "source": "index-html", "target": "v15-js", "relation": "loads_script", "confidence": "EXTRACTED" },
+    { "source": "index-html", "target": "rough-ui", "relation": "loads_script", "confidence": "EXTRACTED" },
+    { "source": "index-html", "target": "scroll-craft", "relation": "loads_script", "confidence": "EXTRACTED" },
+    { "source": "index-html", "target": "agent-guard", "relation": "loads_script", "confidence": "EXTRACTED" },
+    { "source": "index-html", "target": "trading-soon", "relation": "loads_script", "confidence": "EXTRACTED" },
+    { "source": "v15-js", "target": "v15-css", "relation": "syncs_theme_tokens", "confidence": "INFERRED" },
+    { "source": "rough-ui", "target": "v15-css", "relation": "matches_theme_palette", "confidence": "INFERRED" },
+    { "source": "agent-guard", "target": "v15-css", "relation": "enforces_dock_safe_area", "confidence": "INFERRED" },
+    { "source": "macro-fomc-cpi", "target": "xau-usd", "relation": "drives_volatility", "confidence": "INFERRED" },
+    { "source": "news-feed", "target": "macro-fomc-cpi", "relation": "reports_catalyst", "confidence": "INFERRED" }
+  ]
+}
