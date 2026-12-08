@@ -1,0 +1,89 @@
+/* === GENZ FOREX: UI/UX PRO MAX DESIGN SYSTEM === */
+:root {
+  --ux-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ux-radius-card: 18px;
+  --ux-radius-slot: 12px;
+  --ux-radius-pill: 9999px;
+}
+
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Ruang aman agar konten paling bawah tidak tertutup #liquidDock */
+main,
+section[id^="view-"] {
+  padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* Angka harga & persentase sejajar stabil tanpa jitter */
+.gfxc-bb-price,
+.gfxc-bb-row-bot,
+[data-q-price],
+[data-q-pct],
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "cv02" 1;
+}
+
+/* Kehalusan kartu, slot, dan hierarki baca */
+.gfxc-card,
+[class*="card"]:not(.gfxc-bb-card):not(.gfxc-bb-card-news) {
+  border-radius: var(--ux-radius-card);
+  transition: transform 0.25s var(--ux-ease), box-shadow 0.25s var(--ux-ease), border-color 0.25s var(--ux-ease);
+}
+
+p, li {
+  line-height: 1.62;
+  text-wrap: pretty;
+}
+
+h1, h2, h3, h4 {
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+/* Rapikan baris chip/sumber berita agar tidak berantakan */
+.gfxc-source-pills,
+[class*="pills"],
+[class*="chips"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+/* Sembunyikan scrollbar horizontal kasar namun tetap bisa digeser halus */
+.no-scrollbar::-webkit-scrollbar,
+[class*="scroll"]::-webkit-scrollbar {
+  display: none;
+  height: 0;
+  width: 0;
+}
+
+/* Respons sentuh natural untuk tombol & navigasi bawah */
+button,
+a,
+#liquidDock button,
+#liquidDock a,
+.theme-pill-btn {
+  transition: transform 0.18s var(--ux-ease), background-color 0.2s var(--ux-ease), opacity 0.2s var(--ux-ease);
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:active,
+#liquidDock button:active,
+#liquidDock a:active,
+.theme-pill-btn:active {
+  transform: scale(0.975);
+}
+
+/* Perjelas keterbacaan pada tema Putih (Light) */
+[data-theme="light"] .gfxc-bb-card,
+[data-theme="light"] .gfxc-card {
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+}
