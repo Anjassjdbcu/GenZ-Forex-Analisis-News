@@ -560,7 +560,7 @@
         .eq("id", activeUser.id);
 
       if (error) {
-        errBox.innerText = "Nama trader sudah dipakai, coba nama lain.";
+        errBox.innerText = ((typeof err !== "undefined" && err && (err.code === "23505" || /duplicate|unique/i.test(err.message || ""))) || (typeof error !== "undefined" && error && (error.code === "23505" || /duplicate|unique/i.test(error.message || ""))) ? "Nama trader sudah dipakai, coba nama lain." : ("Gagal menyimpan: " + ((typeof error !== "undefined" && error?.message) || (typeof err !== "undefined" && err?.message) || "Periksa koneksi/RLS Supabase")));
         return;
       }
 
