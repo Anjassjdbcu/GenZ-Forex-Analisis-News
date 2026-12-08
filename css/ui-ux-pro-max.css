@@ -797,3 +797,74 @@ header h1,
     transition: none !important;
   }
 }
+
+/* === GENZ FOREX: GOOGLE MATERIAL 3 TONAL THEME === */
+:root,
+[data-theme="dark"] {
+  --md-sys-color-surface: #0b0f17;
+  --md-sys-color-surface-container: #121826;
+  --md-sys-color-surface-container-high: #1a2234;
+  --md-sys-color-on-surface: #f1f5f9;
+  --md-sys-color-on-surface-variant: #94a3b8;
+  --md-sys-color-primary: #38bdf8;
+  --md-sys-color-on-primary: #062033;
+  --md-sys-color-primary-container: rgba(56, 189, 248, 0.16);
+  --md-sys-color-on-primary-container: #bae6fd;
+  --md-sys-color-outline: rgba(148, 163, 184, 0.28);
+  --md-sys-color-outline-variant: rgba(148, 163, 184, 0.14);
+  --md-sys-state-hover: rgba(56, 189, 248, 0.08);
+  --md-sys-state-pressed: rgba(56, 189, 248, 0.14);
+}
+
+[data-theme="sunset"] {
+  --md-sys-color-surface: #18101c;
+  --md-sys-color-surface-container: #231729;
+  --md-sys-color-surface-container-high: #2e1f36;
+  --md-sys-color-on-surface: #fff7ed;
+  --md-sys-color-on-surface-variant: #fdba74;
+  --md-sys-color-primary: #fb923c;
+  --md-sys-color-on-primary: #2d1204;
+  --md-sys-color-primary-container: rgba(251, 146, 60, 0.18);
+  --md-sys-color-on-primary-container: #fed7aa;
+  --md-sys-color-outline: rgba(251, 146, 60, 0.30);
+  --md-sys-color-outline-variant: rgba(251, 146, 60, 0.15);
+  --md-sys-state-hover: rgba(251, 146, 60, 0.09);
+  --md-sys-state-pressed: rgba(251, 146, 60, 0.16);
+}
+
+[data-theme="cyberpunk"] {
+  --md-sys-color-surface: #090d16;
+  --md-sys-color-surface-container: #101726;
+  --md-sys-color-surface-container-high: #162036;
+  --md-sys-color-on-surface: #ecfeff;
+  --md-sys-color-on-surface-variant: #67e8f9;
+  --md-sys-color-primary: #00f5d4;
+  --md-sys-color-on-primary: #04241f;
+  --md-sys-color-primary-container: rgba(0, 245, 212, 0.16);
+  --md-sys-color-on-primary-container: #99f6e4;
+  --md-sys-color-outline: rgba(0, 245, 212, 0.30);
+  --md-sys-color-outline-variant: rgba(0, 245, 212, 0.14);
+  --md-sys-state-hover: rgba(0, 245, 212, 0.08);
+  --md-sys-state-pressed: rgba(0, 245, 212, 0.15);
+}
+
+.ui-card,
+.gfxc-card {
+  background-color: var(--md-sys-color-surface-container);
+  border-color: var(--md-sys-color-outline-variant);
+}
+
+header button,
+.ui-btn {
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+}
+
+header button:hover,
+.ui-btn:hover {
+  background-color: var(--md-sys-state-hover);
+}
+
+header button:active,
+.ui-btn:active {
+  background-color: var(--md-sys-state-pressed);
+}
