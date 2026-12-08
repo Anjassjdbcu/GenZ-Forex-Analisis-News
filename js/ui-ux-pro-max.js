@@ -1,35 +1,10 @@
-/* === GENZ FOREX: PREMIUM GLASSMORPHISM UI V5 + REAL GOOEY WATER DROPS === */
+/* === GENZ FOREX: LIQUID ANIMATION ONLY (NO POSITION OVERRIDE) === */
 (() => {
   "use strict";
 
   const prefersReducedMotion = () =>
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  function applySafeDockSpacing() {
-    const dock = document.getElementById("liquidDock");
-    if (!dock) return;
-    const h = Math.ceil(dock.getBoundingClientRect().height || 76);
-    const safePad = h + 30;
-    document.querySelectorAll('main, section[id^="view-"]').forEach((el) => {
-      if (!el.classList.contains("hidden")) {
-        el.style.paddingBottom = `${safePad}px`;
-      }
-    });
-  }
-
-  function polishTypographyAndTables() {
-    document.querySelectorAll("table").forEach((tbl) => {
-      if (!tbl.parentElement?.classList.contains("ux-table-wrap")) {
-        const wrap = document.createElement("div");
-        wrap.className = "ux-table-wrap no-scrollbar";
-        wrap.style.cssText = "width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px;";
-        tbl.parentNode.insertBefore(wrap, tbl);
-        wrap.appendChild(tbl);
-      }
-    });
-  }
-
-  // === GOOEY LIQUID DROPLET MORPHING DOCK (SEPERTI VIDEO REFERENSI) ===
   let popTimer = null;
 
   function ensureGooeySvgFilter() {
@@ -40,13 +15,13 @@
     svg.style.cssText = "position:absolute;width:0;height:0;pointer-events:none;";
     svg.innerHTML = `
       <defs>
-        <filter id="gfxcGooeyWaterV5" x="-30%" y="-180%" width="160%" height="340%">
-          <feGaussianBlur in="SourceGraphic" stdDeviation="8" result="blur" />
+        <filter id="gfxcGooeyWaterV5" x="-30%" y="-160%" width="160%" height="300%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="blur" />
           <feColorMatrix in="blur" mode="matrix"
             values="1 0 0 0 0
                     0 1 0 0 0
                     0 0 1 0 0
-                    0 0 0 22 -9" result="goo" />
+                    0 0 0 20 -8" result="goo" />
           <feComposite in="SourceGraphic" in2="goo" operator="atop" />
         </filter>
       </defs>`;
@@ -62,7 +37,7 @@
 
     const stage = document.createElement("div");
     stage.className = "ux-gooey-stage";
-    stage.innerHTML = `<div class="ux-gooey-base"></div><div class="ux-gooey-droplet"></div>`;
+    stage.innerHTML = `<div class="ux-gooey-droplet"></div>`;
     dock.prepend(stage);
 
     const iconBubble = document.createElement("div");
@@ -103,7 +78,7 @@
         popTimer = setTimeout(() => {
           droplet.classList.remove("is-popping");
           iconBubble.classList.remove("is-popping");
-        }, 430);
+        }, 420);
       }
     }
 
@@ -121,29 +96,25 @@
     });
 
     window.addEventListener("resize", () => {
-      const cur =
-        getNavItems().find((el) => el.classList.contains("active")) || getNavItems()[0];
+      const cur = getNavItems().find((el) => el.classList.contains("active")) || getNavItems()[0];
       moveDropletTo(cur, false);
     }, { passive: true });
   }
 
-  // === EMBUN TETESAN AIR REALISTIS PADA KARTU ===
   const DROP_PRESETS = [
     [
-      { top: "8%", right: "6%", size: 9, rot: 14 },
-      { top: "16%", right: "11%", size: 5, rot: -22 },
-      { bottom: "12%", left: "5%", size: 7, rot: 28 },
-      { bottom: "20%", left: "9%", size: 4, rot: -10 }
+      { top: "8%", right: "6%", size: 8, rot: 14 },
+      { top: "16%", right: "11%", size: 4.5, rot: -22 },
+      { bottom: "12%", left: "5%", size: 7, rot: 28 }
     ],
     [
-      { top: "10%", left: "7%", size: 8, rot: -18 },
-      { top: "22%", left: "4%", size: 4.5, rot: 24 },
-      { bottom: "10%", right: "8%", size: 7.5, rot: 12 }
+      { top: "10%", left: "7%", size: 7.5, rot: -18 },
+      { bottom: "10%", right: "8%", size: 7, rot: 12 }
     ]
   ];
 
   function injectRealWaterDrops() {
-    document.querySelectorAll(".gfxc-card, .gfxc-bb-card-news").forEach((el, idx) => {
+    document.querySelectorAll(".gfxc-card").forEach((el, idx) => {
       if (el.dataset.waterDropsV5 === "1") return;
       el.dataset.waterDropsV5 = "1";
       const layer = document.createElement("div");
@@ -153,7 +124,7 @@
         const drop = document.createElement("span");
         drop.className = "ux-water-drop";
         drop.style.width = `${d.size}px`;
-        drop.style.height = `${(d.size * 1.12).toFixed(1)}px`;
+        drop.style.height = `${(d.size * 1.1).toFixed(1)}px`;
         if (d.top) drop.style.top = d.top;
         if (d.bottom) drop.style.bottom = d.bottom;
         if (d.left) drop.style.left = d.left;
@@ -165,47 +136,45 @@
     });
   }
 
-  // === PARALLAX SCROLL CONTROLLER ===
-  let ticking = false;
-  function updateParallaxFrame() {
-    ticking = false;
-    if (prefersReducedMotion()) return;
-    const scrollY = window.scrollY || window.pageYOffset || 0;
-    document.querySelectorAll(".aurora-orb").forEach((orb, idx) => {
-      const speed = idx === 0 ? 0.14 : idx === 1 ? -0.10 : 0.08;
-      const offsetY = Math.max(-140, Math.min(140, scrollY * speed));
-      orb.style.transform = `translate3d(0, ${offsetY.toFixed(1)}px, 0)`;
-    });
+  function attachWaterRipple() {
+    document.addEventListener(
+      "pointerdown",
+      (e) => {
+        if (prefersReducedMotion()) return;
+        const btn = e.target.closest("#liquidDock button, #liquidDock a, .theme-pill-btn");
+        if (!btn) return;
+        const rect = btn.getBoundingClientRect();
+        const size = Math.max(rect.width, rect.height);
+        const ripple = document.createElement("span");
+        ripple.className = "ux-water-ripple";
+        ripple.style.width = `${size}px`;
+        ripple.style.height = `${size}px`;
+        ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
+        ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
+        btn.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 620);
+      },
+      { passive: true }
+    );
   }
 
-  function requestParallaxTick() {
-    if (!ticking) {
-      ticking = true;
-      requestAnimationFrame(updateParallaxFrame);
-    }
-  }
-
-  function runPolish() {
-    applySafeDockSpacing();
-    polishTypographyAndTables();
+  function initLiquidOnly() {
     initGooeyLiquidDock();
     injectRealWaterDrops();
-    requestParallaxTick();
   }
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => {
-      runPolish();
-      window.addEventListener("scroll", requestParallaxTick, { passive: true });
+      initLiquidOnly();
+      attachWaterRipple();
     });
   } else {
-    runPolish();
-    window.addEventListener("scroll", requestParallaxTick, { passive: true });
+    initLiquidOnly();
+    attachWaterRipple();
   }
 
-  window.addEventListener("resize", applySafeDockSpacing, { passive: true });
-  const mo = new MutationObserver(() => runPolish());
+  const mo = new MutationObserver(() => initLiquidOnly());
   if (document.body) {
-    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    mo.observe(document.body, { childList: true, subtree: true });
   }
 })();
