@@ -102,15 +102,97 @@
     lastUpdatedTs: 0,
     feedSourcesActive: [],
     liveQuotes: [
-      { key: "BTCUSDT", name: "Bitcoin (BTC)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-      { key: "XAUUSD", name: "Gold (XAU/USD)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-      { key: "ETHUSDT", name: "Ethereum (ETH)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-      { key: "SOLUSDT", name: "Solana (SOL)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-      { key: "EURUSD", name: "EUR/USD", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 4, prefix: "" },
-      { key: "GBPUSD", name: "GBP/USD", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 4, prefix: "" },
-      { key: "USDJPY", name: "USD/JPY", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "" },
-      { key: "USDIDR", name: "USD/IDR", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 0, prefix: "Rp " },
-    ],
+    // 1. FOREX (18)
+    { key: "EURUSD", name: "EUR/USD", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 5, prefix: "" },
+    { key: "GBPUSD", name: "GBP/USD", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 5, prefix: "" },
+    { key: "USDJPY", name: "USD/JPY", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "" },
+    { key: "AUDUSD", name: "AUD/USD", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 5, prefix: "" },
+    { key: "USDCHF", name: "USD/CHF", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 5, prefix: "" },
+    { key: "NZDUSD", name: "NZD/USD", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 5, prefix: "" },
+    { key: "USDCAD", name: "USD/CAD", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 5, prefix: "" },
+    { key: "EURGBP", name: "EUR/GBP", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 5, prefix: "" },
+    { key: "EURJPY", name: "EUR/JPY", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "" },
+    { key: "GBPJPY", name: "GBP/JPY", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "" },
+    { key: "AUDNZD", name: "AUD/NZD", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 5, prefix: "" },
+    { key: "CHFJPY", name: "CHF/JPY", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "" },
+    { key: "USDIDR", name: "USD/IDR", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 0, prefix: "Rp " },
+    { key: "USDX", name: "USDX", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "" },
+    { key: "USDSGD", name: "USD/SGD", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 5, prefix: "" },
+    { key: "USDMXN", name: "USD/MXN", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 4, prefix: "" },
+    { key: "USDZAR", name: "USD/ZAR", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 4, prefix: "" },
+    { key: "EURTRY", name: "EUR/TRY", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 4, prefix: "" },
+
+    // 2. COMODITI (4)
+    { key: "XAUUSD", name: "XAU/USD (Emas)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+    { key: "XAGUSD", name: "XAG/USD (Perak)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "$" },
+    { key: "XPTUSD", name: "Platinum (XPT)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+    { key: "XPDUSD", name: "Palladium (XPD)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+
+    // 3. ENERGI (3)
+    { key: "BRENT", name: "BRENT (Minyak Brent)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+    { key: "WTI", name: "WTI (Minyak AS)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+    { key: "NATGAS", name: "NATGAS (Gas Alam)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "$" },
+
+    // 4. SOFT COMODITI (7)
+    { key: "COCOA", name: "COCOA", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+    { key: "COFFEE", name: "COFFEE", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+    { key: "COTTON", name: "COTTON", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+    { key: "SUGAR", name: "SUGAR", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+    { key: "CORN", name: "CORN", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+    { key: "WHEAT", name: "WHEAT", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+    { key: "SOYBN", name: "SOYBN", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+
+    // 5. STOCK US (5)
+    { key: "AAPL", name: "AAPL (Apple)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+    { key: "TSLA", name: "TSLA (Tesla)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+    { key: "NVDA", name: "NVDA (Nvidia)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+    { key: "MSFT", name: "MSFT (Microsoft)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+    { key: "AMZN", name: "AMZN (Amazon)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+
+    // 6. STOCK INTERNASIONAL - UK, ASX, JERMAN, PRANCIS (9)
+    { key: "SHELUK", name: "SHEL.UK (Shell)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "£" },
+    { key: "AZNUK", name: "AZN.UK (AstraZeneca)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "£" },
+    { key: "HSBAUK", name: "HSBA.UK (HSBC)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "£" },
+    { key: "BHPAU", name: "BHP.AU (BHP Group)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "A$" },
+    { key: "CBAAU", name: "CBA.AU (CommBank)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "A$" },
+    { key: "SAPDE", name: "SAP.DE (SAP)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "€" },
+    { key: "SIEDE", name: "SIE.DE (Siemens)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "€" },
+    { key: "MCFR", name: "MC.FR (LVMH)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "€" },
+    { key: "TTEFR", name: "TTE.FR (TotalEnergies)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "€" },
+
+    // 7. ETFs (2)
+    { key: "SPY", name: "SPY (S&P 500 ETF)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+    { key: "QQQ", name: "QQQ (Nasdaq ETF)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+
+    // 8. INDICES GLOBAL UTAMA (8)
+    { key: "US500", name: "US500 (S&P 500)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "" },
+    { key: "NAS100", name: "NAS100 (Nasdaq)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "" },
+    { key: "US30", name: "US30 (Dow Jones)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "" },
+    { key: "UK100", name: "UK100 (FTSE)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "" },
+    { key: "GER40", name: "GER40 (DAX)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "" },
+    { key: "AUS200", name: "AUS200", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "" },
+    { key: "HK50", name: "HK50", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "" },
+    { key: "JPN225", name: "JPN225 (Nikkei)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "" },
+
+    // 9. CRYPTOCURRENCIES (5)
+    { key: "BTCUSDT", name: "BTC/USD (Bitcoin)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+    { key: "ETHUSDT", name: "ETH/USD (Ethereum)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+    { key: "LTCUSDT", name: "LTC/USD (Litecoin)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+    { key: "XRPUSDT", name: "XRP/USD (Ripple)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 4, prefix: "$" },
+    { key: "BCHUSDT", name: "BCH/USD", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+
+    // 10. ALT COIN & MEME COIN (6)
+    { key: "SOLUSDT", name: "SOL (Solana)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+    { key: "ADAUSDT", name: "ADA (Cardano)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 4, prefix: "$" },
+    { key: "DOGEUSDT", name: "DOGE (Dogecoin)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 5, prefix: "$" },
+    { key: "SHIBUSDT", name: "SHIB (Shiba Inu)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 8, prefix: "$" },
+    { key: "PEPEUSDT", name: "PEPE", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 8, prefix: "$" },
+    { key: "LINKUSDT", name: "LINK", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "$" },
+
+    // 11. CURRENCY INDEX (EURX & GBPX + USDX di atas)
+    { key: "EURX", name: "EURX", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "" },
+    { key: "GBPX", name: "GBPX", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "" }
+  ],
     rawMacroNews: [
       {
         source: "INVESTING.COM • CME FEDWATCH",
@@ -1007,23 +1089,36 @@
   }
 
   async function fetchLiveBloombergTickerQuotes() {
-    await Promise.allSettled([
-      (async () => {
-        const res = await fetchWithTimeout("https://api.bybit.com/v5/market/tickers?category=spot", {}, 7000);
-        if (!res.ok) return;
-        const json = await res.json();
-        const list = json?.result?.list || [];
-        ["BTCUSDT", "ETHUSDT", "SOLUSDT", "PAXGUSDT"].forEach((pair) => {
-          const item = list.find((x) => x.symbol === pair);
-          if (!item) return;
-          const last = parseFloat(item.lastPrice);
-          const pct = parseFloat(item.price24hPcnt) * 100;
-          const targetKey = pair === "PAXGUSDT" ? "XAUUSD" : pair;
-          updateQuoteEntry(targetKey, last, pct);
-        });
-      })(),
+  const prevPriceMap = (window.__gfxPepperstonePrev = window.__gfxPepperstonePrev || {});
 
-      ...["XAU/USD", "EUR/USD", "GBP/USD", "USD/JPY"].map(async (inst) => {
+  const calcPct = (key, price) => {
+    const q = state.liveQuotes.find((x) => x.key === key);
+    if (!prevPriceMap[key] && price > 0) prevPriceMap[key] = price;
+    const base = prevPriceMap[key] || price;
+    if (base > 0 && price !== base) return ((price - base) / base) * 100;
+    return q ? q.pct : 0;
+  };
+
+  await Promise.allSettled([
+    // A. Jembatan Pepperstone (cTrader Open API snapshot jika tersedia)
+    (async () => {
+      try {
+        const res = await fetchWithTimeout("./data/pepperstone_quotes.json?t=" + Math.floor(Date.now() / 15000), {}, 4000);
+        if (!res.ok) return;
+        const pData = await res.json();
+        const quotes = pData?.quotes || pData || {};
+        Object.entries(quotes).forEach(([k, v]) => {
+          const cleanKey = k.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+          const price = typeof v === "number" ? v : parseFloat(v?.mid ?? v?.price ?? v?.bid);
+          const pct = typeof v === "object" && v?.pct != null ? parseFloat(v.pct) : calcPct(cleanKey, price);
+          if (!isNaN(price) && price > 0) updateQuoteEntry(cleanKey, price, pct);
+        });
+      } catch (_) {}
+    })(),
+
+    // B. Pepperstone ECN Spot Forex & Logam Mulia (Swissquote Institutional BBO Real-Time)
+    ...["XAU/USD", "XAG/USD", "XPT/USD", "XPD/USD", "EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD", "USD/CHF", "NZD/USD", "USD/CAD", "EUR/GBP", "EUR/JPY", "GBP/JPY", "AUD/NZD", "CHF/JPY", "USD/SGD", "USD/MXN", "USD/ZAR", "EUR/TRY"].map(async (inst) => {
+      try {
         const res = await fetchWithTimeout(`https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/${inst}`, {}, 7000);
         if (!res.ok) return;
         const data = await res.json();
@@ -1033,68 +1128,143 @@
         if (!isNaN(bid) && !isNaN(ask)) {
           const mid = (bid + ask) / 2;
           const key = inst.replace("/", "");
-          const existing = state.liveQuotes.find((x) => x.key === key);
-          updateQuoteEntry(key, mid, existing ? existing.pct : 0);
+          updateQuoteEntry(key, mid, calcPct(key, mid));
         }
-      }),
+      } catch (_) {}
+    }),
 
-      (async () => {
+    // C. Kurs Cross FX, USD/IDR & Currency Indices (USDX, EURX, GBPX) Real-Time
+    (async () => {
+      try {
         const yesterday = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
         const [latestRes, prevRes] = await Promise.allSettled([
           fetchWithTimeout("https://open.er-api.com/v6/latest/USD", {}, 7000),
-          fetchWithTimeout(`https://api.frankfurter.app/${yesterday}..?from=USD&to=EUR,GBP,JPY,IDR`, {}, 7000),
+          fetchWithTimeout(`https://api.frankfurter.app/${yesterday}..?from=USD&to=EUR,GBP,JPY,AUD,CHF,NZD,CAD,SGD,MXN,ZAR,TRY,SEK,IDR`, {}, 7000),
         ]);
-
-        let latestRates = null;
+        let r = null;
         if (latestRes.status === "fulfilled" && latestRes.value.ok) {
           const j = await latestRes.value.json();
-          latestRates = j?.rates || null;
+          r = j?.rates || null;
         }
-
-        let prevRates = null;
+        let pr = null;
         if (prevRes.status === "fulfilled" && prevRes.value.ok) {
           const fj = await prevRes.value.json();
           const dates = Object.keys(fj?.rates || {}).sort();
-          if (dates.length >= 2) {
-            prevRates = fj.rates[dates[dates.length - 2]];
-          } else if (dates.length === 1) {
-            prevRates = fj.rates[dates[0]];
-          }
+          pr = dates.length >= 2 ? fj.rates[dates[dates.length - 2]] : fj.rates[dates[0]];
         }
+        if (r) {
+          const pairMap = {
+            EURUSD: [1 / r.EUR, pr?.EUR ? 1 / pr.EUR : null],
+            GBPUSD: [1 / r.GBP, pr?.GBP ? 1 / pr.GBP : null],
+            USDJPY: [r.JPY, pr?.JPY],
+            AUDUSD: [1 / r.AUD, pr?.AUD ? 1 / pr.AUD : null],
+            USDCHF: [r.CHF, pr?.CHF],
+            NZDUSD: [1 / r.NZD, pr?.NZD ? 1 / pr.NZD : null],
+            USDCAD: [r.CAD, pr?.CAD],
+            EURGBP: [r.GBP / r.EUR, pr?.GBP && pr?.EUR ? pr.GBP / pr.EUR : null],
+            EURJPY: [r.JPY / r.EUR, pr?.JPY && pr?.EUR ? pr.JPY / pr.EUR : null],
+            GBPJPY: [r.JPY / r.GBP, pr?.JPY && pr?.GBP ? pr.JPY / pr.GBP : null],
+            AUDNZD: [r.NZD / r.AUD, pr?.NZD && pr?.AUD ? pr.NZD / pr.AUD : null],
+            CHFJPY: [r.JPY / r.CHF, pr?.JPY && pr?.CHF ? pr.JPY / pr.CHF : null],
+            USDIDR: [r.IDR, pr?.IDR],
+            USDSGD: [r.SGD, pr?.SGD],
+            USDMXN: [r.MXN, pr?.MXN],
+            USDZAR: [r.ZAR, pr?.ZAR],
+            EURTRY: [r.TRY / r.EUR, pr?.TRY && pr?.EUR ? pr.TRY / pr.EUR : null],
+          };
+          Object.entries(pairMap).forEach(([k, [cur, prev]]) => {
+            if (!cur || isNaN(cur)) return;
+            const q = state.liveQuotes.find((x) => x.key === k);
+            const pct = prev ? ((cur - prev) / prev) * 100 : (q ? q.pct : 0);
+            if (q && q.price === "Memuat...") updateQuoteEntry(k, cur, pct);
+            else if (q && pct !== 0) q.changeText = `${pct > 0 ? "+" : ""}${pct.toFixed(2)}%`;
+          });
 
-        if (latestRates) {
-          if (latestRates.EUR) {
-            const curEurUsd = 1 / latestRates.EUR;
-            const prevEurUsd = prevRates?.EUR ? 1 / prevRates.EUR : curEurUsd;
-            const pct = ((curEurUsd - prevEurUsd) / prevEurUsd) * 100;
-            updateQuoteEntry("EURUSD", curEurUsd, pct);
-          }
-          if (latestRates.GBP) {
-            const curGbpUsd = 1 / latestRates.GBP;
-            const prevGbpUsd = prevRates?.GBP ? 1 / prevRates.GBP : curGbpUsd;
-            const pct = ((curGbpUsd - prevGbpUsd) / prevGbpUsd) * 100;
-            updateQuoteEntry("GBPUSD", curGbpUsd, pct);
-          }
-          if (latestRates.JPY) {
-            const curJpy = Number(latestRates.JPY);
-            const prevJpy = prevRates?.JPY ? Number(prevRates.JPY) : curJpy;
-            const pct = ((curJpy - prevJpy) / prevJpy) * 100;
-            updateQuoteEntry("USDJPY", curJpy, pct);
-          }
-          if (latestRates.IDR) {
-            const curIdr = Number(latestRates.IDR);
-            const prevIdr = prevRates?.IDR ? Number(prevRates.IDR) : curIdr;
-            const pct = ((curIdr - prevIdr) / prevIdr) * 100;
-            updateQuoteEntry("USDIDR", curIdr, pct);
-          }
+          // Hitung Real-Time Currency Index (USDX, EURX, GBPX)
+          const eurusd = 1 / r.EUR, gbpusd = 1 / r.GBP, usdjpy = r.JPY, usdcad = r.CAD, usdchf = r.CHF, usdsek = r.SEK || 10.6;
+          const usdx = 50.14348112 * Math.pow(eurusd, -0.576) * Math.pow(usdjpy, 0.136) * Math.pow(gbpusd, -0.119) * Math.pow(usdcad, 0.091) * Math.pow(usdsek, 0.042) * Math.pow(usdchf, 0.036);
+          const eurx = 34.38805726 * Math.pow(eurusd, 0.3155) * Math.pow(r.GBP / r.EUR, 0.3056) * Math.pow(r.JPY / r.EUR, 0.1891) * Math.pow(usdchf / r.EUR, 0.1113) * Math.pow(usdsek / r.EUR, 0.0785);
+          const gbpx = 100 * Math.pow(gbpusd / 1.27, 0.35) * Math.pow((r.GBP / r.EUR) / 0.855, -0.45) * Math.pow((r.JPY / r.GBP) / 192.0, 0.12) * Math.pow((gbpusd * usdchf) / 1.12, 0.08);
+          updateQuoteEntry("USDX", usdx, calcPct("USDX", usdx));
+          updateQuoteEntry("EURX", eurx, calcPct("EURX", eurx));
+          updateQuoteEntry("GBPX", gbpx, calcPct("GBPX", gbpx));
         }
-      })(),
-    ]);
+      } catch (_) {}
+    })(),
 
+    // D. Cryptocurrencies & Alt/Meme Coins Real-Time
+    (async () => {
+      try {
+        const res = await fetchWithTimeout("https://api.bybit.com/v5/market/tickers?category=spot", {}, 7000);
+        if (!res.ok) return;
+        const json = await res.json();
+        const list = json?.result?.list || [];
+        const directPairs = ["BTCUSDT", "ETHUSDT", "LTCUSDT", "XRPUSDT", "BCHUSDT", "SOLUSDT", "ADAUSDT", "DOGEUSDT", "LINKUSDT"];
+        directPairs.forEach((pair) => {
+          const item = list.find((x) => x.symbol === pair);
+          if (!item) return;
+          updateQuoteEntry(pair, parseFloat(item.lastPrice), parseFloat(item.price24hPcnt) * 100);
+        });
+        const shibItem = list.find((x) => x.symbol === "SHIBUSDT" || x.symbol === "1000SHIBUSDT" || x.symbol === "SHIB1000USDT");
+        if (shibItem) {
+          const scale = shibItem.symbol.includes("1000") ? 1000 : 1;
+          updateQuoteEntry("SHIBUSDT", parseFloat(shibItem.lastPrice) / scale, parseFloat(shibItem.price24hPcnt) * 100);
+        }
+        const pepeItem = list.find((x) => x.symbol === "PEPEUSDT" || x.symbol === "1000PEPEUSDT" || x.symbol === "PEPE1000USDT");
+        if (pepeItem) {
+          const scale = pepeItem.symbol.includes("1000") ? 1000 : 1;
+          updateQuoteEntry("PEPEUSDT", parseFloat(pepeItem.lastPrice) / scale, parseFloat(pepeItem.price24hPcnt) * 100);
+        }
+      } catch (_) {}
+    })(),
+
+    // E. Energi, Soft Comoditi, Stock US, Stock Internasional (UK, ASX, DE, FR), ETFs & Global Indices
+    (async () => {
+      const symbolMap = {
+        "BZ=F": "BRENT", "CL=F": "WTI", "NG=F": "NATGAS",
+        "CC=F": "COCOA", "KC=F": "COFFEE", "CT=F": "COTTON", "SB=F": "SUGAR", "ZC=F": "CORN", "ZW=F": "WHEAT", "ZS=F": "SOYBN",
+        "AAPL": "AAPL", "TSLA": "TSLA", "NVDA": "NVDA", "MSFT": "MSFT", "AMZN": "AMZN",
+        "SHEL.L": "SHELUK", "AZN.L": "AZNUK", "HSBA.L": "HSBAUK",
+        "BHP.AX": "BHPAU", "CBA.AX": "CBAAU",
+        "SAP.DE": "SAPDE", "SIE.DE": "SIEDE",
+        "MC.PA": "MCFR", "TTE.PA": "TTEFR",
+        "SPY": "SPY", "QQQ": "QQQ",
+        "^GSPC": "US500", "^NDX": "NAS100", "^DJI": "US30", "^FTSE": "UK100", "^GDAXI": "GER40", "^AXJO": "AUS200", "^HSI": "HK50", "^N225": "JPN225"
+      };
+      const syms = Object.keys(symbolMap).join(",");
+      const targetUrl = `https://query1.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(syms)}`;
+      const endpoints = [
+        `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
+        targetUrl
+      ];
+      for (const url of endpoints) {
+        try {
+          const res = await fetchWithTimeout(url, {}, 7500);
+          if (!res.ok) continue;
+          const json = await res.json();
+          const results = json?.quoteResponse?.result || [];
+          if (!results.length) continue;
+          results.forEach((item) => {
+            const key = symbolMap[item.symbol];
+            const price = parseFloat(item.regularMarketPrice);
+            const pct = parseFloat(item.regularMarketChangePercent ?? 0);
+            if (key && !isNaN(price) && price > 0) {
+              updateQuoteEntry(key, price, isNaN(pct) ? 0 : pct);
+            }
+          });
+          break;
+        } catch (_) {}
+      }
+    })(),
+  ]);
+
+  if (typeof connectLiveBybitTickerStream === "function") {
     connectLiveBybitTickerStream();
   }
+}
 
-  function buildBloombergTickerInnerHtml() {
+function buildBloombergTickerInnerHtml() {
     const quoteItems = state.liveQuotes.map((q) => {
       const cls = q.pct < 0 ? "gfxc-bb-neg" : q.pct > 0 ? "gfxc-bb-pos" : "gfxc-bb-flat";
       const arrow = q.pct < 0 ? "▼" : q.pct > 0 ? "▲" : "•";
@@ -1128,7 +1298,9 @@
     );
 
     const combined = [...quoteItems, ...newsItems];
-    return [...combined, ...combined].join("");
+    const trackEl = document.querySelector("#" + TICKER_ID + " .gfxc-bb-track");
+  if (trackEl) trackEl.style.animationDuration = Math.max(160, combined.length * 2.8) + "s";
+  return [...combined, ...combined].join("");
   }
 
   function updateTickerTrackOnly() {
