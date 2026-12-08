@@ -128,87 +128,90 @@
 
     // 1. Jika Developer (anjassghhbv@gmail.com): paksa role='dev' & active_plan='DEVELOPER • VVIP UNLIMITED'
     if (isDev) {
-      const devUpdates = {
-        role: "dev",
-        active_plan: "DEVELOPER • VVIP UNLIMITED",
-        is_active: true,
-        username_set: true
-      };
-      const { data: updatedDev } = await sb
-        .from("users_profile")
-        .update(devUpdates)
-        .eq("id", user.id)
-        .select()
-        .maybeSingle();
-
-      const cached = JSON.parse(localStorage.getItem("genz_profile_cache") || "{}");
-      const mergedDev = { ...cached, ...devUpdates, ...(updatedDev || {}), email: user.email };
-      localStorage.setItem("genz_profile_cache", JSON.stringify(mergedDev));
-      forceDeveloperBadge(mergedDev.username || "Anjas Welll");
-    } else {
-      // 2. Jika User Biasa: wajibkan buat Username Trader unik jika belum pernah menyetelnya
-      const { data: prof } = await sb
-        .from("users_profile")
-        .select("*")
-        .eq("id", user.id)
-        .maybeSingle();
-
-      const alreadySet = (prof && prof.username_set === true) || localStorage.getItem("gzfx_uname_set_" + user.id) === "1";
-      if (!alreadySet) {
-        document.getElementById("gzfx-username-modal").style.display = "flex";
-      }
+    statCard?.classList.add("gzfx-is-dev");
+  } else {
+    if (statCard) statCard.style.display = "none";
+    if (devDrawer) {
+      devDrawer.style.display = "block";
+      const devBadge = devDrawer.querySelector(".gzfx-dev-badge, [class*='badge']");
+      if (devBadge) devBadge.style.display = "none";
+      const searchInput = document.getElementById("gzfx-search-box");
+      if (searchInput) searchInput.style.display = "none";
+      const drawerTitle = devDrawer.querySelector("h3, h4, .gzfx-drawer-title");
+      if (drawerTitle) drawerTitle.textContent = "Member Terdaftar";
     }
-
-    // 3. Muat angka total Statistik Publik
-    const { data: counters } = await sb.rpc("get_app_counters");
-    const countEl = document.getElementById("gzfx-counter-total");
-    if (countEl && counters && typeof counters.total_users !== "undefined") {
-      countEl.innerText = Number(counters.total_users).toLocaleString("id-ID");
-    }
-
-    // 4. Buka akses daftar trader khusus Developer di dalam tab Menu
-    const statCard = document.getElementById("gzfx-stat-trigger");
-    const devDrawer = document.getElementById("gzfx-dev-drawer");
-
-    if (isDev) {
-      statCard?.classList.add("gzfx-is-dev");
-      await refreshDevList(sb);
-    } else if (devDrawer) {
-      devDrawer.remove();
-    }
+  }
+  await refreshDevList(sb);
   }
 
   async function refreshDevList(sb) {
-    const client = sb || window.GenzDB?.sb;
-    if (!client) return;
-    const { data: list } = await client
-      .from("users_profile")
-      .select("*")
-      .order("trial_expires_at", { ascending: false });
+  const client = sb || window.GenzDB?.sb;
+  if (!client) return;
+  const { data: list } = await client
+    .from("users_profile")
+    .select("*");
 
-    allTraders = list || [];
-    const countEl = document.getElementById("gzfx-counter-total");
-    if (countEl && allTraders.length > 0) {
-      countEl.innerText = allTraders.length.toLocaleString("id-ID");
-    }
-    renderDevList();
+  // Owner tidak pernah ditampilkan di Statistik maupun daftar member
+  allTraders = (list || []).filter((t) => {
+    const email = (t.email || "").toLowerCase().trim();
+    const role = (t.role || "").toLowerCase().trim();
+    if (email && email === DEV_EMAIL.toLowerCase()) return false;
+    if (["dev", "owner", "admin"].includes(role)) return false;
+    if (isDev && activeUser && t.id === activeUser.id) return false;
+    return true;
+  });
+
+  const countEl = document.getElementById("gzfx-counter-total");
+  if (countEl) {
+    countEl.innerText = isDev ? allTraders.length.toLocaleString("id-ID") : "";
+  }
+  renderDevList();
+}
+
+function renderDevList() {
+  const keyword = isDev
+    ? (document.getElementById("gzfx-search-box")?.value || "").toLowerCase()
+    : "";
+  const container = document.getElementById("gzfx-trader-list");
+  if (!container) return;
+
+  const filtered = allTraders.filter((t) =>
+    (t.username || "").toLowerCase().includes(keyword) ||
+    (isDev && (t.email || "").toLowerCase().includes(keyword))
+  );
+
+  if (!filtered.length) {
+    container.innerHTML = '<div style="padding:12px;text-align:center;font-size:12px;opacity:0.7;">Belum ada member terdaftar.</div>';
+    return;
   }
 
-  function renderDevList() {
-    const keyword = (document.getElementById("gzfx-search-box")?.value || "").toLowerCase();
-    const container = document.getElementById("gzfx-trader-list");
-    if (!container) return;
+  // Member biasa: HANYA tampilkan bulatan hijau + username untuk menjaga privasi & keamanan
+  if (!isDev) {
+    container.innerHTML = filtered
+      .map((t) => {
+        const nama = escapeHtml(t.username || "Trader");
+        return `
+          <div class="gzfx-trader-item" style="cursor:default;padding:10px 14px;">
+            <div class="gzfx-trader-main">
+              <div class="gzfx-trader-row-top" style="display:flex;align-items:center;gap:10px;">
+                <span class="gzfx-dot" style="background:#10b981;box-shadow:0 0 8px rgba(16,185,129,0.65);flex-shrink:0;"></span>
+                <span style="font-weight:600;font-size:13px;">${nama}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+    return;
+  }
 
-    const filtered = allTraders.filter(t =>
-      (t.username || "").toLowerCase().includes(keyword) ||
-      (t.email || "").toLowerCase().includes(keyword)
-    );
-
-    container.innerHTML = filtered.map(t => {
+  // Owner: tampilkan statistik & daftar member lengkap
+  container.innerHTML = filtered
+    .map((t) => {
       const nama = escapeHtml(t.username || "Trader Baru");
       const handle = escapeHtml((t.username || "trader").toLowerCase().replace(/\s+/g, ""));
       const isVip = t.role === "dev" || t.role === "vip";
-      const tierLabel = t.role === "dev" ? "DEV VVIP" : (t.role === "vip" ? "VVIP" : "FREE");
+      const tierLabel = t.role === "vip" ? "VVIP" : "FREE";
       const aktif = t.is_active !== false;
       const emailAsli = escapeHtml(t.email || "-");
 
@@ -218,36 +221,29 @@
             <div>
               <div class="gzfx-trader-row-top">
                 <span class="gzfx-dot ${aktif ? '' : 'offline'}"></span>
-                <span class="gzfx-trader-name">${nama}</span>
+                <strong>${nama}</strong>
               </div>
-              <div class="gzfx-trader-sub">
-                <span>👤 @${handle}</span>
-                <span>•</span>
-                <span>GenZ Forex</span>
-              </div>
+              <div class="gzfx-trader-sub">@${handle} • GenZ Forex</div>
             </div>
-            <div class="gzfx-badges">
-              <span class="gzfx-pill ${isVip ? 'vvip' : ''}">${tierLabel}</span>
-              <span class="gzfx-pill">${aktif ? 'AKTIF' : 'OFF'}</span>
+            <div class="gzfx-trader-badges">
+              <span class="gzfx-pill ${isVip ? 'vip' : ''}">${tierLabel}</span>
+              <span class="gzfx-pill">${aktif ? 'AKTIF' : 'NONAKTIF'}</span>
             </div>
           </div>
-          <div class="gzfx-dev-controls" onclick="event.stopPropagation()">
-            <div class="gzfx-secret-email">🔒 Email Privat: ${emailAsli}</div>
-            <div class="gzfx-ctrl-btns">
-              <button class="gzfx-mini-btn" onclick="window._gzfxToggleRole('${t.id}', '${t.role || 'trial'}')">
-                Ubah Paket (${t.role === 'vip' ? 'Jadi FREE' : 'Jadi VVIP'})
-              </button>
-              <button class="gzfx-mini-btn" onclick="window._gzfxToggleStatus('${t.id}', ${aktif})">
-                ${aktif ? 'Nonaktifkan' : 'Aktifkan'}
-              </button>
+          <div class="gzfx-trader-detail" onclick="event.stopPropagation()">
+            <div>Email: <b>${emailAsli}</b></div>
+            <div class="gzfx-detail-actions">
+              <button class="gzfx-mini-btn" onclick="window._gzfxToggleRole('${t.id}', '${t.role || 'trial'}')">Ubah Paket</button>
+              <button class="gzfx-mini-btn" onclick="window._gzfxToggleStatus('${t.id}', ${aktif})">${aktif ? 'Nonaktifkan' : 'Aktifkan'}</button>
             </div>
           </div>
         </div>
       `;
-    }).join("") || `<div style="text-align:center;color:#6b7280;padding:16px;">Belum ada trader terdaftar.</div>`;
-  }
+    })
+    .join("");
+}
 
-  window._gzfxToggleRole = async (id, currentRole) => {
+window._gzfxToggleRole = async (id, currentRole) => {
     if (!isDev || !window.GenzDB?.sb) return;
     const nextRole = currentRole === "vip" ? "trial" : "vip";
     const nextPlan = nextRole === "vip" ? "VVIP Aktif" : "Free Trial 7 Hari";
