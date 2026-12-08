@@ -1,7 +1,7 @@
-/* === GENZ FOREX: CLEAN LIQUID WAVE ANIMATION (NO WHITE DOTS, NO POSITION CHANGE) === */
+/* === GENZ FOREX: LIQUID DROPLET POP-MERGE LIKE VIDEO_2 (NO POSITION OVERRIDE) === */
 :root {
   --ux-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --ux-liquid-glide: cubic-bezier(0.25, 1, 0.5, 1);
+  --ux-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 html, body {
@@ -20,62 +20,91 @@ html, body {
   font-feature-settings: "tnum" 1, "cv02" 1;
 }
 
-/* Gelombang cairan halus di dalam dock tanpa mengubah posisi dock */
-.ux-liquid-wave-layer {
+/* Layer gelembung menyatu di dalam dock tanpa mengubah posisi dock */
+.ux-gooey-stage {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  overflow: hidden;
   pointer-events: none;
   z-index: 0;
+  overflow: visible;
+  filter: url(#gfxcGooeyWaterV5);
 }
 
-.ux-liquid-wave-blob {
+.ux-gooey-droplet {
   position: absolute;
   top: 50%;
   left: 0;
-  width: 68px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 9999px;
-  transform: translate3d(-50%, -50%, 0) scaleX(0.85);
-  background: radial-gradient(
-    ellipse at center,
-    rgba(255, 255, 255, 0.28) 0%,
-    rgba(255, 255, 255, 0.10) 55%,
-    transparent 78%
-  );
-  filter: blur(4px);
+  transform: translate3d(-50%, -50%, 0) scale(0.8);
   opacity: 0;
+  background: radial-gradient(
+    circle at 35% 30%,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.28) 65%,
+    rgba(255, 255, 255, 0.45) 100%
+  );
   transition:
-    left 0.42s var(--ux-liquid-glide),
-    transform 0.42s var(--ux-liquid-glide),
-    opacity 0.35s var(--ux-ease);
+    left 0.42s var(--ux-spring),
+    transform 0.45s var(--ux-spring),
+    opacity 0.25s var(--ux-ease);
   will-change: left, transform, opacity;
 }
 
-.ux-liquid-wave-blob.is-gliding {
+.ux-gooey-droplet.is-popping {
   opacity: 1;
-  transform: translate3d(-50%, -50%, 0) scaleX(1.22);
+  transform: translate3d(-50%, -145%, 0) scale(1.06);
 }
 
-/* Satu titik kecil indikator aktif di bawah tab seperti video_2 */
+/* Ikon di dalam gelembung saat naik lalu turun menyatu */
+.ux-droplet-icon-clone {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate3d(-50%, -50%, 0) scale(0.85);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 4;
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  transition:
+    left 0.42s var(--ux-spring),
+    transform 0.45s var(--ux-spring),
+    opacity 0.25s var(--ux-ease);
+}
+
+.ux-droplet-icon-clone.is-popping {
+  opacity: 1;
+  transform: translate3d(-50%, -148%, 0) scale(1.02);
+}
+
+/* Titik indikator kecil di bawah tab aktif seperti video_2 */
 .ux-dock-active-dot {
   position: absolute;
-  bottom: 5px;
+  bottom: 4px;
   left: 0;
   width: 5px;
   height: 5px;
-  border-radius: 50%;
+  border-radius: 9999px;
   background: currentColor;
-  opacity: 0.85;
   transform: translateX(-50%);
-  transition: left 0.4s var(--ux-liquid-glide);
+  transition: left 0.4s var(--ux-spring);
   pointer-events: none;
-  z-index: 4;
+  z-index: 5;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ux-liquid-wave-blob,
+  .ux-gooey-droplet,
+  .ux-droplet-icon-clone,
   .ux-dock-active-dot {
     transition: none !important;
   }
