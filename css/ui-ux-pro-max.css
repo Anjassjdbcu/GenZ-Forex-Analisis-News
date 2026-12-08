@@ -26,3 +26,101 @@ html, body {
 .ux-water-ripple {
   display: none !important;
 }
+
+/* === TEMA BARU: DARK MODE DESIGN, AURORA GRADIENT, & CYBERPUNK GLITCH === */
+.theme-pill-btn {
+  font-size: 11px !important;
+  padding: 5px 9px !important;
+  white-space: nowrap;
+}
+
+/* 1. Dark Mode Design */
+[data-theme="dark"] {
+  --bg-main: #08090d;
+  --bg-card: linear-gradient(165deg, rgba(22, 26, 36, 0.92) 0%, rgba(13, 16, 23, 0.96) 100%);
+  --bg-slot: rgba(255, 255, 255, 0.035);
+  --bg-sub: rgba(255, 255, 255, 0.06);
+  --border-color: rgba(148, 163, 184, 0.16);
+  --border-highlight: rgba(226, 232, 240, 0.25);
+  --text-main: #F8FAFC;
+  --text-muted: #94A3B8;
+}
+
+/* 2. Aurora Gradient */
+[data-theme="aurora"] {
+  --bg-main: #030914;
+  --bg-card: linear-gradient(145deg, rgba(16, 185, 129, 0.14) 0%, rgba(56, 189, 248, 0.10) 48%, rgba(99, 102, 241, 0.14) 100%);
+  --bg-slot: rgba(15, 23, 42, 0.45);
+  --bg-sub: rgba(56, 189, 248, 0.12);
+  --border-color: rgba(52, 211, 153, 0.28);
+  --border-highlight: rgba(125, 211, 252, 0.45);
+  --text-main: #F0FDF4;
+  --text-muted: #A5F3FC;
+}
+
+[data-theme="aurora"] .aurora-layer {
+  opacity: 1 !important;
+  filter: saturate(135%) brightness(1.08);
+}
+
+/* 3. Cyberpunk Glitch */
+[data-theme="cyberpunk"] {
+  --bg-main: #06040f;
+  --bg-card: linear-gradient(155deg, rgba(255, 42, 133, 0.12) 0%, rgba(12, 10, 29, 0.94) 52%, rgba(0, 245, 212, 0.12) 100%);
+  --bg-slot: rgba(0, 245, 212, 0.05);
+  --bg-sub: rgba(255, 42, 133, 0.14);
+  --bg-nav: linear-gradient(180deg, rgba(15, 10, 34, 0.92) 0%, rgba(8, 5, 20, 0.96) 100%);
+  --pill-bg: linear-gradient(135deg, rgba(255, 42, 133, 0.35), rgba(0, 245, 212, 0.32));
+  --pill-border: #00F5D4;
+  --border-color: rgba(0, 245, 212, 0.38);
+  --border-highlight: rgba(255, 42, 133, 0.68);
+  --text-main: #F8FAFC;
+  --text-muted: #67E8F9;
+  --card-shadow: 0 0 22px rgba(0, 245, 212, 0.12), inset 0 0 12px rgba(255, 42, 133, 0.08);
+}
+
+[data-theme="cyberpunk"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9998;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0) 0px,
+    rgba(255, 255, 255, 0) 3px,
+    rgba(0, 245, 212, 0.03) 4px
+  );
+}
+
+[data-theme="cyberpunk"] h1,
+[data-theme="cyberpunk"] .brand-title,
+[data-theme="cyberpunk"] [data-theme-btn="cyberpunk"].is-selected {
+  text-shadow: -1.2px 0 #FF2A85, 1.2px 0 #00F5D4;
+  animation: gfxcCyberGlitch 3.4s infinite steps(2, end);
+}
+
+[data-theme="cyberpunk"] .gfxc-card,
+[data-theme="cyberpunk"] #liquidDock {
+  border-color: rgba(0, 245, 212, 0.42) !important;
+  box-shadow: 0 0 18px rgba(0, 245, 212, 0.14), inset 0 1px 0 rgba(255, 42, 133, 0.45) !important;
+}
+
+@keyframes gfxcCyberGlitch {
+  0%, 91%, 100% {
+    transform: translate(0, 0);
+    text-shadow: -1px 0 #FF2A85, 1px 0 #00F5D4;
+  }
+  92% {
+    transform: translate(-1.5px, 0.5px);
+    text-shadow: -2.5px 0 #FF2A85, 2.5px 0 #FEE440;
+  }
+  94% {
+    transform: translate(1.5px, -0.5px);
+    text-shadow: 2.5px 0 #00F5D4, -2px 0 #FF2A85;
+  }
+  96% {
+    transform: translate(0, 0);
+    text-shadow: -1.5px 0 #FEE440, 1.5px 0 #00F5D4;
+  }
+}

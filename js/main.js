@@ -98,8 +98,8 @@ function animateSectionCards(sectionEl) {
 
 const pillState = { centerX: 44, scaleX: 1, scaleY: 1 };
 
-window.setTheme = function(themeName, silent = false) {
-  const valid = ['dark', 'light', 'aurora'];
+window.setTheme = function(themeName, silent = false) { if (themeName === 'light') themeName = 'aurora';
+  const valid = ['dark', 'aurora', 'cyberpunk'];
   const chosen = valid.includes(themeName) ? themeName : 'aurora';
   document.documentElement.setAttribute('data-theme', chosen);
   try { localStorage.setItem(THEME_KEY, chosen); } catch (e) {}
