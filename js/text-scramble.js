@@ -1,9 +1,10 @@
-/* === GENZ FOREX: REALISTIC TERMINAL TEXT SCRAMBLE === */
+/* === GENZ FOREX: PACED TERMINAL TEXT SCRAMBLE === */
 (() => {
   "use strict";
 
   const CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/+-:%";
   const ACTIVE_TIMERS = new WeakMap();
+  const TICK_MS = 55;
 
   function isProtectedElement(el) {
     if (!el || !el.nodeType || el.nodeType !== 1) return true;
@@ -22,7 +23,7 @@
     return rect.width === 0 || rect.height === 0;
   }
 
-  function scrambleElement(el, durationMs = 520) {
+  function scrambleElement(el, durationMs = 1150) {
     if (isProtectedElement(el)) return;
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       return;
@@ -33,7 +34,7 @@
 
     const prevTimer = ACTIVE_TIMERS.get(el);
     if (prevTimer) {
-      cancelAnimationFrame(prevTimer);
+      clearTimeout(prevTimer);
       ACTIVE_TIMERS.delete(el);
     }
 
@@ -41,10 +42,12 @@
     const length = originalText.length;
     const startTime = performance.now();
 
-    function step(now) {
+    function step() {
+      const now = performance.now();
       const elapsed = now - startTime;
       const progress = Math.min(1, elapsed / durationMs);
-      const revealedCount = Math.floor(progress * length);
+      const eased = 1 - Math.pow(1 - progress, 1.45);
+      const revealedCount = Math.floor(eased * length);
 
       let output = "";
       for (let i = 0; i < length; i++) {
@@ -62,16 +65,16 @@
       el.textContent = output;
 
       if (progress < 1) {
-        const raf = requestAnimationFrame(step);
-        ACTIVE_TIMERS.set(el, raf);
+        const timerId = setTimeout(step, TICK_MS);
+        ACTIVE_TIMERS.set(el, timerId);
       } else {
         el.textContent = originalText;
         ACTIVE_TIMERS.delete(el);
       }
     }
 
-    const raf = requestAnimationFrame(step);
-    ACTIVE_TIMERS.set(el, raf);
+    const timerId = setTimeout(step, TICK_MS);
+    ACTIVE_TIMERS.set(el, timerId);
   }
 
   function runScramblePass(root = document) {
@@ -86,10 +89,10 @@
 
     const candidates = Array.from(root.querySelectorAll(selectors))
       .filter((el) => !isProtectedElement(el))
-      .slice(0, 12);
+      .slice(0, 10);
 
     candidates.forEach((el, idx) => {
-      setTimeout(() => scrambleElement(el, 460 + (idx % 4) * 55), idx * 35);
+      setTimeout(() => scrambleElement(el, 1080 + (idx % 4) * 110), idx * 90);
     });
   }
 
@@ -99,11 +102,11 @@
   };
 
   function boot() {
-    setTimeout(() => runScramblePass(document), 220);
+    setTimeout(() => runScramblePass(document), 260);
 
     document.addEventListener("click", (e) => {
       if (e.target.closest("#liquidDock, [data-nav], .nav-item, .tab-btn, [data-ui-tab-trigger]")) {
-        setTimeout(() => runScramblePass(document), 180);
+        setTimeout(() => runScramblePass(document), 200);
       }
     });
   }
