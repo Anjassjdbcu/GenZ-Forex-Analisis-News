@@ -1,6 +1,8 @@
-/* === GENZ FOREX: SHADCN/UI + RADIX UI ACCESSIBLE PRIMITIVES & MOBILE TABLE === */
+/* === GENZ FOREX: UI/UX PRO MAX V15 + SHADCN/RADIX PRIMITIVES === */
 (() => {
   "use strict";
+
+  const LAST_NUMBERS = new WeakMap();
 
   function wrapWideTables() {
     document.querySelectorAll("table").forEach((tbl) => {
@@ -10,6 +12,61 @@
         tbl.parentNode.insertBefore(wrap, tbl);
         wrap.appendChild(tbl);
       }
+    });
+  }
+
+  /* Terapkan presisi tabular-nums & deteksi arah tick harga tanpa menggeser layout */
+  function enhanceFinancialTelemetry(root = document) {
+    if (!root || !root.querySelectorAll) return;
+    const targets = root.querySelectorAll(
+      "[data-q-price], [data-q-change], [data-q-spread], .price, .quote-price, .gf-stat-val"
+    );
+
+    targets.forEach((el) => {
+      el.classList.add("gf-tabular");
+      if (el.dataset.v15Observed === "1") return;
+      el.dataset.v15Observed = "1";
+
+      const parseNum = (str) => {
+        const cleaned = String(str || "").replace(/[^0-9.-]/g, "");
+        const n = parseFloat(cleaned);
+        return Number.isFinite(n) ? n : null;
+      };
+
+      LAST_NUMBERS.set(el, parseNum(el.textContent));
+
+      const numObserver = new MutationObserver(() => {
+        const next = parseNum(el.textContent);
+        const prev = LAST_NUMBERS.get(el);
+        if (next !== null && prev !== null && next !== prev) {
+          el.setAttribute("data-v15-tick", next > prev ? "up" : "down");
+          clearTimeout(el._v15Timer);
+          el._v15Timer = setTimeout(() => {
+            el.removeAttribute("data-v15-tick");
+          }, 900);
+        }
+        if (next !== null) LAST_NUMBERS.set(el, next);
+      });
+
+      numObserver.observe(el, { childList: true, characterData: true, subtree: true });
+    });
+  }
+
+  /* Sinkronisasi status aria-pressed pada tombol pemilih tema (Dark, Sunset, Cyberpunk) */
+  function syncThemeControls() {
+    const activeTheme =
+      document.documentElement.getAttribute("data-theme") ||
+      document.body?.getAttribute("data-theme") ||
+      "dark";
+
+    document.querySelectorAll(".theme-icon-btn, [data-set-theme], [data-theme-btn]").forEach((btn) => {
+      const target =
+        btn.getAttribute("data-set-theme") ||
+        btn.getAttribute("data-theme-btn") ||
+        btn.getAttribute("data-theme") ||
+        "";
+      const isMatch = target && target.toLowerCase() === activeTheme.toLowerCase();
+      btn.setAttribute("aria-pressed", isMatch ? "true" : "false");
     });
   }
 
@@ -161,6 +218,8 @@
 
   function refreshAll(root = document) {
     wrapWideTables();
+    enhanceFinancialTelemetry(root);
+    syncThemeControls();
     initTabs(root);
     initSwitches(root);
     initAccordions(root);
@@ -176,9 +235,18 @@
     refresh: refreshAll
   };
 
+  window.GenZUIProMaxV15 = {
+    version: "15.0",
+    refresh: refreshAll,
+    syncThemes: syncThemeControls
+  };
+
   function boot() {
     bindGlobalTriggers();
     refreshAll(document);
+
+    const themeObs = new MutationObserver(() => syncThemeControls());
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   }
 
   if (document.readyState === "loading") {

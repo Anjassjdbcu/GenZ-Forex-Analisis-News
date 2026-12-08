@@ -649,3 +649,130 @@ button:not(.theme-icon-btn),
     scroll-behavior: auto !important;
   }
 }
+
+/* === GENZ FOREX: UI/UX PRO MAX V15 SYSTEM === */
+:root, [data-theme="dark"] {
+  --bg-main: #08090d;
+  --bg-card: rgba(17, 21, 30, 0.94);
+  --bg-slot: rgba(24, 30, 44, 0.82);
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --border-color: rgba(148, 163, 184, 0.20);
+  --bullish: #34d399;
+  --bullish-bg: rgba(16, 185, 129, 0.16);
+  --bullish-border: rgba(16, 185, 129, 0.40);
+  --bearish: #fb7185;
+  --bearish-bg: rgba(244, 63, 94, 0.16);
+  --bearish-border: rgba(244, 63, 94, 0.40);
+  --neutral-tone: #94a3b8;
+  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+[data-theme="sunset"] {
+  --bg-main: #140a1a;
+  --bg-card: rgba(34, 16, 44, 0.93);
+  --bg-slot: rgba(52, 24, 64, 0.78);
+  --text-main: #fff7ed;
+  --text-muted: #fdba74;
+  --border-color: rgba(251, 146, 60, 0.32);
+  --bullish: #4ade80;
+  --bullish-bg: rgba(34, 197, 94, 0.18);
+  --bullish-border: rgba(74, 222, 128, 0.42);
+  --bearish: #fb7185;
+  --bearish-bg: rgba(244, 63, 94, 0.20);
+  --bearish-border: rgba(251, 113, 133, 0.45);
+  --neutral-tone: #fed7aa;
+  --card-highlight: inset 0 1px 0 rgba(255, 237, 213, 0.10);
+}
+
+[data-theme="cyberpunk"] {
+  --bg-main: #06040f;
+  --bg-card: rgba(12, 10, 29, 0.95);
+  --bg-slot: rgba(20, 17, 46, 0.84);
+  --text-main: #f8fafc;
+  --text-muted: #67e8f9;
+  --border-color: rgba(0, 245, 212, 0.36);
+  --bullish: #00f5d4;
+  --bullish-bg: rgba(0, 245, 212, 0.14);
+  --bullish-border: rgba(0, 245, 212, 0.44);
+  --bearish: #ff2a85;
+  --bearish-bg: rgba(255, 42, 133, 0.16);
+  --bearish-border: rgba(255, 42, 133, 0.46);
+  --neutral-tone: #a5f3fc;
+  --card-highlight: inset 0 1px 0 rgba(0, 245, 212, 0.14);
+}
+
+/* Hierarki Kartu & Glassmorphism Terukur V15 */
+.ui-card,
+.gfxc-card {
+  background: var(--bg-card) !important;
+  color: var(--text-main) !important;
+  border: 1px solid var(--border-color) !important;
+  box-shadow: var(--card-highlight), 0 10px 26px rgba(0, 0, 0, 0.26) !important;
+  transition: border-color 0.2s ease, transform 0.18s ease;
+}
+
+.gf-stat-box {
+  background: var(--bg-slot) !important;
+  border-color: var(--border-color) !important;
+}
+
+/* Presisi Angka Finansial & Kilas Pergerakan Harga */
+.gf-tabular,
+[data-q-price],
+[data-q-change],
+[data-q-spread],
+.gf-stat-val,
+.ui-badge {
+  font-variant-numeric: tabular-nums !important;
+  font-feature-settings: "tnum" 1, "cv02" 1;
+}
+
+[data-v15-tick="up"] {
+  color: var(--bullish) !important;
+  transition: color 0.25s ease;
+}
+
+[data-v15-tick="down"] {
+  color: var(--bearish) !important;
+  transition: color 0.25s ease;
+}
+
+/* Header Atas Ringkas 1 Baris di Smartphone */
+header,
+.top-header,
+.gfxc-header {
+  flex-wrap: nowrap !important;
+  gap: 8px;
+}
+
+header h1,
+.top-header h1,
+.gfxc-brand {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: -0.02em;
+}
+
+.theme-icon-btn[aria-pressed="true"],
+.theme-icon-btn.active {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+/* Keterbacaan Ringkasan AI & Berita */
+.news-summary,
+.gfxc-ai-summary,
+.gfxc-ai-text {
+  max-width: 68ch;
+  line-height: 1.62 !important;
+  color: var(--text-main);
+}
+
+@media (max-width: 400px) {
+  .ui-card,
+  .gfxc-card {
+    border-radius: 14px !important;
+  }
+}
