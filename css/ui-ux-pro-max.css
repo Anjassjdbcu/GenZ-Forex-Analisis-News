@@ -1,7 +1,7 @@
-/* === GENZ FOREX: GLASSMORPHISM UI V5 LENTUR (TANPA UBAH POSISI) === */
+/* === GENZ FOREX: POP-OUT LIQUID DROPLET & WAVE (TANPA UBAH POSISI) === */
 :root {
   --ux-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --ux-elastic: cubic-bezier(0.2, 1.55, 0.35, 1);
+  --ux-pop-ease: cubic-bezier(0.2, 1.35, 0.32, 1);
 }
 
 html, body {
@@ -20,96 +20,88 @@ html, body {
   font-feature-settings: "tnum" 1, "cv02" 1;
 }
 
-/* Lapisan cairan lentur menyatu di dalam #liquidDock */
-.ux-v5-gooey-wrap {
+/* Gelombang lembut di permukaan kapsul saat gelembung keluar */
+.ux-v5-wave-crest {
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: 0;
-  overflow: visible;
-  filter: url(#gfxcV5GooeyFilter);
-}
-
-.ux-v5-dock-pill {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.ux-v5-bubble {
-  position: absolute;
-  top: 50%;
+  top: -8px;
   left: 0;
-  width: 48px;
-  height: 48px;
-  border-radius: 9999px;
-  transform: translate3d(-50%, -50%, 0) scale(0.75, 0.75);
+  width: 78px;
+  height: 18px;
+  border-radius: 50%;
+  transform: translate3d(-50%, 6px, 0) scaleX(0.75);
   opacity: 0;
+  pointer-events: none;
+  z-index: 2;
   background: radial-gradient(
-    circle at 35% 28%,
-    rgba(255, 255, 255, 0.78) 0%,
-    rgba(255, 255, 255, 0.32) 58%,
-    rgba(255, 255, 255, 0.52) 100%
+    ellipse at 50% 65%,
+    rgba(255, 255, 255, 0.36) 0%,
+    rgba(255, 255, 255, 0.14) 55%,
+    transparent 80%
   );
+  filter: blur(3px);
   transition:
-    left 0.52s var(--ux-elastic),
-    transform 0.56s var(--ux-elastic),
+    left 0.42s var(--ux-pop-ease),
+    transform 0.48s var(--ux-pop-ease),
     opacity 0.22s var(--ux-ease);
   will-change: left, transform, opacity;
 }
 
-.ux-v5-bubble.is-stretch {
+.ux-v5-wave-crest.is-active {
   opacity: 1;
-  transform: translate3d(-50%, -148%, 0) scale(0.94, 1.24);
+  transform: translate3d(-50%, -2px, 0) scaleX(1.22);
 }
 
-.ux-v5-bubble.is-settle {
-  opacity: 0.95;
-  transform: translate3d(-50%, -112%, 0) scale(1.12, 0.88);
-}
-
-/* Gelembung kaca jernih + ikon yang ikut memantul lentur */
+/* Gelembung kaca yang keluar ke atas kapsul seperti video_2 */
 .ux-v5-glass-pod {
   position: absolute;
   top: 50%;
   left: 0;
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   border-radius: 9999px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transform: translate3d(-50%, -50%, 0) scale(0.8);
+  transform: translate3d(-50%, -50%, 0) scale(0.85);
   opacity: 0;
   pointer-events: none;
-  z-index: 4;
-  background: rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(18px) saturate(190%);
-  -webkit-backdrop-filter: blur(18px) saturate(190%);
+  z-index: 6;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(255, 255, 255, 0.12) 100%
+  );
+  backdrop-filter: blur(16px) saturate(185%);
+  -webkit-backdrop-filter: blur(16px) saturate(185%);
   border: 1px solid rgba(255, 255, 255, 0.65);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.9),
-    0 8px 18px rgba(0, 0, 0, 0.25);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.88),
+    0 8px 20px rgba(0, 0, 0, 0.28);
   transition:
-    left 0.52s var(--ux-elastic),
-    transform 0.56s var(--ux-elastic),
-    opacity 0.22s var(--ux-ease);
+    left 0.44s var(--ux-pop-ease),
+    transform 0.5s var(--ux-pop-ease),
+    opacity 0.2s var(--ux-ease);
   will-change: left, transform, opacity;
 }
 
-.ux-v5-glass-pod.is-stretch {
+.ux-v5-glass-pod.is-active {
   opacity: 1;
-  transform: translate3d(-50%, -152%, 0) scale(0.95, 1.18);
+  transform: translate3d(-50%, -142%, 0) scale(1.04);
 }
 
-.ux-v5-glass-pod.is-settle {
-  opacity: 1;
-  transform: translate3d(-50%, -114%, 0) scale(1.08, 0.92);
+.ux-v5-glass-pod svg,
+.ux-v5-glass-pod i,
+.ux-v5-glass-pod span {
+  width: 20px;
+  height: 20px;
+  font-size: 20px;
+  line-height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
-/* Titik indikator kecil yang meluncur mulus di bawah tab aktif */
+/* Titik kecil indikator aktif di bawah tab */
 .ux-v5-dot {
   position: absolute;
   bottom: 4px;
@@ -119,13 +111,13 @@ html, body {
   border-radius: 9999px;
   background: currentColor;
   transform: translateX(-50%);
-  transition: left 0.48s var(--ux-elastic);
+  transition: left 0.42s var(--ux-pop-ease);
   pointer-events: none;
   z-index: 5;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ux-v5-bubble,
+  .ux-v5-wave-crest,
   .ux-v5-glass-pod,
   .ux-v5-dot {
     transition: none !important;
