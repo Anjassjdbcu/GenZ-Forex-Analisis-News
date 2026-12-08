@@ -87,3 +87,26 @@ button:active,
 [data-theme="light"] .gfxc-card {
   box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
 }
+
+/* === GENZ FOREX: SMOOTH DEPTH PARALLAX LAYER === */
+.aurora-layer,
+.aurora-orb {
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.ux-parallax-card {
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-layer,
+  .aurora-orb,
+  .ux-parallax-card {
+    transform: none !important;
+    transition: none !important;
+  }
+}
