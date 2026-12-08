@@ -98,8 +98,8 @@ function animateSectionCards(sectionEl) {
 
 const pillState = { centerX: 44, scaleX: 1, scaleY: 1 };
 
-window.setTheme = function(themeName, silent = false) { if (themeName === 'light') themeName = 'aurora';
-  const valid = ['dark', 'aurora', 'cyberpunk'];
+window.setTheme = function(themeName, silent = false) { if (themeName === 'light' || themeName === 'aurora') themeName = 'sunset';
+  const valid = ['dark', 'sunset', 'cyberpunk'];
   const chosen = valid.includes(themeName) ? themeName : 'aurora';
   document.documentElement.setAttribute('data-theme', chosen);
   try { localStorage.setItem(THEME_KEY, chosen); } catch (e) {}
@@ -239,7 +239,7 @@ function initLiquidDock() {
 
 window.addEventListener('DOMContentLoaded', () => {
   initLenis();
-  window.setTheme(localStorage.getItem(THEME_KEY) || 'aurora', true);
+  window.setTheme(localStorage.getItem(THEME_KEY) || 'sunset', true);
   initLiquidDock();
   window.switchTab('beranda', true, false);
 });
