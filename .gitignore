@@ -12,3 +12,7 @@ skills-lock.json
 .vibe/
 skills/
 data/skills/
+
+# Python cache
+__pycache__/
+*.pyc
