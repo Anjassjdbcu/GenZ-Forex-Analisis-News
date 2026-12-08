@@ -1,0 +1,8 @@
+{
+  "broker": "Pepperstone",
+  "engine": "cTrader Open API",
+  "status": "STANDBY_APPROVAL",
+  "wsEndpoint": "wss://demo.ctraderapi.com:5036",
+  "updatedAtWIB": "2026-12-08 15:50:46 WIB",
+  "quotes": {}
+}
