@@ -696,7 +696,7 @@
     }
   }
 
-  function stripThinking(raw) {
+  function stripThinking(raw) { if (window.GFXC_ANTI_SLOP) raw = window.GFXC_ANTI_SLOP.clean(String(raw || ""));
     return String(raw || "")
       .replace(/<think>[\s\S]*?<\/think>/gi, "")
       .replace(/^```(?:json)?\s*/i, "")
@@ -707,7 +707,7 @@
   function parseJsonSafely(rawText) {
     const clean = stripThinking(rawText);
     try {
-      return JSON.parse(clean);
+      const parsed = JSON.parse(clean); return window.GFXC_ANTI_SLOP ? window.GFXC_ANTI_SLOP.cleanPayload(parsed) : parsed;
     } catch (_) {}
     const objMatch = clean.match(/\{[\s\S]*\}/);
     if (objMatch) {

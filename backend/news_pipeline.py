@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+from anti_slop import clean_slop_text, clean_slop_payload, ANTI_SLOP_SYSTEM_RULE\n#!/usr/bin/env python3
 """
 GenZ Forex — Financial & Geopolitical News Engine (Pure News Articles, Zero Calendar Placeholders)
 """
@@ -326,7 +326,7 @@ def call_nvidia_ai(keys, proxies, models, system_prompt, user_prompt, max_tokens
                         {
                             "model": model,
                             "messages": [
-                                {"role": "system", "content": system_prompt},
+                                {"role": "system", "content": str(system_prompt) + ANTI_SLOP_SYSTEM_RULE},
                                 {"role": "user", "content": user_prompt},
                             ],
                             "temperature": 0.15,
@@ -346,7 +346,7 @@ def call_nvidia_ai(keys, proxies, models, system_prompt, user_prompt, max_tokens
                     with urllib.request.urlopen(req, timeout=20) as resp:
                         body = json.loads(resp.read().decode("utf-8", errors="ignore"))
                         content = body.get("choices", [{}])[0].get("message", {}).get("content", "")
-                        cleaned = strip_thinking(content)
+                        cleaned = clean_slop_text(strip_thinking(content))
                         if cleaned:
                             return cleaned, model.split("/")[-1]
                 except Exception:
