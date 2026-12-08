@@ -1,7 +1,7 @@
 /* === GENZ FOREX: POP-OUT LIQUID DROPLET & WAVE (TANPA UBAH POSISI) === */
 :root {
   --ux-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --ux-pop-ease: cubic-bezier(0.2, 1.35, 0.32, 1);
+  --ux-pop-ease: cubic-bezier(0.2, 1.45, 0.32, 1);
 }
 
 html, body {
@@ -20,82 +20,84 @@ html, body {
   font-feature-settings: "tnum" 1, "cv02" 1;
 }
 
-/* Gelombang lembut di permukaan kapsul saat gelembung keluar */
+/* Gelombang lembut di tepi atas kapsul saat gelembung muncul */
 .ux-v5-wave-crest {
   position: absolute;
-  top: -8px;
+  top: -10px;
   left: 0;
-  width: 78px;
-  height: 18px;
+  width: 84px;
+  height: 22px;
   border-radius: 50%;
-  transform: translate3d(-50%, 6px, 0) scaleX(0.75);
+  transform: translate3d(-50%, 8px, 0) scaleX(0.75);
   opacity: 0;
   pointer-events: none;
   z-index: 2;
   background: radial-gradient(
     ellipse at 50% 65%,
-    rgba(255, 255, 255, 0.36) 0%,
-    rgba(255, 255, 255, 0.14) 55%,
-    transparent 80%
+    rgba(255, 255, 255, 0.45) 0%,
+    rgba(255, 255, 255, 0.18) 55%,
+    transparent 82%
   );
-  filter: blur(3px);
+  filter: blur(4px);
   transition:
-    left 0.42s var(--ux-pop-ease),
-    transform 0.48s var(--ux-pop-ease),
-    opacity 0.22s var(--ux-ease);
+    left 0.45s var(--ux-pop-ease),
+    transform 0.55s var(--ux-pop-ease),
+    opacity 0.25s var(--ux-ease);
   will-change: left, transform, opacity;
 }
 
 .ux-v5-wave-crest.is-active {
   opacity: 1;
-  transform: translate3d(-50%, -2px, 0) scaleX(1.22);
+  transform: translate3d(-50%, -3px, 0) scaleX(1.28);
 }
 
-/* Gelembung kaca yang keluar ke atas kapsul seperti video_2 */
+/* Gelembung kaca yang keluar ke atas kapsul */
 .ux-v5-glass-pod {
   position: absolute;
   top: 50%;
   left: 0;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   border-radius: 9999px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transform: translate3d(-50%, -50%, 0) scale(0.85);
+  transform: translate3d(-50%, -50%, 0) scale(0.8);
   opacity: 0;
   pointer-events: none;
-  z-index: 6;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.34) 0%,
-    rgba(255, 255, 255, 0.12) 100%
+  z-index: 20;
+  background: radial-gradient(
+    circle at 30% 25%,
+    rgba(255, 255, 255, 0.52) 0%,
+    rgba(255, 255, 255, 0.18) 60%,
+    rgba(255, 255, 255, 0.28) 100%
   );
-  backdrop-filter: blur(16px) saturate(185%);
-  -webkit-backdrop-filter: blur(16px) saturate(185%);
-  border: 1px solid rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(18px) saturate(190%);
+  -webkit-backdrop-filter: blur(18px) saturate(190%);
+  border: 1.2px solid rgba(255, 255, 255, 0.78);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.88),
-    0 8px 20px rgba(0, 0, 0, 0.28);
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.95),
+    0 10px 24px rgba(0, 0, 0, 0.35);
   transition:
-    left 0.44s var(--ux-pop-ease),
-    transform 0.5s var(--ux-pop-ease),
-    opacity 0.2s var(--ux-ease);
+    left 0.45s var(--ux-pop-ease),
+    transform 0.58s var(--ux-pop-ease),
+    opacity 0.22s var(--ux-ease);
   will-change: left, transform, opacity;
 }
 
 .ux-v5-glass-pod.is-active {
   opacity: 1;
-  transform: translate3d(-50%, -142%, 0) scale(1.04);
+  transform: translate3d(-50%, -148%, 0) scale(1.06);
 }
 
 .ux-v5-glass-pod svg,
 .ux-v5-glass-pod i,
 .ux-v5-glass-pod span {
-  width: 20px;
-  height: 20px;
-  font-size: 20px;
-  line-height: 20px;
+  width: 22px;
+  height: 22px;
+  font-size: 22px;
+  line-height: 22px;
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -111,9 +113,9 @@ html, body {
   border-radius: 9999px;
   background: currentColor;
   transform: translateX(-50%);
-  transition: left 0.42s var(--ux-pop-ease);
+  transition: left 0.45s var(--ux-pop-ease);
   pointer-events: none;
-  z-index: 5;
+  z-index: 15;
 }
 
 @media (prefers-reduced-motion: reduce) {

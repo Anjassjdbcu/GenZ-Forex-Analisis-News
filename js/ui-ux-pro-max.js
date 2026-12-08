@@ -1,4 +1,4 @@
-/* === GENZ FOREX: POP-OUT LIQUID DROPLET & WAVE LIKE VIDEO_2 (NO POSITION CHANGE) === */
+/* === GENZ FOREX: POP-OUT LIQUID DROPLET & WAVE (NO POSITION CHANGE) === */
 (() => {
   "use strict";
 
@@ -10,7 +10,6 @@
     .forEach((n) => n.remove());
 
   let popOutTimer = null;
-  let returnTimer = null;
 
   function initPopOutLiquidDock() {
     const dock = document.getElementById("liquidDock");
@@ -51,13 +50,14 @@
       const iconEl = item.querySelector("svg, i, .material-icons-round, ion-icon");
       if (iconEl) {
         glassPod.innerHTML = iconEl.outerHTML;
+      } else {
+        const label = (item.textContent || "").trim().slice(0, 2);
+        glassPod.innerHTML = `<span style="font-size:12px;font-weight:700;">${label || "•"}</span>`;
       }
 
       if (!animate || prefersReducedMotion()) return;
 
       clearTimeout(popOutTimer);
-      clearTimeout(returnTimer);
-
       glassPod.classList.remove("is-active");
       waveCrest.classList.remove("is-active");
       void glassPod.offsetWidth;
@@ -68,14 +68,14 @@
       popOutTimer = setTimeout(() => {
         glassPod.classList.remove("is-active");
         waveCrest.classList.remove("is-active");
-      }, 420);
+      }, 650);
     }
 
     const items = getNavItems();
     const initialActive =
       items.find((el) => el.classList.contains("active") || el.getAttribute("aria-selected") === "true") ||
       items[0];
-    setTimeout(() => triggerPopWave(initialActive, false), 60);
+    setTimeout(() => triggerPopWave(initialActive, false), 80);
 
     dock.addEventListener("click", (e) => {
       const btn = e.target.closest("button, a, .nav-item");
