@@ -155,3 +155,77 @@ html, body {
     text-shadow: -1.5px 0 #FEE440, 1.5px 0 #00F5D4;
   }
 }
+
+/* === GENZ FOREX: WHITESPACE & MOBILE ERGONOMICS === */
+:root {
+  --space-card-gap: 14px;
+  --space-card-pad: 16px;
+  --space-section-gap: 10px;
+}
+
+/* Ruang aman di atas #liquidDock tanpa mengubah posisi dock */
+main,
+section[id^="view-"] {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* Ritme jarak antar kartu dan padding dalam agar lega di layar HP */
+.gfxc-card,
+[class*="card"]:not(.gfxc-bb-card):not(.gfxc-bb-card-news):not(.gfxc-bb-track) {
+  padding: var(--space-card-pad) !important;
+  margin-bottom: var(--space-card-gap) !important;
+  border-radius: 16px;
+}
+
+/* Pemisahan judul seksi dan slot data di dalam kartu */
+.gfxc-card h2,
+.gfxc-card h3,
+.gfxc-card-title {
+  margin-bottom: var(--space-section-gap) !important;
+  letter-spacing: 0.03em;
+}
+
+/* Keterbacaan ringkasan berita & analisis AI di smartphone */
+p,
+li,
+.news-summary,
+.gfxc-ai-summary,
+.gfxc-ai-text {
+  line-height: 1.62 !important;
+  text-wrap: pretty;
+}
+
+/* Area sentuh ramah ibu jari (thumb-friendly) & header atas tetap 1 baris */
+.theme-icon-btn {
+  width: 36px !important;
+  height: 34px !important;
+}
+
+button:not(.theme-icon-btn),
+.btn,
+[role="button"] {
+  min-height: 36px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Tabel & strip horizontal responsif tanpa geser layar samping */
+.ux-mobile-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.ux-mobile-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 400px) {
+  :root {
+    --space-card-gap: 12px;
+    --space-card-pad: 14px;
+  }
+  .theme-icon-btn {
+    width: 33px !important;
+    height: 32px !important;
+  }
+}
