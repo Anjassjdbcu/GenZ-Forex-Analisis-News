@@ -1,3 +1,21 @@
+/* === MODUL MANDIRI CHART.JS (TERISOLASI VIA GENZHUB) === */
+(() => {
+  const ensureChartSection = (host) => {
+    if (document.getElementById("view-chart")) return document.getElementById("view-chart");
+    const main = host || document.querySelector("main") || document.getElementById("view-beranda")?.parentElement || document.body;
+    main.insertAdjacentHTML("beforeend", "<section id=\"view-chart\" class=\"hidden space-y-3\">\n      \n      <div class=\"wireframe-box anim-card space-y-2.5\">\n        <div class=\"text-[11px] font-bold uppercase tracking-wider theme-muted\">GFXC • GENZ FOREX CHART</div>\n        <div class=\"wireframe-slot h-72 flex items-center justify-center\">[ Wadah Chart Kosong (Siap Dibangun)</div>\n      </div>\n      <div class=\"wireframe-box anim-card space-y-2.5\">\n        <div class=\"text-[11px] font-bold uppercase tracking-wider theme-muted\">AI Chart Pattern Scanner</div>\n        <div class=\"wireframe-slot h-24 flex items-center justify-center\">[ Slot Deteksi Pola Chart AI ]</div>\n      </div>\n    </section>");
+    return document.getElementById("view-chart");
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => ensureChartSection());
+  } else {
+    ensureChartSection();
+  }
+  if (window.GenZHub) {
+    window.GenZHub.register("chart", { ensureView: ensureChartSection });
+  }
+})();
+
 /* === MODUL MANDIRI CHART.JS (TERISOLASI DARI BERANDA & TAB LAIN) === */
 (() => {
 (() => {

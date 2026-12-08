@@ -1,3 +1,21 @@
+/* === MODUL MANDIRI CALENDAR.JS (TERISOLASI VIA GENZHUB) === */
+(() => {
+  const ensureCalendarSection = (host) => {
+    if (document.getElementById("view-calendar")) return document.getElementById("view-calendar");
+    const main = host || document.querySelector("main") || document.getElementById("view-beranda")?.parentElement || document.body;
+    main.insertAdjacentHTML("beforeend", "<section id=\"view-calendar\" class=\"hidden space-y-3\">\n        <div id=\"gfxc-calendar-content\"></div>\n      </section>");
+    return document.getElementById("view-calendar");
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => ensureCalendarSection());
+  } else {
+    ensureCalendarSection();
+  }
+  if (window.GenZHub) {
+    window.GenZHub.register("calendar", { ensureView: ensureCalendarSection });
+  }
+})();
+
 (() => {
   "use strict";
 
