@@ -782,7 +782,7 @@
             <span class="gfxc-bb-dot"></span>
             <span>BLOOMBERG</span>
           </div>
-          <div class="gfxc-bb-badge-sub">12-FEED &amp; LIVE FX</div>
+          <div class="gfxc-bb-badge-sub">69-FEED &bull; PEPPERSTONE</div>
         </div>
         <div class="gfxc-bb-viewport">
           <div class="gfxc-bb-track">
@@ -873,7 +873,9 @@
       if (parsed && parsed.lastUpdatedTs) {
         state.lastUpdatedTs = parsed.lastUpdatedTs;
         if (Array.isArray(parsed.feedSourcesActive)) state.feedSourcesActive = parsed.feedSourcesActive;
-        if (Array.isArray(parsed.liveQuotes) && parsed.liveQuotes.length) state.liveQuotes = parsed.liveQuotes;
+        if (Array.isArray(parsed.liveQuotes) && parsed.liveQuotes.length >= 65) {
+        state.liveQuotes = parsed.liveQuotes;
+      }
         if (Array.isArray(parsed.rawMacroNews) && parsed.rawMacroNews.length) state.rawMacroNews = parsed.rawMacroNews;
         if (Array.isArray(parsed.rawGlobalNews) && parsed.rawGlobalNews.length) state.rawGlobalNews = parsed.rawGlobalNews;
         if (Array.isArray(parsed.aiSlides) && parsed.aiSlides.length === 4) state.aiSlides = parsed.aiSlides;
@@ -1090,9 +1092,14 @@
 
   async function fetchLiveBloombergTickerQuotes() {
   const prevPriceMap = (window.__gfxPepperstonePrev = window.__gfxPepperstonePrev || {});
+  const dailyCloseMap = (window.__gfxPepperstoneDailyClose = window.__gfxPepperstoneDailyClose || {});
 
   const calcPct = (key, price) => {
     const q = state.liveQuotes.find((x) => x.key === key);
+    const refClose = dailyCloseMap[key];
+    if (refClose && refClose > 0 && price > 0) {
+      return ((price - refClose) / refClose) * 100;
+    }
     if (!prevPriceMap[key] && price > 0) prevPriceMap[key] = price;
     const base = prevPriceMap[key] || price;
     if (base > 0 && price !== base) return ((price - base) / base) * 100;
@@ -1116,7 +1123,88 @@
       } catch (_) {}
     })(),
 
-    // B. Pepperstone ECN Spot Forex & Logam Mulia (Swissquote Institutional BBO Real-Time)
+    // B. Kurs Referensi Harian (Prev Close) & Cross FX + USD/IDR + Currency Index (USDX, EURX, GBPX)
+    (async () => {
+      try {
+        const yesterday = new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        const [latestRes, prevRes] = await Promise.allSettled([
+          fetchWithTimeout("https://open.er-api.com/v6/latest/USD", {}, 7000),
+          fetchWithTimeout(`https://api.frankfurter.app/${yesterday}..?from=USD&to=EUR,GBP,JPY,AUD,CHF,NZD,CAD,SGD,MXN,ZAR,TRY,SEK,IDR`, {}, 7000),
+        ]);
+        let r = null;
+        if (latestRes.status === "fulfilled" && latestRes.value.ok) {
+          const j = await latestRes.value.json();
+          r = j?.rates || null;
+        }
+        let pr = null;
+        if (prevRes.status === "fulfilled" && prevRes.value.ok) {
+          const fj = await prevRes.value.json();
+          const dates = Object.keys(fj?.rates || {}).sort();
+          pr = dates.length >= 2 ? fj.rates[dates[dates.length - 2]] : fj.rates[dates[0]];
+        }
+        if (pr) {
+          if (pr.EUR) dailyCloseMap.EURUSD = 1 / pr.EUR;
+          if (pr.GBP) dailyCloseMap.GBPUSD = 1 / pr.GBP;
+          if (pr.JPY) dailyCloseMap.USDJPY = pr.JPY;
+          if (pr.AUD) dailyCloseMap.AUDUSD = 1 / pr.AUD;
+          if (pr.CHF) dailyCloseMap.USDCHF = pr.CHF;
+          if (pr.NZD) dailyCloseMap.NZDUSD = 1 / pr.NZD;
+          if (pr.CAD) dailyCloseMap.USDCAD = pr.CAD;
+          if (pr.GBP && pr.EUR) dailyCloseMap.EURGBP = pr.GBP / pr.EUR;
+          if (pr.JPY && pr.EUR) dailyCloseMap.EURJPY = pr.JPY / pr.EUR;
+          if (pr.JPY && pr.GBP) dailyCloseMap.GBPJPY = pr.JPY / pr.GBP;
+          if (pr.NZD && pr.AUD) dailyCloseMap.AUDNZD = pr.NZD / pr.AUD;
+          if (pr.JPY && pr.CHF) dailyCloseMap.CHFJPY = pr.JPY / pr.CHF;
+          if (pr.IDR) dailyCloseMap.USDIDR = pr.IDR;
+          if (pr.SGD) dailyCloseMap.USDSGD = pr.SGD;
+          if (pr.MXN) dailyCloseMap.USDMXN = pr.MXN;
+          if (pr.ZAR) dailyCloseMap.USDZAR = pr.ZAR;
+          if (pr.TRY && pr.EUR) dailyCloseMap.EURTRY = pr.TRY / pr.EUR;
+        }
+        if (r) {
+          const pairMap = {
+            EURUSD: 1 / r.EUR,
+            GBPUSD: 1 / r.GBP,
+            USDJPY: r.JPY,
+            AUDUSD: 1 / r.AUD,
+            USDCHF: r.CHF,
+            NZDUSD: 1 / r.NZD,
+            USDCAD: r.CAD,
+            EURGBP: r.GBP / r.EUR,
+            EURJPY: r.JPY / r.EUR,
+            GBPJPY: r.JPY / r.GBP,
+            AUDNZD: r.NZD / r.AUD,
+            CHFJPY: r.JPY / r.CHF,
+            USDIDR: r.IDR,
+            USDSGD: r.SGD,
+            USDMXN: r.MXN,
+            USDZAR: r.ZAR,
+            EURTRY: r.TRY / r.EUR,
+          };
+          Object.entries(pairMap).forEach(([k, cur]) => {
+            if (!cur || isNaN(cur)) return;
+            updateQuoteEntry(k, cur, calcPct(k, cur));
+          });
+
+          // Hitung Real-Time Currency Index (USDX, EURX, GBPX)
+          const eurusd = 1 / r.EUR, gbpusd = 1 / r.GBP, usdjpy = r.JPY, usdcad = r.CAD, usdchf = r.CHF, usdsek = r.SEK || 10.6;
+          const usdx = 50.14348112 * Math.pow(eurusd, -0.576) * Math.pow(usdjpy, 0.136) * Math.pow(gbpusd, -0.119) * Math.pow(usdcad, 0.091) * Math.pow(usdsek, 0.042) * Math.pow(usdchf, 0.036);
+          const eurx = 34.38805726 * Math.pow(eurusd, 0.3155) * Math.pow(r.GBP / r.EUR, 0.3056) * Math.pow(r.JPY / r.EUR, 0.1891) * Math.pow(usdchf / r.EUR, 0.1113) * Math.pow(usdsek / r.EUR, 0.0785);
+          const gbpx = 100 * Math.pow(gbpusd / 1.27, 0.35) * Math.pow((r.GBP / r.EUR) / 0.855, -0.45) * Math.pow((r.JPY / r.GBP) / 192.0, 0.12) * Math.pow((gbpusd * usdchf) / 1.12, 0.08);
+          if (pr?.EUR && pr?.GBP && pr?.JPY && pr?.CAD && pr?.CHF) {
+            const pe = 1 / pr.EUR, pg = 1 / pr.GBP, pj = pr.JPY, pc = pr.CAD, pf = pr.CHF, ps = pr.SEK || 10.6;
+            dailyCloseMap.USDX = 50.14348112 * Math.pow(pe, -0.576) * Math.pow(pj, 0.136) * Math.pow(pg, -0.119) * Math.pow(pc, 0.091) * Math.pow(ps, 0.042) * Math.pow(pf, 0.036);
+            dailyCloseMap.EURX = 34.38805726 * Math.pow(pe, 0.3155) * Math.pow(pr.GBP / pr.EUR, 0.3056) * Math.pow(pr.JPY / pr.EUR, 0.1891) * Math.pow(pf / pr.EUR, 0.1113) * Math.pow(ps / pr.EUR, 0.0785);
+            dailyCloseMap.GBPX = 100 * Math.pow(pg / 1.27, 0.35) * Math.pow((pr.GBP / pr.EUR) / 0.855, -0.45) * Math.pow((pr.JPY / pr.GBP) / 192.0, 0.12) * Math.pow((pg * pf) / 1.12, 0.08);
+          }
+          updateQuoteEntry("USDX", usdx, calcPct("USDX", usdx));
+          updateQuoteEntry("EURX", eurx, calcPct("EURX", eurx));
+          updateQuoteEntry("GBPX", gbpx, calcPct("GBPX", gbpx));
+        }
+      } catch (_) {}
+    })(),
+
+    // C. Pepperstone ECN Spot Forex & Logam Mulia (Swissquote Institutional BBO Real-Time)
     ...["XAU/USD", "XAG/USD", "XPT/USD", "XPD/USD", "EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD", "USD/CHF", "NZD/USD", "USD/CAD", "EUR/GBP", "EUR/JPY", "GBP/JPY", "AUD/NZD", "CHF/JPY", "USD/SGD", "USD/MXN", "USD/ZAR", "EUR/TRY"].map(async (inst) => {
       try {
         const res = await fetchWithTimeout(`https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/${inst}`, {}, 7000);
@@ -1133,65 +1221,6 @@
       } catch (_) {}
     }),
 
-    // C. Kurs Cross FX, USD/IDR & Currency Indices (USDX, EURX, GBPX) Real-Time
-    (async () => {
-      try {
-        const yesterday = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-        const [latestRes, prevRes] = await Promise.allSettled([
-          fetchWithTimeout("https://open.er-api.com/v6/latest/USD", {}, 7000),
-          fetchWithTimeout(`https://api.frankfurter.app/${yesterday}..?from=USD&to=EUR,GBP,JPY,AUD,CHF,NZD,CAD,SGD,MXN,ZAR,TRY,SEK,IDR`, {}, 7000),
-        ]);
-        let r = null;
-        if (latestRes.status === "fulfilled" && latestRes.value.ok) {
-          const j = await latestRes.value.json();
-          r = j?.rates || null;
-        }
-        let pr = null;
-        if (prevRes.status === "fulfilled" && prevRes.value.ok) {
-          const fj = await prevRes.value.json();
-          const dates = Object.keys(fj?.rates || {}).sort();
-          pr = dates.length >= 2 ? fj.rates[dates[dates.length - 2]] : fj.rates[dates[0]];
-        }
-        if (r) {
-          const pairMap = {
-            EURUSD: [1 / r.EUR, pr?.EUR ? 1 / pr.EUR : null],
-            GBPUSD: [1 / r.GBP, pr?.GBP ? 1 / pr.GBP : null],
-            USDJPY: [r.JPY, pr?.JPY],
-            AUDUSD: [1 / r.AUD, pr?.AUD ? 1 / pr.AUD : null],
-            USDCHF: [r.CHF, pr?.CHF],
-            NZDUSD: [1 / r.NZD, pr?.NZD ? 1 / pr.NZD : null],
-            USDCAD: [r.CAD, pr?.CAD],
-            EURGBP: [r.GBP / r.EUR, pr?.GBP && pr?.EUR ? pr.GBP / pr.EUR : null],
-            EURJPY: [r.JPY / r.EUR, pr?.JPY && pr?.EUR ? pr.JPY / pr.EUR : null],
-            GBPJPY: [r.JPY / r.GBP, pr?.JPY && pr?.GBP ? pr.JPY / pr.GBP : null],
-            AUDNZD: [r.NZD / r.AUD, pr?.NZD && pr?.AUD ? pr.NZD / pr.AUD : null],
-            CHFJPY: [r.JPY / r.CHF, pr?.JPY && pr?.CHF ? pr.JPY / pr.CHF : null],
-            USDIDR: [r.IDR, pr?.IDR],
-            USDSGD: [r.SGD, pr?.SGD],
-            USDMXN: [r.MXN, pr?.MXN],
-            USDZAR: [r.ZAR, pr?.ZAR],
-            EURTRY: [r.TRY / r.EUR, pr?.TRY && pr?.EUR ? pr.TRY / pr.EUR : null],
-          };
-          Object.entries(pairMap).forEach(([k, [cur, prev]]) => {
-            if (!cur || isNaN(cur)) return;
-            const q = state.liveQuotes.find((x) => x.key === k);
-            const pct = prev ? ((cur - prev) / prev) * 100 : (q ? q.pct : 0);
-            if (q && q.price === "Memuat...") updateQuoteEntry(k, cur, pct);
-            else if (q && pct !== 0) q.changeText = `${pct > 0 ? "+" : ""}${pct.toFixed(2)}%`;
-          });
-
-          // Hitung Real-Time Currency Index (USDX, EURX, GBPX)
-          const eurusd = 1 / r.EUR, gbpusd = 1 / r.GBP, usdjpy = r.JPY, usdcad = r.CAD, usdchf = r.CHF, usdsek = r.SEK || 10.6;
-          const usdx = 50.14348112 * Math.pow(eurusd, -0.576) * Math.pow(usdjpy, 0.136) * Math.pow(gbpusd, -0.119) * Math.pow(usdcad, 0.091) * Math.pow(usdsek, 0.042) * Math.pow(usdchf, 0.036);
-          const eurx = 34.38805726 * Math.pow(eurusd, 0.3155) * Math.pow(r.GBP / r.EUR, 0.3056) * Math.pow(r.JPY / r.EUR, 0.1891) * Math.pow(usdchf / r.EUR, 0.1113) * Math.pow(usdsek / r.EUR, 0.0785);
-          const gbpx = 100 * Math.pow(gbpusd / 1.27, 0.35) * Math.pow((r.GBP / r.EUR) / 0.855, -0.45) * Math.pow((r.JPY / r.GBP) / 192.0, 0.12) * Math.pow((gbpusd * usdchf) / 1.12, 0.08);
-          updateQuoteEntry("USDX", usdx, calcPct("USDX", usdx));
-          updateQuoteEntry("EURX", eurx, calcPct("EURX", eurx));
-          updateQuoteEntry("GBPX", gbpx, calcPct("GBPX", gbpx));
-        }
-      } catch (_) {}
-    })(),
-
     // D. Cryptocurrencies & Alt/Meme Coins Real-Time
     (async () => {
       try {
@@ -1205,6 +1234,16 @@
           if (!item) return;
           updateQuoteEntry(pair, parseFloat(item.lastPrice), parseFloat(item.price24hPcnt) * 100);
         });
+        const paxgItem = list.find((x) => x.symbol === "PAXGUSDT");
+        if (paxgItem) {
+          const p = parseFloat(paxgItem.lastPrice);
+          const pct24 = parseFloat(paxgItem.price24hPcnt) * 100;
+          if (p > 0 && !isNaN(pct24)) {
+            dailyCloseMap.XAUUSD = p / (1 + pct24 / 100);
+            const xauQ = state.liveQuotes.find((x) => x.key === "XAUUSD");
+            if (xauQ && xauQ.price === "Memuat...") updateQuoteEntry("XAUUSD", p, pct24);
+          }
+        }
         const shibItem = list.find((x) => x.symbol === "SHIBUSDT" || x.symbol === "1000SHIBUSDT" || x.symbol === "SHIB1000USDT");
         if (shibItem) {
           const scale = shibItem.symbol.includes("1000") ? 1000 : 1;
@@ -1221,6 +1260,7 @@
     // E. Energi, Soft Comoditi, Stock US, Stock Internasional (UK, ASX, DE, FR), ETFs & Global Indices
     (async () => {
       const symbolMap = {
+        "GC=F": "XAUUSD", "SI=F": "XAGUSD", "PL=F": "XPTUSD", "PA=F": "XPDUSD",
         "BZ=F": "BRENT", "CL=F": "WTI", "NG=F": "NATGAS",
         "CC=F": "COCOA", "KC=F": "COFFEE", "CT=F": "COTTON", "SB=F": "SUGAR", "ZC=F": "CORN", "ZW=F": "WHEAT", "ZS=F": "SOYBN",
         "AAPL": "AAPL", "TSLA": "TSLA", "NVDA": "NVDA", "MSFT": "MSFT", "AMZN": "AMZN",
@@ -1234,8 +1274,8 @@
       const syms = Object.keys(symbolMap).join(",");
       const targetUrl = `https://query1.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(syms)}`;
       const endpoints = [
-        `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
         `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
+        `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
         targetUrl
       ];
       for (const url of endpoints) {
@@ -1248,9 +1288,16 @@
           results.forEach((item) => {
             const key = symbolMap[item.symbol];
             const price = parseFloat(item.regularMarketPrice);
+            const prevClose = parseFloat(item.regularMarketPreviousClose);
             const pct = parseFloat(item.regularMarketChangePercent ?? 0);
+            if (key && prevClose > 0) dailyCloseMap[key] = prevClose;
             if (key && !isNaN(price) && price > 0) {
-              updateQuoteEntry(key, price, isNaN(pct) ? 0 : pct);
+              const q = state.liveQuotes.find((x) => x.key === key);
+              if (["XAUUSD", "XAGUSD", "XPTUSD", "XPDUSD"].includes(key) && q && q.price !== "Memuat...") {
+                updateQuoteEntry(key, parseFloat(q.price.replace(/[^0-9.]/g, "")) || price, isNaN(pct) ? 0 : pct);
+              } else {
+                updateQuoteEntry(key, price, isNaN(pct) ? 0 : pct);
+              }
             }
           });
           break;
