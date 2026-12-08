@@ -1,35 +1,8 @@
-/* === GENZ FOREX: SCROLL CRAFT (PROGRESS BAR + INTERSECTION REVEAL) === */
+/* === GENZ FOREX: SCROLL CRAFT (INTERSECTION REVEAL) === */
 (() => {
   "use strict";
 
-  let rafId = null;
   let observer = null;
-
-  function ensureProgressBar() {
-    let bar = document.getElementById("gf-scroll-progress");
-    if (!bar) {
-      bar = document.createElement("div");
-      bar.id = "gf-scroll-progress";
-      bar.setAttribute("aria-hidden", "true");
-      document.body.prepend(bar);
-    }
-    return bar;
-  }
-
-  function updateScrollProgress() {
-    rafId = null;
-    const bar = ensureProgressBar();
-    const doc = document.documentElement;
-    const scrollTop = window.scrollY || doc.scrollTop || 0;
-    const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
-    const ratio = Math.min(1, Math.max(0, scrollTop / maxScroll));
-    bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
-  }
-
-  function scheduleProgress() {
-    if (rafId !== null) return;
-    rafId = window.requestAnimationFrame(updateScrollProgress);
-  }
 
   function setupReveals() {
     const reduced =
@@ -75,26 +48,15 @@
   }
 
   window.GenZScrollCraft = {
-    refresh: () => {
-      setupReveals();
-      scheduleProgress();
-    }
+    refresh: setupReveals
   };
 
   function boot() {
-    ensureProgressBar();
     setupReveals();
-    updateScrollProgress();
-
-    window.addEventListener("scroll", scheduleProgress, { passive: true });
-    window.addEventListener("resize", scheduleProgress, { passive: true });
 
     document.addEventListener("click", (e) => {
       if (e.target.closest("#liquidDock, [data-nav], .nav-item, .tab-btn, [data-ui-tab-trigger]")) {
-        setTimeout(() => {
-          setupReveals();
-          scheduleProgress();
-        }, 160);
+        setTimeout(setupReveals, 160);
       }
     });
 
