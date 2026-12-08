@@ -7,3 +7,8 @@
 .opencode/
 .github/skills/
 skills-lock.json
+
+.trae/
+.vibe/
+skills/
+data/skills/
