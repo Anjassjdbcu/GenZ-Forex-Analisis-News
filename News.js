@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "gf_news_master_v113";
+  const STORAGE_KEY = "gf_news_master_v114";
   const SOURCE_BADGES = [
     "Investing.com", "Bloomberg Technoz", "Bloomberg Feed",
     "CME Group", "The Feed", "CNBC", "FXStreet",
@@ -267,62 +267,114 @@
     st.id = "gf-news-ori-v112-css";
     st.textContent = `
       
-      .gf-bb-top {
+      .gf-bb-strip {
         display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        padding: 9px 13px;
+        align-items: stretch;
+        height: 46px;
         margin-bottom: 10px;
-        border-radius: 14px;
-        border: 1px solid rgba(148, 163, 184, 0.2);
-        background: rgba(15, 23, 42, 0.94);
-        box-sizing: border-box;
+        border-radius: 10px;
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        background: rgba(10, 15, 28, 0.96);
+        overflow: hidden;
         width: 100%;
+        box-sizing: border-box;
       }
-      .gf-bb-left {
+      .gf-bb-badge-box {
+        flex-shrink: 0;
         display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 6px;
-        min-width: 0;
+        flex-direction: column;
+        justify-content: center;
+        padding: 0 10px;
+        background: #d97706;
+        color: #090d16;
+        border-right: 1px solid rgba(255, 255, 255, 0.14);
       }
-      .gf-bb-brand {
-        font-size: 10.5px;
+      .gf-bb-main-title {
+        font-size: 10px;
         font-weight: 900;
         letter-spacing: 0.06em;
-        color: #f8fafc;
-        background: rgba(245, 158, 11, 0.18);
-        border: 1px solid rgba(245, 158, 11, 0.45);
-        padding: 2px 7px;
-        border-radius: 6px;
+        line-height: 1.1;
       }
-      .gf-bb-badge-sub {
-        font-size: 10px;
-        font-weight: 700;
-        letter-spacing: 0.02em;
-        color: #cbd5e1;
-        word-break: break-word;
+      .gf-bb-sub-title {
+        font-size: 8px;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        line-height: 1.15;
+        margin-top: 2px;
+        white-space: nowrap;
       }
-      .gf-bb-right {
+      .gf-bb-marquee-viewport {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        position: relative;
+      }
+      .gf-bb-marquee-track {
+        display: flex;
+        width: max-content;
+        animation: gfBbScroll 58s linear infinite;
+        will-change: transform;
+      }
+      .gf-bb-marquee-track:hover,
+      .gf-bb-marquee-track:active {
+        animation-play-state: paused;
+      }
+      .gf-bb-marquee-group {
+        display: flex;
+        align-items: center;
+        flex-shrink: 0;
+      }
+      .gf-bb-seg {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
+        gap: 6px;
+        padding: 0 14px;
+        border-right: 1px solid rgba(148, 163, 184, 0.16);
+        white-space: nowrap;
+        font-size: 11px;
+      }
+      .gf-bb-src-tag {
+        font-size: 9px;
+        font-weight: 800;
+        color: #fbbf24;
+        letter-spacing: 0.03em;
+      }
+      .gf-bb-pair {
+        font-weight: 700;
+        color: #cbd5e1;
+      }
+      .gf-bb-price {
+        font-weight: 800;
+        color: #f8fafc;
+      }
+      .gf-bb-pct-up {
+        font-size: 10px;
+        font-weight: 800;
+        color: #34d399;
+      }
+      .gf-bb-pct-down {
+        font-size: 10px;
+        font-weight: 800;
+        color: #fb7185;
+      }
+      .gf-bb-pct-flat {
         font-size: 10px;
         font-weight: 700;
         color: #94a3b8;
-        flex-shrink: 0;
       }
-      .gf-bb-dot {
-        width: 6px;
-        height: 6px;
-        border-radius: 999px;
-        background: #64748b;
+      .gf-bb-headline {
+        color: #f1f5f9;
+        font-weight: 600;
       }
-      .gf-bb-dot.live {
-        background: #34d399;
+      @keyframes gfBbScroll {
+        0% { transform: translate3d(0, 0, 0); }
+        100% { transform: translate3d(-50%, 0, 0); }
       }
-
+      @media (prefers-reduced-motion: reduce) {
+        .gf-bb-marquee-track { animation: none; }
+      }
       #view-news {
         width: 100%;
         max-width: 100%;
@@ -528,24 +580,59 @@
   }
 
   
+  const PEPPERSTONE_TICKERS = [
+    { pair: "USD/JPY", price: "160.36", pct: "+0.00%", dir: "flat" },
+    { pair: "USD/IDR", price: "Rp 18.410", pct: "+0.00%", dir: "flat" },
+    { pair: "Bitcoin (BTC)", price: "$47,355.00", pct: "-1.55%", dir: "down" },
+    { pair: "Gold (XAU/USD)", price: "$4,356.90", pct: "+0.00%", dir: "flat" },
+    { pair: "Ethereum (ETH)", price: "$1,433.31", pct: "-3.80%", dir: "down" },
+    { pair: "Solana (SOL)", price: "$59.14", pct: "-4.67%", dir: "down" },
+    { pair: "EUR/USD", price: "1.0866", pct: "+0.00%", dir: "flat" },
+    { pair: "GBP/USD", price: "1.2994", pct: "+0.00%", dir: "flat" }
+  ];
+
   function renderBloombergTopBanner(state) {
-    const clock = state?.updated_wib || fmtClock();
-    const totalItems = Array.isArray(state?.articles) ? state.articles.length : 22;
-    const liveFeed = totalItems > 0;
+    const items = Array.isArray(state?.articles) && state.articles.length ? state.articles : [];
+    const priceItemsHtml = PEPPERSTONE_TICKERS.map((t) => {
+      const cls = t.dir === "down" ? "gf-bb-pct-down" : (t.dir === "up" ? "gf-bb-pct-up" : "gf-bb-pct-flat");
+      return `
+        <span class="gf-bb-seg">
+          <span class="gf-bb-src-tag">PEPPERSTONE</span>
+          <span class="gf-bb-pair">${t.pair}</span>
+          <strong class="gf-bb-price gf-tnum">${t.price}</strong>
+          <span class="${cls} gf-tnum">${t.pct}</span>
+        </span>
+      `;
+    }).join("");
+
+    const newsItemsHtml = items.slice(0, 12).map((a) => {
+      const safeSrc = String(a.source || "BLOOMBERG").toUpperCase().replace(/</g, "&lt;");
+      const safeTitle = String(a.title || "").replace(/</g, "&lt;");
+      return `
+        <span class="gf-bb-seg">
+          <span class="gf-bb-src-tag">${safeSrc} &bull; LIVE</span>
+          <span class="gf-bb-headline">${safeTitle}</span>
+        </span>
+      `;
+    }).join("");
+
+    const combinedStream = `${priceItemsHtml}${newsItemsHtml}`;
+
     return `
-      <div class="gf-bb-top" role="region" aria-label="Bloomberg 69-Feed Pepperstone">
-        <div class="gf-bb-left">
-          <span class="gf-bb-brand">BLOOMBERG</span>
-          <span class="gf-bb-badge-sub">${liveFeed ? "69-FEED &bull; PEPPERSTONE LIVE" : "69-FEED &bull; PEPPERSTONE (STANDBY)"}</span>
+      <div class="gf-bb-strip" role="region" aria-label="Bloomberg 69-Feed Live FX & Pepperstone Ticker">
+        <div class="gf-bb-badge-box">
+          <div class="gf-bb-main-title">BLOOMBERG</div>
+          <div class="gf-bb-sub-title">69-FEED &bull; LIVE FX</div>
         </div>
-        <div class="gf-bb-right gf-tnum">
-          <span class="gf-bb-dot ${liveFeed ? "live" : ""}" aria-hidden="true"></span>
-          <span>${clock}</span>
+        <div class="gf-bb-marquee-viewport">
+          <div class="gf-bb-marquee-track" id="gfBbMarqueeTrack">
+            <div class="gf-bb-marquee-group">${combinedStream}</div>
+            <div class="gf-bb-marquee-group" aria-hidden="true">${combinedStream}</div>
+          </div>
         </div>
       </div>
     `;
   }
-
   function renderUI(state) {
     const sec = document.getElementById("view-news");
     if (!sec || !state) return;
@@ -711,9 +798,47 @@
     document.addEventListener("visibilitychange", () => { if (!document.hidden) renderNewsSnapshot(false); });
   }
 
+  
+  window.addEventListener("gfxc:pepperstone-ticks", (ev) => {
+    const ticks = ev?.detail?.ticks || ev?.detail;
+    if (!ticks || typeof ticks !== "object") return;
+    const track = document.getElementById("gfBbMarqueeTrack");
+    if (!track) return;
+    const mapPairs = {
+      "USD/JPY": ["USDJPY", "USD/JPY"],
+      "USD/IDR": ["USDIDR", "USD/IDR"],
+      "Bitcoin (BTC)": ["BTCUSD", "BTC/USD", "BITCOIN"],
+      "Gold (XAU/USD)": ["XAUUSD", "XAU/USD", "GOLD"],
+      "Ethereum (ETH)": ["ETHUSD", "ETH/USD", "ETHEREUM"],
+      "Solana (SOL)": ["SOLUSD", "SOL/USD", "SOLANA"],
+      "EUR/USD": ["EURUSD", "EUR/USD"],
+      "GBP/USD": ["GBPUSD", "GBP/USD"]
+    };
+    track.querySelectorAll(".gf-bb-seg").forEach((seg) => {
+      const pairEl = seg.querySelector(".gf-bb-pair");
+      const priceEl = seg.querySelector(".gf-bb-price");
+      const pctEl = seg.querySelector(".gf-bb-pct-up, .gf-bb-pct-down, .gf-bb-pct-flat");
+      if (!pairEl || !priceEl || !pctEl) return;
+      const aliases = mapPairs[pairEl.textContent.trim()] || [];
+      for (const k of aliases) {
+        const q = ticks[k];
+        if (q && (q.price || q.bid)) {
+          const val = q.price || q.bid;
+          priceEl.textContent = typeof val === "number" ? String(val) : String(val);
+          if (typeof q.changePct === "number" || typeof q.pct === "string") {
+            const pctStr = typeof q.pct === "string" ? q.pct : `${q.changePct >= 0 ? "+" : ""}${q.changePct.toFixed(2)}%`;
+            pctEl.textContent = pctStr;
+            pctEl.className = "gf-tnum " + (pctStr.startsWith("-") ? "gf-bb-pct-down" : (pctStr.startsWith("+") && pctStr !== "+0.00%" ? "gf-bb-pct-up" : "gf-bb-pct-flat"));
+          }
+          break;
+        }
+      }
+    });
+  });
+
   window.GenZNewsModule = {
     ready: true,
-    version: "v113-bb69-pepperstone",
+    version: "v114-bloomberg-marquee",
     module: "News.js",
     ensureView: ensureNewsSection,
     refresh: () => renderNewsSnapshot(true)
