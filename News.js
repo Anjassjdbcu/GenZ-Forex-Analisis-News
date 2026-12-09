@@ -1,8 +1,8 @@
-/* === GENZ FOREX — MODUL NEWS 5-SLIDE HALUS & AUTO 2 JAM v109 (News.js) === */
+/* === GENZ FOREX — MODUL NEWS 5-SLIDE SWIPE BERSIH v111 (News.js) === */
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "gf_news_master_v110";
+  const STORAGE_KEY = "gf_news_master_v111";
   const SOURCE_BADGES = [
     "Investing.com", "Bloomberg Technoz", "Bloomberg Feed",
     "CME Group", "The Feed", "CNBC", "FXStreet",
@@ -10,7 +10,7 @@
     "Economy Global", "FedWatch"
   ];
 
-  // 12 sumber asli utuh di urutan atas + 10 sumber berita ternama dicampurkan
+  // 12 sumber asli utuh + 10 sumber berita ternama dicampurkan
   const FEED_SOURCES = [
     { name: "Investing.com", url: "https://www.investing.com/rss/news.rss" },
     { name: "Bloomberg Technoz", url: "https://www.bloombergtechnoz.com/rss" },
@@ -37,7 +37,6 @@
   ];
 
   let boundaryTimer = null;
-  let glideRafId = null;
   let isSyncing = false;
   let renderedSlotKey = "";
   let activeSlideIdx = 0;
@@ -58,7 +57,6 @@
     const dateStr = `${y}-${m}-${d}`;
     const h = w.getHours(), min = w.getMinutes(), sec = w.getSeconds(), milli = w.getMilliseconds();
 
-    // Rabu malam (2026-12-09) dibiarkan tenang hingga Kamis 00.00 WIB, lalu otomatis 2 jam sekali
     if (dateStr === "2026-12-09") {
       const delayToThursdayMidnight = ((23 - h) * 3600 + (59 - min) * 60 + (59 - sec)) * 1000 + (1000 - milli) + 1200;
       return { slotKey: "2026-12-09-HOLD-UNTIL-THU-00", delayMs: delayToThursdayMidnight };
@@ -86,6 +84,7 @@
     if (/\b(agricultura|gaúcha|edição|según|mercado de ações|lululemon|gamestop|piper sandler)\b/i.test(full)) return false;
     return /(fed|fomc|powell|rate|inflation|cpi|ppi|yield|treasury|dollar|dxy|gold|xau|silver|xag|eur|gbp|jpy|yen|euro|ecb|boj|rbnz|forex|crypto|bitcoin|btc|eth|oil|crude|opec|geopolit|tariff|economy|ekonomi|emas|rupiah|suku bunga|inflasi|bank sentral)/i.test(full);
   }
+
   async function fetchFreshArticles() {
     const articles = [];
     const seen = new Set();
@@ -205,21 +204,12 @@
       ]
     };
   }
+
   function injectStyles() {
-    if (document.getElementById("gf-news-unified-v110-css")) return;
+    if (document.getElementById("gf-news-clean-v111-css")) return;
     const st = document.createElement("style");
-    st.id = "gf-news-unified-v110-css";
+    st.id = "gf-news-clean-v111-css";
     st.textContent = `
-      :root, [data-theme="dark"], [data-theme="sunset"], [data-theme="cyberpunk"] {
-        --gf-n-card: rgba(15, 23, 42, 0.92);
-        --gf-n-sub: rgba(10, 15, 28, 0.78);
-        --gf-n-border: rgba(148, 163, 184, 0.16);
-        --gf-n-accent: #cbd5e1;
-        --gf-n-accent-soft: rgba(30, 41, 59, 0.85);
-        --gf-n-accent-border: rgba(148, 163, 184, 0.22);
-        --gf-n-text: #f8fafc;
-        --gf-n-muted: #94a3b8;
-      }
       #view-news {
         width: 100%;
         max-width: 100%;
@@ -234,6 +224,7 @@
         align-items: flex-start !important;
         overflow-x: auto;
         scroll-snap-type: x mandatory;
+        scroll-behavior: smooth;
         gap: 12px;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
@@ -338,90 +329,14 @@
         overflow: hidden;
         word-wrap: break-word;
       }
-      .gf-nav-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding: 0 2px; width: 100%; box-sizing: border-box; }
-      .gf-dots { display: flex; align-items: center; justify-content: center; gap: 6px; }
-      .gf-dot {
-        width: 7px !important;
-        height: 7px !important;
-        min-width: 0 !important;
-        min-height: 0 !important;
-        max-height: 7px !important;
-        border-radius: 999px !important;
-        border: none !important;
-        box-shadow: none !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        background: rgba(148, 163, 184, 0.32) !important;
-        cursor: pointer;
-        transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease;
-      }
-      .gf-dot.active {
-        width: 18px !important;
-        height: 7px !important;
-        background: #cbd5e1 !important;
-      }
-      .gf-slide-btn {
-        min-height: 34px !important;
-        border: 1px solid rgba(148, 163, 184, 0.2) !important;
-        background: rgba(15, 23, 42, 0.9) !important;
-        color: #e2e8f0 !important;
-        box-shadow: none !important;
-        border-radius: 999px;
-        padding: 5px 13px;
-        font-size: 11px;
-        font-weight: 700;
-        cursor: pointer;
-        transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
-      }
-      .gf-slide-btn:active { transform: scale(0.96); }
-      .gf-slide-btn:focus-visible, .gf-dot:focus-visible { outline: 1px solid #94a3b8; outline-offset: 2px; }
       .gf-skel { border-radius: 10px; background: rgba(148, 163, 184, 0.14); animation: gfPulse 1.3s ease-in-out infinite; }
       @keyframes gfPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.9; } }
       @media (prefers-reduced-motion: reduce) {
+        .gf-news-track { scroll-behavior: auto; }
         .gf-skel { animation: none; opacity: 0.6; }
-        .gf-slide-btn, .gf-dot { transition: none; }
       }
-`;
+    `;
     document.head.appendChild(st);
-  }
-
-  function smoothGlideTo(track, targetIdx, onDone) {
-    if (!track) return;
-    if (glideRafId) {
-      cancelAnimationFrame(glideRafId);
-      glideRafId = null;
-    }
-    const clamped = Math.min(4, Math.max(0, targetIdx));
-    activeSlideIdx = clamped;
-    if (onDone) onDone(clamped);
-
-    const stepWidth = track.clientWidth + 12;
-    const startLeft = track.scrollLeft;
-    const endLeft = clamped * stepWidth;
-    const distance = endLeft - startLeft;
-
-    if (Math.abs(distance) < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      track.scrollLeft = endLeft;
-      return;
-    }
-
-    track.style.scrollSnapType = "none";
-    const duration = 500;
-    const startTime = performance.now();
-
-    const step = (now) => {
-      const elapsed = now - startTime;
-      const t = Math.min(1, elapsed / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      track.scrollLeft = startLeft + distance * eased;
-      if (t < 1) {
-        glideRafId = requestAnimationFrame(step);
-      } else {
-        glideRafId = null;
-        track.style.scrollSnapType = "x mandatory";
-      }
-    };
-    glideRafId = requestAnimationFrame(step);
   }
 
   function renderSkeleton(sec) {
@@ -443,9 +358,9 @@
       <div class="gf-feed-card">
         <div style="display:flex;justify-content:space-between;gap:6px;font-size:9.5px;font-weight:700;color:#fbbf24;text-transform:uppercase;">
           <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${String(it.source).replace(/</g, "&lt;")}</span>
-          <span class="gf-tnum" style="color:var(--gf-n-muted);flex-shrink:0;">${clock}</span>
+          <span class="gf-tnum" style="color:#94a3b8;flex-shrink:0;">${clock}</span>
         </div>
-        <div style="font-size:11.5px;font-weight:700;color:var(--gf-n-text);margin-top:3px;line-height:1.4;">${String(it.title).replace(/</g, "&lt;")}</div>
+        <div style="font-size:11.5px;font-weight:700;color:#f8fafc;margin-top:3px;line-height:1.4;">${String(it.title).replace(/</g, "&lt;")}</div>
         ${it.summary ? `<p style="font-size:10.5px;color:#cbd5e1;margin:4px 0 0 0;line-height:1.5;">${String(it.summary).replace(/</g, "&lt;")}</p>` : ""}
       </div>
     `).join("");
@@ -471,31 +386,31 @@
     const chipsHtml = SOURCE_BADGES.map((s) => `<span class="gf-src-chip">${s}</span>`).join("");
 
     const fourSlidesHtml = state.slides.map((sl, idx) => `
-      <div class="gf-news-slide" role="tabpanel" aria-label="Slide ${idx + 1}: ${sl.title}">
+      <div class="gf-news-slide" aria-label="Slide ${idx + 1}: ${sl.title}">
         <div class="gf-slide-head">
           <div class="gf-slide-title-wrap">
-            <div style="font-size:15px;font-weight:800;line-height:1.25;color:var(--gf-n-text);word-break:break-word;">${sl.title}</div>
-            <div class="gf-tnum" style="font-size:10.5px;color:var(--gf-n-muted);margin-top:4px;line-height:1.4;">Auto 2 Jam (${state.updated_wib}) • 22 Sumber • Geser →</div>
+            <div style="font-size:15px;font-weight:800;line-height:1.25;color:#f8fafc;word-break:break-word;">${sl.title}</div>
+            <div class="gf-tnum" style="font-size:10.5px;color:#94a3b8;margin-top:4px;line-height:1.4;">Auto 2 Jam (${state.updated_wib}) • 22 Sumber • Geser →</div>
           </div>
           <span class="gf-pill-accent">${sl.badge}</span>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:11px;">${chipsHtml}</div>
         <div class="gf-inner-box">
-          <div style="font-size:10.5px;font-weight:800;letter-spacing:.02em;color:var(--gf-n-accent);line-height:1.4;word-break:break-word;">${sl.boxTitle}</div>
-          <div style="font-size:10px;font-weight:700;color:var(--gf-n-accent);opacity:.88;margin-top:5px;word-break:break-word;">${sl.model}</div>
-          <p style="font-size:12px;color:var(--gf-n-text);line-height:1.58;margin:7px 0 0 0;word-break:break-word;">${sl.body}</p>
-          <div class="gf-tnum" style="border-top:1px solid var(--gf-n-border);margin-top:10px;padding-top:7px;font-size:10px;color:var(--gf-n-muted);">${sl.footer}</div>
+          <div style="font-size:10.5px;font-weight:800;letter-spacing:.02em;color:#cbd5e1;line-height:1.4;word-break:break-word;">${sl.boxTitle}</div>
+          <div style="font-size:10px;font-weight:700;color:#94a3b8;margin-top:5px;word-break:break-word;">${sl.model}</div>
+          <p style="font-size:12px;color:#f8fafc;line-height:1.58;margin:7px 0 0 0;word-break:break-word;">${sl.body}</p>
+          <div class="gf-tnum" style="border-top:1px solid rgba(148,163,184,0.16);margin-top:10px;padding-top:7px;font-size:10px;color:#94a3b8;">${sl.footer}</div>
         </div>
         ${renderSubFeedHtml(sl.items, state.updated_wib, sl.feedTitle, sl.feedTag)}
       </div>
     `).join("");
 
     const slideFiveHtml = `
-      <div class="gf-news-slide" role="tabpanel" aria-label="Slide 5: Ringkasan Berita & All-NVIDIA">
+      <div class="gf-news-slide" aria-label="Slide 5: Ringkasan Berita & All-NVIDIA">
         <div class="gf-slide-head">
           <div class="gf-slide-title-wrap">
-            <div style="font-size:15px;font-weight:800;line-height:1.25;color:var(--gf-n-text);">Ringkasan Berita &amp; All-NVIDIA</div>
-            <div class="gf-tnum" style="font-size:10.5px;color:var(--gf-n-muted);margin-top:4px;line-height:1.4;">Update ${state.updated_wib} • Auto 2 Jam (nemotron-3-ultra-550b-a55b)</div>
+            <div style="font-size:15px;font-weight:800;line-height:1.25;color:#f8fafc;">Ringkasan Berita &amp; All-NVIDIA</div>
+            <div class="gf-tnum" style="font-size:10.5px;color:#94a3b8;margin-top:4px;line-height:1.4;">Update ${state.updated_wib} • Auto 2 Jam (nemotron-3-ultra-550b-a55b)</div>
           </div>
           <span class="gf-pill-accent" aria-label="Pembaruan otomatis setiap 2 jam">AUTO 2 JAM</span>
         </div>
@@ -511,7 +426,7 @@
             <p style="font-size:11px;color:#e2e8f0;line-height:1.55;margin:7px 0 0 0;">${state.goldText}</p>
           </div>
         </div>
-        ${renderSubFeedHtml((state.articles || []).slice(0, 5), state.updated_wib, "RINGKASAN BERITA UTAMA 22 SUMBER & PENJELASAN DAMPAKNYA", "ALL-NVIDIA")}
+        ${renderSubFeedHtml((state.articles || []).slice(0, 4), state.updated_wib, "RINGKASAN BERITA UTAMA 22 SUMBER & PENJELASAN DAMPAKNYA", "ALL-NVIDIA")}
       </div>
     `;
 
@@ -520,60 +435,21 @@
         ${fourSlidesHtml}
         ${slideFiveHtml}
       </div>
-      <div class="gf-nav-bar">
-        <button type="button" class="gf-slide-btn" id="gfSlidePrev" aria-label="Slide sebelumnya">← Prev</button>
-        <div class="gf-dots" id="gfNewsCarouselDots" role="tablist" aria-label="Pilih slide analisis">
-          <button type="button" role="tab" class="gf-dot" data-slide-idx="0" aria-label="Slide 1"></button>
-          <button type="button" role="tab" class="gf-dot" data-slide-idx="1" aria-label="Slide 2"></button>
-          <button type="button" role="tab" class="gf-dot" data-slide-idx="2" aria-label="Slide 3"></button>
-          <button type="button" role="tab" class="gf-dot" data-slide-idx="3" aria-label="Slide 4"></button>
-          <button type="button" role="tab" class="gf-dot" data-slide-idx="4" aria-label="Slide 5"></button>
-        </div>
-        <button type="button" class="gf-slide-btn" id="gfSlideNext" aria-label="Slide berikutnya">Next →</button>
-      </div>
     `;
 
     renderedSlotKey = state.slotKey;
 
     const track = document.getElementById("gfNewsCarouselTrack");
-    const dots = Array.from(document.querySelectorAll("#gfNewsCarouselDots .gf-dot"));
-    const updateDots = (idx) => dots.forEach((d, i) => {
-      const active = i === idx;
-      d.classList.toggle("active", active);
-      d.setAttribute("aria-selected", active ? "true" : "false");
-    });
-
-    if (track && dots.length) {
-      updateDots(activeSlideIdx);
+    if (track) {
       if (activeSlideIdx > 0) {
         requestAnimationFrame(() => {
           track.scrollLeft = activeSlideIdx * (track.clientWidth + 12);
         });
       }
-      track.addEventListener("pointerdown", () => {
-        if (glideRafId) {
-          cancelAnimationFrame(glideRafId);
-          glideRafId = null;
-          track.style.scrollSnapType = "x mandatory";
-        }
-      }, { passive: true });
       track.addEventListener("scroll", () => {
-        if (glideRafId) return;
         const stepWidth = Math.max(1, track.clientWidth + 12);
         activeSlideIdx = Math.min(4, Math.max(0, Math.round(track.scrollLeft / stepWidth)));
-        updateDots(activeSlideIdx);
       }, { passive: true });
-      dots.forEach((d) => {
-        d.addEventListener("click", () => smoothGlideTo(track, Number(d.dataset.slideIdx || 0), updateDots));
-        d.addEventListener("keydown", (e) => {
-          if (e.key === "ArrowRight") smoothGlideTo(track, activeSlideIdx + 1, updateDots);
-          else if (e.key === "ArrowLeft") smoothGlideTo(track, activeSlideIdx - 1, updateDots);
-        });
-      });
-      const prev = document.getElementById("gfSlidePrev");
-      const next = document.getElementById("gfSlideNext");
-      if (prev) prev.addEventListener("click", () => smoothGlideTo(track, activeSlideIdx - 1, updateDots));
-      if (next) next.addEventListener("click", () => smoothGlideTo(track, activeSlideIdx + 1, updateDots));
     }
   }
 
@@ -646,7 +522,7 @@
 
   window.GenZNewsModule = {
     ready: true,
-    version: "v110-clean-neutral",
+    version: "v111-clean-swipe",
     module: "News.js",
     ensureView: ensureNewsSection,
     refresh: () => renderNewsSnapshot(true)
