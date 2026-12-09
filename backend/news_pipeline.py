@@ -1,4 +1,5 @@
-from anti_slop import clean_slop_text, clean_slop_payload, ANTI_SLOP_SYSTEM_RULE\n#!/usr/bin/env python3
+#!/usr/bin/env python3
+from anti_slop import clean_slop_text, clean_slop_payload, ANTI_SLOP_SYSTEM_RULE
 """
 GenZ Forex — Financial & Geopolitical News Engine (Pure News Articles, Zero Calendar Placeholders)
 """
