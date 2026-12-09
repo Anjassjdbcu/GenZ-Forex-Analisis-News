@@ -898,3 +898,91 @@ header [data-gf-theme-btn]:focus-visible {
     transition: none !important;
   }
 }
+
+/* === GENZ FOREX: THEME-AWARE SKELETON SCREEN === */
+@keyframes gf-skeleton-pulse {
+  0%, 100% {
+    opacity: 0.92;
+  }
+  50% {
+    opacity: 0.48;
+  }
+}
+
+.gf-skeleton-wrap {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+
+.gf-skeleton {
+  display: block;
+  background-color: var(--md-sys-color-surface-container-high, rgba(148, 163, 184, 0.14));
+  border-radius: 8px;
+  animation: gf-skeleton-pulse 1.45s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.gf-skeleton-card {
+  background-color: var(--md-sys-color-surface-container, #121826);
+  border: 1px solid var(--md-sys-color-outline-variant, rgba(148, 163, 184, 0.14));
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gf-skeleton-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gf-skeleton-meta {
+  height: 12px;
+  width: 44%;
+  border-radius: 6px;
+}
+
+.gf-skeleton-badge {
+  height: 20px;
+  width: 56px;
+  border-radius: 9999px;
+}
+
+.gf-skeleton-title {
+  height: 16px;
+  width: 78%;
+  border-radius: 7px;
+}
+
+.gf-skeleton-line {
+  height: 12px;
+  width: 100%;
+  border-radius: 6px;
+}
+
+.gf-skeleton-line.short {
+  width: 62%;
+}
+
+.gf-skeleton-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.gf-skeleton-metric-box {
+  height: 34px;
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gf-skeleton {
+    animation: none !important;
+    opacity: 0.72;
+  }
+}
