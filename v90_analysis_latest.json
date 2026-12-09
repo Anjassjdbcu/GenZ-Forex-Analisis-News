@@ -1,0 +1,17 @@
+{
+  "version": "V90",
+  "engine": "nemotron-3-ultra-550b-a55b",
+  "interval_hours": 2,
+  "updated_wib": "20.20 WIB",
+  "slot_wib": "20.00 WIB",
+  "next_update_wib": "22.00 WIB",
+  "date_wib": "2026-12-09",
+  "usd_dxy": {
+    "stance": "NETRAL / KONSOLIDASI",
+    "summary": "Pembaruan V90 (20.20 WIB): Indeks Dolar AS (DXY) bergerak konsolidatif sembari pasar mencermati arah suku bunga The Fed, imbal hasil US Treasury 10-tahun, dan likuiditas lintas sesi."
+  },
+  "xau_usd": {
+    "stance": "GOOD FOR GOLD (Cenderung Didukung)",
+    "summary": "Pembaruan V90 (20.20 WIB): Emas (XAU/USD) tetap mendapat perhatian pada area pullback/FVG selama imbal hasil riil AS terkendali dan sentimen risiko global masih bervariasi."
+  }
+}
