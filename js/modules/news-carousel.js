@@ -1,7 +1,10 @@
 (() => {
   "use strict";
 
-  function getWib2HourCycle(nowMs = Date.now()) {
+  let lastAuto2HourSlotKey = "";
+  let auto2HourTimer = null;
+
+  function getWib2HourSlot(nowMs = Date.now()) {
     const wib = new Date(nowMs + 7 * 60 * 60 * 1000);
     const y = wib.getUTCFullYear();
     const m = String(wib.getUTCMonth() + 1).padStart(2, "0");
@@ -12,38 +15,63 @@
     const ms = wib.getUTCMilliseconds();
     const slotHour = Math.floor(h / 2) * 2;
     const nextHour = (slotHour + 2) % 24;
+    const slotKey = y + "-" + m + "-" + d + "-H" + String(slotHour).padStart(2, "0");
     const slotLabel = String(slotHour).padStart(2, "0") + ".00 WIB";
     const nextLabel = String(nextHour).padStart(2, "0") + ".00 WIB";
-    const slotKey = y + "-" + m + "-" + d + "-H" + String(slotHour).padStart(2, "0");
     const elapsedMs = ((h - slotHour) * 3600 + min * 60 + sec) * 1000 + ms;
-    const delayMs = Math.max(1500, TWO_HOURS_MS - elapsedMs + 1000);
+    const delayMs = Math.max(1500, TWO_HOURS_MS - elapsedMs + 800);
     return { slotKey, slotLabel, nextLabel, delayMs };
   }
 
-  let auto2HourTimer = null;
-  function scheduleWib2HourAutoRefresh() {
-    if (auto2HourTimer) clearTimeout(auto2HourTimer);
-    const cycle = getWib2HourCycle();
-    auto2HourTimer = setTimeout(() => {
-      try {
-        if (typeof runHourlyAllNvidiaUpdate === "function") {
-          runHourlyAllNvidiaUpdate(true);
-        }
-      } catch (_) {}
-      scheduleWib2HourAutoRefresh();
-    }, cycle.delayMs);
+  function setSynthesisNotice(active) {
+    const root = document.getElementById(CAROUSEL_ID);
+    if (!root) return;
+    const btn = root.querySelector("#gfxc-refresh-news-ai");
+    if (btn) {
+      btn.textContent = active ? "Merajut Nemotron..." : "AUTO 2 JAM";
+    }
+    let notice = root.querySelector("#gfxc-nemotron-weave-status");
+    if (active) {
+      if (!notice) {
+        notice = document.createElement("div");
+        notice.id = "gfxc-nemotron-weave-status";
+        notice.style.cssText = "margin:8px 0 10px;padding:8px 12px;border-radius:10px;border:1px solid rgba(16,185,129,0.35);background:rgba(16,185,129,0.08);color:#6ee7b7;font-size:11.5px;line-height:1.45;font-variant-numeric:tabular-nums;";
+        const target = btn && btn.parentElement && btn.parentElement.parentElement ? btn.parentElement.parentElement : root;
+        target.insertAdjacentElement("afterend", notice);
+      }
+      const slot = getWib2HourSlot();
+      notice.textContent = "Merajut & meringkas seluruh News dari keluarga NVIDIA Nemotron (Ultra 550B • Lightning • Super 120B • Super 49B) untuk siklus " + slot.slotLabel + "...";
+    } else if (notice) {
+      notice.remove();
+    }
   }
 
-  function sanitizeAntiSlopText(raw) {
-    if (!raw) return "";
-    return String(raw)
-      .replace(/<think>[\s\S]*?<\/think>/gi, "")
-      .replace(/\*\*|__|###/g, "")
-      .replace(/^(Berikut adalah ringkasan[^:.]*[:.]\s*|Penting untuk dicatat[^:.]*[:.]\s*|Dalam lanskap pasar yang terus berkembang[^,]*,\s*)/i, "")
-      .replace(/\s*(Kesimpulannya[^.]*\.|Demikian ringkasan[^.]*\.)$/i, "")
-      .replace(/Fokus Eksekusi & Risiko:/gi, "Fokus Eksekusi & Risiko:")
-      .replace(/\s{2,}/g, " ")
-      .trim();
+  async function triggerWib2HourSynthesis(slotKey) {
+    lastAuto2HourSlotKey = slotKey;
+    try { localStorage.setItem("gfxc_last_auto2h_slot", slotKey); } catch (_) {}
+    setSynthesisNotice(true);
+    try {
+      if (typeof runHourlyAllNvidiaUpdate === "function") {
+        await runHourlyAllNvidiaUpdate(true);
+      }
+    } catch (_) {}
+    setTimeout(() => setSynthesisNotice(false), 1200);
+  }
+
+  function scheduleWib2HourCycle() {
+    if (auto2HourTimer) clearTimeout(auto2HourTimer);
+    const slot = getWib2HourSlot();
+    if (!lastAuto2HourSlotKey) {
+      try { lastAuto2HourSlotKey = localStorage.getItem("gfxc_last_auto2h_slot") || slot.slotKey; } catch (_) { lastAuto2HourSlotKey = slot.slotKey; }
+    }
+    if (lastAuto2HourSlotKey !== slot.slotKey) {
+      triggerWib2HourSynthesis(slot.slotKey);
+    }
+    auto2HourTimer = setTimeout(() => {
+      const due = getWib2HourSlot();
+      triggerWib2HourSynthesis(due.slotKey);
+      scheduleWib2HourCycle();
+    }, slot.delayMs);
   }
 
 
@@ -242,24 +270,13 @@
     style.id = STYLE_ID;
     style.textContent = `
 
-      #gfxc-refresh-news-ai,
-      #gfxc-refresh-news-ai[disabled] {
+      #gfxc-refresh-news-ai {
         pointer-events: none !important;
         cursor: default !important;
         user-select: none !important;
         -webkit-user-select: none !important;
         white-space: nowrap !important;
         font-variant-numeric: tabular-nums !important;
-        opacity: 0.92 !important;
-      }
-      #${CAROUSEL_ID},
-      #${CAROUSEL_ID} * {
-        box-sizing: border-box;
-        max-width: 100%;
-      }
-      #${CAROUSEL_ID} {
-        overflow-x: hidden !important;
-        font-variant-numeric: tabular-nums;
       }
 
       @keyframes gfxcPulseDot {
@@ -1954,7 +1971,9 @@ ATURAN WAJIB:
             <div class="gfxc-slide-title">Perkumpulan Data &amp; All-NVIDIA</div>
             <div class="gfxc-slide-sub">${escapeHtml(state.masterSlide.status)}</div>
           </div>
-          <button type="button" id="gfxc-refresh-news-ai" disabled aria-disabled="true" title="Pembaruan otomatis setiap 2 jam WIB (00.00, 02.00, 04.00, 06.00, dst.)">AUTO 2 JAM</button>
+          <button id="gfxc-refresh-news-ai" class="gfxc-run-ai-btn" ${state.loading ? "disabled" : ""}>
+            ${state.loading ? "Merajut..." : "AUTO 2 JAM"}
+          </button>
         </div>
 
         <div class="gfxc-direction-grid">
@@ -1990,7 +2009,7 @@ ATURAN WAJIB:
           <div class="gfxc-nvidia-final-text">${formatRichText(state.masterSlide.unifiedSummary)}</div>
 
           <div class="gfxc-why-49b-box">
-            <div class="gfxc-why-49b-title">Konteks Korelasi Lintas Aset</div>
+            <div class="gfxc-why-49b-title">Kenapa Menggunakan Model Llama-3.3-Nemotron-Super-49B?</div>
             <div class="gfxc-why-49b-text">${escapeHtml(state.masterSlide.whyNemotron49B)}</div>
           </div>
         </div>
@@ -2005,7 +2024,6 @@ ATURAN WAJIB:
     `;
 
     const btn = root.querySelector("#gfxc-refresh-news-ai");
-    if (btn) { btn.disabled = true; btn.setAttribute("aria-disabled", "true"); btn.textContent = "AUTO 2 JAM"; }
     if (btn) btn.onclick = () => runHourlyAllNvidiaUpdate(true);
 
     scheduleSyncFlushLayout();
@@ -2098,7 +2116,18 @@ ATURAN WAJIB:
     restoreCache();
     mountNewsCarouselSafely();
     fetchLiveBloombergTickerQuotes();
-    scheduleWib2HourAutoRefresh();
+
+    scheduleWib2HourCycle();
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") scheduleWib2HourCycle();
+    });
+    document.addEventListener("click", (ev) => {
+      if (ev.target && ev.target.closest && ev.target.closest("#gfxc-refresh-news-ai")) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+      }
+    }, true);
+
 
     window.addEventListener("resize", scheduleSyncFlushLayout, { passive: true });
     window.addEventListener("orientationchange", scheduleSyncFlushLayout, { passive: true });
