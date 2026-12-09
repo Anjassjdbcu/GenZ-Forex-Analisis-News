@@ -1,0 +1,91 @@
+/* === GENZ FOREX TASTE SKILL: VISUAL HIERARCHY, CONTRAST & PROPORTION (v=86) === */
+:root,
+[data-theme="dark"] {
+  --gf-ts-border: rgba(148, 163, 184, 0.16);
+  --gf-ts-border-accent: rgba(16, 185, 129, 0.32);
+  --gf-ts-inner-bg: rgba(15, 23, 42, 0.56);
+  --gf-ts-heading: #f8fafc;
+  --gf-ts-body: #cbd5e1;
+  --gf-ts-muted: #94a3b8;
+  --gf-ts-accent: #10b981;
+}
+
+[data-theme="sunset"] {
+  --gf-ts-border: rgba(251, 191, 36, 0.18);
+  --gf-ts-border-accent: rgba(245, 158, 11, 0.36);
+  --gf-ts-inner-bg: rgba(34, 17, 36, 0.58);
+  --gf-ts-heading: #fffbeb;
+  --gf-ts-body: #fde68a;
+  --gf-ts-muted: #fcd34d;
+  --gf-ts-accent: #f59e0b;
+}
+
+[data-theme="cyberpunk"] {
+  --gf-ts-border: rgba(0, 245, 212, 0.18);
+  --gf-ts-border-accent: rgba(0, 245, 212, 0.38);
+  --gf-ts-inner-bg: rgba(13, 12, 34, 0.62);
+  --gf-ts-heading: #f0fdfa;
+  --gf-ts-body: #ccfbf1;
+  --gf-ts-muted: #67e8f9;
+  --gf-ts-accent: #00f5d4;
+}
+
+/* 1. Tipografi Tajam & Keterbacaan Mobile (360px - 412px) */
+html,
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+p,
+li,
+.news-summary,
+.ai-summary-text {
+  line-height: 1.54;
+  letter-spacing: -0.005em;
+}
+
+/* 2. Presisi Angka Finansial Tabular */
+.gf-ts-tabular,
+[data-price],
+[data-spread],
+[data-change],
+.price,
+.quote-price,
+.ticker-price,
+table td,
+table th {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* 3. Kurasi Permukaan Kartu & Garis Tepi Tipis 1px Bebas Slop */
+.gf-ts-card {
+  border-color: var(--gf-ts-border) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.gf-ts-subpanel {
+  border: 1px solid var(--gf-ts-border);
+  border-radius: 12px;
+  background-color: var(--gf-ts-inner-bg);
+}
+
+/* 4. Proporsi Pill Sumber & Lencana Status */
+.gf-ts-pill {
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+}
+
+/* 5. Ruang Aman Viewport Bawah di Atas #liquidDock */
+main,
+#app,
+.app-container,
+.tab-content,
+.page-section {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
