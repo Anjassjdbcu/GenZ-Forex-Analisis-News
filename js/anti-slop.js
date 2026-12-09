@@ -1,3 +1,4 @@
+/* === GENZ FOREX ANTI-SLOP SANITIZER & REFINER (v=93) === */
 (() => {
   "use strict";
 
@@ -28,6 +29,7 @@
     for (let i = 0; i < allEls.length; i++) {
       const el = allEls[i];
       if (el.id === "liquidDock" || el.closest("#liquidDock")) continue;
+      if (el.closest(".gf-welcome-card")) continue;
 
       const styleAttr = (el.getAttribute("style") || "").toLowerCase();
       const clsAttr = (el.className && typeof el.className === "string" ? el.className : "").toLowerCase();
@@ -45,6 +47,7 @@
     for (let i = 0; i < leafCandidates.length; i++) {
       const node = leafCandidates[i];
       if (node.id === "liquidDock" || node.closest("#liquidDock")) continue;
+      if (node.closest(".gf-welcome-card")) continue;
       if (node.children.length > 0) continue;
 
       const txt = (node.textContent || "").trim();

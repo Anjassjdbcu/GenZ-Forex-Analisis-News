@@ -1,8 +1,9 @@
+/* === GENZ FOREX ANTI-SLOP: CLEAN UI, ZERO TEMPLATE BLOAT (v=93) === */
 :root,
 [data-theme="dark"] {
   --gf-as-border: rgba(148, 163, 184, 0.16);
   --gf-as-surface: rgba(15, 23, 42, 0.62);
-  --gf-as-text: #e2e8f0;
+  --gf-as-text: #ffffff;
   --gf-as-muted: #94a3b8;
   --gf-as-accent: #10b981;
 }
@@ -10,7 +11,7 @@
 [data-theme="sunset"] {
   --gf-as-border: rgba(251, 191, 36, 0.2);
   --gf-as-surface: rgba(34, 17, 36, 0.65);
-  --gf-as-text: #fef3c7;
+  --gf-as-text: #ffffff;
   --gf-as-muted: #fcd34d;
   --gf-as-accent: #f59e0b;
 }
@@ -18,38 +19,9 @@
 [data-theme="cyberpunk"] {
   --gf-as-border: rgba(0, 245, 212, 0.2);
   --gf-as-surface: rgba(12, 11, 30, 0.68);
-  --gf-as-text: #f0fdfa;
+  --gf-as-text: #ffffff;
   --gf-as-muted: #67e8f9;
   --gf-as-accent: #00f5d4;
-}
-
-.gf-welcome-card {
-  transform: none !important;
-  box-shadow: none !important;
-  background: var(--gf-as-surface) !important;
-  border: 1px solid var(--gf-as-border) !important;
-  padding: 13px 14px !important;
-  min-height: 54px !important;
-}
-
-.gf-welcome-bg {
-  display: none !important;
-}
-
-.gf-welcome-text-3d {
-  transform: none !important;
-  animation: none !important;
-  text-shadow: none !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  line-height: 1.45 !important;
-  color: var(--gf-as-text) !important;
-}
-
-.gf-welcome-user,
-.gf-welcome-brand {
-  text-shadow: none !important;
-  color: var(--gf-as-accent) !important;
 }
 
 .gf-antislop-clean-badge {
