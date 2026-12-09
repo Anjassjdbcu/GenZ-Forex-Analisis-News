@@ -9,14 +9,15 @@
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#090A0D" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <link rel="stylesheet" href="css/style.css?v=87" />
-  <link rel="stylesheet" href="css/ui-ux-pro-max.css?v=87" />
-  <link rel="stylesheet" href="css/splash.css?v=87" />
+  <link rel="stylesheet" href="css/style.css?v=88" />
+  <link rel="stylesheet" href="css/ui-ux-pro-max.css?v=88" />
+  <link rel="stylesheet" href="css/splash.css?v=88" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round">
 <link rel="preconnect" href="https://www.tradingview-widget.com" crossorigin>
-  <link rel="stylesheet" href="css/visual-feedback.css?v=87">
-  <link rel="stylesheet" href="css/taste-skill.css?v=87">
-  <link rel="stylesheet" href="css/emil-motion.css?v=87">
+  <link rel="stylesheet" href="css/visual-feedback.css?v=88">
+  <link rel="stylesheet" href="css/taste-skill.css?v=88">
+  <link rel="stylesheet" href="css/emil-motion.css?v=88">
+  <link rel="stylesheet" href="css/impeccable-polish.css?v=88">
 </head>
 <body class="min-h-screen relative">
 <div class="aurora-layer" aria-hidden="true">
@@ -112,24 +113,24 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-  <script src="js/splash.js?v=87"></script>
+  <script src="js/splash.js?v=88"></script>
   <script src="https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/motion.js"></script>
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
-  <script src="js/main.js?v=87"></script>
+  <script src="js/main.js?v=88"></script>
   <script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});}if('caches' in window){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))).catch(()=>{});}</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="js/config.js?v=87"></script>
-  <script src="js/ai-config.js?v=87"></script>
-  <script src="js/db.js?v=87"></script>
-  <script src="js/app-bridge.js?v=87"></script>
+  <script src="js/config.js?v=88"></script>
+  <script src="js/ai-config.js?v=88"></script>
+  <script src="js/db.js?v=88"></script>
+  <script src="js/app-bridge.js?v=88"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="js/lucide-setup.js?v=87"></script>
-  <script src="js/material-setup.js?v=87"></script>
+  <script src="js/lucide-setup.js?v=88"></script>
+  <script src="js/material-setup.js?v=88"></script>
   <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
   <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
-  <script src="js/ionicons-setup.js?v=87"></script>
+  <script src="js/ionicons-setup.js?v=88"></script>
 
 <!-- === GENZHUB: JANTUNG PENYAMBUNG MODUL & ISOLASI ERROR === -->
 <script>
@@ -201,7 +202,7 @@
 
   window.addEventListener("error", (ev) => {
     const src = (ev.filename || "").split("/").pop();
-    if (["Chart.js?v=87", "News.js?v=87", "Calendar.js?v=87", "Paket.js?v=87", "Cs.js?v=87", "menu.js?v=87"].includes(src)) {
+    if (["Chart.js?v=88", "News.js?v=88", "Calendar.js?v=88", "Paket.js?v=88", "Cs.js?v=88", "menu.js?v=88"].includes(src)) {
       console.warn(`[GenZHub Isolated Error] ${src}: ${ev.message}`);
       errors.push({ module: src, message: ev.message, ts: Date.now() });
     }
@@ -233,32 +234,33 @@
 })();
 </script>
 
-<script src="js/core/view-loader.js?v=87" defer></script>
-  <script src="js/modules/auth-login.js?v=87" defer></script>
-      <script src="js/modules/gfxc-hybrid-engine.js?v=87"></script>
-  <script src="Calendar.js?v=87"></script>
-  <script src="js/anti-slop.js?v=87"></script>
-  <script src="js/ui-ux-pro-max.js?v=87" defer></script>
-  <script src="js/modules/news-carousel.js?v=87" defer></script>
-  <script src="./Chart.js?v=87" defer></script>
-  <script src="./News.js?v=87" defer></script>
-  <script src="./Cs.js?v=87" defer></script>
-  <script src="./menu.js?v=87" defer></script>
-  <script src="./Paket.js?v=87" defer></script>
-  <script src="js/trading-tools.js?v=87" defer></script>
+<script src="js/core/view-loader.js?v=88" defer></script>
+  <script src="js/modules/auth-login.js?v=88" defer></script>
+      <script src="js/modules/gfxc-hybrid-engine.js?v=88"></script>
+  <script src="Calendar.js?v=88"></script>
+  <script src="js/anti-slop.js?v=88"></script>
+  <script src="js/ui-ux-pro-max.js?v=88" defer></script>
+  <script src="js/modules/news-carousel.js?v=88" defer></script>
+  <script src="./Chart.js?v=88" defer></script>
+  <script src="./News.js?v=88" defer></script>
+  <script src="./Cs.js?v=88" defer></script>
+  <script src="./menu.js?v=88" defer></script>
+  <script src="./Paket.js?v=88" defer></script>
+  <script src="js/trading-tools.js?v=88" defer></script>
   <script src="https://unpkg.com/rough-notation/lib/rough-notation.iife.js" defer></script>
-  <script src="js/rough-notation-ui.js?v=87" defer></script>
-  <script src="js/scroll-craft.js?v=87" defer></script>
-  <script src="js/agent-workflow-guard.js?v=87" defer></script>
-  <script src="js/graphify-map.js?v=87" defer></script>
-  <script src="js/google-theme.js?v=87" defer></script>
-  <script src="js/toggle-theme.js?v=87" defer></script>
-  <script src="js/calendar-midnight-sync.js?v=87" defer></script>
-  <script src="js/skeleton-screen.js?v=87" defer></script>
-  <script src="js/username-modal-fix.js?v=87" defer></script>
-  <script src="js/nemotron-realtime-sync.js?v=87" defer></script>
-  <script src="js/visual-feedback.js?v=87" defer></script>
-  <script src="js/taste-skill.js?v=87" defer></script>
-  <script src="js/emil-motion.js?v=87" defer></script>
+  <script src="js/rough-notation-ui.js?v=88" defer></script>
+  <script src="js/scroll-craft.js?v=88" defer></script>
+  <script src="js/agent-workflow-guard.js?v=88" defer></script>
+  <script src="js/graphify-map.js?v=88" defer></script>
+  <script src="js/google-theme.js?v=88" defer></script>
+  <script src="js/toggle-theme.js?v=88" defer></script>
+  <script src="js/calendar-midnight-sync.js?v=88" defer></script>
+  <script src="js/skeleton-screen.js?v=88" defer></script>
+  <script src="js/username-modal-fix.js?v=88" defer></script>
+  <script src="js/nemotron-realtime-sync.js?v=88" defer></script>
+  <script src="js/visual-feedback.js?v=88" defer></script>
+  <script src="js/taste-skill.js?v=88" defer></script>
+  <script src="js/emil-motion.js?v=88" defer></script>
+  <script src="js/impeccable-polish.js?v=88" defer></script>
 </body>
 </html>
