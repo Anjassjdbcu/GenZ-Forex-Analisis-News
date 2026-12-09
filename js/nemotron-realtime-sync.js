@@ -1,10 +1,10 @@
-/* === GENZ FOREX: SAFE DOM SYNC FOR KELUARGA NEMOTRON & ALL-NVIDIA (v=80) === */
+/* === GENZ FOREX: LEAF-LOCKED DOM SYNC FOR KELUARGA NEMOTRON & ALL-NVIDIA (v=81) === */
 (() => {
   "use strict";
 
   const DESK_CONFIG = [
     {
-      match: /Nemotron\s*3\s*Ultra\s*550B/i,
+      match: /^NVIDIA\s+Nemotron\s*3\s*Ultra\s*550B$/i,
       key: "ultra",
       modelLabel: "NVIDIA (NEMOTRON-3-ULTRA-550B-A55B)",
       sources: [
@@ -13,7 +13,7 @@
       ]
     },
     {
-      match: /Nemotron\s*3\.5\s*Lightning/i,
+      match: /^NVIDIA\s+Nemotron\s*3\.5\s*Lightning$/i,
       key: "lightning",
       modelLabel: "NVIDIA (NEMOTRON-3.5-LIGHTNING-30B-A3B)",
       sources: [
@@ -22,7 +22,7 @@
       ]
     },
     {
-      match: /Nemotron\s*3\.5\s*Super/i,
+      match: /^NVIDIA\s+Nemotron\s*3\.5\s*Super$/i,
       key: "super",
       modelLabel: "NVIDIA (NEMOTRON-3.5-SUPER-VL-120B-A12B)",
       sources: [
@@ -31,7 +31,7 @@
       ]
     },
     {
-      match: /Nemotron\s*Bolt\s*&\s*Nano/i,
+      match: /^NVIDIA\s+Nemotron\s*Bolt\s*&\s*Nano$/i,
       key: "nano",
       modelLabel: "NVIDIA (NEMOTRON-3-NANO-30B-A3B)",
       sources: [
@@ -61,8 +61,21 @@
       .trim();
   }
 
-  function isFollowingNode(anchor, target) {
+  function normSpaces(str) {
+    return (str || "").replace(/\s+/g, " ").trim();
+  }
+
+  /* Pastikan target berada SETELAH anchor dan BUKAN leluhur/keturunan anchor */
+  function isStrictlyAfter(anchor, target) {
+    if (!anchor || !target || anchor === target) return false;
+    if (anchor.contains(target) || target.contains(anchor)) return false;
     return Boolean(anchor.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING);
+  }
+
+  function getLeafNodes(root) {
+    return Array.from(root.querySelectorAll("h1, h2, h3, h4, h5, p, span, div, strong")).filter(
+      (el) => el.children.length === 0
+    );
   }
 
   function findIsolatedSlide(titleNode) {
@@ -70,11 +83,9 @@
     let best = cur;
     while (cur && cur !== document.body) {
       const txt = cur.textContent || "";
-      const slideTitles =
-        txt.match(/NVIDIA\s+Nemotron\s+(?:3\s+Ultra\s+550B|3\.5\s+Lightning|3\.5\s+Super|Bolt\s*&\s*Nano)/gi) || [];
-      if (slideTitles.length > 1) {
-        break;
-      }
+      const slideCount =
+        (txt.match(/NVIDIA\s+Nemotron\s+(?:3\s+Ultra\s+550B|3\.5\s+Lightning|3\.5\s+Super|Bolt\s*&\s*Nano)/gi) || []).length;
+      if (slideCount > 1) break;
       best = cur;
       if (txt.includes("RINGKASAN NVIDIA NEMOTRON")) {
         return cur;
@@ -89,29 +100,25 @@
 
     const totalSources = report.total_sources || 22;
     const updatedTime = report.updated_time || "";
-    const allElements = Array.from(document.querySelectorAll("h1, h2, h3, h4, p, div, span"));
+    const leafNodes = getLeafNodes(document);
 
     for (const cfg of DESK_CONFIG) {
       const deskData = report.desks.find((d) => d.desk_key === cfg.key);
       if (!deskData) continue;
 
-      // Cari judul asli kartu (bukan baris RINGKASAN) dan JANGAN ubah teks judulnya
-      const titleNode = allElements.find((el) => {
-        if (el.children.length > 3) return false;
-        const txt = (el.textContent || "").trim();
-        return txt.length < 48 && cfg.match.test(txt) && !/^RINGKASAN/i.test(txt);
-      });
-
+      const titleNode = leafNodes.find((el) => cfg.match.test(normSpaces(el.textContent)));
       if (!titleNode) continue;
+
       const slide = findIsolatedSlide(titleNode);
       if (!slide) continue;
 
-      // 1. Perbarui hanya baris meta kecil tepat di bawah judul ("Auto 2 Jam (...) • 22 Sumber • Geser →")
-      const metaNode = Array.from(slide.querySelectorAll("p, span, div")).find((el) => {
-        if (el === titleNode || titleNode.contains(el) || el.children.length > 0) return false;
-        if (!isFollowingNode(titleNode, el)) return false;
-        const t = (el.textContent || "").trim();
-        return /Auto\s+2\s+Jam/i.test(t) || /\d+\s+Sumber/i.test(t);
+      const slideLeaves = getLeafNodes(slide);
+
+      // 1. Perbarui hanya baris meta kecil di bawah judul ("Auto 2 Jam (...) • 22 Sumber • Geser →")
+      const metaNode = slideLeaves.find((el) => {
+        if (!isStrictlyAfter(titleNode, el)) return false;
+        const t = normSpaces(el.textContent);
+        return /^Auto\s+2\s+Jam/i.test(t) || /^\d+\s+Sumber/i.test(t);
       });
       if (metaNode) {
         metaNode.textContent = updatedTime
@@ -119,12 +126,10 @@
           : `Auto 2 Jam • ${totalSources} Sumber • Geser →`;
       }
 
-      // 2. Perbarui daftar lencana sumber berita dengan class & style asli Gambar 2
-      const pillElements = Array.from(slide.querySelectorAll("span, div, button")).filter((el) => {
-        if (el === titleNode || titleNode.contains(el) || el.children.length > 0) return false;
-        return KNOWN_PILL_LABELS.has((el.textContent || "").trim());
-      });
-
+      // 2. Perbarui lencana sumber berita sesuai posisi Nemotron dengan gaya asli kartu
+      const pillElements = slideLeaves.filter((el) =>
+        KNOWN_PILL_LABELS.has(normSpaces(el.textContent))
+      );
       if (pillElements.length > 0) {
         const pillContainer = pillElements[0].parentElement;
         const tag = pillElements[0].tagName.toLowerCase();
@@ -142,29 +147,27 @@
           .join("");
       }
 
-      // 3. Perbarui model label & isi paragraf HANYA yang berada SETELAH "RINGKASAN NVIDIA NEMOTRON ..."
-      const summaryHeading = Array.from(slide.querySelectorAll("p, span, div, h4")).find((el) =>
-        /^RINGKASAN NVIDIA NEMOTRON/i.test((el.textContent || "").trim())
+      // 3. Perbarui model label & paragraf ringkasan di dalam kotak RINGKASAN bawah kartu
+      const updatedLeaves = getLeafNodes(slide);
+      const summaryHeading = updatedLeaves.find((el) =>
+        /^RINGKASAN NVIDIA NEMOTRON/i.test(normSpaces(el.textContent))
       );
 
       if (summaryHeading) {
-        const followingNodes = Array.from(slide.querySelectorAll("p, span, div")).filter(
-          (el) => el !== summaryHeading && el.children.length === 0 && isFollowingNode(summaryHeading, el)
-        );
+        const afterSummary = updatedLeaves.filter((el) => isStrictlyAfter(summaryHeading, el));
 
-        const modelNode = followingNodes.find((el) =>
-          /^NVIDIA\s*\(/i.test((el.textContent || "").trim())
+        const modelNode = afterSummary.find((el) =>
+          /^NVIDIA\s*\(/i.test(normSpaces(el.textContent))
         );
         if (modelNode) {
           modelNode.textContent = deskData.model_label || cfg.modelLabel;
         }
 
-        const paragraphNode = followingNodes.find((el) => {
+        const paragraphNode = afterSummary.find((el) => {
           if (el === modelNode) return false;
-          const t = (el.textContent || "").trim();
+          const t = normSpaces(el.textContent);
           return (
             t.length > 25 &&
-            !cfg.match.test(t) &&
             !/^NVIDIA\s*\(/i.test(t) &&
             !/^Ringkasan AI Aktif/i.test(t) &&
             !/^BERITA MAKRO/i.test(t)
@@ -182,73 +185,84 @@
     const synth = report && report.all_nvidia_summary;
     if (!synth) return;
 
-    const nodes = Array.from(document.querySelectorAll("h1, h2, h3, h4, p, div, span"));
-    const headerNode = nodes.find((el) =>
-      (el.textContent || "").trim().includes("Ringkasan Berita & All-NVIDIA")
+    // Cari leaf node judul "Ringkasan Berita & All-NVIDIA" (bukan container luar)
+    const headerNode = getLeafNodes(document).find((el) =>
+      /^Ringkasan Berita\s*&\s*All-NVIDIA$/i.test(normSpaces(el.textContent))
     );
     if (!headerNode) return;
 
-    const section =
-      headerNode.closest("section, article, div[class]")?.parentElement || headerNode.parentElement;
+    // Naik ke kontainer section khusus All-NVIDIA tanpa menyentuh carousel Nemotron di atas
+    let section = headerNode.parentElement;
+    while (section && section !== document.body) {
+      const txt = section.textContent || "";
+      if (/NVIDIA\s+Nemotron\s+3\s+Ultra/i.test(txt)) {
+        section = null;
+        break;
+      }
+      if (txt.includes("ARAH DOLAR AS") && txt.includes("ARAH EMAS")) {
+        break;
+      }
+      section = section.parentElement;
+    }
     if (!section) return;
 
-    section.querySelectorAll("p, span, div").forEach((el) => {
-      if (el.children.length > 0 || !isFollowingNode(headerNode, el)) return;
-      const t = (el.textContent || "").trim();
+    const sectionLeaves = getLeafNodes(section);
+
+    // 1. Update subtitle model & jumlah sumber di header All-NVIDIA
+    sectionLeaves.forEach((el) => {
+      if (!isStrictlyAfter(headerNode, el)) return;
+      const t = normSpaces(el.textContent);
       if (t.includes("llama-3.3-nemotron") || /^Update\s+\d{2}\.\d{2}\s+WIB/i.test(t)) {
         const timeStr = synth.updated_time || report.updated_time || "Real-Time";
         const modelStr = synth.model_label || "nemotron-3-ultra-550b-a55b";
         el.textContent = `Update ${timeStr} • Auto 2 Jam (${modelStr})`;
       }
-      if (/RINGKASAN BERITA UTAMA \d+ SUMBER/i.test(t)) {
+      if (/^RINGKASAN BERITA UTAMA \d+ SUMBER/i.test(t)) {
         el.textContent = `RINGKASAN BERITA UTAMA ${report.total_sources || 22} SUMBER & PENJELASAN DAMPAKNYA`;
       }
     });
 
-    const dxyLabel = Array.from(section.querySelectorAll("p, span, div")).find(
-      (el) => isFollowingNode(headerNode, el) && /ARAH DOLAR AS\s*\(USD\s*\/\s*DXY\)/i.test((el.textContent || "").trim())
+    // 2. Update kotak ARAH DOLAR AS (USD / DXY)
+    const dxyLabel = sectionLeaves.find((el) =>
+      /^ARAH DOLAR AS\s*\(USD\s*\/\s*DXY\)$/i.test(normSpaces(el.textContent))
     );
     if (dxyLabel && dxyLabel.parentElement && synth.dxy) {
-      const box = dxyLabel.parentElement;
-      const texts = Array.from(box.querySelectorAll("p, span, div")).filter(
-        (el) => el !== dxyLabel && el.children.length === 0 && isFollowingNode(dxyLabel, el)
+      const boxLeaves = getLeafNodes(dxyLabel.parentElement).filter((el) =>
+        isStrictlyAfter(dxyLabel, el)
       );
-      if (texts[0] && synth.dxy.bias) texts[0].textContent = cleanText(synth.dxy.bias);
-      if (texts[1] && synth.dxy.analysis) texts[1].textContent = cleanText(synth.dxy.analysis);
+      if (boxLeaves[0] && synth.dxy.bias) boxLeaves[0].textContent = cleanText(synth.dxy.bias);
+      if (boxLeaves[1] && synth.dxy.analysis) boxLeaves[1].textContent = cleanText(synth.dxy.analysis);
     }
 
-    const goldLabel = Array.from(section.querySelectorAll("p, span, div")).find(
-      (el) => isFollowingNode(headerNode, el) && /ARAH EMAS\s*\(XAU\/USD\)/i.test((el.textContent || "").trim())
+    // 3. Update kotak ARAH EMAS (XAU/USD)
+    const goldLabel = sectionLeaves.find((el) =>
+      /^ARAH EMAS\s*\(XAU\/USD\)$/i.test(normSpaces(el.textContent))
     );
     if (goldLabel && goldLabel.parentElement && synth.gold) {
-      const box = goldLabel.parentElement;
-      const texts = Array.from(box.querySelectorAll("p, span, div")).filter(
-        (el) => el !== goldLabel && el.children.length === 0 && isFollowingNode(goldLabel, el)
+      const boxLeaves = getLeafNodes(goldLabel.parentElement).filter((el) =>
+        isStrictlyAfter(goldLabel, el)
       );
-      if (texts[0] && synth.gold.bias) texts[0].textContent = cleanText(synth.gold.bias);
-      if (texts[1] && synth.gold.analysis) texts[1].textContent = cleanText(synth.gold.analysis);
+      if (boxLeaves[0] && synth.gold.bias) boxLeaves[0].textContent = cleanText(synth.gold.bias);
+      if (boxLeaves[1] && synth.gold.analysis) boxLeaves[1].textContent = cleanText(synth.gold.analysis);
     }
 
-    const impactHeader = Array.from(section.querySelectorAll("p, span, div")).find(
-      (el) =>
-        isFollowingNode(headerNode, el) &&
-        /RINGKASAN BERITA UTAMA .* PENJELASAN DAMPAKNYA/i.test((el.textContent || "").trim())
+    // 4. Update kotak RINGKASAN BERITA UTAMA & PENJELASAN DAMPAKNYA
+    const impactHeader = sectionLeaves.find((el) =>
+      /^RINGKASAN BERITA UTAMA .* PENJELASAN DAMPAKNYA$/i.test(normSpaces(el.textContent))
     );
     if (impactHeader && impactHeader.parentElement && synth.main_impact) {
-      const box = impactHeader.parentElement;
-      const headlineEl = Array.from(box.querySelectorAll("h3, h4, strong, p, div")).find(
-        (el) => el !== impactHeader && el.children.length === 0 && isFollowingNode(impactHeader, el)
+      const boxLeaves = getLeafNodes(impactHeader.parentElement).filter((el) =>
+        isStrictlyAfter(impactHeader, el)
       );
+      const headlineEl = boxLeaves[0];
       if (headlineEl && synth.main_impact.title) {
         headlineEl.textContent = cleanText(synth.main_impact.title);
       }
-      const descCandidates = Array.from(box.querySelectorAll("p, div")).filter((el) => {
-        if (el === impactHeader || el === headlineEl || el.children.length > 0) return false;
-        if (!isFollowingNode(impactHeader, el)) return false;
-        return (el.textContent || "").trim().length > 35;
-      });
-      if (descCandidates[0] && synth.main_impact.explanation) {
-        descCandidates[0].textContent = cleanText(synth.main_impact.explanation);
+      const descEl = boxLeaves.find(
+        (el) => el !== headlineEl && normSpaces(el.textContent).length > 35
+      );
+      if (descEl && synth.main_impact.explanation) {
+        descEl.textContent = cleanText(synth.main_impact.explanation);
       }
     }
   }
