@@ -1,4 +1,4 @@
-/* === GENZ FOREX: USERNAME MODAL AUTO-TRIGGER & SUPABASE SYNC (v=76) === */
+/* === GENZ FOREX: PERMANENT USERNAME MODAL WITH 2-STEP CONFIRMATION (v=77) === */
 (() => {
   "use strict";
 
@@ -30,30 +30,29 @@
     return `gf_trader_username_value_${userId || "guest"}`;
   }
 
-  function isUsernameConfirmed(userId) {
+  function getPermanentUsername(session) {
+    if (!session || !session.user) return "";
+    const uid = session.user.id;
+    const meta = session.user.user_metadata || {};
+    const metaUsername = (meta.username || meta.trader_name || "").trim();
+    if (metaUsername) return metaUsername;
+
     try {
-      return localStorage.getItem(getConfirmedKey(userId)) === "1";
-    } catch (_) {
-      return false;
-    }
+      if (localStorage.getItem(getConfirmedKey(uid)) === "1") {
+        return (localStorage.getItem(getValueKey(uid)) || "").trim();
+      }
+    } catch (_) {}
+    return "";
   }
 
-  function getSavedCustomName(userId) {
-    try {
-      return localStorage.getItem(getValueKey(userId)) || "";
-    } catch (_) {
-      return "";
-    }
-  }
-
-  function saveCustomNameLocal(userId, name) {
+  function lockPermanentUsernameLocal(userId, name) {
     try {
       localStorage.setItem(getConfirmedKey(userId), "1");
       localStorage.setItem(getValueKey(userId), name);
     } catch (_) {}
   }
 
-  /* 1. Bedakan cek ketersediaan username vs cek profil awal di Supabase */
+  /* 1. Tangani cek ketersediaan nama Supabase tanpa false-positive 406 */
   const origFetch = window.fetch.bind(window);
   window.fetch = async function (input, init) {
     const url = typeof input === "string" ? input : (input && input.url) || "";
@@ -109,7 +108,6 @@
     return response;
   };
 
-  /* 2. Temukan & kontrol modal "Buat Nama Trader Kamu" */
   function findUsernameModal() {
     const direct = document.querySelector(
       "#usernameModal, #modalUsername, #createUsernameModal, [data-username-modal]"
@@ -140,20 +138,20 @@
     return titleEl.closest("section, form, div") || titleEl.parentElement;
   }
 
-  function applyCustomNameToHeader(customName) {
-    if (!customName) return;
+  function applyPermanentNameToHeader(fixedName) {
+    if (!fixedName) return;
     const candidates = Array.from(document.querySelectorAll("span, div, p, strong"));
     for (const el of candidates) {
       if (el.children.length > 1) continue;
       const txt = (el.textContent || "").trim();
       if (txt.startsWith("Akun:")) {
-        el.textContent = txt.replace(/^Akun:\s*[^(]+/, `Akun: ${customName} `);
+        el.textContent = txt.replace(/^Akun:\s*[^(]+/, `Akun: ${fixedName} `);
         break;
       }
     }
   }
 
-  async function syncMetadataToSupabase(name) {
+  async function syncPermanentNameToSupabase(name) {
     const session = getStoredSession();
     if (!session || !detectedSupabaseUrl || !detectedAnonKey) return;
     try {
@@ -174,6 +172,7 @@
     } catch (_) {}
   }
 
+  /* 2. Konfirmasi keyakinan 2 tahap di dalam modal pembuatan username */
   function bindModalEvents(modal) {
     if (!modal || modal.dataset.gfBound === "1") return;
     modal.dataset.gfBound = "1";
@@ -193,12 +192,46 @@
       );
     });
 
-    if (inputEl) {
-      inputEl.addEventListener("input", () => {
-        lastSupabaseIssue = null;
-        if (statusEl) statusEl.textContent = "";
-      });
+    if (!inputEl || !submitBtn) return;
+
+    let isConfirmedStep = false;
+
+    const confirmBox = document.createElement("div");
+    confirmBox.setAttribute("data-gf-confirm-box", "1");
+    confirmBox.style.cssText =
+      "display:none;margin-top:12px;padding:12px 14px;border-radius:12px;" +
+      "border:1px solid rgba(250,204,21,0.38);background:rgba(250,204,21,0.08);";
+
+    confirmBox.innerHTML = [
+      '<p style="margin:0 0 4px;font-size:12px;font-weight:600;opacity:0.9;">Konfirmasi Nama Trader Permanen</p>',
+      '<p data-gf-preview-name style="margin:0 0 6px;font-size:15px;font-weight:700;"></p>',
+      '<p style="margin:0 0 12px;font-size:11.5px;line-height:1.45;opacity:0.82;">',
+      "  Pastikan kamu benar-benar yakin. Setelah disimpan, nama trader bersifat permanen dan tidak dapat diubah lagi.",
+      "</p>",
+      '<div style="display:flex;gap:8px;">',
+      '  <button type="button" data-gf-reedit style="flex:1;padding:9px 10px;border-radius:10px;border:1px solid rgba(148,163,184,0.35);background:transparent;color:inherit;font-size:12px;font-weight:600;cursor:pointer;">Ubah Nama</button>',
+      '  <button type="button" data-gf-confirm-save style="flex:1.3;padding:9px 10px;border-radius:10px;border:none;background:#10b981;color:#04130d;font-size:12px;font-weight:700;cursor:pointer;">Ya, Yakin &amp; Simpan</button>',
+      "</div>"
+    ].join("");
+
+    submitBtn.insertAdjacentElement("afterend", confirmBox);
+
+    const previewNameEl = confirmBox.querySelector("[data-gf-preview-name]");
+    const reeditBtn = confirmBox.querySelector("[data-gf-reedit]");
+    const finalSaveBtn = confirmBox.querySelector("[data-gf-confirm-save]");
+
+    function resetToEditMode() {
+      isConfirmedStep = false;
+      confirmBox.style.display = "none";
+      inputEl.disabled = false;
+      submitBtn.style.display = "";
+      inputEl.focus();
     }
+
+    inputEl.addEventListener("input", () => {
+      lastSupabaseIssue = null;
+      if (statusEl) statusEl.textContent = "";
+    });
 
     if (statusEl) {
       const obs = new MutationObserver(() => {
@@ -214,28 +247,77 @@
       obs.observe(statusEl, { childList: true, characterData: true, subtree: true });
     }
 
-    if (submitBtn && inputEl) {
-      submitBtn.addEventListener("click", () => {
-        const raw = (inputEl.value || "").trim();
-        if (raw.length < 3) {
-          if (statusEl) statusEl.textContent = "Minimal 3 karakter untuk nama trader.";
+    /* Tahap 1: Tahan klik simpan pertama & minta konfirmasi keyakinan */
+    submitBtn.addEventListener(
+      "click",
+      (e) => {
+        if (isConfirmedStep) return;
+
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        const raw = (inputEl.value || "").trim().replace(/\s{2,}/g, " ");
+        inputEl.value = raw;
+
+        if (raw.length < 3 || raw.length > 24) {
+          if (statusEl) {
+            statusEl.textContent = "Nama trader harus 3 hingga 24 karakter.";
+          }
           return;
         }
-        setTimeout(() => {
-          if (lastSupabaseIssue && lastSupabaseIssue.type === "duplicate_username") return;
-          const session = getStoredSession();
-          const uid = session && session.user ? session.user.id : "guest";
-          saveCustomNameLocal(uid, raw);
-          syncMetadataToSupabase(raw);
-          applyCustomNameToHeader(raw);
-          modal.style.display = "none";
-          modal.setAttribute("aria-hidden", "true");
-        }, 450);
-      });
-    }
+
+        if (!/^[a-zA-Z0-9 _.-]+$/.test(raw)) {
+          if (statusEl) {
+            statusEl.textContent = "Gunakan huruf, angka, spasi, titik, atau garis bawah.";
+          }
+          return;
+        }
+
+        if (statusEl) statusEl.textContent = "";
+        previewNameEl.textContent = `"${raw}"`;
+        inputEl.disabled = true;
+        submitBtn.style.display = "none";
+        confirmBox.style.display = "block";
+      },
+      true
+    );
+
+    /* Jika belum yakin, kembali ubah nama */
+    reeditBtn.addEventListener("click", () => {
+      resetToEditMode();
+    });
+
+    /* Tahap 2: Sudah yakin -> kunci permanen & simpan */
+    finalSaveBtn.addEventListener("click", () => {
+      const raw = (inputEl.value || "").trim();
+      if (raw.length < 3) {
+        resetToEditMode();
+        return;
+      }
+
+      isConfirmedStep = true;
+      inputEl.disabled = false;
+      submitBtn.style.display = "";
+      confirmBox.style.display = "none";
+      submitBtn.click();
+
+      setTimeout(() => {
+        if (lastSupabaseIssue && lastSupabaseIssue.type === "duplicate_username") {
+          resetToEditMode();
+          return;
+        }
+        const session = getStoredSession();
+        const uid = session && session.user ? session.user.id : "guest";
+        lockPermanentUsernameLocal(uid, raw);
+        syncPermanentNameToSupabase(raw);
+        applyPermanentNameToHeader(raw);
+        modal.style.display = "none";
+        modal.setAttribute("aria-hidden", "true");
+      }, 500);
+    });
   }
 
-  function openUsernameModal(prefill = "") {
+  function openUsernameModal() {
     const modal = findUsernameModal();
     if (!modal) return false;
     bindModalEvents(modal);
@@ -249,14 +331,17 @@
 
     const inputEl = modal.querySelector("input");
     if (inputEl) {
-      inputEl.value = prefill;
+      inputEl.disabled = false;
+      inputEl.value = "";
       setTimeout(() => inputEl.focus(), 120);
     }
     return true;
   }
 
-  /* 3. Tambahkan tombol Ubah ringkas di samping Akun & buka modal otomatis jika belum diatur */
-  function checkAccountAndPrompt() {
+  /* 3. Pastikan TIDAK ADA tombol Ubah di Beranda & hanya buka modal jika belum punya nama fix */
+  function verifyAccountState() {
+    document.querySelectorAll("[data-gf-edit-username]").forEach((el) => el.remove());
+
     const session = getStoredSession();
     if (!session || !session.user) return false;
 
@@ -268,43 +353,27 @@
 
     if (!accountBadge) return false;
 
-    const uid = session.user.id;
-    const savedName = getSavedCustomName(uid);
-    if (savedName) {
-      applyCustomNameToHeader(savedName);
+    const badgeText = (accountBadge.textContent || "").trim();
+    const isDeveloperAccount = /^Akun:\s*Developer\b/i.test(badgeText);
+    const permanentName = getPermanentUsername(session);
+
+    if (permanentName) {
+      applyPermanentNameToHeader(permanentName);
+      return true;
     }
 
-    const parentBar = accountBadge.parentElement;
-    if (parentBar && !parentBar.querySelector("[data-gf-edit-username]")) {
-      const editBtn = document.createElement("button");
-      editBtn.type = "button";
-      editBtn.setAttribute("data-gf-edit-username", "1");
-      editBtn.textContent = "Ubah";
-      editBtn.style.cssText =
-        "margin-left:8px;padding:3px 9px;font-size:11px;font-weight:600;border-radius:999px;" +
-        "border:1px solid rgba(148,163,184,0.35);background:transparent;color:inherit;cursor:pointer;";
-      editBtn.addEventListener("click", () => {
-        openUsernameModal(getSavedCustomName(uid));
-      });
-      accountBadge.insertAdjacentElement("afterend", editBtn);
-    }
-
-    if (!isUsernameConfirmed(uid)) {
-      openUsernameModal("");
+    if (!isDeveloperAccount) {
+      openUsernameModal();
     }
     return true;
   }
 
-  window.GenZUsernameModal = {
-    open: () => openUsernameModal("")
-  };
-
   function boot() {
-    if (checkAccountAndPrompt()) return;
+    if (verifyAccountState()) return;
     let tries = 0;
     const timer = setInterval(() => {
       tries += 1;
-      if (checkAccountAndPrompt() || tries > 25) {
+      if (verifyAccountState() || tries > 25) {
         clearInterval(timer);
       }
     }, 400);
