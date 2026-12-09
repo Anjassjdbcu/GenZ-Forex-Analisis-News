@@ -1,3 +1,5 @@
+/* Delegated to News.js v109 */
+if (window.GenZNewsModule) { /* News.js owns #view-news */ }
 /* === GENZ FOREX: LEAF-LOCKED DOM SYNC FOR KELUARGA NEMOTRON & ALL-NVIDIA (v=81) === */
 (() => {
   "use strict";

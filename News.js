@@ -1,8 +1,8 @@
-/* === GENZ FOREX — JANTUNG MODUL NEWS TERPADU v108 (News.js) === */
+/* === GENZ FOREX — MODUL NEWS 5-SLIDE HALUS & AUTO 2 JAM v109 (News.js) === */
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "gf_news_master_v108";
+  const STORAGE_KEY = "gf_news_master_v109";
   const SOURCE_BADGES = [
     "Investing.com", "Bloomberg Technoz", "Bloomberg Feed",
     "CME Group", "The Feed", "CNBC", "FXStreet",
@@ -10,7 +10,7 @@
     "Economy Global", "FedWatch"
   ];
 
-  // 12 sumber asli utuh di urutan utama + 10 sumber berita ternama dicampurkan
+  // 12 sumber asli utuh di urutan atas + 10 sumber berita ternama dicampurkan
   const FEED_SOURCES = [
     { name: "Investing.com", url: "https://www.investing.com/rss/news.rss" },
     { name: "Bloomberg Technoz", url: "https://www.bloombergtechnoz.com/rss" },
@@ -37,7 +37,7 @@
   ];
 
   let boundaryTimer = null;
-  let toastTimer = null;
+  let glideRafId = null;
   let isSyncing = false;
   let renderedSlotKey = "";
   let activeSlideIdx = 0;
@@ -58,14 +58,16 @@
     const dateStr = `${y}-${m}-${d}`;
     const h = w.getHours(), min = w.getMinutes(), sec = w.getSeconds(), milli = w.getMilliseconds();
 
-    if (dateStr === "2026-12-09" && h >= 21 && h <= 23) {
-      const delayMs = ((59 - min) * 60 + (59 - sec)) * 1000 + (1000 - milli) + 1200;
-      return { slotKey: `${dateStr}-TEST-H${String(h).padStart(2, "0")}`, delayMs };
+    // Rabu malam (2026-12-09) dibiarkan tenang hingga Kamis 00.00 WIB, lalu otomatis 2 jam sekali
+    if (dateStr === "2026-12-09") {
+      const delayToThursdayMidnight = ((23 - h) * 3600 + (59 - min) * 60 + (59 - sec)) * 1000 + (1000 - milli) + 1200;
+      return { slotKey: "2026-12-09-HOLD-UNTIL-THU-00", delayMs: delayToThursdayMidnight };
     }
+
     const slotH = Math.floor(h / 2) * 2;
     const hoursLeft = (slotH + 2) - h;
     const delayMs = ((hoursLeft - 1) * 3600 + (59 - min) * 60 + (59 - sec)) * 1000 + (1000 - milli) + 1200;
-    return { slotKey: `${dateStr}-2H-H${String(slotH).padStart(2, "0")}`, delayMs };
+    return { slotKey: `${dateStr}-AUTO2H-H${String(slotH).padStart(2, "0")}`, delayMs };
   }
 
   function cleanText(raw) {
@@ -84,193 +86,6 @@
     if (/\b(agricultura|gaúcha|edição|según|mercado de ações|lululemon|gamestop|piper sandler)\b/i.test(full)) return false;
     return /(fed|fomc|powell|rate|inflation|cpi|ppi|yield|treasury|dollar|dxy|gold|xau|silver|xag|eur|gbp|jpy|yen|euro|ecb|boj|rbnz|forex|crypto|bitcoin|btc|eth|oil|crude|opec|geopolit|tariff|economy|ekonomi|emas|rupiah|suku bunga|inflasi|bank sentral)/i.test(full);
   }
-
-  function showDockSafeToast(msg) {
-    if (!document.body) return;
-    let el = document.getElementById("gf-news-toast");
-    if (!el) {
-      el = document.createElement("div");
-      el.id = "gf-news-toast";
-      el.setAttribute("role", "status");
-      el.setAttribute("aria-live", "polite");
-      document.body.appendChild(el);
-    }
-    el.textContent = msg;
-    el.classList.add("show");
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
-  }
-
-  function injectStyles() {
-    if (document.getElementById("gf-news-unified-v108-css")) return;
-    const st = document.createElement("style");
-    st.id = "gf-news-unified-v108-css";
-    st.textContent = `
-      :root, [data-theme="dark"] {
-        --gf-n-card: rgba(15, 23, 42, 0.92);
-        --gf-n-sub: rgba(10, 16, 30, 0.72);
-        --gf-n-border: rgba(148, 163, 184, 0.22);
-        --gf-n-accent: #10b981;
-        --gf-n-accent-soft: rgba(16, 185, 129, 0.14);
-        --gf-n-accent-border: rgba(16, 185, 129, 0.38);
-        --gf-n-text: #f8fafc;
-        --gf-n-muted: #94a3b8;
-      }
-      [data-theme="sunset"] {
-        --gf-n-card: rgba(32, 16, 36, 0.92);
-        --gf-n-sub: rgba(22, 10, 26, 0.76);
-        --gf-n-border: rgba(251, 146, 60, 0.26);
-        --gf-n-accent: #fb923c;
-        --gf-n-accent-soft: rgba(251, 146, 60, 0.15);
-        --gf-n-accent-border: rgba(251, 146, 60, 0.42);
-        --gf-n-text: #fff7ed;
-        --gf-n-muted: #fdba74;
-      }
-      [data-theme="cyberpunk"] {
-        --gf-n-card: rgba(10, 10, 26, 0.94);
-        --gf-n-sub: rgba(6, 6, 18, 0.8);
-        --gf-n-border: rgba(0, 245, 212, 0.28);
-        --gf-n-accent: #00f5d4;
-        --gf-n-accent-soft: rgba(0, 245, 212, 0.14);
-        --gf-n-accent-border: rgba(0, 245, 212, 0.44);
-        --gf-n-text: #f0fdfa;
-        --gf-n-muted: #67e8f9;
-      }
-      #view-news {
-        width: 100%;
-        max-width: 100%;
-        overflow-x: hidden;
-        box-sizing: border-box;
-        padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
-      }
-      .gf-tnum { font-variant-numeric: tabular-nums; }
-      .gf-news-track {
-        display: flex;
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        scroll-snap-type: x mandatory;
-        gap: 12px;
-        scroll-behavior: smooth;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-        width: 100%;
-        max-width: 100%;
-        box-sizing: border-box;
-      }
-      .gf-news-track::-webkit-scrollbar { display: none; }
-      .gf-news-slide {
-        flex: 0 0 100%;
-        width: 100%;
-        min-width: 0;
-        max-width: 100%;
-        scroll-snap-align: start;
-        border-radius: 18px;
-        border: 1px solid var(--gf-n-border);
-        background: var(--gf-n-card);
-        padding: 15px;
-        box-sizing: border-box;
-        overflow: hidden;
-        transition: border-color 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
-      }
-      .gf-slide-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; }
-      .gf-slide-title-wrap { flex: 1 1 auto; min-width: 0; }
-      .gf-pill-accent {
-        flex: 0 1 auto;
-        max-width: 54%;
-        border: 1px solid var(--gf-n-accent-border);
-        background: var(--gf-n-accent-soft);
-        color: var(--gf-n-accent);
-        border-radius: 999px;
-        padding: 5px 10px;
-        font-size: 10px;
-        font-weight: 700;
-        line-height: 1.25;
-        text-align: center;
-        white-space: normal;
-        word-break: break-word;
-        box-sizing: border-box;
-      }
-      .gf-src-chip {
-        border: 1px solid var(--gf-n-accent-border);
-        background: var(--gf-n-accent-soft);
-        color: var(--gf-n-text);
-        border-radius: 8px;
-        padding: 4px 8px;
-        font-size: 10px;
-        font-weight: 600;
-        max-width: 100%;
-        word-break: break-word;
-      }
-      .gf-inner-box {
-        border: 1px solid var(--gf-n-accent-border);
-        background: var(--gf-n-sub);
-        border-radius: 14px;
-        padding: 13px;
-        margin-top: 12px;
-        width: 100%;
-        box-sizing: border-box;
-        overflow: hidden;
-      }
-      .gf-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; width: 100%; box-sizing: border-box; }
-      .gf-box-usd { border: 1px solid rgba(16, 185, 129, 0.38); background: rgba(6, 44, 38, 0.45); border-radius: 14px; padding: 10px; min-width: 0; overflow: hidden; word-wrap: break-word; }
-      .gf-box-gold { border: 1px solid rgba(244, 63, 94, 0.38); background: rgba(54, 16, 28, 0.45); border-radius: 14px; padding: 10px; min-width: 0; overflow: hidden; word-wrap: break-word; }
-      .gf-sub-feed { border: 1px solid var(--gf-n-border); background: var(--gf-n-sub); border-radius: 14px; padding: 11px; margin-top: 12px; width: 100%; box-sizing: border-box; overflow: hidden; }
-      .gf-feed-card { padding: 9px 10px; border-radius: 10px; background: var(--gf-n-card); border: 1px solid var(--gf-n-border); margin-top: 8px; min-width: 0; overflow: hidden; word-wrap: break-word; }
-      .gf-nav-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding: 0 2px; width: 100%; box-sizing: border-box; }
-      .gf-dots { display: flex; align-items: center; gap: 6px; }
-      .gf-dot {
-        width: 8px; height: 8px; border-radius: 999px; border: none; padding: 0;
-        background: rgba(148, 163, 184, 0.35); cursor: pointer;
-        transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), width 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
-      }
-      .gf-dot.active { width: 22px; background: var(--gf-n-accent); }
-      .gf-slide-btn {
-        min-height: 36px;
-        border: 1px solid var(--gf-n-border);
-        background: var(--gf-n-card);
-        color: var(--gf-n-text);
-        border-radius: 999px;
-        padding: 5px 13px;
-        font-size: 11px;
-        font-weight: 700;
-        cursor: pointer;
-        transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), border-color 140ms ease;
-      }
-      .gf-slide-btn:active, [data-gf-force-news]:active { transform: scale(0.96); }
-      .gf-slide-btn:focus-visible, .gf-dot:focus-visible, [data-gf-force-news]:focus-visible { outline: 2px solid var(--gf-n-accent); outline-offset: 2px; }
-      .gf-skel { border-radius: 10px; background: rgba(148, 163, 184, 0.14); animation: gfPulse 1.3s ease-in-out infinite; }
-      @keyframes gfPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.9; } }
-      #gf-news-toast {
-        position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom, 0px));
-        transform: translate(-50%, 10px); opacity: 0; pointer-events: none; z-index: 90;
-        padding: 7px 14px; border-radius: 999px; font-size: 11px; font-weight: 700;
-        background: var(--gf-n-card); color: var(--gf-n-accent); border: 1px solid var(--gf-n-accent-border);
-        transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
-      }
-      #gf-news-toast.show { opacity: 1; transform: translate(-50%, 0); }
-      @media (prefers-reduced-motion: reduce) {
-        .gf-news-track { scroll-behavior: auto; }
-        .gf-skel { animation: none; opacity: 0.6; }
-        .gf-slide-btn, .gf-dot, #gf-news-toast { transition: none; }
-      }
-    `;
-    document.head.appendChild(st);
-  }
-
-  function renderSkeleton(sec) {
-    if (!sec || sec.querySelector("#gfNewsCarouselTrack")) return;
-    injectStyles();
-    sec.setAttribute("aria-busy", "true");
-    sec.innerHTML = `
-      <div class="gf-news-slide" aria-label="Memuat ringkasan berita">
-        <div class="gf-skel" style="height:20px;width:58%;"></div>
-        <div class="gf-skel" style="height:12px;width:42%;margin-top:8px;"></div>
-        <div class="gf-skel" style="height:110px;width:100%;margin-top:14px;"></div>
-        <div class="gf-skel" style="height:140px;width:100%;margin-top:12px;"></div>
-      </div>
-    `;
-  }
-
   async function fetchFreshArticles() {
     const articles = [];
     const seen = new Set();
@@ -390,6 +205,208 @@
       ]
     };
   }
+  function injectStyles() {
+    if (document.getElementById("gf-news-unified-v109-css")) return;
+    const st = document.createElement("style");
+    st.id = "gf-news-unified-v109-css";
+    st.textContent = `
+      :root, [data-theme="dark"] {
+        --gf-n-card: rgba(15, 23, 42, 0.92);
+        --gf-n-sub: rgba(10, 16, 30, 0.72);
+        --gf-n-border: rgba(148, 163, 184, 0.22);
+        --gf-n-accent: #10b981;
+        --gf-n-accent-soft: rgba(16, 185, 129, 0.14);
+        --gf-n-accent-border: rgba(16, 185, 129, 0.38);
+        --gf-n-text: #f8fafc;
+        --gf-n-muted: #94a3b8;
+      }
+      [data-theme="sunset"] {
+        --gf-n-card: rgba(32, 16, 36, 0.92);
+        --gf-n-sub: rgba(22, 10, 26, 0.76);
+        --gf-n-border: rgba(251, 146, 60, 0.26);
+        --gf-n-accent: #fb923c;
+        --gf-n-accent-soft: rgba(251, 146, 60, 0.15);
+        --gf-n-accent-border: rgba(251, 146, 60, 0.42);
+        --gf-n-text: #fff7ed;
+        --gf-n-muted: #fdba74;
+      }
+      [data-theme="cyberpunk"] {
+        --gf-n-card: rgba(10, 10, 26, 0.94);
+        --gf-n-sub: rgba(6, 6, 18, 0.8);
+        --gf-n-border: rgba(0, 245, 212, 0.28);
+        --gf-n-accent: #00f5d4;
+        --gf-n-accent-soft: rgba(0, 245, 212, 0.14);
+        --gf-n-accent-border: rgba(0, 245, 212, 0.44);
+        --gf-n-text: #f0fdfa;
+        --gf-n-muted: #67e8f9;
+      }
+      #view-news {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: hidden;
+        box-sizing: border-box;
+        padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+      }
+      .gf-tnum { font-variant-numeric: tabular-nums; }
+      .gf-news-track {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: flex-start;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        gap: 12px;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+      }
+      .gf-news-track::-webkit-scrollbar { display: none; }
+      .gf-news-slide {
+        flex: 0 0 100%;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        scroll-snap-align: start;
+        scroll-snap-stop: always;
+        border-radius: 18px;
+        border: 1px solid var(--gf-n-border);
+        background: var(--gf-n-card);
+        padding: 15px;
+        box-sizing: border-box;
+        overflow: hidden;
+      }
+      .gf-slide-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; }
+      .gf-slide-title-wrap { flex: 1 1 auto; min-width: 0; }
+      .gf-pill-accent {
+        flex: 0 1 auto;
+        max-width: 54%;
+        border: 1px solid var(--gf-n-accent-border);
+        background: var(--gf-n-accent-soft);
+        color: var(--gf-n-accent);
+        border-radius: 999px;
+        padding: 5px 10px;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 1.25;
+        text-align: center;
+        white-space: normal;
+        word-break: break-word;
+        box-sizing: border-box;
+        pointer-events: none;
+        user-select: none;
+        cursor: default;
+      }
+      .gf-src-chip {
+        border: 1px solid var(--gf-n-accent-border);
+        background: var(--gf-n-accent-soft);
+        color: var(--gf-n-text);
+        border-radius: 8px;
+        padding: 4px 8px;
+        font-size: 10px;
+        font-weight: 600;
+        max-width: 100%;
+        word-break: break-word;
+      }
+      .gf-inner-box {
+        border: 1px solid var(--gf-n-accent-border);
+        background: var(--gf-n-sub);
+        border-radius: 14px;
+        padding: 13px;
+        margin-top: 12px;
+        width: 100%;
+        box-sizing: border-box;
+        overflow: hidden;
+      }
+      .gf-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; width: 100%; box-sizing: border-box; }
+      .gf-box-usd { border: 1px solid rgba(16, 185, 129, 0.38); background: rgba(6, 44, 38, 0.45); border-radius: 14px; padding: 10px; min-width: 0; overflow: hidden; word-wrap: break-word; }
+      .gf-box-gold { border: 1px solid rgba(244, 63, 94, 0.38); background: rgba(54, 16, 28, 0.45); border-radius: 14px; padding: 10px; min-width: 0; overflow: hidden; word-wrap: break-word; }
+      .gf-sub-feed { border: 1px solid var(--gf-n-border); background: var(--gf-n-sub); border-radius: 14px; padding: 11px; margin-top: 12px; width: 100%; box-sizing: border-box; overflow: hidden; }
+      .gf-feed-card { padding: 9px 10px; border-radius: 10px; background: var(--gf-n-card); border: 1px solid var(--gf-n-border); margin-top: 8px; min-width: 0; overflow: hidden; word-wrap: break-word; }
+      .gf-nav-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding: 0 2px; width: 100%; box-sizing: border-box; }
+      .gf-dots { display: flex; align-items: center; gap: 6px; }
+      .gf-dot {
+        width: 8px; height: 8px; border-radius: 999px; border: none; padding: 0;
+        background: rgba(148, 163, 184, 0.35); cursor: pointer;
+        transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), width 260ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease;
+      }
+      .gf-dot.active { width: 22px; background: var(--gf-n-accent); }
+      .gf-slide-btn {
+        min-height: 36px;
+        border: 1px solid var(--gf-n-border);
+        background: var(--gf-n-card);
+        color: var(--gf-n-text);
+        border-radius: 999px;
+        padding: 5px 13px;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms ease;
+      }
+      .gf-slide-btn:active { transform: scale(0.96); }
+      .gf-slide-btn:focus-visible, .gf-dot:focus-visible { outline: 2px solid var(--gf-n-accent); outline-offset: 2px; }
+      .gf-skel { border-radius: 10px; background: rgba(148, 163, 184, 0.14); animation: gfPulse 1.3s ease-in-out infinite; }
+      @keyframes gfPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.9; } }
+      @media (prefers-reduced-motion: reduce) {
+        .gf-skel { animation: none; opacity: 0.6; }
+        .gf-slide-btn, .gf-dot { transition: none; }
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function smoothGlideTo(track, targetIdx, onDone) {
+    if (!track) return;
+    if (glideRafId) {
+      cancelAnimationFrame(glideRafId);
+      glideRafId = null;
+    }
+    const clamped = Math.min(4, Math.max(0, targetIdx));
+    activeSlideIdx = clamped;
+    if (onDone) onDone(clamped);
+
+    const stepWidth = track.clientWidth + 12;
+    const startLeft = track.scrollLeft;
+    const endLeft = clamped * stepWidth;
+    const distance = endLeft - startLeft;
+
+    if (Math.abs(distance) < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      track.scrollLeft = endLeft;
+      return;
+    }
+
+    track.style.scrollSnapType = "none";
+    const duration = 500;
+    const startTime = performance.now();
+
+    const step = (now) => {
+      const elapsed = now - startTime;
+      const t = Math.min(1, elapsed / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      track.scrollLeft = startLeft + distance * eased;
+      if (t < 1) {
+        glideRafId = requestAnimationFrame(step);
+      } else {
+        glideRafId = null;
+        track.style.scrollSnapType = "x mandatory";
+      }
+    };
+    glideRafId = requestAnimationFrame(step);
+  }
+
+  function renderSkeleton(sec) {
+    if (!sec || sec.querySelector("#gfNewsCarouselTrack")) return;
+    injectStyles();
+    sec.setAttribute("aria-busy", "true");
+    sec.innerHTML = `
+      <div class="gf-news-slide" aria-label="Memuat ringkasan berita">
+        <div class="gf-skel" style="height:20px;width:58%;"></div>
+        <div class="gf-skel" style="height:12px;width:42%;margin-top:8px;"></div>
+        <div class="gf-skel" style="height:110px;width:100%;margin-top:14px;"></div>
+        <div class="gf-skel" style="height:140px;width:100%;margin-top:12px;"></div>
+      </div>
+    `;
+  }
 
   function renderSubFeedHtml(items, clock, sectionTitle, tagLabel) {
     const listHtml = (items || []).map((it) => `
@@ -450,7 +467,7 @@
             <div style="font-size:15px;font-weight:800;line-height:1.25;color:var(--gf-n-text);">Ringkasan Berita &amp; All-NVIDIA</div>
             <div class="gf-tnum" style="font-size:10.5px;color:var(--gf-n-muted);margin-top:4px;line-height:1.4;">Update ${state.updated_wib} • Auto 2 Jam (nemotron-3-ultra-550b-a55b)</div>
           </div>
-          <button type="button" data-gf-force-news class="gf-pill-accent" style="cursor:pointer;flex-shrink:0;min-height:32px;">AUTO 2 JAM</button>
+          <span class="gf-pill-accent" aria-label="Pembaruan otomatis setiap 2 jam">AUTO 2 JAM</span>
         </div>
         <div class="gf-grid-2">
           <div class="gf-box-usd">
@@ -496,44 +513,46 @@
       d.setAttribute("aria-selected", active ? "true" : "false");
     });
 
-    const goSlide = (idx, smooth = true) => {
-      if (!track) return;
-      activeSlideIdx = Math.min(4, Math.max(0, idx));
-      track.scrollTo({ left: activeSlideIdx * track.clientWidth, behavior: smooth ? "smooth" : "auto" });
-      updateDots(activeSlideIdx);
-    };
-
     if (track && dots.length) {
       updateDots(activeSlideIdx);
-      if (activeSlideIdx > 0) requestAnimationFrame(() => goSlide(activeSlideIdx, false));
+      if (activeSlideIdx > 0) {
+        requestAnimationFrame(() => {
+          track.scrollLeft = activeSlideIdx * (track.clientWidth + 12);
+        });
+      }
+      track.addEventListener("pointerdown", () => {
+        if (glideRafId) {
+          cancelAnimationFrame(glideRafId);
+          glideRafId = null;
+          track.style.scrollSnapType = "x mandatory";
+        }
+      }, { passive: true });
       track.addEventListener("scroll", () => {
-        const w = Math.max(1, track.clientWidth);
-        activeSlideIdx = Math.min(4, Math.max(0, Math.round(track.scrollLeft / w)));
+        if (glideRafId) return;
+        const stepWidth = Math.max(1, track.clientWidth + 12);
+        activeSlideIdx = Math.min(4, Math.max(0, Math.round(track.scrollLeft / stepWidth)));
         updateDots(activeSlideIdx);
       }, { passive: true });
       dots.forEach((d) => {
-        d.addEventListener("click", () => goSlide(Number(d.dataset.slideIdx || 0)));
+        d.addEventListener("click", () => smoothGlideTo(track, Number(d.dataset.slideIdx || 0), updateDots));
         d.addEventListener("keydown", (e) => {
-          if (e.key === "ArrowRight") goSlide(activeSlideIdx + 1);
-          else if (e.key === "ArrowLeft") goSlide(activeSlideIdx - 1);
+          if (e.key === "ArrowRight") smoothGlideTo(track, activeSlideIdx + 1, updateDots);
+          else if (e.key === "ArrowLeft") smoothGlideTo(track, activeSlideIdx - 1, updateDots);
         });
       });
       const prev = document.getElementById("gfSlidePrev");
       const next = document.getElementById("gfSlideNext");
-      if (prev) prev.addEventListener("click", () => goSlide(activeSlideIdx - 1));
-      if (next) next.addEventListener("click", () => goSlide(activeSlideIdx + 1));
+      if (prev) prev.addEventListener("click", () => smoothGlideTo(track, activeSlideIdx - 1, updateDots));
+      if (next) next.addEventListener("click", () => smoothGlideTo(track, activeSlideIdx + 1, updateDots));
     }
-
-    const btn = sec.querySelector("[data-gf-force-news]");
-    if (btn) btn.addEventListener("click", () => renderNewsSnapshot(true, true));
   }
 
   function armTimer(info) {
     if (boundaryTimer) clearTimeout(boundaryTimer);
-    boundaryTimer = setTimeout(() => renderNewsSnapshot(true, false), Math.max(2000, info.delayMs));
+    boundaryTimer = setTimeout(() => renderNewsSnapshot(true), Math.max(2000, info.delayMs));
   }
 
-  async function renderNewsSnapshot(force = false, manual = false) {
+  async function renderNewsSnapshot(force = false) {
     if (isSyncing) return;
     const info = getCycleInfo();
     const sec = document.getElementById("view-news");
@@ -544,7 +563,9 @@
 
     let stored = null;
     try {
-      ["gf_news_module_cycle_v1", "gf_news_module_cycle_v2", "gf_news_5slide_v3", "gf_news_5slide_v4", "gf_news_master_5slide_v106", "gf_news_unified_5slide_v107"].forEach((k) => localStorage.removeItem(k));
+      Object.keys(localStorage).forEach((k) => {
+        if (k !== STORAGE_KEY && /^(gf_news_|gf_nemotron_)/i.test(k)) localStorage.removeItem(k);
+      });
       stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
     } catch (_) {}
 
@@ -563,7 +584,6 @@
       renderUI(next);
       armTimer(getCycleInfo());
       window.dispatchEvent(new CustomEvent("gfxc:news-updated", { detail: next }));
-      if (manual) showDockSafeToast(`Berita diperbarui (${next.updated_wib})`);
     } finally {
       isSyncing = false;
     }
@@ -578,7 +598,7 @@
       sec.className = "hidden space-y-3";
       main.appendChild(sec);
     }
-    renderNewsSnapshot(false, false);
+    renderNewsSnapshot(false);
     return sec;
   }
 
@@ -587,19 +607,19 @@
     if (window.GenZHub && typeof window.GenZHub.register === "function") {
       window.GenZHub.register("news", {
         ensureView: ensureNewsSection,
-        refresh: () => renderNewsSnapshot(true, true)
+        refresh: () => renderNewsSnapshot(true)
       });
     }
-    setInterval(() => renderNewsSnapshot(false, false), 15000);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) renderNewsSnapshot(false, false); });
+    setInterval(() => renderNewsSnapshot(false), 15000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) renderNewsSnapshot(false); });
   }
 
   window.GenZNewsModule = {
     ready: true,
-    version: "v108-all-skills",
+    version: "v109-smooth-auto2h",
     module: "News.js",
     ensureView: ensureNewsSection,
-    refresh: () => renderNewsSnapshot(true, true)
+    refresh: () => renderNewsSnapshot(true)
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
