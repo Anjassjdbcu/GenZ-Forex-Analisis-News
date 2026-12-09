@@ -868,3 +868,33 @@ header button:active,
 .ui-btn:active {
   background-color: var(--md-sys-state-pressed);
 }
+
+/* === GENZ FOREX: ICON TOGGLE THEME CONTROLS === */
+header [data-gf-theme-btn] {
+  min-width: 36px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.14s ease;
+}
+
+header [data-gf-theme-btn][aria-pressed="true"],
+header [data-gf-theme-btn].active {
+  background-color: var(--md-sys-color-primary-container, rgba(56, 189, 248, 0.16));
+  color: var(--md-sys-color-primary, #38bdf8);
+  border-color: var(--md-sys-color-primary, #38bdf8);
+}
+
+header [data-gf-theme-btn]:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary, #38bdf8);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  header [data-gf-theme-btn] {
+    transition: none !important;
+  }
+}
