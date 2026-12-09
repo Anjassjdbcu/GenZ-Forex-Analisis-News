@@ -1,8 +1,8 @@
-/* === GENZ FOREX — JANTUNG MODUL NEWS 5-SLIDE & AUTO 2 JAM (News.js) === */
+/* === GENZ FOREX — MODUL NEWS 5-SLIDE TERPADU & AUTO 2 JAM (News.js) === */
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "gf_news_master_5slide_v106";
+  const STORAGE_KEY = "gf_news_unified_5slide_v107";
   const SOURCE_BADGES = [
     "Investing.com", "Bloomberg Technoz", "Bloomberg Feed",
     "CME Group", "The Feed", "CNBC", "FXStreet",
@@ -10,7 +10,6 @@
     "Economy Global", "FedWatch"
   ];
 
-  // 12 sumber asli utuh di urutan atas + 10 sumber ternama dicampurkan
   const FEED_SOURCES = [
     { name: "Investing.com", url: "https://www.investing.com/rss/news.rss" },
     { name: "Bloomberg Technoz", url: "https://www.bloombergtechnoz.com/rss" },
@@ -38,6 +37,8 @@
 
   let boundaryTimer = null;
   let isSyncing = false;
+  let renderedSlotKey = "";
+  let activeSlideIdx = 0;
 
   function getWibDate(ms = Date.now()) {
     const d = new Date(ms);
@@ -55,7 +56,6 @@
     const dateStr = `${y}-${m}-${d}`;
     const h = w.getHours(), min = w.getMinutes(), sec = w.getSeconds(), milli = w.getMilliseconds();
 
-    // Tes jam 21.00-23.00 WIB, lalu mulai 00.00 WIB otomatis tetap 2 jam sekali
     if (dateStr === "2026-12-09" && h >= 21 && h <= 23) {
       const delayMs = ((59 - min) * 60 + (59 - sec)) * 1000 + (1000 - milli) + 1200;
       return { slotKey: `${dateStr}-TEST-H${String(h).padStart(2, "0")}`, delayMs };
@@ -75,19 +75,27 @@
       .replace(/\s+/g, " ")
       .trim();
   }
+
+  function isRelevantMarketNews(title, summary) {
+    const full = `${title} ${summary}`.toLowerCase();
+    // Saring bahasa non-Inggris/Indonesia (mis. Portugis/Spanyol) & saham ritel non-makro
+    if (/\b(agricultura|gaúcha|edição|según|mercado de ações|lululemon|gamestop|piper sandler)\b/i.test(full)) return false;
+    return /(fed|fomc|powell|rate|inflation|cpi|ppi|yield|treasury|dollar|dxy|gold|xau|silver|xag|eur|gbp|jpy|yen|euro|ecb|boj|rbnz|forex|crypto|bitcoin|btc|eth|oil|crude|opec|geopolit|tariff|economy|ekonomi|emas|rupiah|suku bunga|inflasi|bank sentral)/i.test(full);
+  }
   async function fetchFreshArticles() {
     const articles = [];
     const seen = new Set();
     const pushItem = (source, title, summary) => {
       const t = cleanText(title);
-      if (t.length < 15) return;
+      const s = cleanText(summary || "").slice(0, 210);
+      if (t.length < 15 || !isRelevantMarketNews(t, s)) return;
       const key = t.toLowerCase();
       if (seen.has(key)) return;
       seen.add(key);
       articles.push({
         source: String(source || "Market Feed").trim(),
         title: t,
-        summary: cleanText(summary || "").slice(0, 220)
+        summary: s
       });
     };
 
@@ -97,7 +105,7 @@
         const d = await r.json();
         const arr = d?.articles || d?.news || d?.items || [];
         if (Array.isArray(arr)) {
-          for (const it of arr.slice(0, 8)) {
+          for (const it of arr.slice(0, 10)) {
             pushItem(it.source || "NVIDIA DIGEST", it.title || it.headline, it.summary || it.description);
           }
         }
@@ -114,24 +122,37 @@
           clearTimeout(tid);
           if (!res.ok) return;
           const d = await res.json();
-          for (const it of (d.items || []).slice(0, 2)) {
+          for (const it of (d.items || []).slice(0, 3)) {
             pushItem(src.name, it?.title, it?.description);
           }
         } catch (_) { clearTimeout(tid); }
       })
     );
 
-    return articles.slice(0, 22);
+    return articles.slice(0, 24);
+  }
+
+  function filterByTopic(articles, regex, fallbackOffset = 0) {
+    const matched = articles.filter((a) => regex.test(`${a.source} ${a.title} ${a.summary}`));
+    if (matched.length >= 3) return matched.slice(0, 4);
+    const extra = articles.slice(fallbackOffset, fallbackOffset + 4);
+    return [...matched, ...extra].slice(0, 4);
   }
 
   function buildState(ms, info, articles) {
     const clock = fmtClock(ms);
-    const h1 = articles[0]?.title || "Ekspektasi kebijakan suku bunga The Fed dan pergerakan imbal hasil US Treasury 10 tahun";
-    const h2 = articles[1]?.title || "Volatilitas pasar global mendorong penyesuaian posisi pada Dolar AS, Euro, dan Yen";
-    const h3 = articles[2]?.title || "Dinamika harga energi dan komoditas menjaga minat lindung nilai pada Emas";
-    const h4 = articles[3]?.title || "Pelaku pasar menanti rilis data inflasi dan proyeksi suku bunga bank sentral utama";
 
-    const joined = articles.slice(0, 6).map((a) => `${a.title} ${a.summary}`).join(" ").toLowerCase();
+    const macroList = filterByTopic(articles, /(fed|fomc|powell|rate|inflation|cpi|yield|treasury|dollar|dxy|gold|xau|silver|fedwatch|emas)/i, 0);
+    const fxCryptoList = filterByTopic(articles, /(eur|gbp|jpy|yen|euro|ecb|boj|rbnz|forex|fxstreet|crypto|bitcoin|btc|eth|coindesk)/i, 2);
+    const geoOilList = filterByTopic(articles, /(oil|crude|brent|wti|opec|geopolit|tariff|energy|economy|ekonomi|china|global)/i, 4);
+    const crossList = articles.slice(0, 4);
+
+    const hMacro = macroList[0]?.title || "Ekspektasi kebijakan suku bunga The Fed dan pergerakan imbal hasil US Treasury 10 tahun";
+    const hGold = macroList.find((a) => /(gold|xau|silver|emas)/i.test(a.title))?.title || macroList[1]?.title || "Permintaan safe-haven dan pergerakan imbal hasil riil obligasi AS";
+    const hFx = fxCryptoList[0]?.title || "Pergerakan EUR/USD, GBP/USD, USD/JPY dan likuiditas aset kripto global";
+    const hGeo = geoOilList[0]?.title || "Dinamika harga energi global dan sentimen risiko lintas kawasan";
+
+    const joined = macroList.map((a) => `${a.title} ${a.summary}`).join(" ").toLowerCase();
     const usdBull = /dollar clings|dollar rises|dxy.*peak|hawkish|fed rate|yields rise|menguat/i.test(joined);
 
     return {
@@ -140,31 +161,40 @@
       articles,
       usdBias: usdBull ? "GOOD FOR USD (Cenderung Menguat)" : "NETRAL / KONSOLIDASI",
       goldBias: usdBull ? "BAD FOR GOLD (Tertekan)" : "GOOD FOR GOLD (Cenderung Didukung)",
-      dxyText: `Indeks Dolar AS (DXY) mencermati perkembangan ${h1}, sementara pelaku pasar menunggu proyeksi kebijakan suku bunga The Fed dan pergerakan imbal hasil US Treasury tenor 10 tahun. Selama ekspektasi kebijakan moneter AS tetap ketat, pasangan EUR/USD dan USD/JPY bergerak dalam rentang teknikal terukur.`,
-      goldText: `Harga emas global (XAU/USD) merespons ${h2} serta pergerakan Dolar AS. Selama imbal hasil riil obligasi AS tidak melonjak tajam, minat beli pada area koreksi teknikal tetap terjaga sebagai aset lindung nilai.`,
+      dxyText: `Indeks Dolar AS (DXY) mencermati perkembangan ${hMacro}, sementara pelaku pasar menakar arah suku bunga The Fed dan imbal hasil US Treasury tenor 10 tahun. Selama ekspektasi kebijakan moneter AS tetap ketat, pasangan EUR/USD dan USD/JPY bergerak dalam rentang teknikal terukur.`,
+      goldText: `Harga emas global (XAU/USD) merespons ${hGold} serta arah pergerakan Dolar AS. Selama imbal hasil riil obligasi AS tidak melonjak tajam, minat beli pada area koreksi teknikal tetap terjaga sebagai aset lindung nilai.`,
       slides: [
         {
           title: "NVIDIA Nemotron 3 Ultra 550B",
           badge: "NVIDIA #1 • Makro, FedWatch & Emas",
           boxTitle: "RINGKASAN NVIDIA NEMOTRON 3 ULTRA 550B — BERITA TENTANG APA:",
           model: "NVIDIA (NEMOTRON-3.5-SUPER-VL-120B-A12B)",
-          body: `Sorotan utama pasar tertuju pada ${h1}, sementara trader menunggu proyeksi ekonomi dan arah suku bunga The Fed sebagai penentu pergerakan DXY serta Emas (XAU/USD).`,
+          body: `Sorotan utama makro tertuju pada ${hMacro}, sementara pelaku pasar menunggu arah kebijakan suku bunga The Fed dan pergerakan imbal hasil obligasi AS sebagai penentu DXY serta Emas (XAU/USD).`,
+          feedTitle: "BERITA MAKRO, FEDWATCH & EMAS (22 SUMBER)",
+          feedTag: "MAKRO & EMAS",
+          items: macroList,
           footer: "Ringkasan AI Aktif • 22 Sumber Berita"
         },
         {
           title: "NVIDIA Nemotron 3.5 Lightning",
-          badge: "NVIDIA #2 • FXStreet, Forex & Crypto Global",
+          badge: "NVIDIA #2 • FXStreet, Forex & Crypto",
           boxTitle: "RINGKASAN NVIDIA NEMOTRON 3.5 LIGHTNING — BERITA TENTANG APA:",
           model: "NVIDIA (NEMOTRON-3.5-BOLT-E4B)",
-          body: `Sentimen valas global dipengaruhi oleh ${h2}, yang memicu rotasi likuiditas jangka pendek pada pasangan mayor EUR/USD, GBP/USD, USD/JPY serta aset kripto utama.`,
+          body: `Sentimen valas dan kripto global dipengaruhi oleh ${hFx}, yang memicu rotasi likuiditas jangka pendek pada pasangan mayor EUR/USD, GBP/USD, USD/JPY serta Bitcoin.`,
+          feedTitle: "BERITA FOREX MAYOR & CRYPTO GLOBAL",
+          feedTag: "FOREX & CRYPTO",
+          items: fxCryptoList,
           footer: "Ringkasan AI Aktif • 22 Sumber Berita"
         },
         {
           title: "NVIDIA Nemotron 3.5 Super",
-          badge: "NVIDIA #3 • Geopolitik, Oil & Economy Global",
+          badge: "NVIDIA #3 • Geopolitik, Oil & Economy",
           boxTitle: "RINGKASAN NVIDIA NEMOTRON 3.5 SUPER — BERITA TENTANG APA:",
           model: "NVIDIA RINGKASAN",
-          body: `Dari sisi geopolitik dan komoditas energi, perkembangan ${h3} turut menjaga minat investor terhadap aset safe-haven Emas (XAU/USD) serta memengaruhi mata uang berbasis komoditas.`,
+          body: `Dari sisi geopolitik, komoditas energi, dan ekonomi global, perkembangan ${hGeo} turut menjaga minat lindung nilai pada Emas (XAU/USD) serta mata uang komoditas.`,
+          feedTitle: "BERITA GEOPOLITIK, OIL & EKONOMI GLOBAL",
+          feedTag: "GEO & OIL",
+          items: geoOilList,
           footer: "22 Sumber Berita Terhubung"
         },
         {
@@ -172,7 +202,10 @@
           badge: "NVIDIA #4 • Intisari Lintas 22 Sumber",
           boxTitle: "RINGKASAN NVIDIA NEMOTRON BOLT & NANO — BERITA TENTANG APA:",
           model: "NVIDIA (NEMOTRON-3.5-BOLT-E4B)",
-          body: `Intisari lintas sumber menyoroti ${h1} dan ${h4}. Sentimen pasar global bergantung pada sinyal kebijakan bank sentral dan konfirmasi struktur harga di level kunci.`,
+          body: `Intisari lintas sumber menyoroti ${hMacro} dan ${hFx}. Pelaku pasar mencermati konfirmasi struktur harga pada level kunci sebelum eksekusi di sesi aktif.`,
+          feedTitle: "INTISARI LINTAS 22 SUMBER & SESI AKTIF",
+          feedTag: "INTISARI KILAT",
+          items: crossList,
           footer: "Ringkasan AI Aktif • 22 Sumber Berita"
         }
       ]
@@ -183,22 +216,50 @@
     const st = document.createElement("style");
     st.id = "gf-news-5slide-css";
     st.textContent = `
-      .gf-news-track{display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none;width:100%}
+      #view-news{width:100%;max-width:100%;overflow-x:hidden;box-sizing:border-box}
+      .gf-news-track{display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none;width:100%;max-width:100%;box-sizing:border-box}
       .gf-news-track::-webkit-scrollbar{display:none}
-      .gf-news-slide{flex:0 0 100%;min-width:100%;max-width:100%;scroll-snap-align:start;border-radius:18px;border:1px solid rgba(148,163,184,.22);background:rgba(15,23,42,.88);padding:16px;box-sizing:border-box}
-      .gf-pill-green{border:1px solid rgba(16,185,129,.42);background:rgba(16,185,129,.12);color:#34d399;border-radius:999px;padding:4px 10px;font-size:10.5px;font-weight:700;white-space:nowrap}
-      .gf-src-chip{border:1px solid rgba(16,185,129,.35);background:rgba(6,45,38,.45);color:#6ee7b7;border-radius:8px;padding:4px 9px;font-size:10.5px;font-weight:600}
-      .gf-inner-emerald{border:1px solid rgba(16,185,129,.32);background:rgba(6,38,33,.4);border-radius:14px;padding:14px;margin-top:12px}
-      .gf-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-      .gf-box-usd{border:1px solid rgba(16,185,129,.35);background:rgba(6,44,38,.42);border-radius:14px;padding:12px}
-      .gf-box-gold{border:1px solid rgba(244,63,94,.35);background:rgba(54,16,28,.42);border-radius:14px;padding:12px}
-      .gf-nav-bar{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding:0 4px}
+      .gf-news-slide{flex:0 0 100%;width:100%;min-width:0;max-width:100%;scroll-snap-align:start;border-radius:18px;border:1px solid rgba(148,163,184,.22);background:rgba(15,23,42,.9);padding:14px;box-sizing:border-box;overflow:hidden}
+      .gf-slide-head{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0}
+      .gf-slide-title-wrap{flex:1 1 auto;min-width:0}
+      .gf-pill-green{flex:0 1 auto;max-width:54%;border:1px solid rgba(16,185,129,.42);background:rgba(16,185,129,.12);color:#34d399;border-radius:999px;padding:5px 10px;font-size:10px;font-weight:700;line-height:1.25;text-align:center;white-space:normal;word-break:break-word;box-sizing:border-box}
+      .gf-src-chip{border:1px solid rgba(16,185,129,.35);background:rgba(6,45,38,.45);color:#6ee7b7;border-radius:8px;padding:4px 8px;font-size:10px;font-weight:600;max-width:100%;word-break:break-word}
+      .gf-inner-emerald{border:1px solid rgba(16,185,129,.32);background:rgba(6,38,33,.42);border-radius:14px;padding:12px;margin-top:12px;width:100%;box-sizing:border-box;overflow:hidden}
+      .gf-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;width:100%;box-sizing:border-box}
+      .gf-box-usd{border:1px solid rgba(16,185,129,.35);background:rgba(6,44,38,.45);border-radius:14px;padding:10px;min-width:0;overflow:hidden;word-wrap:break-word;overflow-wrap:break-word}
+      .gf-box-gold{border:1px solid rgba(244,63,94,.35);background:rgba(54,16,28,.45);border-radius:14px;padding:10px;min-width:0;overflow:hidden;word-wrap:break-word;overflow-wrap:break-word}
+      .gf-sub-feed{border:1px solid rgba(148,163,184,.18);background:rgba(10,16,30,.68);border-radius:14px;padding:11px;margin-top:12px;width:100%;box-sizing:border-box;overflow:hidden}
+      .gf-feed-card{padding:9px 10px;border-radius:10px;background:rgba(15,23,42,.82);border:1px solid rgba(148,163,184,.14);margin-top:8px;min-width:0;overflow:hidden;word-wrap:break-word;overflow-wrap:break-word}
+      .gf-nav-bar{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding:0 2px;width:100%;box-sizing:border-box}
       .gf-dots{display:flex;align-items:center;gap:6px}
       .gf-dot{width:8px;height:8px;border-radius:999px;border:none;padding:0;background:rgba(148,163,184,.35);cursor:pointer;transition:all .2s}
       .gf-dot.active{width:22px;background:#34d399}
-      .gf-slide-btn{border:1px solid rgba(148,163,184,.25);background:rgba(15,23,42,.8);color:#e2e8f0;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;cursor:pointer}
+      .gf-slide-btn{border:1px solid rgba(148,163,184,.25);background:rgba(15,23,42,.85);color:#e2e8f0;border-radius:999px;padding:4px 11px;font-size:11px;font-weight:700;cursor:pointer}
     `;
     document.head.appendChild(st);
+  }
+
+  function renderSubFeedHtml(items, clock, sectionTitle, tagLabel) {
+    const listHtml = (items || []).map((it) => `
+      <div class="gf-feed-card">
+        <div style="display:flex;justify-content:space-between;gap:6px;font-size:9.5px;font-weight:700;color:#fbbf24;text-transform:uppercase;">
+          <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${String(it.source).replace(/</g, "&lt;")}</span>
+          <span style="color:#94a3b8;flex-shrink:0;">${clock}</span>
+        </div>
+        <div style="font-size:11.5px;font-weight:700;color:#f1f5f9;margin-top:3px;line-height:1.38;">${String(it.title).replace(/</g, "&lt;")}</div>
+        ${it.summary ? `<p style="font-size:10.5px;color:#cbd5e1;margin:4px 0 0 0;line-height:1.45;">${String(it.summary).replace(/</g, "&lt;")}</p>` : ""}
+      </div>
+    `).join("");
+
+    return `
+      <div class="gf-sub-feed">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;">
+          <div style="font-size:10px;font-weight:800;letter-spacing:.03em;color:#fbbf24;text-transform:uppercase;min-width:0;word-break:break-word;">${sectionTitle}</div>
+          <span style="flex-shrink:0;border:1px solid rgba(244,63,94,.4);background:rgba(244,63,94,.14);color:#fda4af;border-radius:999px;padding:2px 8px;font-size:9px;font-weight:800;">${tagLabel}</span>
+        </div>
+        ${listHtml}
+      </div>
+    `;
   }
 
   function renderUI(state) {
@@ -210,57 +271,48 @@
 
     const fourSlidesHtml = state.slides.map((sl) => `
       <div class="gf-news-slide">
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
-          <div>
-            <div style="font-size:16px;font-weight:800;line-height:1.25;color:#f8fafc;">${sl.title}</div>
-            <div style="font-size:11px;color:#94a3b8;margin-top:4px;line-height:1.45;">Auto 2 Jam (${state.updated_wib}) • 22 Sumber • Geser →</div>
+        <div class="gf-slide-head">
+          <div class="gf-slide-title-wrap">
+            <div style="font-size:15px;font-weight:800;line-height:1.25;color:#f8fafc;word-break:break-word;">${sl.title}</div>
+            <div style="font-size:10.5px;color:#94a3b8;margin-top:4px;line-height:1.4;">Auto 2 Jam (${state.updated_wib}) • 22 Sumber • Geser →</div>
           </div>
           <span class="gf-pill-green">${sl.badge}</span>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;">${chipsHtml}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:11px;">${chipsHtml}</div>
         <div class="gf-inner-emerald">
-          <div style="font-size:11px;font-weight:800;letter-spacing:.03em;color:#34d399;line-height:1.45;">${sl.boxTitle}</div>
-          <div style="font-size:10.5px;font-weight:700;color:#10b981;margin-top:6px;">${sl.model}</div>
-          <p style="font-size:12.5px;color:#f1f5f9;line-height:1.58;margin:8px 0 0 0;">${sl.body}</p>
-          <div style="border-top:1px solid rgba(148,163,184,.16);margin-top:12px;padding-top:8px;font-size:10.5px;color:#94a3b8;">${sl.footer}</div>
+          <div style="font-size:10.5px;font-weight:800;letter-spacing:.02em;color:#34d399;line-height:1.4;word-break:break-word;">${sl.boxTitle}</div>
+          <div style="font-size:10px;font-weight:700;color:#10b981;margin-top:5px;word-break:break-word;">${sl.model}</div>
+          <p style="font-size:12px;color:#f1f5f9;line-height:1.55;margin:7px 0 0 0;word-break:break-word;">${sl.body}</p>
+          <div style="border-top:1px solid rgba(148,163,184,.16);margin-top:10px;padding-top:7px;font-size:10px;color:#94a3b8;">${sl.footer}</div>
         </div>
+        ${renderSubFeedHtml(sl.items, state.updated_wib, sl.feedTitle, sl.feedTag)}
       </div>
     `).join("");
 
     const slideFiveHtml = `
       <div class="gf-news-slide">
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
-          <div>
-            <div style="font-size:16px;font-weight:800;line-height:1.25;color:#f8fafc;">Ringkasan Berita &amp; All-NVIDIA</div>
-            <div style="font-size:11px;color:#94a3b8;margin-top:4px;line-height:1.45;">Update ${state.updated_wib} • Auto 2 Jam (nemotron-3-ultra-550b-a55b)</div>
+        <div class="gf-slide-head">
+          <div class="gf-slide-title-wrap">
+            <div style="font-size:15px;font-weight:800;line-height:1.25;color:#f8fafc;">Ringkasan Berita &amp; All-NVIDIA</div>
+            <div style="font-size:10.5px;color:#94a3b8;margin-top:4px;line-height:1.4;">Update ${state.updated_wib} • Auto 2 Jam (nemotron-3-ultra-550b-a55b)</div>
           </div>
-          <button type="button" data-gf-force-news class="gf-pill-green" style="cursor:pointer;">AUTO 2 JAM</button>
+          <button type="button" data-gf-force-news class="gf-pill-green" style="cursor:pointer;flex-shrink:0;">AUTO 2 JAM</button>
         </div>
         <div class="gf-grid-2">
           <div class="gf-box-usd">
-            <div style="font-size:11px;font-weight:800;color:#f8fafc;line-height:1.35;">ARAH DOLAR AS (USD / DXY)</div>
-            <div style="font-size:12px;font-weight:800;color:#34d399;margin-top:6px;line-height:1.35;">${state.usdBias}</div>
-            <p style="font-size:11.5px;color:#e2e8f0;line-height:1.52;margin:8px 0 0 0;">${state.dxyText}</p>
+            <div style="font-size:10.5px;font-weight:800;color:#f8fafc;line-height:1.35;">ARAH DOLAR AS (USD / DXY)</div>
+            <div style="font-size:11.5px;font-weight:800;color:#34d399;margin-top:5px;line-height:1.3;">${state.usdBias}</div>
+            <p style="font-size:11px;color:#e2e8f0;line-height:1.5;margin:7px 0 0 0;">${state.dxyText}</p>
           </div>
           <div class="gf-box-gold">
-            <div style="font-size:11px;font-weight:800;color:#f8fafc;line-height:1.35;">ARAH EMAS (XAU/USD)</div>
-            <div style="font-size:12px;font-weight:800;color:${state.goldBias.includes("GOOD") ? "#34d399" : "#fb7185"};margin-top:6px;line-height:1.35;">${state.goldBias}</div>
-            <p style="font-size:11.5px;color:#e2e8f0;line-height:1.52;margin:8px 0 0 0;">${state.goldText}</p>
+            <div style="font-size:10.5px;font-weight:800;color:#f8fafc;line-height:1.35;">ARAH EMAS (XAU/USD)</div>
+            <div style="font-size:11.5px;font-weight:800;color:${state.goldBias.includes("GOOD") ? "#34d399" : "#fb7185"};margin-top:5px;line-height:1.3;">${state.goldBias}</div>
+            <p style="font-size:11px;color:#e2e8f0;line-height:1.5;margin:7px 0 0 0;">${state.goldText}</p>
           </div>
         </div>
+        ${renderSubFeedHtml((state.articles || []).slice(0, 5), state.updated_wib, "RINGKASAN BERITA UTAMA 22 SUMBER & PENJELASAN DAMPAKNYA", "ALL-NVIDIA")}
       </div>
     `;
-
-    const feedHtml = (state.articles || []).slice(0, 12).map((it) => `
-      <div style="padding:11px 12px;border-radius:12px;background:rgba(15,23,42,.72);border:1px solid rgba(148,163,184,.16);">
-        <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700;color:#fbbf24;text-transform:uppercase;">
-          <span>${String(it.source).replace(/</g, "&lt;")}</span>
-          <span style="color:#94a3b8;">${state.updated_wib}</span>
-        </div>
-        <div style="font-size:12px;font-weight:700;color:#f1f5f9;margin-top:4px;line-height:1.4;">${String(it.title).replace(/</g, "&lt;")}</div>
-        ${it.summary ? `<p style="font-size:11px;color:#cbd5e1;margin:5px 0 0 0;line-height:1.48;">${String(it.summary).replace(/</g, "&lt;")}</p>` : ""}
-      </div>
-    `).join("");
 
     sec.setAttribute("data-gf-news-owner", "News.js");
     sec.innerHTML = `
@@ -271,7 +323,7 @@
       <div class="gf-nav-bar">
         <button type="button" class="gf-slide-btn" id="gfSlidePrev">← Prev</button>
         <div class="gf-dots" id="gfNewsCarouselDots">
-          <button type="button" class="gf-dot active" data-slide-idx="0" aria-label="Slide 1"></button>
+          <button type="button" class="gf-dot" data-slide-idx="0" aria-label="Slide 1"></button>
           <button type="button" class="gf-dot" data-slide-idx="1" aria-label="Slide 2"></button>
           <button type="button" class="gf-dot" data-slide-idx="2" aria-label="Slide 3"></button>
           <button type="button" class="gf-dot" data-slide-idx="3" aria-label="Slide 4"></button>
@@ -279,40 +331,36 @@
         </div>
         <button type="button" class="gf-slide-btn" id="gfSlideNext">Next →</button>
       </div>
-      <div class="wireframe-box anim-card space-y-2.5" style="margin-top:12px;">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-          <div style="font-size:11px;font-weight:800;letter-spacing:.04em;color:#fbbf24;text-transform:uppercase;">RINGKASAN BERITA UTAMA 22 SUMBER &amp; PENJELASAN DAMPAKNYA</div>
-          <span style="border:1px solid rgba(244,63,94,.4);background:rgba(244,63,94,.14);color:#fda4af;border-radius:999px;padding:3px 9px;font-size:9.5px;font-weight:800;white-space:nowrap;">BERITA MAKRO</span>
-        </div>
-        <div class="space-y-2" style="margin-top:8px;">${feedHtml}</div>
-      </div>
     `;
+
+    renderedSlotKey = state.slotKey;
 
     const track = document.getElementById("gfNewsCarouselTrack");
     const dots = Array.from(document.querySelectorAll("#gfNewsCarouselDots .gf-dot"));
-    const goSlide = (idx) => {
+    const updateDots = (idx) => dots.forEach((d, i) => d.classList.toggle("active", i === idx));
+
+    const goSlide = (idx, smooth = true) => {
       if (!track) return;
-      const target = Math.min(4, Math.max(0, idx));
-      track.scrollTo({ left: target * track.clientWidth, behavior: "smooth" });
-      dots.forEach((d, i) => d.classList.toggle("active", i === target));
+      activeSlideIdx = Math.min(4, Math.max(0, idx));
+      track.scrollTo({ left: activeSlideIdx * track.clientWidth, behavior: smooth ? "smooth" : "auto" });
+      updateDots(activeSlideIdx);
     };
 
     if (track && dots.length) {
+      updateDots(activeSlideIdx);
+      if (activeSlideIdx > 0) {
+        requestAnimationFrame(() => goSlide(activeSlideIdx, false));
+      }
       track.addEventListener("scroll", () => {
-        const idx = Math.min(4, Math.max(0, Math.round(track.scrollLeft / Math.max(1, track.clientWidth))));
-        dots.forEach((d, i) => d.classList.toggle("active", i === idx));
+        const w = Math.max(1, track.clientWidth);
+        activeSlideIdx = Math.min(4, Math.max(0, Math.round(track.scrollLeft / w)));
+        updateDots(activeSlideIdx);
       }, { passive: true });
       dots.forEach((d) => d.addEventListener("click", () => goSlide(Number(d.dataset.slideIdx || 0))));
       const prev = document.getElementById("gfSlidePrev");
       const next = document.getElementById("gfSlideNext");
-      if (prev) prev.addEventListener("click", () => {
-        const cur = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
-        goSlide(cur - 1);
-      });
-      if (next) next.addEventListener("click", () => {
-        const cur = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
-        goSlide(cur + 1);
-      });
+      if (prev) prev.addEventListener("click", () => goSlide(activeSlideIdx - 1));
+      if (next) next.addEventListener("click", () => goSlide(activeSlideIdx + 1));
     }
 
     const btn = sec.querySelector("[data-gf-force-news]");
@@ -327,9 +375,16 @@
   async function renderNewsSnapshot(force = false) {
     if (isSyncing) return;
     const info = getCycleInfo();
+    const sec = document.getElementById("view-news");
+    const alreadyRenderedSameSlot = !force && renderedSlotKey === info.slotKey && sec && sec.querySelector("#gfNewsCarouselTrack");
+    if (alreadyRenderedSameSlot) {
+      armTimer(info);
+      return;
+    }
+
     let stored = null;
     try {
-      ["gf_news_module_cycle_v1", "gf_news_module_cycle_v2", "gf_news_5slide_v3", "gf_news_5slide_v4"].forEach((k) => localStorage.removeItem(k));
+      ["gf_news_module_cycle_v1", "gf_news_module_cycle_v2", "gf_news_5slide_v3", "gf_news_5slide_v4", "gf_news_master_5slide_v106"].forEach((k) => localStorage.removeItem(k));
       stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
     } catch (_) {}
 
@@ -379,7 +434,7 @@
 
   window.GenZNewsModule = {
     ready: true,
-    version: "v106-5slide",
+    version: "v107-unified-5slide",
     module: "News.js",
     ensureView: ensureNewsSection,
     refresh: () => renderNewsSnapshot(true)
