@@ -1,4 +1,4 @@
-/* === GENZ FOREX 3D WELCOME BANNER & ANTI-DUPLICATE LOGIN GUARD (v=102) === */
+/* === GENZ FOREX 3D WELCOME BANNER: FILL TOP SLOT & PERSIST (v=103) === */
 (() => {
   "use strict";
 
@@ -12,17 +12,8 @@
       localStorage.getItem("gf_username") ||
       localStorage.getItem("trader_username") ||
       localStorage.getItem("username") ||
-      "";
+      "Developer";
   } catch (_) {}
-
-  function persistUsername(name) {
-    const clean = String(name || "").trim();
-    if (!clean || clean.length < 2 || clean.length > 32) return;
-    cachedUsername = clean;
-    try {
-      localStorage.setItem("gf_welcome_username", clean);
-    } catch (_) {}
-  }
 
   function detectActiveScene() {
     if (forcedScene) return forcedScene;
@@ -60,21 +51,8 @@
     });
   }
 
-  function extractTraderName(rawText) {
-    const cleaned = String(rawText || "").replace(/\s+/g, " ").trim();
-    const afterLabel = cleaned.replace(/^Akun:\s*/i, "").replace(/^Akses:\s*/i, "");
-    const beforeParen = afterLabel.split("(")[0].split("/")[0].trim();
-    const candidate = beforeParen.replace(/keluar$/i, "").replace(/free\s*7\s*hari/i, "").trim();
-    if (candidate && candidate.length >= 2 && candidate.length <= 32 && !/^akun$/i.test(candidate)) {
-      persistUsername(candidate);
-      return candidate;
-    }
-    if (cachedUsername) return cachedUsername;
-    return "Developer";
-  }
-
   function buildWelcomeHTML(username) {
-    const safeUser = String(username || "Developer")
+    const safeUser = String(username || cachedUsername || "Developer")
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;");
@@ -108,64 +86,35 @@
     `;
   }
 
-  function deduplicateLoginPrompts() {
-    if (!document.body) return;
-    const matched = [];
-    document.querySelectorAll("div, section, aside").forEach((el) => {
-      if (el.id === "liquidDock" || el.closest("#liquidDock")) return;
-      const txt = (el.textContent || "").replace(/\s+/g, " ").trim();
-      if (txt.length <= 260 && /kamu telah keluar\.?\s*gunakan login langsung/i.test(txt)) {
-        matched.push(el);
-      }
-    });
-    // Sisakan paling banyak 1 elemen prompt jika benar-benar dibutuhkan, sembunyikan duplikatnya
-    for (let i = 1; i < matched.length; i++) {
-      matched[i].classList.add("gf-dedup-login-hidden");
-    }
-  }
-
-  function findAccountBarContainer() {
-    const candidates = Array.from(document.querySelectorAll("div, section"));
-    for (const el of candidates) {
+  function findTopSlotCandidate() {
+    const all = Array.from(document.querySelectorAll("div, section"));
+    for (const el of all) {
       if (el.id === "liquidDock" || el.closest("#liquidDock")) continue;
       if (el.classList.contains("gf-welcome-card")) continue;
       if (el.querySelector(".gf-welcome-card")) continue;
 
       const text = (el.textContent || "").replace(/\s+/g, " ").trim();
-      const hasActionBtn = Array.from(el.querySelectorAll("button, a")).some((b) =>
-        /keluar|logout|free\s*7\s*hari/i.test(b.textContent || "")
-      );
+      if (text.length > 0) continue;
 
-      if (text.length <= 220 && ((text.includes("Akun:") && hasActionBtn) || /^Akses:\s*Free\s*7\s*Hari/i.test(text))) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width >= 220 && rect.height >= 44 && rect.height <= 130 && rect.top >= 45 && rect.top <= 240) {
         return el;
       }
     }
     return null;
   }
 
-  function transformAccountBar() {
-    deduplicateLoginPrompts();
-
-    const bar = findAccountBarContainer();
-    if (!bar) {
+  function renderWelcomeIntoSlot() {
+    if (document.querySelector(".gf-welcome-card")) {
       syncSceneAttribute();
       return;
     }
 
-    const username = extractTraderName(bar.textContent);
-    const preservedBtns = Array.from(bar.querySelectorAll("button, a")).filter((btn) =>
-      /keluar|logout|free\s*7\s*hari/i.test(btn.textContent || "")
-    );
+    const slot = findTopSlotCandidate();
+    if (!slot) return;
 
-    bar.classList.add("gf-welcome-card");
-    bar.innerHTML = buildWelcomeHTML(username);
-
-    preservedBtns.forEach((btn) => {
-      btn.style.display = "none";
-      btn.setAttribute("aria-hidden", "true");
-      bar.appendChild(btn);
-    });
-
+    slot.classList.add("gf-welcome-card");
+    slot.innerHTML = buildWelcomeHTML(cachedUsername);
     syncSceneAttribute();
   }
 
@@ -174,7 +123,7 @@
     rafScheduled = true;
     requestAnimationFrame(() => {
       rafScheduled = false;
-      transformAccountBar();
+      renderWelcomeIntoSlot();
     });
   }
 
@@ -195,7 +144,7 @@
         }
 
         if (forcedScene) {
-          setTimeout(syncSceneAttribute, 40);
+          setTimeout(syncSceneAttribute, 30);
           setTimeout(syncSceneAttribute, 200);
         }
       },
@@ -206,8 +155,8 @@
   function boot() {
     bindThemeClicks();
     scheduleSync();
-    setTimeout(scheduleSync, 700);
-    setTimeout(scheduleSync, 1800);
+    setTimeout(scheduleSync, 400);
+    setTimeout(scheduleSync, 1200);
 
     if (document.body) {
       const obs = new MutationObserver(scheduleSync);
