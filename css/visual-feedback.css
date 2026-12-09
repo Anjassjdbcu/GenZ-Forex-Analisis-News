@@ -1,0 +1,248 @@
+/* === GENZ FOREX VISUAL FEEDBACK: LOGIN TO TERMINAL INTERACTIONS (v=83) === */
+:root,
+[data-theme="dark"] {
+  --gf-vf-accent: #10b981;
+  --gf-vf-ring: rgba(16, 185, 129, 0.24);
+  --gf-vf-up: #34d399;
+  --gf-vf-up-bg: rgba(16, 185, 129, 0.18);
+  --gf-vf-down: #f87171;
+  --gf-vf-down-bg: rgba(239, 68, 68, 0.18);
+  --gf-vf-toast-bg: rgba(11, 17, 30, 0.94);
+  --gf-vf-toast-border: rgba(16, 185, 129, 0.34);
+  --gf-vf-toast-text: #f1f5f9;
+}
+
+[data-theme="sunset"] {
+  --gf-vf-accent: #f59e0b;
+  --gf-vf-ring: rgba(245, 158, 11, 0.26);
+  --gf-vf-up: #34d399;
+  --gf-vf-up-bg: rgba(16, 185, 129, 0.2);
+  --gf-vf-down: #fb7185;
+  --gf-vf-down-bg: rgba(244, 63, 94, 0.2);
+  --gf-vf-toast-bg: rgba(26, 14, 28, 0.94);
+  --gf-vf-toast-border: rgba(245, 158, 11, 0.38);
+  --gf-vf-toast-text: #fef3c7;
+}
+
+[data-theme="cyberpunk"] {
+  --gf-vf-accent: #00f5d4;
+  --gf-vf-ring: rgba(0, 245, 212, 0.26);
+  --gf-vf-up: #00f5d4;
+  --gf-vf-up-bg: rgba(0, 245, 212, 0.18);
+  --gf-vf-down: #ff4d8d;
+  --gf-vf-down-bg: rgba(255, 77, 141, 0.2);
+  --gf-vf-toast-bg: rgba(10, 9, 24, 0.95);
+  --gf-vf-toast-border: rgba(0, 245, 212, 0.4);
+  --gf-vf-toast-text: #f0fdfa;
+}
+
+/* 1. Respons Sentuh Taktil untuk Login, Tombol, Kartu, dan #liquidDock */
+button,
+[role="button"],
+#liquidDock a,
+#liquidDock button,
+.gf-vf-interactive {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 110ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease,
+    opacity 150ms ease;
+}
+
+button:active:not(:disabled),
+[role="button"]:active,
+#liquidDock a:active,
+#liquidDock button:active,
+.gf-vf-pressed {
+  transform: scale(0.968) !important;
+}
+
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--gf-vf-accent);
+  outline-offset: 2px;
+}
+
+/* 2. Input Login & Form Fokus + Validasi */
+input,
+select,
+textarea {
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  border-color: var(--gf-vf-accent) !important;
+  box-shadow: 0 0 0 3px var(--gf-vf-ring) !important;
+}
+
+/* 3. Status Loading Tombol Login & Simpan */
+.gf-vf-loading {
+  position: relative;
+  opacity: 0.86;
+  pointer-events: none;
+}
+
+.gf-vf-loading::after {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: 8px;
+  vertical-align: -2px;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: gfVfSpin 650ms linear infinite;
+}
+
+@keyframes gfVfSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 4. Animasi Getar Ringan Saat Error Login / Username */
+.gf-vf-shake {
+  animation: gfVfShake 320ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes gfVfShake {
+  10%, 90% {
+    transform: translateX(-2px);
+  }
+  20%, 80% {
+    transform: translateX(3px);
+  }
+  30%, 50%, 70% {
+    transform: translateX(-4px);
+  }
+  40%, 60% {
+    transform: translateX(4px);
+  }
+}
+
+/* 5. Kilatan Perubahan Harga Live (Tick Flash Hijau / Merah) */
+.gf-tick-up,
+.gf-tick-down {
+  border-radius: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gf-tick-up {
+  animation: gfTickUpFlash 460ms ease-out;
+}
+
+.gf-tick-down {
+  animation: gfTickDownFlash 460ms ease-out;
+}
+
+@keyframes gfTickUpFlash {
+  0% {
+    color: var(--gf-vf-up);
+    background-color: var(--gf-vf-up-bg);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes gfTickDownFlash {
+  0% {
+    color: var(--gf-vf-down);
+    background-color: var(--gf-vf-down-bg);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+/* 6. Sorotan Salin Ringkasan / Analisis */
+.gf-vf-copied {
+  box-shadow: 0 0 0 2px var(--gf-vf-accent) !important;
+}
+
+/* 7. Notifikasi Toast Aman di Atas #liquidDock */
+#gfToastContainer {
+  position: fixed;
+  left: 50%;
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 9998;
+  width: min(92vw, 376px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.gf-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 9px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--gf-vf-toast-border);
+  background: var(--gf-vf-toast-bg);
+  color: var(--gf-vf-toast-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transform: translateY(8px) scale(0.97);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.gf-toast.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.gf-toast__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--gf-vf-accent);
+  flex-shrink: 0;
+}
+
+.gf-toast[data-type="success"] .gf-toast__dot {
+  background: #10b981;
+}
+
+.gf-toast[data-type="error"] .gf-toast__dot {
+  background: #ef4444;
+}
+
+.gf-toast[data-type="warning"] .gf-toast__dot {
+  background: #f59e0b;
+}
+
+/* 8. Hormati Pengaturan Pengurangan Gerak Sistem */
+@media (prefers-reduced-motion: reduce) {
+  button,
+  [role="button"],
+  #liquidDock a,
+  #liquidDock button,
+  .gf-vf-interactive,
+  .gf-toast {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  button:active:not(:disabled),
+  [role="button"]:active,
+  .gf-vf-pressed,
+  .gf-vf-shake {
+    transform: none !important;
+    animation: none !important;
+  }
+}
