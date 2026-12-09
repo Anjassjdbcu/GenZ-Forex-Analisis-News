@@ -2,24 +2,51 @@
   "version": "V100",
   "interval_hours": 2,
   "interval_ms": 7200000,
-  "live_articles_read": 20,
-  "sources_count": 22,
-  "updated_wib": "20.33 WIB",
-  "updated_epoch_ms": 1796823193799,
+  "registered_sources_count": 31,
+  "active_feeds_responded": 24,
+  "active_source_names": [
+    "investing.com",
+    "investing.com",
+    "news.google.com",
+    "news.google.com",
+    "news.google.com",
+    "news.google.com",
+    "news.google.com",
+    "feeds.content.dowjones.io",
+    "news.google.com",
+    "feeds.content.dowjones.io",
+    "news.google.com",
+    "search.cnbc.com",
+    "search.cnbc.com",
+    "cointelegraph.com",
+    "investing.com",
+    "investing.com",
+    "forexlive.com",
+    "investing.com",
+    "Investing.com",
+    "FedWatch",
+    "news.google.com",
+    "Bloomberg Technoz",
+    "feeds.bloomberg.com",
+    "oilprice.com"
+  ],
+  "live_articles_read": 96,
+  "updated_wib": "20.43 WIB",
+  "updated_epoch_ms": 1796823859555,
   "slot_wib": "20.00 WIB",
-  "next_update_wib": "22.33 WIB",
+  "next_update_wib": "22.43 WIB",
   "dxy": {
     "bias": "NETRAL / KONSOLIDASI",
-    "analysis": "Pembaruan V100 (20.33 WIB): Indeks Dolar AS (DXY) merespons perkembangan \"The Fed's looming interest rate increase is the easy part. What comes next will be harder\" dan pergerakan imbal hasil US Treasury tenor 10 tahun. Selama ekspektasi kebijakan The Fed menjaga keseimbangan sentimen risiko, DXY bergerak terukur terhadap EUR/USD dan USD/JPY."
+    "analysis": "Pembaruan V100 (20.43 WIB • 31 Sumber): Indeks Dolar AS (DXY) merespons perkembangan \"[investing.com] Euro yields hold near 4-month lows ahead of Fed rate call\" dan pergerakan imbal hasil US Treasury tenor 10 tahun. Selama ekspektasi kebijakan The Fed menjaga keseimbangan sentimen risiko, DXY bergerak terukur terhadap EUR/USD dan USD/JPY."
   },
   "gold": {
     "bias": "GOOD FOR GOLD (Cenderung Didukung)",
-    "analysis": "Pembaruan V100 (20.33 WIB): Emas (XAU/USD) dipengaruhi oleh \"Jamie Dimon, David Solomon to attend White House AI security meeting\" serta arah DXY. Selama imbal hasil riil obligasi AS tidak melonjak agresif, minat akumulasi pada area koreksi teknikal (FVG/SNR) tetap terjaga."
+    "analysis": "Pembaruan V100 (20.43 WIB • 31 Sumber): Emas (XAU/USD) dipengaruhi oleh \"[news.google.com] Harga Emas Sedang Turun, Mending Jual atau Beli? - Market - Bloomberg Technoz\" serta arah DXY. Selama imbal hasil riil obligasi AS tidak melonjak agresif, minat akumulasi pada area koreksi teknikal (FVG/SNR) tetap terjaga."
   },
   "nemotron_family": {
-    "ultra": "[V100 • 20.33 WIB] Fokus makro & FedWatch: sorotan utama tertuju pada \"The Fed's looming interest rate increase is the easy part. What comes next will be harder\" serta \"Microsoft security chief says frontier AI labs won’t win the cybersecurity battle\". Pergerakan indeks Dolar AS (DXY) dan imbal hasil US Treasury menjadi penentu utama arah Emas (XAU/USD) dan pasangan valas mayor dalam siklus 2 jam ini.",
-    "lightning": "[V100 • 20.33 WIB] Pantauan cepat FX & Crypto: \"The surprise loser of the Nvidia scandal could be Europe’s most valuable company\" memicu penyesuaian aliran likuiditas pada EUR/USD, GBP/USD, USD/JPY, serta aset kripto utama seiring pelaku pasar menakar selisih imbal hasil bank sentral.",
-    "super": "[V100 • 20.33 WIB] Geopolitik & Energi: laporan terkini menyoroti \"Jensen Huang spotlight hides bigger shift in U.S.-China tech race\". Volatilitas harga energi dan risiko geopolitik menjaga minat lindung nilai pada Emas (XAU/USD) serta memengaruhi sensitivitas mata uang berbasis komoditas.",
-    "bolt_nano": "[V100 • 20.33 WIB] Intisari lintas 12 sumber: \"The Fed's looming interest rate increase is the easy part. What comes next will be harder\" dan \"Jamie Dimon, David Solomon to attend White House AI security meeting\" menjadi tema dominan. Trader mencermati konfirmasi struktur harga pada level SNR/FVG sebelum eksekusi di sesi aktif."
+    "ultra": "[V100 • 20.43 WIB] Fokus Makro & FedWatch (31 Sumber): sorotan utama pada \"[investing.com] Euro yields hold near 4-month lows ahead of Fed rate call\" serta \"[investing.com] Dollar clings near 21-month peak before Fed reckoning; hawkish RBNZ lifts kiwi\". Pergerakan indeks Dolar AS (DXY) dan imbal hasil US Treasury menjadi penentu utama arah Emas (XAU/USD) dalam siklus 2 jam ini.",
+    "lightning": "[V100 • 20.43 WIB] Pantauan Cepat FX & Crypto: \"[investing.com] Euro yields hold near 4-month lows ahead of Fed rate call\" memicu penyesuaian aliran likuiditas pada EUR/USD, GBP/USD, USD/JPY, serta aset kripto utama mengikuti likuiditas sesi aktif.",
+    "super": "[V100 • 20.43 WIB] Geopolitik & Ekonomi Global: laporan terkini menyoroti \"[news.google.com] Crude Oil Futures - CME Group\". Volatilitas harga energi dan risiko geopolitik menjaga minat lindung nilai pada Emas (XAU/USD) serta sensitivitas mata uang komoditas.",
+    "bolt_nano": "[V100 • 20.43 WIB] Intisari Lintas 31 Sumber: \"[investing.com] Euro yields hold near 4-month lows ahead of Fed rate call\" dan \"[news.google.com] Harga Emas Sedang Turun, Mending Jual atau Beli? - Market - Bloomberg Technoz\" menjadi tema dominan. Trader mencermati konfirmasi struktur harga pada level SNR/FVG sebelum eksekusi di sesi berjalan."
   }
 }

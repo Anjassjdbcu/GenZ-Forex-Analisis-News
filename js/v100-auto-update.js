@@ -3,7 +3,7 @@
   "use strict";
 
   const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
-  const STORAGE_KEY = "gf_v100_nemotron_state_v1";
+  const STORAGE_KEY = "gf_v100_nemotron_state_v2";
   let timerHandle = null;
   let rafQueued = false;
   let isFetching = false;
@@ -37,7 +37,6 @@
     return diff >= 120 || diff < -5;
   }
 
-  // Global resolver dipakai oleh nemotron-realtime-sync.js & news-carousel.js
   window.__GF_V100_RESOLVE_TIME__ = function (candidateTime) {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -60,13 +59,13 @@
       const keysToCheck = [];
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && k !== STORAGE_KEY && /nemotron|news|gfxc|report|synth/i.test(k)) {
+        if (k && k !== STORAGE_KEY && /nemotron|news|gfxc|report|synth|v90/i.test(k)) {
           keysToCheck.push(k);
         }
       }
       for (const k of keysToCheck) {
         const val = localStorage.getItem(k) || "";
-        if (val.includes("15.43")) {
+        if (val.includes("15.43") || k.includes("v90")) {
           localStorage.removeItem(k);
         }
       }
@@ -104,25 +103,46 @@
   }
 
   async function fetchLiveHeadlinesBrowser() {
-    const rssUrl = encodeURIComponent("https://www.fxstreet.com/rss/news");
-    const endpoint = `https://api.rss2json.com/v1/api.json?rss_url=${rssUrl}`;
-    const ctrl = new AbortController();
-    const tid = setTimeout(() => ctrl.abort(), 5000);
+    let urls = [
+      "https://www.fxstreet.com/rss/news",
+      "https://www.investing.com/rss/news_1.rss",
+      "https://www.investing.com/rss/news_11.rss",
+      "https://www.bloombergtechnoz.com/rss",
+      "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664"
+    ];
     try {
-      const res = await fetch(endpoint, { signal: ctrl.signal, cache: "no-store" });
-      clearTimeout(tid);
-      if (!res.ok) return [];
-      const data = await res.json();
-      if (data && Array.isArray(data.items)) {
-        return data.items
-          .slice(0, 4)
-          .map((it) => String(it.title || "").trim())
-          .filter(Boolean);
+      const regRes = await fetch("v100_sources_registry.json?t=" + Date.now(), { cache: "no-store" });
+      if (regRes.ok) {
+        const regList = await regRes.json();
+        const extracted = Array.isArray(regList) ? regList.map((x) => x.url).filter(Boolean) : [];
+        if (extracted.length > 0) urls = extracted.slice(0, 10);
       }
-    } catch (_) {
-      clearTimeout(tid);
-    }
-    return [];
+    } catch (_) {}
+
+    const collected = [];
+    await Promise.allSettled(
+      urls.map(async (rawUrl) => {
+        const endpoint = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rawUrl)}`;
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 5000);
+        try {
+          const res = await fetch(endpoint, { signal: ctrl.signal, cache: "no-store" });
+          clearTimeout(tid);
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data && Array.isArray(data.items)) {
+            const tag = data.feed && data.feed.title ? String(data.feed.title).split("-")[0].trim() : "";
+            for (const it of data.items.slice(0, 2)) {
+              const t = String(it.title || "").trim();
+              if (t) collected.push(tag ? `[${tag}] ${t}` : t);
+            }
+          }
+        } catch (_) {
+          clearTimeout(tid);
+        }
+      })
+    );
+    return collected.slice(0, 10);
   }
 
   async function fetchPythonV100Json() {
@@ -171,9 +191,8 @@
 
   function replaceSummaryParagraph(container, newText) {
     if (!container || !newText) return;
-    // Cari blok paragraf/div isi berita (boleh berisi <em> atau <strong>, bukan header/model badge)
     const candidates = Array.from(container.querySelectorAll("p, div")).filter((el) => {
-      if (el.querySelector("p, div")) return false; // leaf block container (boleh punya <em>/<strong>/<span>)
+      if (el.querySelector("p, div")) return false;
       const t = (el.textContent || "").replace(/\s+/g, " ").trim();
       if (t.length < 45) return false;
       if (/^RINGKASAN NVIDIA/i.test(t)) return false;
@@ -195,7 +214,6 @@
     const clock = state.updated_wib || formatWibClock(state.updated_epoch_ms || Date.now());
     const fam = state.nemotron_family || {};
 
-    // 1. Perbarui SEMUA stempel waktu (termasuk Auto 2 Jam (15.43 WIB) di ke-4 slide Nemotron & header utama)
     const allNodes = Array.from(document.querySelectorAll("div, p, span"));
     for (const el of allNodes) {
       if (el.id === "liquidDock" || el.closest("#liquidDock")) continue;
@@ -218,7 +236,6 @@
       }
     }
 
-    // 2. Perbarui masing-masing kotak ringkasan keluarga Nemotron secara spesifik
     const allBoxes = Array.from(document.querySelectorAll("div, section, article"));
     for (const box of allBoxes) {
       if (box.id === "liquidDock" || box.closest("#liquidDock")) continue;
@@ -263,7 +280,6 @@
       purgeLegacyStaleCache();
       let nextState = await fetchPythonV100Json();
 
-      // Jika file JSON statis lebih lama dari 2 jam, tarik headline live di browser untuk siklus 2 jam terbaru
       if (
         !nextState ||
         !nextState.updated_epoch_ms ||
@@ -300,7 +316,6 @@
     setTimeout(() => refreshV100Cycle(false), 700);
     setTimeout(() => refreshV100Cycle(false), 2200);
 
-    // Watchdog setiap 30 detik memastikan siklus 2 jam (7.200.000 ms) selalu dieksekusi tepat waktu
     setInterval(() => {
       refreshV100Cycle(false);
     }, 30000);

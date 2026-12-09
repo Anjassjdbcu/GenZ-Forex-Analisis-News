@@ -1,0 +1,110 @@
+[
+  {
+    "name": "hirlvprzhpdypjuzfsta.supabase.co",
+    "url": "https://hirlvprzhpdypjuzfsta.supabase.co"
+  },
+  {
+    "name": "nvidia-nim-proxy.anjassghhbv.workers.dev",
+    "url": "https://nvidia-nim-proxy.anjassghhbv.workers.dev"
+  },
+  {
+    "name": "investing.com",
+    "url": "https://www.investing.com/rss/news_1.rss"
+  },
+  {
+    "name": "investing.com",
+    "url": "https://www.investing.com/rss/news_14.rss"
+  },
+  {
+    "name": "news.google.com",
+    "url": "https://news.google.com/rss/search?q=site:investing.com+(forex+OR+gold+OR+fed+OR+inflation)&hl=en-US&gl=US&ceid=US:en"
+  },
+  {
+    "name": "news.google.com",
+    "url": "https://news.google.com/rss/search?q=site:bloombergtechnoz.com+(market+OR+rupiah+OR+emas+OR+the+fed+OR+ekonomi)&hl=id&gl=ID&ceid=ID:id"
+  },
+  {
+    "name": "news.google.com",
+    "url": "https://news.google.com/rss/search?q=site:bloombergtechnoz.com&hl=id&gl=ID&ceid=ID:id"
+  },
+  {
+    "name": "feeds.bloomberg.com",
+    "url": "https://feeds.bloomberg.com/markets/news.rss"
+  },
+  {
+    "name": "news.google.com",
+    "url": "https://news.google.com/rss/search?q=site:bloomberg.com+(dollar+OR+treasury+OR+gold+OR+fed)&hl=en-US&gl=US&ceid=US:en"
+  },
+  {
+    "name": "cmegroup.com",
+    "url": "https://www.cmegroup.com/rss/openmarkets.xml"
+  },
+  {
+    "name": "news.google.com",
+    "url": "https://news.google.com/rss/search?q=site:cmegroup.com+(fed+OR+gold+OR+treasury+OR+oil+OR+rates)&hl=en-US&gl=US&ceid=US:en"
+  },
+  {
+    "name": "news.google.com",
+    "url": "https://news.google.com/rss/search?q=(%22CME+FedWatch%22+OR+%22FedWatch%22+OR+%22FOMC+rate%22+OR+%22Fed+rate+cut%22)&hl=en-US&gl=US&ceid=US:en"
+  },
+  {
+    "name": "search.cnbc.com",
+    "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258"
+  },
+  {
+    "name": "search.cnbc.com",
+    "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664"
+  },
+  {
+    "name": "feeds.content.dowjones.io",
+    "url": "https://feeds.content.dowjones.io/public/rss/mw_realtimeheadlines"
+  },
+  {
+    "name": "feeds.content.dowjones.io",
+    "url": "https://feeds.content.dowjones.io/public/rss/mw_topstories"
+  },
+  {
+    "name": "fxstreet.com",
+    "url": "https://www.fxstreet.com/rss/news"
+  },
+  {
+    "name": "fxstreet.com",
+    "url": "https://www.fxstreet.com/rss/analysis"
+  },
+  {
+    "name": "news.google.com",
+    "url": "https://news.google.com/rss/search?q=site:fxstreet.com+(XAU+OR+USD+OR+EUR+OR+Fed)&hl=en-US&gl=US&ceid=US:en"
+  },
+  {
+    "name": "forexlive.com",
+    "url": "https://www.forexlive.com/feed/news"
+  },
+  {
+    "name": "coindesk.com",
+    "url": "https://www.coindesk.com/arc/outboundfeeds/rss/"
+  },
+  {
+    "name": "cointelegraph.com",
+    "url": "https://cointelegraph.com/rss"
+  },
+  {
+    "name": "investing.com",
+    "url": "https://www.investing.com/rss/news_301.rss"
+  },
+  {
+    "name": "investing.com",
+    "url": "https://www.investing.com/rss/news_95.rss"
+  },
+  {
+    "name": "investing.com",
+    "url": "https://www.investing.com/rss/news_11.rss"
+  },
+  {
+    "name": "oilprice.com",
+    "url": "https://oilprice.com/rss/main"
+  },
+  {
+    "name": "news.google.com",
+    "url": "https://news.google.com/rss/search?q=(%22gold+price%22+OR+%22dollar+index%22+OR+%22bitcoin%22+OR+%22crude+oil%22)+breaking+market&hl=en-US&gl=US&ceid=US:en"
+  }
+]

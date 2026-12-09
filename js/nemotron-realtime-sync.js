@@ -37,7 +37,7 @@ function gfV90IsStaleTime(rawTime, wibNow) {
   return Math.abs(nowMinutes - rawMinutes) >= 120;
 }
 
-function (window.__GF_V100_RESOLVE_TIME__ ? window.__GF_V100_RESOLVE_TIME__(rawTime) : gfV90ResolveTimeStr(rawTime)) {
+function (window.__GF_V100_RESOLVE_TIME__ ? window.__GF_V100_RESOLVE_TIME__(rawTime) : (window.__GF_V100_RESOLVE_TIME__ ? window.__GF_V100_RESOLVE_TIME__(rawTime) : gfV90ResolveTimeStr(rawTime))) {
   const wibNow = gfV90WibNow();
   if (gfV90IsStaleTime(rawTime, wibNow)) {
     return gfV90FormatClock(wibNow);
@@ -261,9 +261,9 @@ function (window.__GF_V100_RESOLVE_TIME__ ? window.__GF_V100_RESOLVE_TIME__(rawT
       const t = normSpaces(el.textContent);
       if (t.includes("llama-3.3-nemotron") || /^Update\s+\d{2}\.\d{2}\s+WIB/i.test(t)) {
         const rawTimeCandidate = synth.updated_time || report.updated_time || "";
-        const timeStr = (window.__GF_V100_RESOLVE_TIME__ ? window.__GF_V100_RESOLVE_TIME__(rawTimeCandidate) : gfV90ResolveTimeStr(rawTimeCandidate));
+        const timeStr = (window.__GF_V100_RESOLVE_TIME__ ? window.__GF_V100_RESOLVE_TIME__(rawTimeCandidate) : (window.__GF_V100_RESOLVE_TIME__ ? window.__GF_V100_RESOLVE_TIME__(rawTimeCandidate) : gfV90ResolveTimeStr(rawTimeCandidate)));
         const modelStr = synth.model_label || "V90 • nemotron-3-ultra-550b-a55b";
-        el.textContent = `Update ${timeStr} • Auto 2 Jam (${modelStr})`;
+        el.textContent = `Update ${timeStr} • Auto 2 Jam (${window.__GF_V100_RESOLVE_TIME__ ? window.__GF_V100_RESOLVE_TIME__(modelStr) : modelStr})`;
       }
       if (/^RINGKASAN BERITA UTAMA \d+ SUMBER/i.test(t)) {
         el.textContent = `RINGKASAN BERITA UTAMA ${report.total_sources || 22} SUMBER & PENJELASAN DAMPAKNYA`;
