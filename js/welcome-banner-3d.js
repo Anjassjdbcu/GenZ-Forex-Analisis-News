@@ -1,26 +1,10 @@
-/* === GENZ FOREX SUPER FIX: PERSISTENT 3D WELCOME & ANTI-SLOP (v=99) === */
+/* === GENZ FOREX 3D WELCOME BANNER: SMOOTH & PERSISTENT (v=100) === */
 (() => {
   "use strict";
 
-  try {
-    const purgeKey = "gf_sw_purged_v99";
-    if (!sessionStorage.getItem(purgeKey)) {
-      sessionStorage.setItem(purgeKey, "1");
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.getRegistrations().then((regs) => {
-          regs.forEach((reg) => reg.unregister().catch(() => {}));
-        }).catch(() => {});
-      }
-      if ("caches" in window) {
-        caches.keys().then((keys) => {
-          keys.forEach((k) => caches.delete(k).catch(() => {}));
-        }).catch(() => {});
-      }
-    }
-  } catch (_) {}
-
   let cachedUsername = "";
   let forcedScene = "";
+  let rafScheduled = false;
 
   try {
     cachedUsername =
@@ -143,23 +127,11 @@
     return null;
   }
 
-  function cleanSlopInDom() {
-    if (!document.body) return;
-    document.querySelectorAll("div, span, p, h1, h2, h3, h4").forEach((el) => {
-      if (el.id === "liquidDock" || el.closest("#liquidDock") || el.closest(".gf-welcome-card")) return;
-      const st = (el.getAttribute("style") || "").toLowerCase();
-      if (st.includes("rotate") || st.includes("skew")) {
-        el.style.transform = "none";
-        el.classList.add("gf-antislop-straight");
-      }
-    });
-  }
-
   function transformAccountBar() {
     const bar = findAccountBarContainer();
     if (!bar) {
       syncSceneAttribute();
-      return false;
+      return;
     }
 
     const username = extractTraderName(bar.textContent);
@@ -177,7 +149,15 @@
     });
 
     syncSceneAttribute();
-    return true;
+  }
+
+  function scheduleSync() {
+    if (rafScheduled) return;
+    rafScheduled = true;
+    requestAnimationFrame(() => {
+      rafScheduled = false;
+      transformAccountBar();
+    });
   }
 
   function bindThemeClicks() {
@@ -197,8 +177,8 @@
         }
 
         if (forcedScene) {
-          setTimeout(syncSceneAttribute, 30);
-          setTimeout(syncSceneAttribute, 180);
+          setTimeout(syncSceneAttribute, 40);
+          setTimeout(syncSceneAttribute, 200);
         }
       },
       true
@@ -207,19 +187,12 @@
 
   function boot() {
     bindThemeClicks();
-    transformAccountBar();
-    cleanSlopInDom();
-
-    setInterval(() => {
-      transformAccountBar();
-      cleanSlopInDom();
-    }, 250);
+    scheduleSync();
+    setTimeout(scheduleSync, 900);
+    setTimeout(scheduleSync, 2000);
 
     if (document.body) {
-      const obs = new MutationObserver(() => {
-        transformAccountBar();
-        cleanSlopInDom();
-      });
+      const obs = new MutationObserver(scheduleSync);
       obs.observe(document.body, {
         childList: true,
         subtree: true,
