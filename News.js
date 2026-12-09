@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "gf_news_master_v117";
+  const STORAGE_KEY = "gf_news_master_v118";
   const SOURCE_BADGES = [
     "Investing.com", "Bloomberg Technoz", "Bloomberg Feed",
     "CME Group", "The Feed", "CNBC", "FXStreet",
@@ -633,6 +633,27 @@
       </div>
     `;
   }
+  
+  function renderVideoDetailFooter(state) {
+    const clock = state?.updated_wib || fmtClock();
+    const firstTitle = state?.articles?.[0]?.title || "Arah kebijakan suku bunga dan likuiditas pasar global";
+    return `
+      <div class="gf-sub-feed" style="margin-top:12px;">
+        <div class="gf-sub-feed-title">ALL-NVIDIA NEMOTRON &bull; KESIMPULAN LINTAS SUMBER</div>
+        <p style="font-size:11px;color:#cbd5e1;line-height:1.55;margin:6px 0 0 0;">
+          Menyaring katalis utama (${firstTitle}) serta pergerakan DXY, XAU/USD, pasangan FX utama, dan aset kripto pada pembaruan <span class="gf-tnum">${clock}</span>.
+        </p>
+        <div style="margin-top:10px;padding-top:9px;border-top:1px solid rgba(148,163,184,0.16);">
+          <div style="font-size:10.5px;font-weight:800;color:#f8fafc;line-height:1.35;">KESIMPULAN VALID &amp; DAMPAK PASAR</div>
+          <p style="font-size:11px;color:#cbd5e1;line-height:1.55;margin:5px 0 0 0;">
+            &bull; Arah Dolar AS (DXY): <strong style="color:${state.usdGood ? "#34d399" : "#fb7185"};">${state.usdBias}</strong><br>
+            &bull; Arah Emas (XAU/USD): <strong style="color:${state.goldGood ? "#34d399" : "#fb7185"};">${state.goldBias}</strong>
+          </p>
+        </div>
+      </div>
+    `;
+  }
+
   function renderUI(state) {
     const sec = document.getElementById("view-news");
     if (!sec || !state) return;
@@ -684,6 +705,7 @@
           </div>
         </div>
         ${renderSubFeedHtml((state.articles || []).slice(0, 3), state.updated_wib, "RINGKASAN BERITA UTAMA 22 SUMBER & PENJELASAN DAMPAKNYA")}
+        ${renderVideoDetailFooter(state)}
       </div>
     `;
 
