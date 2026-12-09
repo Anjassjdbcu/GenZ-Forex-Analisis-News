@@ -1,0 +1,321 @@
+/* === GENZ FOREX 3D WELCOME BANNER & THEME ANIMATIONS (v=89) === */
+.gf-welcome-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  padding: 15px 16px;
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  isolation: isolate;
+  transition: background 240ms ease, border-color 240ms ease;
+}
+
+.gf-welcome-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+/* Lapisan Animasi Tiap Tema (Tampil Sesuai Tema Aktif) */
+.gf-scene-dark,
+.gf-scene-sunset,
+.gf-scene-cyber {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+/* ================= 1. TEMA DARK: BINTANG JATUH LEMBUT ================= */
+:root .gf-welcome-card,
+[data-theme="dark"] .gf-welcome-card {
+  background: radial-gradient(circle at 80% 18%, rgba(30, 58, 138, 0.34), rgba(10, 15, 28, 0.94) 68%);
+  border-color: rgba(96, 165, 250, 0.26);
+}
+
+:root .gf-scene-dark,
+[data-theme="dark"] .gf-scene-dark {
+  opacity: 1;
+}
+
+.gf-twinkle {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: rgba(226, 232, 240, 0.72);
+  box-shadow: 0 0 5px rgba(186, 230, 253, 0.55);
+  animation: gfTwinkle 2.8s ease-in-out infinite alternate;
+}
+
+.gf-twinkle.t1 { top: 18%; left: 12%; animation-delay: 0s; }
+.gf-twinkle.t2 { top: 68%; left: 24%; animation-delay: 0.7s; }
+.gf-twinkle.t3 { top: 24%; left: 52%; animation-delay: 1.3s; }
+.gf-twinkle.t4 { top: 74%; left: 78%; animation-delay: 0.4s; }
+.gf-twinkle.t5 { top: 20%; left: 88%; animation-delay: 1.7s; }
+
+@keyframes gfTwinkle {
+  0% { opacity: 0.25; transform: scale(0.85); }
+  100% { opacity: 0.85; transform: scale(1.2); }
+}
+
+.gf-shooting-star {
+  position: absolute;
+  top: -12px;
+  width: 78px;
+  height: 1.8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(186, 230, 253, 0.62) 65%, rgba(255, 255, 255, 0.92) 100%);
+  filter: drop-shadow(0 0 4px rgba(147, 197, 253, 0.65));
+  opacity: 0;
+  transform: rotate(26deg) translate3d(0, 0, 0);
+  animation: gfShootingStar 4.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.gf-shooting-star::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 50%;
+  background: #f8fafc;
+  transform: translateY(-50%);
+  box-shadow: 0 0 7px rgba(224, 242, 254, 0.85);
+}
+
+.gf-shooting-star.s1 { left: 10%; animation-delay: 0.2s; }
+.gf-shooting-star.s2 { left: 46%; animation-delay: 1.9s; animation-duration: 4.8s; }
+.gf-shooting-star.s3 { left: 74%; animation-delay: 3.3s; animation-duration: 4.2s; }
+
+@keyframes gfShootingStar {
+  0% {
+    opacity: 0;
+    transform: rotate(26deg) translate3d(-45px, -18px, 0);
+  }
+  12% {
+    opacity: 0.88;
+  }
+  38% {
+    opacity: 0.72;
+  }
+  52%, 100% {
+    opacity: 0;
+    transform: rotate(26deg) translate3d(165px, 68px, 0);
+  }
+}
+
+/* ================= 2. TEMA SUNSET: MATAHARI TERBENAM INDAH ================= */
+[data-theme="sunset"] .gf-welcome-card {
+  background: linear-gradient(180deg, #27132c 0%, #581c46 42%, #b44332 78%, #d97706 100%);
+  border-color: rgba(251, 191, 36, 0.38);
+}
+
+[data-theme="sunset"] .gf-scene-sunset {
+  opacity: 1;
+}
+
+.gf-sunset-glow {
+  position: absolute;
+  left: 50%;
+  bottom: -14px;
+  width: 170px;
+  height: 82px;
+  transform: translateX(-50%);
+  background: radial-gradient(circle, rgba(254, 215, 170, 0.55) 0%, rgba(251, 146, 60, 0.24) 55%, transparent 75%);
+  animation: gfSunsetPulse 4.5s ease-in-out infinite alternate;
+}
+
+.gf-sunset-sun {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #fef08a 0%, #fb923c 58%, #ea580c 100%);
+  box-shadow: 0 0 22px rgba(251, 191, 36, 0.72), 0 0 40px rgba(234, 88, 12, 0.42);
+  animation: gfSunSetting 5.5s ease-in-out infinite alternate;
+}
+
+.gf-sunset-horizon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 18px;
+  background: linear-gradient(180deg, rgba(45, 16, 44, 0.72) 0%, rgba(24, 10, 28, 0.94) 100%);
+  border-top: 1px solid rgba(253, 224, 71, 0.34);
+}
+
+.gf-sunset-shimmer {
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  width: 68px;
+  height: 3px;
+  border-radius: 999px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent, rgba(254, 240, 138, 0.75), transparent);
+  animation: gfWaterShimmer 2.8s ease-in-out infinite alternate;
+}
+
+@keyframes gfSunSetting {
+  0% { transform: translateX(-50%) translateY(-4px) scale(1.02); }
+  100% { transform: translateX(-50%) translateY(9px) scale(0.96); }
+}
+
+@keyframes gfSunsetPulse {
+  0% { opacity: 0.72; transform: translateX(-50%) scale(0.96); }
+  100% { opacity: 1; transform: translateX(-50%) scale(1.08); }
+}
+
+@keyframes gfWaterShimmer {
+  0% { width: 46px; opacity: 0.45; }
+  100% { width: 84px; opacity: 0.9; }
+}
+
+/* ================= 3. TEMA CYBERPUNK: ANIMASI GLITCH ================= */
+[data-theme="cyberpunk"] .gf-welcome-card {
+  background: linear-gradient(135deg, rgba(10, 9, 26, 0.96) 0%, rgba(24, 12, 46, 0.94) 60%, rgba(8, 36, 44, 0.95) 100%);
+  border-color: rgba(0, 245, 212, 0.42);
+}
+
+[data-theme="cyberpunk"] .gf-scene-cyber {
+  opacity: 1;
+}
+
+.gf-cyber-scanlines {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 245, 212, 0.04) 0px,
+    rgba(0, 245, 212, 0.04) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+.gf-cyber-glitch-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, rgba(255, 0, 128, 0.45), rgba(0, 245, 212, 0.55));
+  opacity: 0;
+  animation: gfCyberBarGlitch 3.1s steps(2, end) infinite;
+}
+
+@keyframes gfCyberBarGlitch {
+  0%, 84%, 100% { opacity: 0; top: 20%; transform: translateX(0); }
+  86% { opacity: 0.85; top: 32%; transform: translateX(-6px); }
+  90% { opacity: 0.75; top: 68%; transform: translateX(7px); }
+  94% { opacity: 0; top: 48%; transform: translateX(0); }
+}
+
+/* ================= TEKS SAMBUTAN 3D BERLAPIS ================= */
+.gf-welcome-text-3d {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.42;
+  letter-spacing: 0.015em;
+  color: #f8fafc;
+  transform: perspective(420px) rotateX(6deg);
+  text-shadow:
+    0 1px 0 #cbd5e1,
+    0 2px 0 #94a3b8,
+    0 3px 0 #475569,
+    0 4px 0 #1e293b,
+    0 7px 14px rgba(0, 0, 0, 0.68);
+}
+
+.gf-welcome-user {
+  color: #38bdf8;
+  text-shadow:
+    0 1px 0 #7dd3fc,
+    0 2px 0 #0284c7,
+    0 3px 0 #0369a1,
+    0 6px 12px rgba(56, 189, 248, 0.45);
+}
+
+.gf-welcome-brand {
+  color: #34d399;
+}
+
+/* Variasi Teks 3D Sunset */
+[data-theme="sunset"] .gf-welcome-text-3d {
+  color: #fffbeb;
+  text-shadow:
+    0 1px 0 #fde68a,
+    0 2px 0 #d97706,
+    0 3px 0 #9a3412,
+    0 4px 0 #451a03,
+    0 7px 14px rgba(28, 10, 22, 0.75);
+}
+
+[data-theme="sunset"] .gf-welcome-user {
+  color: #fef08a;
+}
+
+[data-theme="sunset"] .gf-welcome-brand {
+  color: #fed7aa;
+}
+
+/* Variasi Teks 3D + Glitch Cyberpunk */
+[data-theme="cyberpunk"] .gf-welcome-text-3d {
+  color: #f0fdfa;
+  text-shadow:
+    -1.5px 0 0 rgba(255, 0, 128, 0.85),
+    1.5px 0 0 rgba(0, 245, 212, 0.9),
+    0 2px 0 #0f766e,
+    0 3px 0 #115e59,
+    0 6px 14px rgba(0, 245, 212, 0.35);
+  animation: gfCyberTextGlitch 3.4s infinite;
+}
+
+[data-theme="cyberpunk"] .gf-welcome-user {
+  color: #00f5d4;
+}
+
+[data-theme="cyberpunk"] .gf-welcome-brand {
+  color: #ff4d94;
+}
+
+@keyframes gfCyberTextGlitch {
+  0%, 88%, 100% {
+    transform: perspective(420px) rotateX(6deg) translate3d(0, 0, 0);
+  }
+  90% {
+    transform: perspective(420px) rotateX(6deg) translate3d(-2px, 1px, 0) skewX(-3deg);
+  }
+  92% {
+    transform: perspective(420px) rotateX(6deg) translate3d(2px, -1px, 0) skewX(3deg);
+  }
+  94% {
+    transform: perspective(420px) rotateX(6deg) translate3d(-1px, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gf-shooting-star,
+  .gf-twinkle,
+  .gf-sunset-sun,
+  .gf-sunset-glow,
+  .gf-sunset-shimmer,
+  .gf-cyber-glitch-bar,
+  [data-theme="cyberpunk"] .gf-welcome-text-3d {
+    animation: none !important;
+  }
+}
