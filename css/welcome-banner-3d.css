@@ -1,4 +1,4 @@
-/* === GENZ FOREX 3D WELCOME BANNER: WHITE 3D TEXT & LIVE CYBER GLITCH (v=103) === */
+/* === GENZ FOREX 3D WELCOME BANNER (v=104) === */
 .gf-welcome-card {
   position: relative !important;
   overflow: hidden !important;
@@ -29,7 +29,7 @@
   inset: 0 !important;
 }
 
-/* 1. TEMA DARK: BINTANG JATUH TERANG LEMBUT */
+/* 1. DARK: BINTANG JATUH */
 .gf-welcome-card[data-active-scene="dark"] {
   background: radial-gradient(circle at 80% 18%, rgba(37, 99, 235, 0.36), rgba(9, 14, 28, 0.96) 72%) !important;
   border-color: rgba(147, 197, 253, 0.32) !important;
@@ -46,7 +46,7 @@
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.85);
   box-shadow: 0 0 6px rgba(186, 230, 253, 0.75);
-  animation: gfTwinkleV103 2.6s ease-in-out infinite alternate;
+  animation: gfTwinkleV104 2.6s ease-in-out infinite alternate;
 }
 
 .gf-twinkle.t1 { top: 18%; left: 14%; animation-delay: 0s; }
@@ -55,7 +55,7 @@
 .gf-twinkle.t4 { top: 72%; left: 78%; animation-delay: 0.4s; }
 .gf-twinkle.t5 { top: 20%; left: 88%; animation-delay: 1.6s; }
 
-@keyframes gfTwinkleV103 {
+@keyframes gfTwinkleV104 {
   0% { opacity: 0.3; transform: scale(0.85); }
   100% { opacity: 0.95; transform: scale(1.25); }
 }
@@ -70,7 +70,7 @@
   filter: drop-shadow(0 0 6px rgba(147, 197, 253, 0.85));
   opacity: 0;
   transform: rotate(26deg) translate3d(0, 0, 0);
-  animation: gfShootingStarV103 3.3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation: gfShootingStarV104 3.3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 .gf-shooting-star::after {
@@ -90,14 +90,14 @@
 .gf-shooting-star.s2 { left: 42%; animation-delay: 1.05s; animation-duration: 3.5s; }
 .gf-shooting-star.s3 { left: 70%; animation-delay: 2.05s; animation-duration: 3.1s; }
 
-@keyframes gfShootingStarV103 {
+@keyframes gfShootingStarV104 {
   0% { opacity: 0; transform: rotate(26deg) translate3d(-55px, -22px, 0); }
   14% { opacity: 0.95; }
   45% { opacity: 0.8; }
   62%, 100% { opacity: 0; transform: rotate(26deg) translate3d(185px, 76px, 0); }
 }
 
-/* 2. TEMA SUNSET: MATAHARI TERBENAM INDAH */
+/* 2. SUNSET: MATAHARI TERBENAM */
 .gf-welcome-card[data-active-scene="sunset"] {
   background: linear-gradient(180deg, #27132c 0%, #6b1d4a 44%, #c2412d 78%, #ea580c 100%) !important;
   border-color: rgba(251, 191, 36, 0.45) !important;
@@ -115,7 +115,7 @@
   height: 86px;
   transform: translateX(-50%);
   background: radial-gradient(circle, rgba(254, 215, 170, 0.65) 0%, rgba(251, 146, 60, 0.28) 55%, transparent 75%);
-  animation: gfSunsetPulseV103 4s ease-in-out infinite alternate;
+  animation: gfSunsetPulseV104 4s ease-in-out infinite alternate;
 }
 
 .gf-sunset-sun {
@@ -128,7 +128,7 @@
   transform: translateX(-50%);
   background: linear-gradient(180deg, #fef08a 0%, #fb923c 58%, #ea580c 100%);
   box-shadow: 0 0 24px rgba(251, 191, 36, 0.85), 0 0 42px rgba(234, 88, 12, 0.5);
-  animation: gfSunSettingV103 4.8s ease-in-out infinite alternate;
+  animation: gfSunSettingV104 4.8s ease-in-out infinite alternate;
 }
 
 .gf-sunset-horizon {
@@ -150,25 +150,25 @@
   border-radius: 999px;
   transform: translateX(-50%);
   background: linear-gradient(90deg, transparent, rgba(254, 240, 138, 0.85), transparent);
-  animation: gfWaterShimmerV103 2.5s ease-in-out infinite alternate;
+  animation: gfWaterShimmerV104 2.5s ease-in-out infinite alternate;
 }
 
-@keyframes gfSunSettingV103 {
+@keyframes gfSunSettingV104 {
   0% { transform: translateX(-50%) translateY(-5px) scale(1.03); }
   100% { transform: translateX(-50%) translateY(9px) scale(0.96); }
 }
 
-@keyframes gfSunsetPulseV103 {
+@keyframes gfSunsetPulseV104 {
   0% { opacity: 0.75; transform: translateX(-50%) scale(0.96); }
   100% { opacity: 1; transform: translateX(-50%) scale(1.1); }
 }
 
-@keyframes gfWaterShimmerV103 {
+@keyframes gfWaterShimmerV104 {
   0% { width: 48px; opacity: 0.5; }
   100% { width: 90px; opacity: 0.95; }
 }
 
-/* 3. TEMA CYBERPUNK: GLITCH TEKS LEBIH HIDUP */
+/* 3. CYBERPUNK: GLITCH TEKS LEBIH HIDUP */
 .gf-welcome-card[data-active-scene="cyber"] {
   background: linear-gradient(135deg, rgba(10, 9, 26, 0.96) 0%, rgba(28, 12, 52, 0.95) 60%, rgba(8, 38, 48, 0.96) 100%) !important;
   border-color: rgba(0, 245, 212, 0.48) !important;
@@ -197,10 +197,10 @@
   height: 3.5px;
   background: linear-gradient(90deg, rgba(255, 0, 128, 0.7), rgba(0, 245, 212, 0.75));
   opacity: 0;
-  animation: gfCyberBarGlitchV103 2.1s steps(2, end) infinite;
+  animation: gfCyberBarGlitchV104 2.1s steps(2, end) infinite;
 }
 
-@keyframes gfCyberBarGlitchV103 {
+@keyframes gfCyberBarGlitchV104 {
   0%, 72%, 100% { opacity: 0; top: 22%; transform: translateX(0); }
   74% { opacity: 0.92; top: 28%; transform: translateX(-8px); }
   78% { opacity: 0.85; top: 58%; transform: translateX(8px); }
@@ -208,7 +208,7 @@
   85% { opacity: 0; top: 72%; transform: translateX(0); }
 }
 
-/* TEKS 3D SERAGAM WARNA PUTIH */
+/* TEKS 3D PUTIH SERAGAM */
 .gf-welcome-text-3d {
   position: relative !important;
   z-index: 2 !important;
@@ -236,7 +236,6 @@
   text-shadow: inherit !important;
 }
 
-/* Glitch Teks Lebih Hidup pada Mode Cyberpunk */
 .gf-welcome-card[data-active-scene="cyber"] .gf-welcome-text-3d {
   color: #ffffff !important;
   text-shadow:
@@ -245,18 +244,18 @@
     0 2px 0 #1e293b,
     0 4px 0 #090d16,
     0 8px 16px rgba(0, 0, 0, 0.88) !important;
-  animation: gfCyberTextAliveV103 2.1s infinite !important;
+  animation: gfCyberTextAliveV104 2.1s infinite !important;
 }
 
 .gf-welcome-card[data-active-scene="cyber"] .gf-welcome-user {
-  animation: gfCyberUserAliveV103 1.65s steps(2, end) infinite !important;
+  animation: gfCyberUserAliveV104 1.65s steps(2, end) infinite !important;
 }
 
 .gf-welcome-card[data-active-scene="cyber"] .gf-welcome-brand {
-  animation: gfCyberBrandAliveV103 2.35s steps(2, end) infinite !important;
+  animation: gfCyberBrandAliveV104 2.35s steps(2, end) infinite !important;
 }
 
-@keyframes gfCyberTextAliveV103 {
+@keyframes gfCyberTextAliveV104 {
   0%, 76%, 100% {
     transform: perspective(340px) rotateX(9deg) translate3d(0, 0, 0);
     clip-path: inset(0 0 0 0);
@@ -294,30 +293,16 @@
   }
 }
 
-@keyframes gfCyberUserAliveV103 {
+@keyframes gfCyberUserAliveV104 {
   0%, 70%, 100% { transform: translate3d(0, 0, 0); }
   72% { transform: translate3d(-3px, -1.5px, 0); }
   75% { transform: translate3d(3px, 1.5px, 0); }
   78% { transform: translate3d(-1.5px, 1px, 0); }
 }
 
-@keyframes gfCyberBrandAliveV103 {
+@keyframes gfCyberBrandAliveV104 {
   0%, 74%, 100% { transform: translate3d(0, 0, 0); letter-spacing: 0.015em; }
   76% { transform: translate3d(2.5px, 0, 0); letter-spacing: 0.045em; }
   79% { transform: translate3d(-2.5px, 0, 0); letter-spacing: 0.005em; }
   82% { transform: translate3d(1px, -1px, 0); letter-spacing: 0.025em; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .gf-shooting-star,
-  .gf-twinkle,
-  .gf-sunset-sun,
-  .gf-sunset-glow,
-  .gf-sunset-shimmer,
-  .gf-cyber-glitch-bar,
-  .gf-welcome-card[data-active-scene="cyber"] .gf-welcome-text-3d,
-  .gf-welcome-card[data-active-scene="cyber"] .gf-welcome-user,
-  .gf-welcome-card[data-active-scene="cyber"] .gf-welcome-brand {
-    animation: none !important;
-  }
 }

@@ -1,4 +1,4 @@
-/* === GENZ FOREX 3D WELCOME BANNER: FILL TOP SLOT & PERSIST (v=103) === */
+/* === GENZ FOREX 3D WELCOME BANNER: RE-FILL ON EVERY RENDER/REFRESH (v=104) === */
 (() => {
   "use strict";
 
@@ -86,31 +86,31 @@
     `;
   }
 
-  function findTopSlotCandidate() {
+  function findEmptyTopSlot() {
     const all = Array.from(document.querySelectorAll("div, section"));
     for (const el of all) {
       if (el.id === "liquidDock" || el.closest("#liquidDock")) continue;
-      if (el.classList.contains("gf-welcome-card")) continue;
-      if (el.querySelector(".gf-welcome-card")) continue;
+      if (el.querySelector(".gf-welcome-text-3d")) continue;
 
       const text = (el.textContent || "").replace(/\s+/g, " ").trim();
       if (text.length > 0) continue;
 
       const rect = el.getBoundingClientRect();
-      if (rect.width >= 220 && rect.height >= 44 && rect.height <= 130 && rect.top >= 45 && rect.top <= 240) {
+      if (rect.width >= 200 && rect.height >= 42 && rect.height <= 150) {
         return el;
       }
     }
     return null;
   }
 
-  function renderWelcomeIntoSlot() {
-    if (document.querySelector(".gf-welcome-card")) {
+  function ensureWelcomeRendered() {
+    const existingText = document.querySelector(".gf-welcome-text-3d");
+    if (existingText) {
       syncSceneAttribute();
       return;
     }
 
-    const slot = findTopSlotCandidate();
+    const slot = findEmptyTopSlot();
     if (!slot) return;
 
     slot.classList.add("gf-welcome-card");
@@ -123,7 +123,7 @@
     rafScheduled = true;
     requestAnimationFrame(() => {
       rafScheduled = false;
-      renderWelcomeIntoSlot();
+      ensureWelcomeRendered();
     });
   }
 
@@ -155,8 +155,9 @@
   function boot() {
     bindThemeClicks();
     scheduleSync();
-    setTimeout(scheduleSync, 400);
-    setTimeout(scheduleSync, 1200);
+    setTimeout(scheduleSync, 350);
+    setTimeout(scheduleSync, 1000);
+    setTimeout(scheduleSync, 2200);
 
     if (document.body) {
       const obs = new MutationObserver(scheduleSync);
