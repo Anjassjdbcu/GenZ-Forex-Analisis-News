@@ -1,4 +1,3 @@
-/* === GENZ FOREX ANTI-SLOP: CLEAN UI, ZERO TEMPLATE BLOAT (v=91) === */
 :root,
 [data-theme="dark"] {
   --gf-as-border: rgba(148, 163, 184, 0.16);
@@ -24,7 +23,6 @@
   --gf-as-accent: #00f5d4;
 }
 
-/* 1. Rapikan Banner Sambutan agar Tidak Terlalu Berat / Ramai */
 .gf-welcome-card {
   transform: none !important;
   box-shadow: none !important;
@@ -54,10 +52,8 @@
   color: var(--gf-as-accent) !important;
 }
 
-/* 2. Bersihkan Gaya "AI Slop" (Judul Miring, Kapsul Dekoratif, Garis Coret & Box Putus) */
 .gf-antislop-clean-badge {
   transform: none !important;
-  skew: 0deg !important;
   border-radius: 8px !important;
   box-shadow: none !important;
   background: transparent !important;
@@ -83,14 +79,12 @@
   color: var(--gf-as-text) !important;
 }
 
-/* Sembunyikan elemen SVG/garis dekoratif melengkung di bawah badge slop */
 .gf-antislop-clean-badge + svg,
 .gf-antislop-clean-badge ~ svg[class*="underline"],
 .gf-antislop-clean-badge ~ svg[class*="wiggle"] {
   display: none !important;
 }
 
-/* 3. Cegah Overflow Horizontal & Jaga Ruang Aman di Atas #liquidDock */
 html,
 body {
   max-width: 100%;

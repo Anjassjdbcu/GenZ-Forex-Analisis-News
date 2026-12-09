@@ -1,4 +1,3 @@
-/* === GENZ FOREX ANTI-SLOP SANITIZER & REFINER (v=91) === */
 (() => {
   "use strict";
 
@@ -25,7 +24,6 @@
   function neutralizeSlopElements() {
     if (!document.body) return;
 
-    // 1. Rapikan elemen miring / rotate / skew yang bukan ikon navigasi
     const allEls = document.querySelectorAll("div, span, p, h1, h2, h3, h4, section");
     for (let i = 0; i < allEls.length; i++) {
       const el = allEls[i];
@@ -43,7 +41,6 @@
       }
     }
 
-    // 2. Bersihkan teks leaf yang mengandung pola AI slop / bracket dekoratif
     const leafCandidates = document.querySelectorAll("p, span, div, h2, h3, h4");
     for (let i = 0; i < leafCandidates.length; i++) {
       const node = leafCandidates[i];
