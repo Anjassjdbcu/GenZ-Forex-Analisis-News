@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "gf_news_master_v112";
+  const STORAGE_KEY = "gf_news_master_v113";
   const SOURCE_BADGES = [
     "Investing.com", "Bloomberg Technoz", "Bloomberg Feed",
     "CME Group", "The Feed", "CNBC", "FXStreet",
@@ -266,6 +266,63 @@
     const st = document.createElement("style");
     st.id = "gf-news-ori-v112-css";
     st.textContent = `
+      
+      .gf-bb-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 9px 13px;
+        margin-bottom: 10px;
+        border-radius: 14px;
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        background: rgba(15, 23, 42, 0.94);
+        box-sizing: border-box;
+        width: 100%;
+      }
+      .gf-bb-left {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        min-width: 0;
+      }
+      .gf-bb-brand {
+        font-size: 10.5px;
+        font-weight: 900;
+        letter-spacing: 0.06em;
+        color: #f8fafc;
+        background: rgba(245, 158, 11, 0.18);
+        border: 1px solid rgba(245, 158, 11, 0.45);
+        padding: 2px 7px;
+        border-radius: 6px;
+      }
+      .gf-bb-badge-sub {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        color: #cbd5e1;
+        word-break: break-word;
+      }
+      .gf-bb-right {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 10px;
+        font-weight: 700;
+        color: #94a3b8;
+        flex-shrink: 0;
+      }
+      .gf-bb-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: #64748b;
+      }
+      .gf-bb-dot.live {
+        background: #34d399;
+      }
+
       #view-news {
         width: 100%;
         max-width: 100%;
@@ -470,6 +527,25 @@
     `;
   }
 
+  
+  function renderBloombergTopBanner(state) {
+    const clock = state?.updated_wib || fmtClock();
+    const totalItems = Array.isArray(state?.articles) ? state.articles.length : 22;
+    const liveFeed = totalItems > 0;
+    return `
+      <div class="gf-bb-top" role="region" aria-label="Bloomberg 69-Feed Pepperstone">
+        <div class="gf-bb-left">
+          <span class="gf-bb-brand">BLOOMBERG</span>
+          <span class="gf-bb-badge-sub">${liveFeed ? "69-FEED &bull; PEPPERSTONE LIVE" : "69-FEED &bull; PEPPERSTONE (STANDBY)"}</span>
+        </div>
+        <div class="gf-bb-right gf-tnum">
+          <span class="gf-bb-dot ${liveFeed ? "live" : ""}" aria-hidden="true"></span>
+          <span>${clock}</span>
+        </div>
+      </div>
+    `;
+  }
+
   function renderUI(state) {
     const sec = document.getElementById("view-news");
     if (!sec || !state) return;
@@ -525,6 +601,7 @@
     `;
 
     sec.innerHTML = `
+      ${renderBloombergTopBanner(state)}
       <div class="gf-news-track" id="gfNewsCarouselTrack" role="region" aria-label="Carousel Analisis NVIDIA Nemotron">
         ${fourSlidesHtml}
         ${slideFiveHtml}
@@ -636,7 +713,7 @@
 
   window.GenZNewsModule = {
     ready: true,
-    version: "v112-ori-aligned",
+    version: "v113-bb69-pepperstone",
     module: "News.js",
     ensureView: ensureNewsSection,
     refresh: () => renderNewsSnapshot(true)
