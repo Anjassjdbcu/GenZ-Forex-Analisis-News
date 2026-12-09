@@ -1,17 +1,26 @@
 {
   "version": "V90",
-  "engine": "nemotron-3-ultra-550b-a55b",
   "interval_hours": 2,
-  "updated_wib": "20.20 WIB",
+  "slot_key": "2026-12-09-H20",
+  "updated_wib": "20.27 WIB",
   "slot_wib": "20.00 WIB",
   "next_update_wib": "22.00 WIB",
-  "date_wib": "2026-12-09",
-  "usd_dxy": {
-    "stance": "NETRAL / KONSOLIDASI",
-    "summary": "Pembaruan V90 (20.20 WIB): Indeks Dolar AS (DXY) bergerak konsolidatif sembari pasar mencermati arah suku bunga The Fed, imbal hasil US Treasury 10-tahun, dan likuiditas lintas sesi."
-  },
-  "xau_usd": {
-    "stance": "GOOD FOR GOLD (Cenderung Didukung)",
-    "summary": "Pembaruan V90 (20.20 WIB): Emas (XAU/USD) tetap mendapat perhatian pada area pullback/FVG selama imbal hasil riil AS terkendali dan sentimen risiko global masih bervariasi."
+  "nemotron_family": {
+    "nemotron_3_ultra_550b": {
+      "badge": "NVIDIA #1 • Makro, FedWatch & Emas",
+      "summary": "[20.27 WIB • Slot 20:00 WIB] Fokus makro & FedWatch: DXY dan imbal hasil US Treasury mencermati arah kebijakan suku bunga The Fed, sementara XAU/USD memantau respons pada area likuiditas dan permintaan safe-haven."
+    },
+    "nemotron_3_5_lightning": {
+      "badge": "NVIDIA #2 • FXStreet, Forex & Crypto Global",
+      "summary": "[20.27 WIB • Slot 20:00 WIB] Ringkasan cepat valas & aset: pergerakan EUR/USD, GBP/USD, USD/JPY, serta aset kripto utama merespons pergeseran ekspektasi imbal hasil dan likuiditas sesi berjalan."
+    },
+    "nemotron_3_5_super": {
+      "badge": "NVIDIA #3 • Geopolitik, Oil & Economy Global",
+      "summary": "[20.27 WIB • Slot 20:00 WIB] Analisis geopolitik & energi: dinamika harga minyak mentah, rantai pasok, dan sentimen risiko global menjadi penopang atau penekan bagi komoditas serta mata uang terkait."
+    },
+    "nemotron_bolt_nano": {
+      "badge": "NVIDIA #4 • Intisari Lintas Sumber",
+      "summary": "[20.27 WIB • Slot 20:00 WIB] Intisari lintas sumber: rangkuman poin utama dari feed berita makro, kalender ekonomi, dan sentimen pasar untuk membantu pemetaan risiko sesi berikutnya."
+    }
   }
 }
