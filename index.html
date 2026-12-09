@@ -9,9 +9,9 @@
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#090A0D" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <link rel="stylesheet" href="css/style.css?v=77" />
-  <link rel="stylesheet" href="css/ui-ux-pro-max.css?v=77" />
-  <link rel="stylesheet" href="css/splash.css?v=77" />
+  <link rel="stylesheet" href="css/style.css?v=78" />
+  <link rel="stylesheet" href="css/ui-ux-pro-max.css?v=78" />
+  <link rel="stylesheet" href="css/splash.css?v=78" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round">
 <link rel="preconnect" href="https://www.tradingview-widget.com" crossorigin>
 </head>
@@ -109,24 +109,24 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-  <script src="js/splash.js?v=77"></script>
+  <script src="js/splash.js?v=78"></script>
   <script src="https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/motion.js"></script>
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
-  <script src="js/main.js?v=77"></script>
+  <script src="js/main.js?v=78"></script>
   <script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});}if('caches' in window){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))).catch(()=>{});}</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="js/config.js?v=77"></script>
-  <script src="js/ai-config.js?v=77"></script>
-  <script src="js/db.js?v=77"></script>
-  <script src="js/app-bridge.js?v=77"></script>
+  <script src="js/config.js?v=78"></script>
+  <script src="js/ai-config.js?v=78"></script>
+  <script src="js/db.js?v=78"></script>
+  <script src="js/app-bridge.js?v=78"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="js/lucide-setup.js?v=77"></script>
-  <script src="js/material-setup.js?v=77"></script>
+  <script src="js/lucide-setup.js?v=78"></script>
+  <script src="js/material-setup.js?v=78"></script>
   <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
   <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
-  <script src="js/ionicons-setup.js?v=77"></script>
+  <script src="js/ionicons-setup.js?v=78"></script>
 
 <!-- === GENZHUB: JANTUNG PENYAMBUNG MODUL & ISOLASI ERROR === -->
 <script>
@@ -198,7 +198,7 @@
 
   window.addEventListener("error", (ev) => {
     const src = (ev.filename || "").split("/").pop();
-    if (["Chart.js?v=77", "News.js?v=77", "Calendar.js?v=77", "Paket.js?v=77", "Cs.js?v=77", "menu.js?v=77"].includes(src)) {
+    if (["Chart.js?v=78", "News.js?v=78", "Calendar.js?v=78", "Paket.js?v=78", "Cs.js?v=78", "menu.js?v=78"].includes(src)) {
       console.warn(`[GenZHub Isolated Error] ${src}: ${ev.message}`);
       errors.push({ module: src, message: ev.message, ts: Date.now() });
     }
@@ -230,28 +230,29 @@
 })();
 </script>
 
-<script src="js/core/view-loader.js?v=77" defer></script>
-  <script src="js/modules/auth-login.js?v=77" defer></script>
-      <script src="js/modules/gfxc-hybrid-engine.js?v=77"></script>
-  <script src="Calendar.js?v=77"></script>
-  <script src="js/anti-slop.js?v=77"></script>
-  <script src="js/ui-ux-pro-max.js?v=77" defer></script>
-  <script src="js/modules/news-carousel.js?v=77" defer></script>
-  <script src="./Chart.js?v=77" defer></script>
-  <script src="./News.js?v=77" defer></script>
-  <script src="./Cs.js?v=77" defer></script>
-  <script src="./menu.js?v=77" defer></script>
-  <script src="./Paket.js?v=77" defer></script>
-  <script src="js/trading-tools.js?v=77" defer></script>
+<script src="js/core/view-loader.js?v=78" defer></script>
+  <script src="js/modules/auth-login.js?v=78" defer></script>
+      <script src="js/modules/gfxc-hybrid-engine.js?v=78"></script>
+  <script src="Calendar.js?v=78"></script>
+  <script src="js/anti-slop.js?v=78"></script>
+  <script src="js/ui-ux-pro-max.js?v=78" defer></script>
+  <script src="js/modules/news-carousel.js?v=78" defer></script>
+  <script src="./Chart.js?v=78" defer></script>
+  <script src="./News.js?v=78" defer></script>
+  <script src="./Cs.js?v=78" defer></script>
+  <script src="./menu.js?v=78" defer></script>
+  <script src="./Paket.js?v=78" defer></script>
+  <script src="js/trading-tools.js?v=78" defer></script>
   <script src="https://unpkg.com/rough-notation/lib/rough-notation.iife.js" defer></script>
-  <script src="js/rough-notation-ui.js?v=77" defer></script>
-  <script src="js/scroll-craft.js?v=77" defer></script>
-  <script src="js/agent-workflow-guard.js?v=77" defer></script>
-  <script src="js/graphify-map.js?v=77" defer></script>
-  <script src="js/google-theme.js?v=77" defer></script>
-  <script src="js/toggle-theme.js?v=77" defer></script>
-  <script src="js/calendar-midnight-sync.js?v=77" defer></script>
-  <script src="js/skeleton-screen.js?v=77" defer></script>
-  <script src="js/username-modal-fix.js?v=77" defer></script>
+  <script src="js/rough-notation-ui.js?v=78" defer></script>
+  <script src="js/scroll-craft.js?v=78" defer></script>
+  <script src="js/agent-workflow-guard.js?v=78" defer></script>
+  <script src="js/graphify-map.js?v=78" defer></script>
+  <script src="js/google-theme.js?v=78" defer></script>
+  <script src="js/toggle-theme.js?v=78" defer></script>
+  <script src="js/calendar-midnight-sync.js?v=78" defer></script>
+  <script src="js/skeleton-screen.js?v=78" defer></script>
+  <script src="js/username-modal-fix.js?v=78" defer></script>
+  <script src="js/nemotron-realtime-sync.js?v=78" defer></script>
 </body>
 </html>
