@@ -1,50 +1,3 @@
-
-/* === V90 PRECISION 2-HOUR WIB CLOCK & SYNC GUARD === */
-function gfV90WibNow() {
-  const now = new Date();
-  const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
-  return new Date(utcMs + 7 * 3600000);
-}
-
-function gfV90FormatClock(wibDate) {
-  const hh = String(wibDate.getHours()).padStart(2, "0");
-  const mm = String(wibDate.getMinutes()).padStart(2, "0");
-  return `${hh}.${mm} WIB`;
-}
-
-function gfV90SlotKey(wibDate) {
-  const slotHour = Math.floor(wibDate.getHours() / 2) * 2;
-  const yyyy = wibDate.getFullYear();
-  const mm = String(wibDate.getMonth() + 1).padStart(2, "0");
-  const dd = String(wibDate.getDate()).padStart(2, "0");
-  return `${yyyy}-${mm}-${dd}-H${String(slotHour).padStart(2, "0")}`;
-}
-
-function gfV90IsStaleTime(rawTime, wibNow) {
-  if (!rawTime || typeof rawTime !== "string") return true;
-  const match = rawTime.match(/(\d{1,2})[.:](\d{2})/);
-  if (!match) return true;
-  const h = parseInt(match[1], 10);
-  const m = parseInt(match[2], 10);
-  if (Number.isNaN(h) || Number.isNaN(m) || h > 23 || m > 59) return true;
-
-  const rawSlot = Math.floor(h / 2);
-  const nowSlot = Math.floor(wibNow.getHours() / 2);
-  if (rawSlot !== nowSlot) return true;
-
-  const rawMinutes = h * 60 + m;
-  const nowMinutes = wibNow.getHours() * 60 + wibNow.getMinutes();
-  return Math.abs(nowMinutes - rawMinutes) >= 120;
-}
-
-function (window.__GF_V100_RESOLVE_TIME__ ? window.__GF_V100_RESOLVE_TIME__(rawTime) : (window.__GF_V100_RESOLVE_TIME__ ? window.__GF_V100_RESOLVE_TIME__(rawTime) : gfV90ResolveTimeStr(rawTime))) {
-  const wibNow = gfV90WibNow();
-  if (gfV90IsStaleTime(rawTime, wibNow)) {
-    return gfV90FormatClock(wibNow);
-  }
-  return String(rawTime).trim();
-}
-
 /* === GENZ FOREX: LEAF-LOCKED DOM SYNC FOR KELUARGA NEMOTRON & ALL-NVIDIA (v=81) === */
 (() => {
   "use strict";
@@ -260,8 +213,7 @@ function (window.__GF_V100_RESOLVE_TIME__ ? window.__GF_V100_RESOLVE_TIME__(rawT
       if (!isStrictlyAfter(headerNode, el)) return;
       const t = normSpaces(el.textContent);
       if (t.includes("llama-3.3-nemotron") || /^Update\s+\d{2}\.\d{2}\s+WIB/i.test(t)) {
-        const rawTimeCandidate = synth.updated_time || report.updated_time || "";
-        const timeStr = (window.__GF_V100_RESOLVE_TIME__ ? window.__GF_V100_RESOLVE_TIME__(rawTimeCandidate) : (window.__GF_V100_RESOLVE_TIME__ ? window.__GF_V100_RESOLVE_TIME__(rawTimeCandidate) : gfV90ResolveTimeStr(rawTimeCandidate)));
+        const timeStr = synth.updated_time || report.updated_time || "Real-Time";
         const modelStr = synth.model_label || "V90 • nemotron-3-ultra-550b-a55b";
         el.textContent = `Update ${timeStr} • Auto 2 Jam (${window.__GF_V100_RESOLVE_TIME__ ? window.__GF_V100_RESOLVE_TIME__(modelStr) : modelStr})`;
       }
@@ -340,36 +292,3 @@ function (window.__GF_V100_RESOLVE_TIME__ ? window.__GF_V100_RESOLVE_TIME__(rawT
   }
 })();
 
-/* === V90 WATCHDOG: RE-CHECK EVERY 60s & ON VISIBILITY === */
-(function gfV90StartWatchdog() {
-  if (window.__GF_V90_WATCHDOG_ACTIVE__) return;
-  window.__GF_V90_WATCHDOG_ACTIVE__ = true;
-
-  function tick() {
-    const wibClock = gfV90FormatClock(gfV90WibNow());
-    const nodes = Array.from(document.querySelectorAll("div, p, span"));
-    for (const el of nodes) {
-      if (el.children && el.children.length > 0) continue;
-      const txt = (el.textContent || "").trim();
-      const m = txt.match(/^Update\s+(\d{1,2})[.:](\d{2})\s*WIB\s*•\s*Auto\s*2\s*Jam(.*)$/i);
-      if (m) {
-        const oldClock = `${m[1].padStart(2, "0")}.${m[2]} WIB`;
-        if (gfV90IsStaleTime(oldClock, gfV90WibNow())) {
-          const rest = m[3] || " (V90 • nemotron-3-ultra-550b-a55b)";
-          const nextText = `Update ${wibClock} • Auto 2 Jam${rest}`;
-          if (el.textContent !== nextText) el.textContent = nextText;
-        }
-      }
-    }
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(tick, 500));
-  } else {
-    setTimeout(tick, 500);
-  }
-  setInterval(tick, 60000);
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) tick();
-  });
-})();
