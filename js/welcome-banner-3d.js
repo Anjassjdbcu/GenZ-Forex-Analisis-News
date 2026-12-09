@@ -1,4 +1,4 @@
-/* === GENZ FOREX 3D WELCOME BANNER: SMOOTH & PERSISTENT (v=100) === */
+/* === GENZ FOREX 3D WELCOME BANNER & ANTI-DUPLICATE LOGIN GUARD (v=102) === */
 (() => {
   "use strict";
 
@@ -108,6 +108,22 @@
     `;
   }
 
+  function deduplicateLoginPrompts() {
+    if (!document.body) return;
+    const matched = [];
+    document.querySelectorAll("div, section, aside").forEach((el) => {
+      if (el.id === "liquidDock" || el.closest("#liquidDock")) return;
+      const txt = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if (txt.length <= 260 && /kamu telah keluar\.?\s*gunakan login langsung/i.test(txt)) {
+        matched.push(el);
+      }
+    });
+    // Sisakan paling banyak 1 elemen prompt jika benar-benar dibutuhkan, sembunyikan duplikatnya
+    for (let i = 1; i < matched.length; i++) {
+      matched[i].classList.add("gf-dedup-login-hidden");
+    }
+  }
+
   function findAccountBarContainer() {
     const candidates = Array.from(document.querySelectorAll("div, section"));
     for (const el of candidates) {
@@ -128,6 +144,8 @@
   }
 
   function transformAccountBar() {
+    deduplicateLoginPrompts();
+
     const bar = findAccountBarContainer();
     if (!bar) {
       syncSceneAttribute();
@@ -188,8 +206,8 @@
   function boot() {
     bindThemeClicks();
     scheduleSync();
-    setTimeout(scheduleSync, 900);
-    setTimeout(scheduleSync, 2000);
+    setTimeout(scheduleSync, 700);
+    setTimeout(scheduleSync, 1800);
 
     if (document.body) {
       const obs = new MutationObserver(scheduleSync);
