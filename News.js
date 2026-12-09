@@ -1,36 +1,38 @@
-/* === GENZ FOREX — MODUL NEWS 5-SLIDE CAROUSEL & AUTO 2 JAM (News.js) === */
+/* === GENZ FOREX — JANTUNG MODUL NEWS 5-SLIDE & AUTO 2 JAM (News.js) === */
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "gf_news_5slide_v3";
+  const STORAGE_KEY = "gf_news_master_5slide_v106";
   const SOURCE_BADGES = [
     "Investing.com", "Bloomberg Technoz", "Bloomberg Feed",
     "CME Group", "The Feed", "CNBC", "FXStreet",
     "Crypto Global", "Forex Global", "MarketWatch",
     "Economy Global", "FedWatch"
   ];
+
+  // 12 sumber asli utuh di urutan atas + 10 sumber ternama dicampurkan
   const FEED_SOURCES = [
-    { name: "Bloomberg Markets", url: "https://feeds.bloomberg.com/markets/news.rss" },
+    { name: "Investing.com", url: "https://www.investing.com/rss/news.rss" },
     { name: "Bloomberg Technoz", url: "https://www.bloombergtechnoz.com/rss" },
+    { name: "Bloomberg Feed", url: "https://feeds.bloomberg.com/markets/news.rss" },
+    { name: "CME Group", url: "https://www.cmegroup.com/rss/market-insights.xml" },
+    { name: "The Feed", url: "https://www.investing.com/rss/news_25.rss" },
+    { name: "CNBC", url: "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664" },
+    { name: "FXStreet", url: "https://www.fxstreet.com/rss/news" },
+    { name: "Crypto Global", url: "https://www.investing.com/rss/news_301.rss" },
+    { name: "Forex Global", url: "https://www.investing.com/rss/news_1.rss" },
+    { name: "MarketWatch", url: "https://feeds.content.dowjones.io/public/rss/mw_topstories" },
+    { name: "Economy Global", url: "https://www.investing.com/rss/news_14.rss" },
+    { name: "FedWatch", url: "https://www.investing.com/rss/central_banks.rss" },
     { name: "Wall Street Journal", url: "https://feeds.a.dj.com/rss/RSSMarketsMain.xml" },
     { name: "Financial Times", url: "https://www.ft.com/rss/home" },
-    { name: "CNBC Finance", url: "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664" },
-    { name: "MarketWatch", url: "https://feeds.content.dowjones.io/public/rss/mw_topstories" },
     { name: "Yahoo Finance", url: "https://finance.yahoo.com/news/rssindex" },
-    { name: "Investing.com", url: "https://www.investing.com/rss/news.rss" },
-    { name: "FXStreet", url: "https://www.fxstreet.com/rss/news" },
     { name: "ForexLive", url: "https://www.forexlive.com/feed/news" },
-    { name: "CME Group", url: "https://www.cmegroup.com/rss/market-insights.xml" },
-    { name: "FedWatch", url: "https://www.investing.com/rss/central_banks.rss" },
-    { name: "Forex Global", url: "https://www.investing.com/rss/news_1.rss" },
-    { name: "Economy Global", url: "https://www.investing.com/rss/news_14.rss" },
-    { name: "Commodities & Gold", url: "https://www.investing.com/rss/news_11.rss" },
-    { name: "Kitco Gold News", url: "https://www.kitco.com/rss/KitcoNews.xml" },
-    { name: "OilPrice Energy", url: "https://oilprice.com/rss/main" },
-    { name: "Crypto Global", url: "https://www.investing.com/rss/news_301.rss" },
+    { name: "Kitco Gold", url: "https://www.kitco.com/rss/KitcoNews.xml" },
+    { name: "OilPrice", url: "https://oilprice.com/rss/main" },
     { name: "CoinDesk", url: "https://www.coindesk.com/arc/outboundfeeds/rss/" },
     { name: "Cointelegraph", url: "https://cointelegraph.com/rss" },
-    { name: "The Feed Macro", url: "https://www.investing.com/rss/news_25.rss" },
+    { name: "Commodities Gold", url: "https://www.investing.com/rss/news_11.rss" },
     { name: "Kontan Ekonomi", url: "https://www.kontan.co.id/rss" }
   ];
 
@@ -52,6 +54,8 @@
     const y = w.getFullYear(), m = String(w.getMonth() + 1).padStart(2, "0"), d = String(w.getDate()).padStart(2, "0");
     const dateStr = `${y}-${m}-${d}`;
     const h = w.getHours(), min = w.getMinutes(), sec = w.getSeconds(), milli = w.getMilliseconds();
+
+    // Tes jam 21.00-23.00 WIB, lalu mulai 00.00 WIB otomatis tetap 2 jam sekali
     if (dateStr === "2026-12-09" && h >= 21 && h <= 23) {
       const delayMs = ((59 - min) * 60 + (59 - sec)) * 1000 + (1000 - milli) + 1200;
       return { slotKey: `${dateStr}-TEST-H${String(h).padStart(2, "0")}`, delayMs };
@@ -101,7 +105,7 @@
     } catch (_) {}
 
     await Promise.allSettled(
-      FEED_SOURCES.slice(0, 12).map(async (src) => {
+      FEED_SOURCES.map(async (src) => {
         const ctrl = new AbortController();
         const tid = setTimeout(() => ctrl.abort(), 4500);
         try {
@@ -117,7 +121,7 @@
       })
     );
 
-    return articles.slice(0, 18);
+    return articles.slice(0, 22);
   }
 
   function buildState(ms, info, articles) {
@@ -179,18 +183,20 @@
     const st = document.createElement("style");
     st.id = "gf-news-5slide-css";
     st.textContent = `
-      .gf-news-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+      .gf-news-track{display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none;width:100%}
       .gf-news-track::-webkit-scrollbar{display:none}
-      .gf-news-slide{flex:0 0 100%;width:100%;scroll-snap-align:start;border-radius:18px;border:1px solid rgba(148,163,184,.2);background:rgba(15,23,42,.85);padding:16px;box-sizing:border-box}
+      .gf-news-slide{flex:0 0 100%;min-width:100%;max-width:100%;scroll-snap-align:start;border-radius:18px;border:1px solid rgba(148,163,184,.22);background:rgba(15,23,42,.88);padding:16px;box-sizing:border-box}
       .gf-pill-green{border:1px solid rgba(16,185,129,.42);background:rgba(16,185,129,.12);color:#34d399;border-radius:999px;padding:4px 10px;font-size:10.5px;font-weight:700;white-space:nowrap}
       .gf-src-chip{border:1px solid rgba(16,185,129,.35);background:rgba(6,45,38,.45);color:#6ee7b7;border-radius:8px;padding:4px 9px;font-size:10.5px;font-weight:600}
       .gf-inner-emerald{border:1px solid rgba(16,185,129,.32);background:rgba(6,38,33,.4);border-radius:14px;padding:14px;margin-top:12px}
       .gf-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
       .gf-box-usd{border:1px solid rgba(16,185,129,.35);background:rgba(6,44,38,.42);border-radius:14px;padding:12px}
       .gf-box-gold{border:1px solid rgba(244,63,94,.35);background:rgba(54,16,28,.42);border-radius:14px;padding:12px}
-      .gf-dots{display:flex;justify-content:center;gap:6px;margin-top:10px}
-      .gf-dot{width:7px;height:7px;border-radius:999px;background:rgba(148,163,184,.35);transition:all .2s}
-      .gf-dot.active{width:20px;background:#34d399}
+      .gf-nav-bar{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding:0 4px}
+      .gf-dots{display:flex;align-items:center;gap:6px}
+      .gf-dot{width:8px;height:8px;border-radius:999px;border:none;padding:0;background:rgba(148,163,184,.35);cursor:pointer;transition:all .2s}
+      .gf-dot.active{width:22px;background:#34d399}
+      .gf-slide-btn{border:1px solid rgba(148,163,184,.25);background:rgba(15,23,42,.8);color:#e2e8f0;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;cursor:pointer}
     `;
     document.head.appendChild(st);
   }
@@ -245,7 +251,7 @@
       </div>
     `;
 
-    const feedHtml = (state.articles || []).slice(0, 10).map((it) => `
+    const feedHtml = (state.articles || []).slice(0, 12).map((it) => `
       <div style="padding:11px 12px;border-radius:12px;background:rgba(15,23,42,.72);border:1px solid rgba(148,163,184,.16);">
         <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700;color:#fbbf24;text-transform:uppercase;">
           <span>${String(it.source).replace(/</g, "&lt;")}</span>
@@ -256,32 +262,59 @@
       </div>
     `).join("");
 
+    sec.setAttribute("data-gf-news-owner", "News.js");
     sec.innerHTML = `
       <div class="gf-news-track" id="gfNewsCarouselTrack">
         ${fourSlidesHtml}
         ${slideFiveHtml}
       </div>
-      <div class="gf-dots" id="gfNewsCarouselDots">
-        <span class="gf-dot active"></span>
-        <span class="gf-dot"></span>
-        <span class="gf-dot"></span>
-        <span class="gf-dot"></span>
-        <span class="gf-dot"></span>
+      <div class="gf-nav-bar">
+        <button type="button" class="gf-slide-btn" id="gfSlidePrev">← Prev</button>
+        <div class="gf-dots" id="gfNewsCarouselDots">
+          <button type="button" class="gf-dot active" data-slide-idx="0" aria-label="Slide 1"></button>
+          <button type="button" class="gf-dot" data-slide-idx="1" aria-label="Slide 2"></button>
+          <button type="button" class="gf-dot" data-slide-idx="2" aria-label="Slide 3"></button>
+          <button type="button" class="gf-dot" data-slide-idx="3" aria-label="Slide 4"></button>
+          <button type="button" class="gf-dot" data-slide-idx="4" aria-label="Slide 5"></button>
+        </div>
+        <button type="button" class="gf-slide-btn" id="gfSlideNext">Next →</button>
       </div>
       <div class="wireframe-box anim-card space-y-2.5" style="margin-top:12px;">
-        <div style="font-size:11px;font-weight:800;letter-spacing:.04em;color:#fbbf24;text-transform:uppercase;">RINGKASAN BERITA UTAMA 22 SUMBER &amp; PENJELASAN DAMPAKNYA</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="font-size:11px;font-weight:800;letter-spacing:.04em;color:#fbbf24;text-transform:uppercase;">RINGKASAN BERITA UTAMA 22 SUMBER &amp; PENJELASAN DAMPAKNYA</div>
+          <span style="border:1px solid rgba(244,63,94,.4);background:rgba(244,63,94,.14);color:#fda4af;border-radius:999px;padding:3px 9px;font-size:9.5px;font-weight:800;white-space:nowrap;">BERITA MAKRO</span>
+        </div>
         <div class="space-y-2" style="margin-top:8px;">${feedHtml}</div>
       </div>
     `;
 
     const track = document.getElementById("gfNewsCarouselTrack");
     const dots = Array.from(document.querySelectorAll("#gfNewsCarouselDots .gf-dot"));
+    const goSlide = (idx) => {
+      if (!track) return;
+      const target = Math.min(4, Math.max(0, idx));
+      track.scrollTo({ left: target * track.clientWidth, behavior: "smooth" });
+      dots.forEach((d, i) => d.classList.toggle("active", i === target));
+    };
+
     if (track && dots.length) {
       track.addEventListener("scroll", () => {
         const idx = Math.min(4, Math.max(0, Math.round(track.scrollLeft / Math.max(1, track.clientWidth))));
         dots.forEach((d, i) => d.classList.toggle("active", i === idx));
       }, { passive: true });
+      dots.forEach((d) => d.addEventListener("click", () => goSlide(Number(d.dataset.slideIdx || 0))));
+      const prev = document.getElementById("gfSlidePrev");
+      const next = document.getElementById("gfSlideNext");
+      if (prev) prev.addEventListener("click", () => {
+        const cur = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+        goSlide(cur - 1);
+      });
+      if (next) next.addEventListener("click", () => {
+        const cur = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+        goSlide(cur + 1);
+      });
     }
+
     const btn = sec.querySelector("[data-gf-force-news]");
     if (btn) btn.addEventListener("click", () => renderNewsSnapshot(true));
   }
@@ -295,9 +328,12 @@
     if (isSyncing) return;
     const info = getCycleInfo();
     let stored = null;
-    try { stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); } catch (_) {}
+    try {
+      ["gf_news_module_cycle_v1", "gf_news_module_cycle_v2", "gf_news_5slide_v3", "gf_news_5slide_v4"].forEach((k) => localStorage.removeItem(k));
+      stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    } catch (_) {}
 
-    if (!force && stored && stored.slotKey === info.slotKey && Array.isArray(stored.slides)) {
+    if (!force && stored && stored.slotKey === info.slotKey && Array.isArray(stored.slides) && stored.slides.length === 4) {
       renderUI(stored);
       armTimer(info);
       return;
@@ -310,6 +346,7 @@
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch (_) {}
       renderUI(next);
       armTimer(getCycleInfo());
+      window.dispatchEvent(new CustomEvent("gfxc:news-updated", { detail: next }));
     } finally {
       isSyncing = false;
     }
@@ -330,7 +367,7 @@
 
   function boot() {
     ensureNewsSection();
-    if (window.GenZHub) {
+    if (window.GenZHub && typeof window.GenZHub.register === "function") {
       window.GenZHub.register("news", {
         ensureView: ensureNewsSection,
         refresh: () => renderNewsSnapshot(true)
@@ -340,7 +377,14 @@
     document.addEventListener("visibilitychange", () => { if (!document.hidden) renderNewsSnapshot(false); });
   }
 
-  window.GenZNewsModule = { ready: true, module: "News.js", refresh: () => renderNewsSnapshot(true) };
+  window.GenZNewsModule = {
+    ready: true,
+    version: "v106-5slide",
+    module: "News.js",
+    ensureView: ensureNewsSection,
+    refresh: () => renderNewsSnapshot(true)
+  };
+
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 })();

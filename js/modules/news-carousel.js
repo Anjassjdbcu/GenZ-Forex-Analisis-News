@@ -1,3 +1,4 @@
+if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
 (() => {
   "use strict";
 
