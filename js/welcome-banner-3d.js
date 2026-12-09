@@ -1,6 +1,28 @@
-/* === GENZ FOREX 3D WELCOME BANNER REPLACEMENT (v=89) === */
+/* === GENZ FOREX 3D WELCOME BANNER: STRICT THEME ISOLATION (v=90) === */
 (() => {
   "use strict";
+
+  function detectActiveScene() {
+    const attrTheme = (
+      document.documentElement.getAttribute("data-theme") ||
+      document.body?.getAttribute("data-theme") ||
+      ""
+    ).toLowerCase();
+    const cls = `${document.documentElement.className} ${document.body?.className || ""}`.toLowerCase();
+
+    if (attrTheme.includes("cyber") || cls.includes("cyber")) return "cyber";
+    if (attrTheme.includes("sunset") || cls.includes("sunset")) return "sunset";
+    return "dark";
+  }
+
+  function syncSceneAttribute() {
+    const card = document.querySelector(".gf-welcome-card");
+    if (!card) return;
+    const scene = detectActiveScene();
+    if (card.getAttribute("data-active-scene") !== scene) {
+      card.setAttribute("data-active-scene", scene);
+    }
+  }
 
   function extractTraderName(rawText) {
     const cleaned = String(rawText || "").replace(/\s+/g, " ").trim();
@@ -72,7 +94,10 @@
 
   function transformAccountBar() {
     const existing = document.querySelector(".gf-welcome-card");
-    if (existing) return true;
+    if (existing) {
+      syncSceneAttribute();
+      return true;
+    }
 
     const bar = findAccountBarContainer();
     if (!bar) return false;
@@ -91,6 +116,7 @@
       bar.appendChild(btn);
     });
 
+    syncSceneAttribute();
     return true;
   }
 
@@ -108,11 +134,26 @@
       const obs = new MutationObserver(() => {
         if (!document.querySelector(".gf-welcome-card")) {
           transformAccountBar();
+        } else {
+          syncSceneAttribute();
         }
       });
-      obs.observe(document.body, { childList: true, subtree: true });
+      obs.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["data-theme", "class"]
+      });
     }
+
+    obsHtml = new MutationObserver(syncSceneAttribute);
+    obsHtml.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme", "class"]
+    });
   }
+
+  let obsHtml;
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", boot);

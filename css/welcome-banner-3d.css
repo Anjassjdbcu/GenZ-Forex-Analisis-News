@@ -1,4 +1,4 @@
-/* === GENZ FOREX 3D WELCOME BANNER & THEME ANIMATIONS (v=89) === */
+/* === GENZ FOREX 3D WELCOME BANNER: STRICT THEME ISOLATION (v=90) === */
 .gf-welcome-card {
   position: relative;
   overflow: hidden;
@@ -11,7 +11,6 @@
   text-align: center;
   border: 1px solid rgba(148, 163, 184, 0.22);
   isolation: isolate;
-  transition: background 240ms ease, border-color 240ms ease;
 }
 
 .gf-welcome-bg {
@@ -22,25 +21,23 @@
   overflow: hidden;
 }
 
+/* Default: sembunyikan semua scene lalu aktifkan hanya sesuai tema aktif */
 .gf-scene-dark,
 .gf-scene-sunset,
 .gf-scene-cyber {
+  display: none;
   position: absolute;
   inset: 0;
-  opacity: 0;
-  transition: opacity 260ms ease;
 }
 
-/* 1. TEMA DARK: BINTANG JATUH LEMBUT */
-:root .gf-welcome-card,
-[data-theme="dark"] .gf-welcome-card {
+/* ================= 1. KHUSUS DARK: BINTANG JATUH ================= */
+.gf-welcome-card[data-active-scene="dark"] {
   background: radial-gradient(circle at 80% 18%, rgba(30, 58, 138, 0.34), rgba(10, 15, 28, 0.94) 68%);
   border-color: rgba(96, 165, 250, 0.26);
 }
 
-:root .gf-scene-dark,
-[data-theme="dark"] .gf-scene-dark {
-  opacity: 1;
+.gf-welcome-card[data-active-scene="dark"] .gf-scene-dark {
+  display: block;
 }
 
 .gf-twinkle {
@@ -101,14 +98,14 @@
   52%, 100% { opacity: 0; transform: rotate(26deg) translate3d(165px, 68px, 0); }
 }
 
-/* 2. TEMA SUNSET: MATAHARI TERBENAM INDAH */
-[data-theme="sunset"] .gf-welcome-card {
+/* ================= 2. KHUSUS SUNSET: MATAHARI TERBENAM ================= */
+.gf-welcome-card[data-active-scene="sunset"] {
   background: linear-gradient(180deg, #27132c 0%, #581c46 42%, #b44332 78%, #d97706 100%);
   border-color: rgba(251, 191, 36, 0.38);
 }
 
-[data-theme="sunset"] .gf-scene-sunset {
-  opacity: 1;
+.gf-welcome-card[data-active-scene="sunset"] .gf-scene-sunset {
+  display: block;
 }
 
 .gf-sunset-glow {
@@ -172,14 +169,14 @@
   100% { width: 84px; opacity: 0.9; }
 }
 
-/* 3. TEMA CYBERPUNK: ANIMASI GLITCH */
-[data-theme="cyberpunk"] .gf-welcome-card {
+/* ================= 3. KHUSUS CYBERPUNK: ANIMASI GLITCH ================= */
+.gf-welcome-card[data-active-scene="cyber"] {
   background: linear-gradient(135deg, rgba(10, 9, 26, 0.96) 0%, rgba(24, 12, 46, 0.94) 60%, rgba(8, 36, 44, 0.95) 100%);
   border-color: rgba(0, 245, 212, 0.42);
 }
 
-[data-theme="cyberpunk"] .gf-scene-cyber {
-  opacity: 1;
+.gf-welcome-card[data-active-scene="cyber"] .gf-scene-cyber {
+  display: block;
 }
 
 .gf-cyber-scanlines {
@@ -211,7 +208,7 @@
   94% { opacity: 0; top: 48%; transform: translateX(0); }
 }
 
-/* TEKS SAMBUTAN 3D BERLAPIS */
+/* ================= TEKS SAMBUTAN 3D BERLAPIS ================= */
 .gf-welcome-text-3d {
   position: relative;
   z-index: 2;
@@ -243,7 +240,7 @@
   color: #34d399;
 }
 
-[data-theme="sunset"] .gf-welcome-text-3d {
+.gf-welcome-card[data-active-scene="sunset"] .gf-welcome-text-3d {
   color: #fffbeb;
   text-shadow:
     0 1px 0 #fde68a,
@@ -253,10 +250,10 @@
     0 7px 14px rgba(28, 10, 22, 0.75);
 }
 
-[data-theme="sunset"] .gf-welcome-user { color: #fef08a; }
-[data-theme="sunset"] .gf-welcome-brand { color: #fed7aa; }
+.gf-welcome-card[data-active-scene="sunset"] .gf-welcome-user { color: #fef08a; }
+.gf-welcome-card[data-active-scene="sunset"] .gf-welcome-brand { color: #fed7aa; }
 
-[data-theme="cyberpunk"] .gf-welcome-text-3d {
+.gf-welcome-card[data-active-scene="cyber"] .gf-welcome-text-3d {
   color: #f0fdfa;
   text-shadow:
     -1.5px 0 0 rgba(255, 0, 128, 0.85),
@@ -267,8 +264,8 @@
   animation: gfCyberTextGlitch 3.4s infinite;
 }
 
-[data-theme="cyberpunk"] .gf-welcome-user { color: #00f5d4; }
-[data-theme="cyberpunk"] .gf-welcome-brand { color: #ff4d94; }
+.gf-welcome-card[data-active-scene="cyber"] .gf-welcome-user { color: #00f5d4; }
+.gf-welcome-card[data-active-scene="cyber"] .gf-welcome-brand { color: #ff4d94; }
 
 @keyframes gfCyberTextGlitch {
   0%, 88%, 100% { transform: perspective(420px) rotateX(6deg) translate3d(0, 0, 0); }
@@ -284,7 +281,7 @@
   .gf-sunset-glow,
   .gf-sunset-shimmer,
   .gf-cyber-glitch-bar,
-  [data-theme="cyberpunk"] .gf-welcome-text-3d {
+  .gf-welcome-card[data-active-scene="cyber"] .gf-welcome-text-3d {
     animation: none !important;
   }
 }
