@@ -1,0 +1,107 @@
+/* === GENZ FOREX HALLMARK: SIGNATURE TERMINAL DESIGN & PRECISION (v=82) === */
+:root,
+[data-theme="dark"] {
+  --gf-hm-accent: #10b981;
+  --gf-hm-accent-soft: rgba(16, 185, 129, 0.12);
+  --gf-hm-border: rgba(16, 185, 129, 0.28);
+  --gf-hm-text: #e2e8f0;
+  --gf-hm-muted: #94a3b8;
+  --gf-hm-bg: #070b14;
+}
+
+[data-theme="sunset"] {
+  --gf-hm-accent: #f59e0b;
+  --gf-hm-accent-soft: rgba(245, 158, 11, 0.14);
+  --gf-hm-border: rgba(245, 158, 11, 0.32);
+  --gf-hm-text: #fef3c7;
+  --gf-hm-muted: #fcd34d;
+  --gf-hm-bg: #140c18;
+}
+
+[data-theme="cyberpunk"] {
+  --gf-hm-accent: #00f5d4;
+  --gf-hm-accent-soft: rgba(0, 245, 212, 0.12);
+  --gf-hm-border: rgba(0, 245, 212, 0.34);
+  --gf-hm-text: #f0fdfa;
+  --gf-hm-muted: #67e8f9;
+  --gf-hm-bg: #080712;
+}
+
+/* 1. Disiplin Viewport Mobile & Ruang Aman #liquidDock */
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+main,
+#app,
+.app-container,
+.tab-content,
+.page-section {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+/* 2. Presisi Angka Finansial Tabular (Anti-Jitter saat Live Update) */
+.gf-tabular-num,
+[data-price],
+[data-spread],
+[data-change],
+.price,
+.quote-price,
+.ticker-price,
+.calendar-val,
+table td,
+table th {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "cv05" 1;
+}
+
+/* 3. Perlindungan Header Atas Satu Baris Rapi */
+header,
+.top-header,
+.app-header {
+  max-width: 100%;
+}
+
+/* 4. Segel Kualitas Hallmark di Dasar Konten */
+.gf-hallmark-seal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 14px 12px 104px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--gf-hm-border);
+  background: var(--gf-hm-accent-soft);
+  color: var(--gf-hm-text);
+  font-size: 11px;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+}
+
+.gf-hallmark-seal__left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.gf-hallmark-seal__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--gf-hm-accent);
+  box-shadow: 0 0 8px var(--gf-hm-accent);
+  flex-shrink: 0;
+}
+
+.gf-hallmark-seal__meta {
+  color: var(--gf-hm-muted);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
