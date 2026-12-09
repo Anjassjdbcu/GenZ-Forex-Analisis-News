@@ -1,18 +1,6 @@
-/* === GENZ FOREX 3D WELCOME BANNER: UPGRADED & CACHE-CLEAN (v=95) === */
+/* === GENZ FOREX 3D WELCOME BANNER: ALWAYS PERSISTENT & THEME-SYNCED (v=96) === */
 (() => {
   "use strict";
-
-  // Bersihkan Service Worker & Cache lama agar tidak menumpuk dengan kode baru
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.getRegistrations().then((regs) => {
-      regs.forEach((reg) => reg.unregister().catch(() => {}));
-    }).catch(() => {});
-  }
-  if ("caches" in window) {
-    caches.keys().then((keys) => {
-      keys.forEach((k) => caches.delete(k).catch(() => {}));
-    }).catch(() => {});
-  }
 
   let cachedUsername = "";
   let forcedScene = "";
@@ -55,9 +43,9 @@
 
   function extractTraderName(rawText) {
     const cleaned = String(rawText || "").replace(/\s+/g, " ").trim();
-    const afterLabel = cleaned.replace(/^Akun:\s*/i, "");
-    const beforeParen = afterLabel.split("(")[0].trim();
-    const candidate = beforeParen.replace(/keluar$/i, "").trim();
+    const afterLabel = cleaned.replace(/^Akun:\s*/i, "").replace(/^Akses:\s*/i, "");
+    const beforeParen = afterLabel.split("(")[0].split("/")[0].trim();
+    const candidate = beforeParen.replace(/keluar$/i, "").replace(/free\s*7\s*hari/i, "").trim();
     if (candidate && candidate.length >= 2 && candidate.length <= 32) {
       cachedUsername = candidate;
       return candidate;
@@ -117,9 +105,12 @@
       if (el.id === "liquidDock" || el.closest("#liquidDock")) continue;
       if (el.classList.contains("gf-welcome-card")) continue;
       const text = (el.textContent || "").replace(/\s+/g, " ").trim();
-      if (!text.includes("Akun:") || !/keluar/i.test(text)) continue;
-      if (text.length > 150) continue;
-      if (el.offsetHeight >= 30 && el.offsetHeight <= 180) {
+      const isAccountRow =
+        (text.includes("Akun:") && /keluar|free\s*7\s*hari/i.test(text)) ||
+        /^Akses:\s*Free\s*7\s*Hari/i.test(text);
+      if (!isAccountRow) continue;
+      if (text.length > 160) continue;
+      if (el.offsetHeight >= 28 && el.offsetHeight <= 190) {
         return el;
       }
     }
@@ -135,7 +126,7 @@
 
     const username = extractTraderName(bar.textContent);
     const preservedBtns = Array.from(bar.querySelectorAll("button, a")).filter((btn) =>
-      /keluar|logout/i.test(btn.textContent || "")
+      /keluar|logout|free\s*7\s*hari/i.test(btn.textContent || "")
     );
 
     bar.classList.add("gf-welcome-card");
@@ -182,7 +173,7 @@
 
     setInterval(() => {
       transformAccountBar();
-    }, 350);
+    }, 300);
 
     if (document.body) {
       const obs = new MutationObserver(() => {

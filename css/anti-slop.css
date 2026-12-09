@@ -1,24 +1,24 @@
-/* === GENZ FOREX ANTI-SLOP: CLEAN UI, ZERO TEMPLATE BLOAT (v=95) === */
+/* === GENZ FOREX ANTI-SLOP: CLEAN UI & ZERO TEMPLATE BLOAT (v=96) === */
 :root,
 [data-theme="dark"] {
   --gf-as-border: rgba(148, 163, 184, 0.16);
-  --gf-as-surface: rgba(15, 23, 42, 0.62);
+  --gf-as-surface: rgba(15, 23, 42, 0.68);
   --gf-as-text: #ffffff;
   --gf-as-muted: #94a3b8;
   --gf-as-accent: #10b981;
 }
 
 [data-theme="sunset"] {
-  --gf-as-border: rgba(251, 191, 36, 0.2);
-  --gf-as-surface: rgba(34, 17, 36, 0.65);
+  --gf-as-border: rgba(251, 191, 36, 0.22);
+  --gf-as-surface: rgba(34, 17, 36, 0.72);
   --gf-as-text: #ffffff;
   --gf-as-muted: #fcd34d;
   --gf-as-accent: #f59e0b;
 }
 
 [data-theme="cyberpunk"] {
-  --gf-as-border: rgba(0, 245, 212, 0.2);
-  --gf-as-surface: rgba(12, 11, 30, 0.68);
+  --gf-as-border: rgba(0, 245, 212, 0.22);
+  --gf-as-surface: rgba(12, 11, 30, 0.72);
   --gf-as-text: #ffffff;
   --gf-as-muted: #67e8f9;
   --gf-as-accent: #00f5d4;
@@ -26,15 +26,22 @@
 
 .gf-antislop-clean-badge {
   transform: none !important;
+  skew: 0deg !important;
   border-radius: 8px !important;
   box-shadow: none !important;
-  background: transparent !important;
+  background: rgba(15, 23, 42, 0.45) !important;
   border: 1px solid var(--gf-as-border) !important;
   color: var(--gf-as-muted) !important;
   font-size: 11px !important;
   font-weight: 600 !important;
   letter-spacing: 0.04em !important;
   padding: 4px 8px !important;
+}
+
+.gf-antislop-straight {
+  transform: none !important;
+  rotate: 0deg !important;
+  skew: 0deg !important;
 }
 
 .gf-antislop-box {
@@ -53,7 +60,10 @@
 
 .gf-antislop-clean-badge + svg,
 .gf-antislop-clean-badge ~ svg[class*="underline"],
-.gf-antislop-clean-badge ~ svg[class*="wiggle"] {
+.gf-antislop-clean-badge ~ svg[class*="wiggle"],
+.gf-antislop-straight + svg,
+.gf-antislop-straight ~ svg[class*="underline"],
+.gf-antislop-straight ~ svg[class*="wiggle"] {
   display: none !important;
 }
 
@@ -69,5 +79,5 @@ main,
 .tab-content,
 .page-section,
 section[id^="view-"] {
-  padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
 }

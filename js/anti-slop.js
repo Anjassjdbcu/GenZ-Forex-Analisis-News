@@ -1,4 +1,4 @@
-/* === GENZ FOREX ANTI-SLOP SANITIZER & REFINER (v=95) === */
+/* === GENZ FOREX ANTI-SLOP SANITIZER & REFINER (v=96) === */
 (() => {
   "use strict";
 
@@ -36,6 +36,7 @@
 
       if (styleAttr.includes("rotate") || styleAttr.includes("skew") || clsAttr.includes("skew") || clsAttr.includes("tilt")) {
         el.style.transform = "none";
+        el.classList.add("gf-antislop-straight");
       }
 
       if (styleAttr.includes("dashed") || styleAttr.includes("border-dashed") || clsAttr.includes("dashed")) {
@@ -53,6 +54,11 @@
       const txt = (node.textContent || "").trim();
       if (!txt || txt.length > 600) continue;
 
+      if (/sinyal cepat|kalkulator lot/i.test(txt)) {
+        node.style.transform = "none";
+        node.classList.add("gf-antislop-straight");
+      }
+
       if (/coming soon|segera dibangun|berikut adalah|penting untuk dicatat|\[.*\]/i.test(txt)) {
         const cleaned = sanitizeSlopString(txt);
         if (cleaned && cleaned !== txt) {
@@ -60,6 +66,7 @@
           node.classList.add("gf-antislop-text");
         }
         if (/coming soon|segera hadir/i.test(cleaned) && txt.length <= 28) {
+          node.style.transform = "none";
           node.classList.add("gf-antislop-clean-badge");
         }
       }
@@ -68,8 +75,7 @@
 
   function boot() {
     neutralizeSlopElements();
-    setTimeout(neutralizeSlopElements, 600);
-    setTimeout(neutralizeSlopElements, 1800);
+    setInterval(neutralizeSlopElements, 800);
 
     if (document.body) {
       const obs = new MutationObserver(() => {
