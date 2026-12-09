@@ -1,4 +1,4 @@
-/* === GENZ FOREX 3D WELCOME BANNER (v=104) === */
+/* === GENZ FOREX 3D WELCOME BANNER: TARGET #view-beranda TOP SLOT (v=105) === */
 .gf-welcome-card {
   position: relative !important;
   overflow: hidden !important;
@@ -46,7 +46,7 @@
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.85);
   box-shadow: 0 0 6px rgba(186, 230, 253, 0.75);
-  animation: gfTwinkleV104 2.6s ease-in-out infinite alternate;
+  animation: gfTwinkleV105 2.6s ease-in-out infinite alternate;
 }
 
 .gf-twinkle.t1 { top: 18%; left: 14%; animation-delay: 0s; }
@@ -55,7 +55,7 @@
 .gf-twinkle.t4 { top: 72%; left: 78%; animation-delay: 0.4s; }
 .gf-twinkle.t5 { top: 20%; left: 88%; animation-delay: 1.6s; }
 
-@keyframes gfTwinkleV104 {
+@keyframes gfTwinkleV105 {
   0% { opacity: 0.3; transform: scale(0.85); }
   100% { opacity: 0.95; transform: scale(1.25); }
 }
@@ -70,7 +70,7 @@
   filter: drop-shadow(0 0 6px rgba(147, 197, 253, 0.85));
   opacity: 0;
   transform: rotate(26deg) translate3d(0, 0, 0);
-  animation: gfShootingStarV104 3.3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation: gfShootingStarV105 3.3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 .gf-shooting-star::after {
@@ -90,7 +90,7 @@
 .gf-shooting-star.s2 { left: 42%; animation-delay: 1.05s; animation-duration: 3.5s; }
 .gf-shooting-star.s3 { left: 70%; animation-delay: 2.05s; animation-duration: 3.1s; }
 
-@keyframes gfShootingStarV104 {
+@keyframes gfShootingStarV105 {
   0% { opacity: 0; transform: rotate(26deg) translate3d(-55px, -22px, 0); }
   14% { opacity: 0.95; }
   45% { opacity: 0.8; }
@@ -115,7 +115,7 @@
   height: 86px;
   transform: translateX(-50%);
   background: radial-gradient(circle, rgba(254, 215, 170, 0.65) 0%, rgba(251, 146, 60, 0.28) 55%, transparent 75%);
-  animation: gfSunsetPulseV104 4s ease-in-out infinite alternate;
+  animation: gfSunsetPulseV105 4s ease-in-out infinite alternate;
 }
 
 .gf-sunset-sun {
@@ -128,7 +128,7 @@
   transform: translateX(-50%);
   background: linear-gradient(180deg, #fef08a 0%, #fb923c 58%, #ea580c 100%);
   box-shadow: 0 0 24px rgba(251, 191, 36, 0.85), 0 0 42px rgba(234, 88, 12, 0.5);
-  animation: gfSunSettingV104 4.8s ease-in-out infinite alternate;
+  animation: gfSunSettingV105 4.8s ease-in-out infinite alternate;
 }
 
 .gf-sunset-horizon {
@@ -150,20 +150,20 @@
   border-radius: 999px;
   transform: translateX(-50%);
   background: linear-gradient(90deg, transparent, rgba(254, 240, 138, 0.85), transparent);
-  animation: gfWaterShimmerV104 2.5s ease-in-out infinite alternate;
+  animation: gfWaterShimmerV105 2.5s ease-in-out infinite alternate;
 }
 
-@keyframes gfSunSettingV104 {
+@keyframes gfSunSettingV105 {
   0% { transform: translateX(-50%) translateY(-5px) scale(1.03); }
   100% { transform: translateX(-50%) translateY(9px) scale(0.96); }
 }
 
-@keyframes gfSunsetPulseV104 {
+@keyframes gfSunsetPulseV105 {
   0% { opacity: 0.75; transform: translateX(-50%) scale(0.96); }
   100% { opacity: 1; transform: translateX(-50%) scale(1.1); }
 }
 
-@keyframes gfWaterShimmerV104 {
+@keyframes gfWaterShimmerV105 {
   0% { width: 48px; opacity: 0.5; }
   100% { width: 90px; opacity: 0.95; }
 }
@@ -197,10 +197,10 @@
   height: 3.5px;
   background: linear-gradient(90deg, rgba(255, 0, 128, 0.7), rgba(0, 245, 212, 0.75));
   opacity: 0;
-  animation: gfCyberBarGlitchV104 2.1s steps(2, end) infinite;
+  animation: gfCyberBarGlitchV105 2.1s steps(2, end) infinite;
 }
 
-@keyframes gfCyberBarGlitchV104 {
+@keyframes gfCyberBarGlitchV105 {
   0%, 72%, 100% { opacity: 0; top: 22%; transform: translateX(0); }
   74% { opacity: 0.92; top: 28%; transform: translateX(-8px); }
   78% { opacity: 0.85; top: 58%; transform: translateX(8px); }
@@ -244,18 +244,18 @@
     0 2px 0 #1e293b,
     0 4px 0 #090d16,
     0 8px 16px rgba(0, 0, 0, 0.88) !important;
-  animation: gfCyberTextAliveV104 2.1s infinite !important;
+  animation: gfCyberTextAliveV105 2.1s infinite !important;
 }
 
 .gf-welcome-card[data-active-scene="cyber"] .gf-welcome-user {
-  animation: gfCyberUserAliveV104 1.65s steps(2, end) infinite !important;
+  animation: gfCyberUserAliveV105 1.65s steps(2, end) infinite !important;
 }
 
 .gf-welcome-card[data-active-scene="cyber"] .gf-welcome-brand {
-  animation: gfCyberBrandAliveV104 2.35s steps(2, end) infinite !important;
+  animation: gfCyberBrandAliveV105 2.35s steps(2, end) infinite !important;
 }
 
-@keyframes gfCyberTextAliveV104 {
+@keyframes gfCyberTextAliveV105 {
   0%, 76%, 100% {
     transform: perspective(340px) rotateX(9deg) translate3d(0, 0, 0);
     clip-path: inset(0 0 0 0);
@@ -293,14 +293,14 @@
   }
 }
 
-@keyframes gfCyberUserAliveV104 {
+@keyframes gfCyberUserAliveV105 {
   0%, 70%, 100% { transform: translate3d(0, 0, 0); }
   72% { transform: translate3d(-3px, -1.5px, 0); }
   75% { transform: translate3d(3px, 1.5px, 0); }
   78% { transform: translate3d(-1.5px, 1px, 0); }
 }
 
-@keyframes gfCyberBrandAliveV104 {
+@keyframes gfCyberBrandAliveV105 {
   0%, 74%, 100% { transform: translate3d(0, 0, 0); letter-spacing: 0.015em; }
   76% { transform: translate3d(2.5px, 0, 0); letter-spacing: 0.045em; }
   79% { transform: translate3d(-2.5px, 0, 0); letter-spacing: 0.005em; }

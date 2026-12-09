@@ -1,4 +1,4 @@
-/* === GENZ FOREX 3D WELCOME BANNER: RE-FILL ON EVERY RENDER/REFRESH (v=104) === */
+/* === GENZ FOREX 3D WELCOME BANNER: LOCKED TO #view-beranda TOP SLOT (v=105) === */
 (() => {
   "use strict";
 
@@ -86,17 +86,18 @@
     `;
   }
 
-  function findEmptyTopSlot() {
-    const all = Array.from(document.querySelectorAll("div, section"));
-    for (const el of all) {
+  function findBerandaTopSlot() {
+    const beranda = document.getElementById("view-beranda");
+    if (beranda) {
+      const firstBox = beranda.querySelector(".wireframe-box");
+      if (firstBox) return firstBox;
+    }
+
+    const candidates = Array.from(document.querySelectorAll("div, section"));
+    for (const el of candidates) {
       if (el.id === "liquidDock" || el.closest("#liquidDock")) continue;
-      if (el.querySelector(".gf-welcome-text-3d")) continue;
-
-      const text = (el.textContent || "").replace(/\s+/g, " ").trim();
-      if (text.length > 0) continue;
-
-      const rect = el.getBoundingClientRect();
-      if (rect.width >= 200 && rect.height >= 42 && rect.height <= 150) {
+      const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if (t.length > 0 && t.length <= 160 && (/akses:\s*free\s*7\s*hari/i.test(t) || /free\s*•\s*7\s*hari/i.test(t) || /^akun:/i.test(t))) {
         return el;
       }
     }
@@ -104,17 +105,16 @@
   }
 
   function ensureWelcomeRendered() {
-    const existingText = document.querySelector(".gf-welcome-text-3d");
-    if (existingText) {
+    const slot = findBerandaTopSlot();
+    if (!slot) {
       syncSceneAttribute();
       return;
     }
 
-    const slot = findEmptyTopSlot();
-    if (!slot) return;
-
-    slot.classList.add("gf-welcome-card");
-    slot.innerHTML = buildWelcomeHTML(cachedUsername);
+    if (!slot.querySelector(".gf-welcome-text-3d")) {
+      slot.classList.add("gf-welcome-card");
+      slot.innerHTML = buildWelcomeHTML(cachedUsername);
+    }
     syncSceneAttribute();
   }
 
@@ -155,9 +155,9 @@
   function boot() {
     bindThemeClicks();
     scheduleSync();
-    setTimeout(scheduleSync, 350);
-    setTimeout(scheduleSync, 1000);
-    setTimeout(scheduleSync, 2200);
+    setTimeout(scheduleSync, 300);
+    setTimeout(scheduleSync, 900);
+    setTimeout(scheduleSync, 2000);
 
     if (document.body) {
       const obs = new MutationObserver(scheduleSync);
