@@ -1,17 +1,23 @@
-/* === GENZ FOREX 3D WELCOME BANNER: DIRECT DOM REPLACEMENT (v=98) === */
+/* === GENZ FOREX SUPER FIX: PERSISTENT 3D WELCOME & ANTI-SLOP (v=99) === */
 (() => {
   "use strict";
 
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.getRegistrations().then((regs) => {
-      regs.forEach((reg) => reg.unregister().catch(() => {}));
-    }).catch(() => {});
-  }
-  if ("caches" in window) {
-    caches.keys().then((keys) => {
-      keys.forEach((k) => caches.delete(k).catch(() => {}));
-    }).catch(() => {});
-  }
+  try {
+    const purgeKey = "gf_sw_purged_v99";
+    if (!sessionStorage.getItem(purgeKey)) {
+      sessionStorage.setItem(purgeKey, "1");
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.getRegistrations().then((regs) => {
+          regs.forEach((reg) => reg.unregister().catch(() => {}));
+        }).catch(() => {});
+      }
+      if ("caches" in window) {
+        caches.keys().then((keys) => {
+          keys.forEach((k) => caches.delete(k).catch(() => {}));
+        }).catch(() => {});
+      }
+    }
+  } catch (_) {}
 
   let cachedUsername = "";
   let forcedScene = "";
@@ -124,15 +130,29 @@
       if (el.id === "liquidDock" || el.closest("#liquidDock")) continue;
       if (el.classList.contains("gf-welcome-card")) continue;
       if (el.querySelector(".gf-welcome-card")) continue;
+
       const text = (el.textContent || "").replace(/\s+/g, " ").trim();
-      const hasKeluarBtn = Array.from(el.querySelectorAll("button, a")).some((b) =>
-        /keluar|logout/i.test(b.textContent || "")
+      const hasActionBtn = Array.from(el.querySelectorAll("button, a")).some((b) =>
+        /keluar|logout|free\s*7\s*hari/i.test(b.textContent || "")
       );
-      if (text.includes("Akun:") && hasKeluarBtn && text.length <= 220) {
+
+      if (text.length <= 220 && ((text.includes("Akun:") && hasActionBtn) || /^Akses:\s*Free\s*7\s*Hari/i.test(text))) {
         return el;
       }
     }
     return null;
+  }
+
+  function cleanSlopInDom() {
+    if (!document.body) return;
+    document.querySelectorAll("div, span, p, h1, h2, h3, h4").forEach((el) => {
+      if (el.id === "liquidDock" || el.closest("#liquidDock") || el.closest(".gf-welcome-card")) return;
+      const st = (el.getAttribute("style") || "").toLowerCase();
+      if (st.includes("rotate") || st.includes("skew")) {
+        el.style.transform = "none";
+        el.classList.add("gf-antislop-straight");
+      }
+    });
   }
 
   function transformAccountBar() {
@@ -144,7 +164,7 @@
 
     const username = extractTraderName(bar.textContent);
     const preservedBtns = Array.from(bar.querySelectorAll("button, a")).filter((btn) =>
-      /keluar|logout/i.test(btn.textContent || "")
+      /keluar|logout|free\s*7\s*hari/i.test(btn.textContent || "")
     );
 
     bar.classList.add("gf-welcome-card");
@@ -188,14 +208,17 @@
   function boot() {
     bindThemeClicks();
     transformAccountBar();
+    cleanSlopInDom();
 
     setInterval(() => {
       transformAccountBar();
+      cleanSlopInDom();
     }, 250);
 
     if (document.body) {
       const obs = new MutationObserver(() => {
         transformAccountBar();
+        cleanSlopInDom();
       });
       obs.observe(document.body, {
         childList: true,
