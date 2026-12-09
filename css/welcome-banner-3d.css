@@ -22,7 +22,6 @@
   overflow: hidden;
 }
 
-/* Lapisan Animasi Tiap Tema (Tampil Sesuai Tema Aktif) */
 .gf-scene-dark,
 .gf-scene-sunset,
 .gf-scene-cyber {
@@ -32,7 +31,7 @@
   transition: opacity 260ms ease;
 }
 
-/* ================= 1. TEMA DARK: BINTANG JATUH LEMBUT ================= */
+/* 1. TEMA DARK: BINTANG JATUH LEMBUT */
 :root .gf-welcome-card,
 [data-theme="dark"] .gf-welcome-card {
   background: radial-gradient(circle at 80% 18%, rgba(30, 58, 138, 0.34), rgba(10, 15, 28, 0.94) 68%);
@@ -96,23 +95,13 @@
 .gf-shooting-star.s3 { left: 74%; animation-delay: 3.3s; animation-duration: 4.2s; }
 
 @keyframes gfShootingStar {
-  0% {
-    opacity: 0;
-    transform: rotate(26deg) translate3d(-45px, -18px, 0);
-  }
-  12% {
-    opacity: 0.88;
-  }
-  38% {
-    opacity: 0.72;
-  }
-  52%, 100% {
-    opacity: 0;
-    transform: rotate(26deg) translate3d(165px, 68px, 0);
-  }
+  0% { opacity: 0; transform: rotate(26deg) translate3d(-45px, -18px, 0); }
+  12% { opacity: 0.88; }
+  38% { opacity: 0.72; }
+  52%, 100% { opacity: 0; transform: rotate(26deg) translate3d(165px, 68px, 0); }
 }
 
-/* ================= 2. TEMA SUNSET: MATAHARI TERBENAM INDAH ================= */
+/* 2. TEMA SUNSET: MATAHARI TERBENAM INDAH */
 [data-theme="sunset"] .gf-welcome-card {
   background: linear-gradient(180deg, #27132c 0%, #581c46 42%, #b44332 78%, #d97706 100%);
   border-color: rgba(251, 191, 36, 0.38);
@@ -183,7 +172,7 @@
   100% { width: 84px; opacity: 0.9; }
 }
 
-/* ================= 3. TEMA CYBERPUNK: ANIMASI GLITCH ================= */
+/* 3. TEMA CYBERPUNK: ANIMASI GLITCH */
 [data-theme="cyberpunk"] .gf-welcome-card {
   background: linear-gradient(135deg, rgba(10, 9, 26, 0.96) 0%, rgba(24, 12, 46, 0.94) 60%, rgba(8, 36, 44, 0.95) 100%);
   border-color: rgba(0, 245, 212, 0.42);
@@ -222,7 +211,7 @@
   94% { opacity: 0; top: 48%; transform: translateX(0); }
 }
 
-/* ================= TEKS SAMBUTAN 3D BERLAPIS ================= */
+/* TEKS SAMBUTAN 3D BERLAPIS */
 .gf-welcome-text-3d {
   position: relative;
   z-index: 2;
@@ -254,7 +243,6 @@
   color: #34d399;
 }
 
-/* Variasi Teks 3D Sunset */
 [data-theme="sunset"] .gf-welcome-text-3d {
   color: #fffbeb;
   text-shadow:
@@ -265,15 +253,9 @@
     0 7px 14px rgba(28, 10, 22, 0.75);
 }
 
-[data-theme="sunset"] .gf-welcome-user {
-  color: #fef08a;
-}
+[data-theme="sunset"] .gf-welcome-user { color: #fef08a; }
+[data-theme="sunset"] .gf-welcome-brand { color: #fed7aa; }
 
-[data-theme="sunset"] .gf-welcome-brand {
-  color: #fed7aa;
-}
-
-/* Variasi Teks 3D + Glitch Cyberpunk */
 [data-theme="cyberpunk"] .gf-welcome-text-3d {
   color: #f0fdfa;
   text-shadow:
@@ -285,27 +267,14 @@
   animation: gfCyberTextGlitch 3.4s infinite;
 }
 
-[data-theme="cyberpunk"] .gf-welcome-user {
-  color: #00f5d4;
-}
-
-[data-theme="cyberpunk"] .gf-welcome-brand {
-  color: #ff4d94;
-}
+[data-theme="cyberpunk"] .gf-welcome-user { color: #00f5d4; }
+[data-theme="cyberpunk"] .gf-welcome-brand { color: #ff4d94; }
 
 @keyframes gfCyberTextGlitch {
-  0%, 88%, 100% {
-    transform: perspective(420px) rotateX(6deg) translate3d(0, 0, 0);
-  }
-  90% {
-    transform: perspective(420px) rotateX(6deg) translate3d(-2px, 1px, 0) skewX(-3deg);
-  }
-  92% {
-    transform: perspective(420px) rotateX(6deg) translate3d(2px, -1px, 0) skewX(3deg);
-  }
-  94% {
-    transform: perspective(420px) rotateX(6deg) translate3d(-1px, 0, 0);
-  }
+  0%, 88%, 100% { transform: perspective(420px) rotateX(6deg) translate3d(0, 0, 0); }
+  90% { transform: perspective(420px) rotateX(6deg) translate3d(-2px, 1px, 0) skewX(-3deg); }
+  92% { transform: perspective(420px) rotateX(6deg) translate3d(2px, -1px, 0) skewX(3deg); }
+  94% { transform: perspective(420px) rotateX(6deg) translate3d(-1px, 0, 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -78,8 +78,6 @@
     if (!bar) return false;
 
     const username = extractTraderName(bar.textContent);
-
-    // Simpan tombol KELUAR tersembunyi agar mekanisme logout dari Menu tetap utuh
     const preservedBtns = Array.from(bar.querySelectorAll("button, a")).filter((btn) =>
       /keluar|logout/i.test(btn.textContent || "")
     );
