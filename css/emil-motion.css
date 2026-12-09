@@ -1,0 +1,68 @@
+/* === GENZ FOREX EMIL SKILLS: COMPOSITE GPU MOTION & NATURAL EASING (v=87) === */
+:root {
+  --gf-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --gf-ease-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --gf-dur-press: 120ms;
+  --gf-dur-panel: 190ms;
+  --gf-dur-modal: 210ms;
+}
+
+/* 1. Transisi Kontrol Interaktif & Navigasi #liquidDock (Composite-Only) */
+button,
+[role="button"],
+#liquidDock a,
+#liquidDock button,
+.tab-btn,
+.timeframe-btn {
+  transition:
+    transform var(--gf-dur-press) var(--gf-ease-snappy),
+    opacity var(--gf-dur-press) var(--gf-ease-out),
+    border-color 160ms var(--gf-ease-out),
+    background-color 160ms var(--gf-ease-out);
+  will-change: transform;
+}
+
+button:active:not(:disabled),
+[role="button"]:active,
+#liquidDock a:active,
+#liquidDock button:active {
+  transform: scale(0.965);
+}
+
+/* 2. Indikator Ikon Aktif di #liquidDock */
+#liquidDock a svg,
+#liquidDock button svg {
+  transition: transform var(--gf-dur-panel) var(--gf-ease-out);
+}
+
+#liquidDock .active svg,
+#liquidDock [aria-selected="true"] svg,
+#liquidDock [data-state="active"] svg {
+  transform: translateY(-1px) scale(1.05);
+}
+
+/* 3. Transisi Modal / Dialog yang Dapat Diinterupsi */
+[role="dialog"],
+.modal,
+#usernameModal {
+  transition:
+    opacity var(--gf-dur-modal) var(--gf-ease-out),
+    transform var(--gf-dur-modal) var(--gf-ease-out);
+}
+
+/* 4. Hormati Preferensi Pengurangan Gerak Perangkat */
+@media (prefers-reduced-motion: reduce) {
+  button,
+  [role="button"],
+  #liquidDock a,
+  #liquidDock button,
+  #liquidDock a svg,
+  #liquidDock button svg,
+  [role="dialog"],
+  .modal,
+  #usernameModal {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+}
