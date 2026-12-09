@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "gf_news_master_v114";
+  const STORAGE_KEY = "gf_news_master_v116";
   const SOURCE_BADGES = [
     "Investing.com", "Bloomberg Technoz", "Bloomberg Feed",
     "CME Group", "The Feed", "CNBC", "FXStreet",
