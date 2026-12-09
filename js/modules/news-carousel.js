@@ -1,11 +1,57 @@
 (() => {
   "use strict";
 
+  function getWib2HourCycle(nowMs = Date.now()) {
+    const wib = new Date(nowMs + 7 * 60 * 60 * 1000);
+    const y = wib.getUTCFullYear();
+    const m = String(wib.getUTCMonth() + 1).padStart(2, "0");
+    const d = String(wib.getUTCDate()).padStart(2, "0");
+    const h = wib.getUTCHours();
+    const min = wib.getUTCMinutes();
+    const sec = wib.getUTCSeconds();
+    const ms = wib.getUTCMilliseconds();
+    const slotHour = Math.floor(h / 2) * 2;
+    const nextHour = (slotHour + 2) % 24;
+    const slotLabel = String(slotHour).padStart(2, "0") + ".00 WIB";
+    const nextLabel = String(nextHour).padStart(2, "0") + ".00 WIB";
+    const slotKey = y + "-" + m + "-" + d + "-H" + String(slotHour).padStart(2, "0");
+    const elapsedMs = ((h - slotHour) * 3600 + min * 60 + sec) * 1000 + ms;
+    const delayMs = Math.max(1500, TWO_HOURS_MS - elapsedMs + 1000);
+    return { slotKey, slotLabel, nextLabel, delayMs };
+  }
+
+  let auto2HourTimer = null;
+  function scheduleWib2HourAutoRefresh() {
+    if (auto2HourTimer) clearTimeout(auto2HourTimer);
+    const cycle = getWib2HourCycle();
+    auto2HourTimer = setTimeout(() => {
+      try {
+        if (typeof runHourlyAllNvidiaUpdate === "function") {
+          runHourlyAllNvidiaUpdate(true);
+        }
+      } catch (_) {}
+      scheduleWib2HourAutoRefresh();
+    }, cycle.delayMs);
+  }
+
+  function sanitizeAntiSlopText(raw) {
+    if (!raw) return "";
+    return String(raw)
+      .replace(/<think>[\s\S]*?<\/think>/gi, "")
+      .replace(/\*\*|__|###/g, "")
+      .replace(/^(Berikut adalah ringkasan[^:.]*[:.]\s*|Penting untuk dicatat[^:.]*[:.]\s*|Dalam lanskap pasar yang terus berkembang[^,]*,\s*)/i, "")
+      .replace(/\s*(Kesimpulannya[^.]*\.|Demikian ringkasan[^.]*\.)$/i, "")
+      .replace(/Fokus Eksekusi & Risiko:/gi, "Fokus Eksekusi & Risiko:")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  }
+
+
   const STYLE_ID = "gfxc-news-carousel-style";
   const CAROUSEL_ID = "gfxc-news-swiper-root";
   const TICKER_ID = "gfxc-bloomberg-fixed-bar";
   const CACHE_KEY = "gfxc_news_all_nvidia_cache_v21";
-  const ONE_HOUR_MS = 60 * 60 * 1000;
+  const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
   const TICKER_HEIGHT = 54;
   const CARD_TOP_GAP = 8;
 
@@ -195,6 +241,27 @@
     const style = document.createElement("style");
     style.id = STYLE_ID;
     style.textContent = `
+
+      #gfxc-refresh-news-ai,
+      #gfxc-refresh-news-ai[disabled] {
+        pointer-events: none !important;
+        cursor: default !important;
+        user-select: none !important;
+        -webkit-user-select: none !important;
+        white-space: nowrap !important;
+        font-variant-numeric: tabular-nums !important;
+        opacity: 0.92 !important;
+      }
+      #${CAROUSEL_ID},
+      #${CAROUSEL_ID} * {
+        box-sizing: border-box;
+        max-width: 100%;
+      }
+      #${CAROUSEL_ID} {
+        overflow-x: hidden !important;
+        font-variant-numeric: tabular-nums;
+      }
+
       @keyframes gfxcPulseDot {
         0%, 100% { opacity: 1; }
         50% { opacity: 0.35; }
@@ -1595,7 +1662,7 @@
       !force &&
       !hasPendingSummaries() &&
       state.lastUpdatedTs &&
-      Date.now() - state.lastUpdatedTs < ONE_HOUR_MS
+      Date.now() - state.lastUpdatedTs < TWO_HOURS_MS
     ) {
       return;
     }
@@ -1887,9 +1954,7 @@ ATURAN WAJIB:
             <div class="gfxc-slide-title">Perkumpulan Data &amp; All-NVIDIA</div>
             <div class="gfxc-slide-sub">${escapeHtml(state.masterSlide.status)}</div>
           </div>
-          <button id="gfxc-refresh-news-ai" class="gfxc-run-ai-btn" ${state.loading ? "disabled" : ""}>
-            ${state.loading ? "Merajut..." : "Perbarui"}
-          </button>
+          <button type="button" id="gfxc-refresh-news-ai" disabled aria-disabled="true" title="Pembaruan otomatis setiap 2 jam WIB (00.00, 02.00, 04.00, 06.00, dst.)">AUTO 2 JAM</button>
         </div>
 
         <div class="gfxc-direction-grid">
@@ -1925,7 +1990,7 @@ ATURAN WAJIB:
           <div class="gfxc-nvidia-final-text">${formatRichText(state.masterSlide.unifiedSummary)}</div>
 
           <div class="gfxc-why-49b-box">
-            <div class="gfxc-why-49b-title">Kenapa Menggunakan Model Llama-3.3-Nemotron-Super-49B?</div>
+            <div class="gfxc-why-49b-title">Konteks Korelasi Lintas Aset</div>
             <div class="gfxc-why-49b-text">${escapeHtml(state.masterSlide.whyNemotron49B)}</div>
           </div>
         </div>
@@ -1940,6 +2005,7 @@ ATURAN WAJIB:
     `;
 
     const btn = root.querySelector("#gfxc-refresh-news-ai");
+    if (btn) { btn.disabled = true; btn.setAttribute("aria-disabled", "true"); btn.textContent = "AUTO 2 JAM"; }
     if (btn) btn.onclick = () => runHourlyAllNvidiaUpdate(true);
 
     scheduleSyncFlushLayout();
@@ -2017,7 +2083,7 @@ ATURAN WAJIB:
         if (
           hasPendingSummaries() ||
           !state.lastUpdatedTs ||
-          Date.now() - state.lastUpdatedTs >= ONE_HOUR_MS
+          Date.now() - state.lastUpdatedTs >= TWO_HOURS_MS
         ) {
           runHourlyAllNvidiaUpdate(false);
         }
@@ -2032,6 +2098,7 @@ ATURAN WAJIB:
     restoreCache();
     mountNewsCarouselSafely();
     fetchLiveBloombergTickerQuotes();
+    scheduleWib2HourAutoRefresh();
 
     window.addEventListener("resize", scheduleSyncFlushLayout, { passive: true });
     window.addEventListener("orientationchange", scheduleSyncFlushLayout, { passive: true });
@@ -2053,7 +2120,7 @@ ATURAN WAJIB:
     });
 
     setInterval(fetchLiveBloombergTickerQuotes, 30 * 1000);
-    setInterval(() => runHourlyAllNvidiaUpdate(true), ONE_HOUR_MS);
+    setInterval(() => runHourlyAllNvidiaUpdate(true), TWO_HOURS_MS);
   }
 
   if (document.readyState === "loading") {
