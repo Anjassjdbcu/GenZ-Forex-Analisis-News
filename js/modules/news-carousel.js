@@ -1,35 +1,17 @@
-if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
 (() => {
   "use strict";
 
   const STYLE_ID = "gfxc-news-carousel-style";
   const CAROUSEL_ID = "gfxc-news-swiper-root";
   const TICKER_ID = "gfxc-bloomberg-fixed-bar";
-  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v26";
-
+  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v21";
   const ONE_HOUR_MS = 60 * 60 * 1000;
-  const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
-  // Aturan baru update otomatis 2 jam sekali berlaku mulai Senin, 7 Desember 2026 pukul 00:00:00 WIB
-  const TWO_HOUR_RULE_START_TS = Date.parse("2026-12-07T00:00:00+07:00");
-
   const TICKER_HEIGHT = 54;
   const CARD_TOP_GAP = 8;
 
   const AUTO_SB_URL = "https://hirlvprzhpdypjuzfsta.supabase.co";
   const AUTO_SB_ANON = "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T";
   const DEFAULT_NIM_PROXY = "https://nvidia-nim-proxy.anjassghhbv.workers.dev";
-
-  function isTwoHourRuleActive(nowTs = Date.now()) {
-    return nowTs >= TWO_HOUR_RULE_START_TS;
-  }
-
-  function getActiveUpdateIntervalMs(nowTs = Date.now()) {
-    return isTwoHourRuleActive(nowTs) ? TWO_HOURS_MS : ONE_HOUR_MS;
-  }
-
-  function getScheduleShortLabel(nowTs = Date.now()) {
-    return isTwoHourRuleActive(nowTs) ? "Auto 2 Jam" : "Auto 1 Jam";
-  }
 
   const ALL_12_FEED_LABELS = [
     "Investing.com",
@@ -48,33 +30,33 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
 
   const DOMAIN_NVIDIA_MODELS = {
     macro: [
-      "nvidia/llama-3.3-nemotron-super-49b-v1.5",
-      "nvidia/nemotron-3.5-lightning-30b-a3b",
+      "nvidia/nemotron-3-ultra-550b-a55b",
       "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "nvidia/llama-3.3-nemotron-super-49b-v1.5",
       "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
     ],
     volatility: [
       "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "nvidia/nemotron-3.5-bolt-e4b",
-      "nvidia/llama-3.3-nemotron-super-49b-v1.5",
       "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+      "nvidia/nemotron-3.5-bolt-e4b",
+      "nvidia/nemotron-3-ultra-550b-a55b",
     ],
     geopolitics: [
       "nvidia/nemotron-3.5-super-vl-120b-a12b",
-      "nvidia/llama-3.3-nemotron-super-49b-v1.5",
-      "nvidia/nemotron-3.5-lightning-30b-a3b",
       "nvidia/nemotron-3-super-120b-a12b",
+      "nvidia/llama-3.3-nemotron-super-49b-v1.5",
+      "nvidia/nemotron-3-ultra-550b-a55b",
     ],
     filter: [
       "nvidia/nemotron-3.5-bolt-e4b",
-      "nvidia/nemotron-3.5-lightning-30b-a3b",
       "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
-      "nvidia/llama-3.3-nemotron-super-49b-v1.5",
+      "nvidia/nemotron-3.5-lightning-30b-a3b",
+      "nvidia/nemotron-3-ultra-550b-a55b",
     ],
     synthesizer: [
       "nvidia/llama-3.3-nemotron-super-49b-v1.5",
       "nvidia/llama-3.3-nemotron-super-49b-v1",
-      "nvidia/nemotron-3.5-lightning-30b-a3b",
+      "nvidia/nemotron-3-ultra-550b-a55b",
       "nvidia/nemotron-3.5-super-vl-120b-a12b",
     ],
   };
@@ -103,113 +85,45 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
     lastUpdatedTs: 0,
     feedSourcesActive: [],
     liveQuotes: [
-    // 1. FOREX (18)
-    { key: "EURUSD", name: "EUR/USD", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 5, prefix: "" },
-    { key: "GBPUSD", name: "GBP/USD", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 5, prefix: "" },
-    { key: "USDJPY", name: "USD/JPY", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "" },
-    { key: "AUDUSD", name: "AUD/USD", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 5, prefix: "" },
-    { key: "USDCHF", name: "USD/CHF", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 5, prefix: "" },
-    { key: "NZDUSD", name: "NZD/USD", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 5, prefix: "" },
-    { key: "USDCAD", name: "USD/CAD", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 5, prefix: "" },
-    { key: "EURGBP", name: "EUR/GBP", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 5, prefix: "" },
-    { key: "EURJPY", name: "EUR/JPY", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "" },
-    { key: "GBPJPY", name: "GBP/JPY", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "" },
-    { key: "AUDNZD", name: "AUD/NZD", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 5, prefix: "" },
-    { key: "CHFJPY", name: "CHF/JPY", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "" },
-    { key: "USDIDR", name: "USD/IDR", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 0, prefix: "Rp " },
-    { key: "USDX", name: "USDX", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "" },
-    { key: "USDSGD", name: "USD/SGD", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 5, prefix: "" },
-    { key: "USDMXN", name: "USD/MXN", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 4, prefix: "" },
-    { key: "USDZAR", name: "USD/ZAR", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 4, prefix: "" },
-    { key: "EURTRY", name: "EUR/TRY", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 4, prefix: "" },
-
-    // 2. COMODITI (4)
-    { key: "XAUUSD", name: "XAU/USD (Emas)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-    { key: "XAGUSD", name: "XAG/USD (Perak)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "$" },
-    { key: "XPTUSD", name: "Platinum (XPT)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-    { key: "XPDUSD", name: "Palladium (XPD)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-
-    // 3. ENERGI (3)
-    { key: "BRENT", name: "BRENT (Minyak Brent)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-    { key: "WTI", name: "WTI (Minyak AS)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-    { key: "NATGAS", name: "NATGAS (Gas Alam)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "$" },
-
-    // 4. SOFT COMODITI (7)
-    { key: "COCOA", name: "COCOA", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-    { key: "COFFEE", name: "COFFEE", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-    { key: "COTTON", name: "COTTON", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-    { key: "SUGAR", name: "SUGAR", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-    { key: "CORN", name: "CORN", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-    { key: "WHEAT", name: "WHEAT", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-    { key: "SOYBN", name: "SOYBN", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-
-    // 5. STOCK US (5)
-    { key: "AAPL", name: "AAPL (Apple)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-    { key: "TSLA", name: "TSLA (Tesla)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-    { key: "NVDA", name: "NVDA (Nvidia)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-    { key: "MSFT", name: "MSFT (Microsoft)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-    { key: "AMZN", name: "AMZN (Amazon)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-
-    // 6. STOCK INTERNASIONAL - UK, ASX, JERMAN, PRANCIS (9)
-    { key: "SHELUK", name: "SHEL.UK (Shell)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "£" },
-    { key: "AZNUK", name: "AZN.UK (AstraZeneca)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "£" },
-    { key: "HSBAUK", name: "HSBA.UK (HSBC)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "£" },
-    { key: "BHPAU", name: "BHP.AU (BHP Group)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "A$" },
-    { key: "CBAAU", name: "CBA.AU (CommBank)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "A$" },
-    { key: "SAPDE", name: "SAP.DE (SAP)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "€" },
-    { key: "SIEDE", name: "SIE.DE (Siemens)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "€" },
-    { key: "MCFR", name: "MC.FR (LVMH)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "€" },
-    { key: "TTEFR", name: "TTE.FR (TotalEnergies)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "€" },
-
-    // 7. ETFs (2)
-    { key: "SPY", name: "SPY (S&P 500 ETF)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-    { key: "QQQ", name: "QQQ (Nasdaq ETF)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-
-    // 8. INDICES GLOBAL UTAMA (8)
-    { key: "US500", name: "US500 (S&P 500)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "" },
-    { key: "NAS100", name: "NAS100 (Nasdaq)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "" },
-    { key: "US30", name: "US30 (Dow Jones)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "" },
-    { key: "UK100", name: "UK100 (FTSE)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "" },
-    { key: "GER40", name: "GER40 (DAX)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "" },
-    { key: "AUS200", name: "AUS200", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "" },
-    { key: "HK50", name: "HK50", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "" },
-    { key: "JPN225", name: "JPN225 (Nikkei)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "" },
-
-    // 9. CRYPTOCURRENCIES (5)
-    { key: "BTCUSDT", name: "BTC/USD (Bitcoin)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-    { key: "ETHUSDT", name: "ETH/USD (Ethereum)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-    { key: "LTCUSDT", name: "LTC/USD (Litecoin)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-    { key: "XRPUSDT", name: "XRP/USD (Ripple)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 4, prefix: "$" },
-    { key: "BCHUSDT", name: "BCH/USD", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-
-    // 10. ALT COIN & MEME COIN (6)
-    { key: "SOLUSDT", name: "SOL (Solana)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-    { key: "ADAUSDT", name: "ADA (Cardano)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 4, prefix: "$" },
-    { key: "DOGEUSDT", name: "DOGE (Dogecoin)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 5, prefix: "$" },
-    { key: "SHIBUSDT", name: "SHIB (Shiba Inu)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 8, prefix: "$" },
-    { key: "PEPEUSDT", name: "PEPE", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 8, prefix: "$" },
-    { key: "LINKUSDT", name: "LINK", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "$" },
-
-    // 11. CURRENCY INDEX (EURX & GBPX + USDX di atas)
-    { key: "EURX", name: "EURX", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "" },
-    { key: "GBPX", name: "GBPX", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "" }
-  ],
+      { key: "BTCUSDT", name: "Bitcoin (BTC)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+      { key: "XAUUSD", name: "Gold (XAU/USD)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+      { key: "ETHUSDT", name: "Ethereum (ETH)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+      { key: "SOLUSDT", name: "Solana (SOL)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+      { key: "EURUSD", name: "EUR/USD", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 4, prefix: "" },
+      { key: "GBPUSD", name: "GBP/USD", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 4, prefix: "" },
+      { key: "USDJPY", name: "USD/JPY", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "" },
+      { key: "USDIDR", name: "USD/IDR", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 0, prefix: "Rp " },
+    ],
     rawMacroNews: [
       {
         source: "INVESTING.COM • CME FEDWATCH",
-        impact: "BERITA MAKRO",
+        impact: "HIGH IMPACT",
         currency: "USD • XAU/USD",
-        title: "Menarik Berita Makro AS, Kebijakan The Fed & Imbal Hasil Obligasi...",
-        summary: "Mengumpulkan artikel berita terkini dari Investing.com, CME Group, FedWatch, Bloomberg, CNBC, dan MarketWatch.",
+        title: "Menyinkronkan Data Makro AS (CPI, PPI, NFP, PMI, FOMC) & CME FedWatch...",
+        summary: "Menarik probabilitas suku bunga The Fed dari CME Group / FedWatch serta indikator ekonomi Investing.com.",
+      },
+      {
+        source: "BLOOMBERG TECHNOZ • MARKETWATCH",
+        impact: "MACRO & RATES",
+        currency: "DXY • USD/IDR",
+        title: "Memantau Pergerakan Dolar AS, Imbal Hasil Obligasi & Pasar RI...",
+        summary: "Menyaring berita utama dari Bloomberg Feed, Bloomberg Technoz, CNBC, dan MarketWatch.",
       },
     ],
     rawGlobalNews: [
       {
-        source: "FXSTREET • ECONOMY GLOBAL",
-        impact: "BERITA PASAR",
+        source: "FXSTREET • FOREX GLOBAL",
+        impact: "FX & GOLD",
         currency: "EUR/USD • XAU/USD",
-        title: "Menarik Berita Pasar Valas, Kripto & Geopolitik Global...",
-        summary: "Mengumpulkan artikel berita terkini dari FXStreet, Forex Global, Crypto Global, Economy Global, dan The Feed.",
+        title: "Memantau Analisis Pair Mayor & Emas dari FXStreet & Forex Global...",
+        summary: "Menghimpun sentimen pasar mata uang global, komoditas energi, dan aset safe-haven.",
+      },
+      {
+        source: "CRYPTO GLOBAL • THE FEED",
+        impact: "DIGITAL & GLOBAL",
+        currency: "BTC • ETH • SOL",
+        title: "Memantau Sentimen Crypto Global & Economy Global...",
+        summary: "Menghubungkan arus likuiditas kripto global dengan perkembangan ekonomi dunia.",
       },
     ],
     aiSlides: [
@@ -219,7 +133,7 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
         roleBadge: "NVIDIA #1 • Makro, FedWatch & Emas",
         engineUsed: "",
         keyStatus: "",
-        aboutNews: "Menyusun ringkasan berita makro AS, arah suku bunga The Fed, DXY, dan XAU/USD dari 12 sumber berita...",
+        aboutNews: "Menyinkronkan 12 sumber berita (Investing.com, CME Group, FedWatch, Bloomberg, CNBC, MarketWatch) untuk membedah arah DXY dan XAU/USD...",
         items: [],
       },
       {
@@ -228,49 +142,49 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
         roleBadge: "NVIDIA #2 • FXStreet, Forex & Crypto Global",
         engineUsed: "",
         keyStatus: "",
-        aboutNews: "Menyusun ringkasan berita pergerakan pair Forex mayor dan aset Crypto global...",
+        aboutNews: "Menyinkronkan feed FXStreet, Forex Global, dan Crypto Global untuk memetakan volatilitas pair mayor dan aset kripto...",
         items: [],
       },
       {
         id: "geopolitics",
         aiName: "NVIDIA Nemotron 3.5 Super",
-        roleBadge: "NVIDIA #3 • Geopolitik, Oil & Economy Global",
+        roleBadge: "NVIDIA #3 • Economy Global, Oil & Technoz",
         engineUsed: "",
         keyStatus: "",
-        aboutNews: "Menyusun ringkasan berita geopolitik, harga minyak dunia, dan dampaknya terhadap permintaan Emas...",
+        aboutNews: "Menyinkronkan berita Economy Global, Bloomberg Technoz, dan The Feed untuk membaca risiko geopolitik, energi, dan safe-haven Emas...",
         items: [],
       },
       {
         id: "filter",
         aiName: "NVIDIA Nemotron Bolt & Nano",
-        roleBadge: "NVIDIA #4 • Intisari Lintas 12 Sumber",
+        roleBadge: "NVIDIA #4 • Sensor & Verifikasi 12 Feed",
         engineUsed: "",
         keyStatus: "",
-        aboutNews: "Merangkum intisari berita paling penting yang terkonfirmasi di lintas media finansial hari ini...",
+        aboutNews: "Menyaring dan memverifikasi silang berita dari 12 sumber utama sebelum dirajut oleh Llama-3.3-Nemotron-Super-49B...",
         items: [],
       },
     ],
     masterSlide: {
-      status: `${getScheduleShortLabel()} • 12-Source All-NVIDIA NIM`,
+      status: "Auto-Update 1 Jam • 12-Source All-NVIDIA NIM",
       activeSynthesizerModel: "Llama-3.3-Nemotron-Super-49B",
-      usdVerdict: "MENYUSUN RINGKASAN...",
+      usdVerdict: "MENYELARASKAN DATA...",
       usdDirection: "NEUTRAL",
-      usdReason: "Menyusun penjelasan dampak berita makro terhadap Dolar AS (DXY)...",
-      goldVerdict: "MENYUSUN RINGKASAN...",
+      usdReason: "Menganalisis data Investing.com, CME FedWatch, Bloomberg, CNBC & MarketWatch...",
+      goldVerdict: "MENYELARASKAN DATA...",
       goldDirection: "NEUTRAL",
-      goldReason: "Menyusun penjelasan dampak berita makro & geopolitik terhadap Emas (XAU/USD)...",
+      goldReason: "Menganalisis arah DXY, imbal hasil obligasi AS, FXStreet & sentimen geopolitik/emas...",
       majorEvents: [
         {
-          event: "Merangkum Berita Utama 12 Sumber",
-          usdImpact: "ANALISIS AI",
-          goldImpact: "ANALISIS AI",
-          note: "Menyusun ringkasan berita utama beserta penjelasan dampaknya terhadap Dolar AS dan Emas.",
+          event: "CPI / PPI / NFP / PMI / CME FedWatch",
+          usdImpact: "PROSES NVIDIA",
+          goldImpact: "PROSES NVIDIA",
+          note: "Memetakan detail rilis berita besar dari 12 sumber beserta mekanisme dampaknya terhadap Dolar AS dan Emas.",
         },
       ],
       correlationMap:
-        "Menyusun peta hubungan antar-berita makro, kebijakan suku bunga The Fed, harga energi, dan pergerakan DXY serta XAU/USD...",
+        "Memetakan korelasi lintas-berita dari Investing.com, Bloomberg Feed, Bloomberg Technoz, CME Group, FedWatch, CNBC, MarketWatch, FXStreet, Forex Global, Crypto Global, Economy Global, dan The Feed...",
       unifiedSummary:
-        "Menyusun ringkasan menyeluruh dari 12 sumber berita finansial dan geopolitik oleh Llama-3.3-Nemotron-Super-49B...",
+        "Menunggu perajutan laporan lolos sensor dari 12 sumber berita oleh Llama-3.3-Nemotron-Super-49B.",
       whyNemotron49B:
         "Llama-3.3-Nemotron-Super-49B dipilih sebagai perajut akhir setelah penyaringan 12 sumber berita oleh Nemotron 3.5 Bolt/Lightning, bedah makro Nemotron 3 Ultra 550B, dan analisis ekonomi global Nemotron 3.5 Super karena memiliki penalaran multi-dokumen yang presisi untuk memverifikasi konsensus antar-sumber tanpa halusinasi.",
     },
@@ -669,6 +583,17 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
         line-height: 1.46;
         opacity: 0.92;
       }
+      .gfxc-run-ai-btn {
+        background: rgba(16, 185, 129, 0.25);
+        color: #6ee7b7;
+        border: 1px solid rgba(52, 211, 153, 0.5);
+        border-radius: 8px;
+        padding: 6px 11px;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .gfxc-run-ai-btn:disabled { opacity: 0.6; cursor: wait; }
     `;
     document.head.appendChild(style);
   }
@@ -687,17 +612,7 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
       .replace(/\*([^*]+)\*/g, "<em>$1</em>");
   }
 
-  async function fetchWithTimeout(url, options = {}, timeoutMs = 10000) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      return await fetch(url, { ...options, signal: controller.signal });
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  function stripThinking(raw) { if (window.GFXC_ANTI_SLOP) raw = window.GFXC_ANTI_SLOP.clean(String(raw || ""));
+  function stripThinking(raw) {
     return String(raw || "")
       .replace(/<think>[\s\S]*?<\/think>/gi, "")
       .replace(/^```(?:json)?\s*/i, "")
@@ -708,7 +623,7 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
   function parseJsonSafely(rawText) {
     const clean = stripThinking(rawText);
     try {
-      const parsed = JSON.parse(clean); return window.GFXC_ANTI_SLOP ? window.GFXC_ANTI_SLOP.cleanPayload(parsed) : parsed;
+      return JSON.parse(clean);
     } catch (_) {}
     const objMatch = clean.match(/\{[\s\S]*\}/);
     if (objMatch) {
@@ -783,7 +698,7 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
             <span class="gfxc-bb-dot"></span>
             <span>BLOOMBERG</span>
           </div>
-          <div class="gfxc-bb-badge-sub">69-FEED &bull; PEPPERSTONE</div>
+          <div class="gfxc-bb-badge-sub">12-FEED &amp; LIVE FX</div>
         </div>
         <div class="gfxc-bb-viewport">
           <div class="gfxc-bb-track">
@@ -854,18 +769,6 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
     }
   }
 
-  function hasPendingSummaries() {
-    const slidePending = state.aiSlides.some((s) =>
-      /menyusun ringkasan|merangkum intisari|python-filter|pending-browser-ai|menyinkronkan/i.test(
-        `${s.aboutNews || ""} ${s.engineUsed || ""}`
-      )
-    );
-    const masterPending = /menyusun ringkasan|menyusun penjelasan|menyusun peta|menyelaraskan data/i.test(
-      `${state.masterSlide.usdVerdict} ${state.masterSlide.goldVerdict} ${state.masterSlide.unifiedSummary}`
-    );
-    return slidePending || masterPending;
-  }
-
   function restoreCache() {
     try {
       const raw = localStorage.getItem(CACHE_KEY);
@@ -874,9 +777,7 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
       if (parsed && parsed.lastUpdatedTs) {
         state.lastUpdatedTs = parsed.lastUpdatedTs;
         if (Array.isArray(parsed.feedSourcesActive)) state.feedSourcesActive = parsed.feedSourcesActive;
-        if (Array.isArray(parsed.liveQuotes) && parsed.liveQuotes.length >= 65) {
-        state.liveQuotes = parsed.liveQuotes;
-      }
+        if (Array.isArray(parsed.liveQuotes) && parsed.liveQuotes.length) state.liveQuotes = parsed.liveQuotes;
         if (Array.isArray(parsed.rawMacroNews) && parsed.rawMacroNews.length) state.rawMacroNews = parsed.rawMacroNews;
         if (Array.isArray(parsed.rawGlobalNews) && parsed.rawGlobalNews.length) state.rawGlobalNews = parsed.rawGlobalNews;
         if (Array.isArray(parsed.aiSlides) && parsed.aiSlides.length === 4) state.aiSlides = parsed.aiSlides;
@@ -973,7 +874,7 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
         const headers = { apikey: anon, Accept: "application/json" };
         const bearer = userJwt || (anon.startsWith("eyJ") ? anon : "");
         if (bearer) headers.Authorization = `Bearer ${bearer}`;
-        const res = await fetchWithTimeout(`${url.replace(/\/$/, "")}/rest/v1/ai_keys?select=*`, { headers }, 6000);
+        const res = await fetch(`${url.replace(/\/$/, "")}/rest/v1/ai_keys?select=*`, { headers });
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data)) rows = data;
@@ -1092,41 +993,94 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
   }
 
   async function fetchLiveBloombergTickerQuotes() {
-  const badge = document.querySelector(".gfxc-bb-badge-sub");
-  try {
-    const [r1, r2] = await Promise.allSettled([
-      fetchWithTimeout("./data/ctrader_status.json?t=" + Math.floor(Date.now() / 15000), {}, 5000),
-      fetchWithTimeout("./data/pepperstone_quotes.json?t=" + Math.floor(Date.now() / 10000), {}, 5000),
-    ]);
-    const st = r1.status === "fulfilled" && r1.value.ok ? await r1.value.json() : {};
-    const qt = r2.status === "fulfilled" && r2.value.ok ? await r2.value.json() : {};
-    const qMap = qt.quotes || {};
-    const keys = Object.keys(qMap);
-    const live = st.status === "CONNECTED_CTRADER" || qt.status === "CONNECTED_CTRADER";
-    if (badge) badge.textContent = live ? "69-FEED • PEPPERSTONE LIVE" : "69-FEED • PEPPERSTONE (STANDBY)";
-    if (keys.length) {
-      keys.forEach((k) => {
-        const ck = k.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
-        const v = qMap[k];
-        const p = typeof v === "number" ? v : parseFloat(v?.mid ?? v?.price ?? v?.bid);
-        const pct = typeof v === "object" && v?.pct != null ? parseFloat(v.pct) : 0;
-        if (!isNaN(p) && p > 0) updateQuoteEntry(ck, p, isNaN(pct) ? 0 : pct);
-      });
-    } else if (!live) {
-      state.liveQuotes.forEach((q) => {
-        if (q.price === "Memuat..." || q.price === "Standby cTrader") {
-          q.price = "Standby cTrader";
-          q.pct = 0;
-          q.changeText = "cTrader Open API";
-          pendingQuotePaints.set(q.key, q);
-        }
-      });
-      if (!paintTimer) paintTimer = setTimeout(flushQuoteDomPaints, 120);
-    }
-  } catch (_) {}
-}
+    await Promise.allSettled([
+      (async () => {
+        const res = await fetch("https://api.bybit.com/v5/market/tickers?category=spot");
+        if (!res.ok) return;
+        const json = await res.json();
+        const list = json?.result?.list || [];
+        ["BTCUSDT", "ETHUSDT", "SOLUSDT", "PAXGUSDT"].forEach((pair) => {
+          const item = list.find((x) => x.symbol === pair);
+          if (!item) return;
+          const last = parseFloat(item.lastPrice);
+          const pct = parseFloat(item.price24hPcnt) * 100;
+          const targetKey = pair === "PAXGUSDT" ? "XAUUSD" : pair;
+          updateQuoteEntry(targetKey, last, pct);
+        });
+      })(),
 
-function buildBloombergTickerInnerHtml() {
+      ...["XAU/USD", "EUR/USD", "GBP/USD", "USD/JPY"].map(async (inst) => {
+        const res = await fetch(`https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/${inst}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const topSpread = data?.[0]?.spreadProfilePrices?.[0];
+        const bid = parseFloat(topSpread?.bid);
+        const ask = parseFloat(topSpread?.ask);
+        if (!isNaN(bid) && !isNaN(ask)) {
+          const mid = (bid + ask) / 2;
+          const key = inst.replace("/", "");
+          const existing = state.liveQuotes.find((x) => x.key === key);
+          updateQuoteEntry(key, mid, existing ? existing.pct : 0);
+        }
+      }),
+
+      (async () => {
+        const yesterday = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        const [latestRes, prevRes] = await Promise.allSettled([
+          fetch("https://open.er-api.com/v6/latest/USD"),
+          fetch(`https://api.frankfurter.app/${yesterday}..?from=USD&to=EUR,GBP,JPY,IDR`),
+        ]);
+
+        let latestRates = null;
+        if (latestRes.status === "fulfilled" && latestRes.value.ok) {
+          const j = await latestRes.value.json();
+          latestRates = j?.rates || null;
+        }
+
+        let prevRates = null;
+        if (prevRes.status === "fulfilled" && prevRes.value.ok) {
+          const fj = await prevRes.value.json();
+          const dates = Object.keys(fj?.rates || {}).sort();
+          if (dates.length >= 2) {
+            prevRates = fj.rates[dates[dates.length - 2]];
+          } else if (dates.length === 1) {
+            prevRates = fj.rates[dates[0]];
+          }
+        }
+
+        if (latestRates) {
+          if (latestRates.EUR) {
+            const curEurUsd = 1 / latestRates.EUR;
+            const prevEurUsd = prevRates?.EUR ? 1 / prevRates.EUR : curEurUsd;
+            const pct = ((curEurUsd - prevEurUsd) / prevEurUsd) * 100;
+            updateQuoteEntry("EURUSD", curEurUsd, pct);
+          }
+          if (latestRates.GBP) {
+            const curGbpUsd = 1 / latestRates.GBP;
+            const prevGbpUsd = prevRates?.GBP ? 1 / prevRates.GBP : curGbpUsd;
+            const pct = ((curGbpUsd - prevGbpUsd) / prevGbpUsd) * 100;
+            updateQuoteEntry("GBPUSD", curGbpUsd, pct);
+          }
+          if (latestRates.JPY) {
+            const curJpy = Number(latestRates.JPY);
+            const prevJpy = prevRates?.JPY ? Number(prevRates.JPY) : curJpy;
+            const pct = ((curJpy - prevJpy) / prevJpy) * 100;
+            updateQuoteEntry("USDJPY", curJpy, pct);
+          }
+          if (latestRates.IDR) {
+            const curIdr = Number(latestRates.IDR);
+            const prevIdr = prevRates?.IDR ? Number(prevRates.IDR) : curIdr;
+            const pct = ((curIdr - prevIdr) / prevIdr) * 100;
+            updateQuoteEntry("USDIDR", curIdr, pct);
+          }
+        }
+      })(),
+    ]);
+
+    connectLiveBybitTickerStream();
+  }
+
+  function buildBloombergTickerInnerHtml() {
     const quoteItems = state.liveQuotes.map((q) => {
       const cls = q.pct < 0 ? "gfxc-bb-neg" : q.pct > 0 ? "gfxc-bb-pos" : "gfxc-bb-flat";
       const arrow = q.pct < 0 ? "▼" : q.pct > 0 ? "▲" : "•";
@@ -1160,9 +1114,7 @@ function buildBloombergTickerInnerHtml() {
     );
 
     const combined = [...quoteItems, ...newsItems];
-    const trackEl = document.querySelector("#" + TICKER_ID + " .gfxc-bb-track");
-  if (trackEl) trackEl.style.animationDuration = Math.max(160, combined.length * 2.8) + "s";
-  return [...combined, ...combined].join("");
+    return [...combined, ...combined].join("");
   }
 
   function updateTickerTrackOnly() {
@@ -1176,7 +1128,7 @@ function buildBloombergTickerInnerHtml() {
   function isMarketRelevant(title, desc, skipKeywordCheck = false) {
     const text = `${title} ${desc}`.toLowerCase();
     if (
-      /elon musk|post on x|regrets them|asteroid|space mining|lithium extraction|rock types|celebrity|movie|football|soccer|sepak bola|liga|artis|gosip|bank holiday|aktual:\s*menunggu rilis/i.test(
+      /elon musk|post on x|regrets them|asteroid|space mining|lithium extraction|rock types|celebrity|movie|football|soccer|sepak bola|liga|artis|gosip/i.test(
         text
       )
     ) {
@@ -1188,10 +1140,11 @@ function buildBloombergTickerInnerHtml() {
     );
   }
 
+  // Dual-Parser RSS (rss2json JSON utama + allorigins XML DOMParser cadangan)
   async function fetchRssItemsDual(feedUrl) {
     try {
       const apiUrl = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(feedUrl);
-      const res = await fetchWithTimeout(apiUrl, {}, 7500);
+      const res = await fetch(apiUrl);
       if (res.ok) {
         const json = await res.json();
         if (json.status === "ok" && Array.isArray(json.items) && json.items.length) {
@@ -1206,7 +1159,7 @@ function buildBloombergTickerInnerHtml() {
 
     try {
       const proxyUrl = "https://api.allorigins.win/raw?url=" + encodeURIComponent(feedUrl);
-      const res = await fetchWithTimeout(proxyUrl, {}, 7500);
+      const res = await fetch(proxyUrl);
       if (res.ok) {
         const xmlText = await res.text();
         const doc = new DOMParser().parseFromString(xmlText, "text/xml");
@@ -1244,13 +1197,14 @@ function buildBloombergTickerInnerHtml() {
     return out;
   }
 
-  // HANYA menarik 12 sumber BERITA AKTUAL (tanpa kalender rilis data Forex Factory)
   async function fetchRealTimeGlobalFeeds() {
     const activeSources = [];
     const macroItems = [];
     const globalItems = [];
 
+    // 12 Sumber Utama + Sub-feed Khusus untuk Akurasi Maksimal
     const multiSourceFeeds = [
+      // 1. Investing.com (Forex, Economy, Commodities, Crypto)
       {
         label: "Investing.com",
         tag: "INVESTING.COM • FOREX & MACRO",
@@ -1261,6 +1215,7 @@ function buildBloombergTickerInnerHtml() {
           "https://news.google.com/rss/search?q=site:investing.com+(forex+OR+gold+OR+fed+OR+inflation)&hl=en-US&gl=US&ceid=US:en",
         ],
       },
+      // 2. Bloomberg Technoz (Berita Ekonomi & Market Indonesia/Global)
       {
         label: "Bloomberg Technoz",
         tag: "BLOOMBERG TECHNOZ • ID & GLOBAL",
@@ -1271,6 +1226,7 @@ function buildBloombergTickerInnerHtml() {
           "https://news.google.com/rss/search?q=site:bloombergtechnoz.com&hl=id&gl=ID&ceid=ID:id",
         ],
       },
+      // 3. Bloomberg Feed (Global Markets)
       {
         label: "Bloomberg Feed",
         tag: "BLOOMBERG FEED • MARKETS",
@@ -1280,6 +1236,7 @@ function buildBloombergTickerInnerHtml() {
           "https://news.google.com/rss/search?q=site:bloomberg.com+(dollar+OR+treasury+OR+gold+OR+fed)&hl=en-US&gl=US&ceid=US:en",
         ],
       },
+      // 4. CME Group (Derivatives, Futures, Gold & Rates)
       {
         label: "CME Group",
         tag: "CME GROUP • FUTURES & RATES",
@@ -1290,6 +1247,7 @@ function buildBloombergTickerInnerHtml() {
           "https://news.google.com/rss/search?q=site:cmegroup.com+(fed+OR+gold+OR+treasury+OR+oil+OR+rates)&hl=en-US&gl=US&ceid=US:en",
         ],
       },
+      // 5. FedWatch / FeedWatch (Probabilitas Suku Bunga FOMC & The Fed)
       {
         label: "FedWatch",
         tag: "FEDWATCH • FOMC RATE ODDS",
@@ -1299,6 +1257,7 @@ function buildBloombergTickerInnerHtml() {
           "https://news.google.com/rss/search?q=(%22CME+FedWatch%22+OR+%22FedWatch%22+OR+%22FOMC+rate%22+OR+%22Fed+rate+cut%22)&hl=en-US&gl=US&ceid=US:en",
         ],
       },
+      // 6. CNBC (Fed & Global Economy)
       {
         label: "CNBC",
         tag: "CNBC • FED & ECONOMY",
@@ -1308,6 +1267,7 @@ function buildBloombergTickerInnerHtml() {
           "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664",
         ],
       },
+      // 7. MarketWatch (USD, Yields & Real-Time Headlines)
       {
         label: "MarketWatch",
         tag: "MARKETWATCH • USD & BONDS",
@@ -1317,6 +1277,7 @@ function buildBloombergTickerInnerHtml() {
           "https://feeds.content.dowjones.io/public/rss/mw_topstories",
         ],
       },
+      // 8. FXStreet (Forex, Gold & Macro Analysis)
       {
         label: "FXStreet",
         tag: "FXSTREET • FX & XAU/USD",
@@ -1327,6 +1288,7 @@ function buildBloombergTickerInnerHtml() {
           "https://news.google.com/rss/search?q=site:fxstreet.com+(XAU+OR+USD+OR+EUR+OR+Fed)&hl=en-US&gl=US&ceid=US:en",
         ],
       },
+      // 9. Forex Global (ForexLive & FX Market Pulse)
       {
         label: "Forex Global",
         tag: "FOREX GLOBAL • LIVE FX",
@@ -1336,6 +1298,7 @@ function buildBloombergTickerInnerHtml() {
           "https://www.investing.com/rss/news_1.rss",
         ],
       },
+      // 10. Crypto Global (CoinDesk, Cointelegraph & Investing Crypto)
       {
         label: "Crypto Global",
         tag: "CRYPTO GLOBAL • BTC & ETH",
@@ -1346,6 +1309,7 @@ function buildBloombergTickerInnerHtml() {
           "https://www.investing.com/rss/news_301.rss",
         ],
       },
+      // 11. Economy Global (Global Economic Indicators, Oil & Geopolitics)
       {
         label: "Economy Global",
         tag: "ECONOMY GLOBAL • MACRO & OIL",
@@ -1356,6 +1320,7 @@ function buildBloombergTickerInnerHtml() {
           "https://oilprice.com/rss/main",
         ],
       },
+      // 12. The Feed (Real-time Cross-Market Stream)
       {
         label: "The Feed",
         tag: "THE FEED • CROSS-MARKET PULSE",
@@ -1370,6 +1335,46 @@ function buildBloombergTickerInnerHtml() {
     await Promise.allSettled([
       fetchLiveBloombergTickerQuotes(),
 
+      // Kalender Ekonomi Forex Factory
+      (async () => {
+        const ffProxies = [
+          "https://api.allorigins.win/raw?url=" + encodeURIComponent("https://nfs.faireconomy.media/ff_calendar_thisweek.json"),
+          "https://api.codetabs.com/v1/proxy/?quest=" + encodeURIComponent("https://nfs.faireconomy.media/ff_calendar_thisweek.json"),
+        ];
+        for (const proxyUrl of ffProxies) {
+          try {
+            const res = await fetch(proxyUrl);
+            if (!res.ok) continue;
+            const events = await res.json();
+            if (!Array.isArray(events)) continue;
+
+            const highEvents = events
+              .filter((ev) => /high|medium/i.test(ev.impact || "") && /USD|EUR|GBP|JPY|XAU|CAD/i.test(ev.country || ""))
+              .slice(0, 8);
+
+            if (highEvents.length) {
+              activeSources.push("Forex Factory");
+              highEvents.forEach((ev) => {
+                const dt = ev.date ? new Date(ev.date) : null;
+                const timeStr =
+                  dt && !isNaN(dt)
+                    ? dt.toLocaleString("id-ID", { weekday: "short", hour: "2-digit", minute: "2-digit" }) + " WIB"
+                    : "Jadwal Minggu Ini";
+                macroItems.push({
+                  source: `FOREX FACTORY • ${ev.country}`,
+                  impact: (ev.impact || "HIGH").toUpperCase(),
+                  currency: `${ev.country} • ${timeStr}`,
+                  title: ev.title,
+                  summary: `Aktual: ${ev.actual || "Menunggu Rilis"} | Perkiraan: ${ev.forecast || "-"} | Sebelumnya: ${ev.previous || "-"}`,
+                });
+              });
+              break;
+            }
+          } catch (_) {}
+        }
+      })(),
+
+      // Tarik seluruh 12 sumber berita secara paralel dengan fallback URL per sumber
       ...multiSourceFeeds.map(async (src) => {
         for (const url of src.urls) {
           const rawList = await fetchRssItemsDual(url);
@@ -1383,23 +1388,19 @@ function buildBloombergTickerInnerHtml() {
 
           activeSources.push(src.label);
           filtered.forEach((it) => {
-            const cleanTitle = it.title.replace(/\s+-\s+[^-]+$/, "").trim();
             const cleanDesc = (it.description || "")
-              .replace(/\s+-\s+[^-]+$/, "")
+              .replace(new RegExp(`\\s*-\\s*${src.label}.*$`, "i"), "")
               .trim()
-              .slice(0, 240);
+              .slice(0, 220);
 
             const entry = {
               source: src.tag,
-              impact: src.bucket === "macro" ? "BERITA MAKRO" : "BERITA PASAR",
+              impact: src.bucket === "macro" ? "USD & RATES" : "FX • CRYPTO • GLOBAL",
               currency: it.pubDate
                 ? new Date(it.pubDate).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB"
-                : "LIVE NEWS",
-              title: cleanTitle,
-              summary:
-                cleanDesc && cleanDesc.toLowerCase() !== cleanTitle.toLowerCase()
-                  ? cleanDesc
-                  : `Laporan pasar terkini dari ${src.label}: ${cleanTitle}.`,
+                : "LIVE FEED",
+              title: it.title.replace(/\s+-\s+[^-]+$/, "").trim(),
+              summary: cleanDesc || `Pembaruan real-time dari ${src.label} untuk pasar global.`,
             };
             if (src.bucket === "macro") macroItems.push(entry);
             else globalItems.push(entry);
@@ -1431,7 +1432,7 @@ function buildBloombergTickerInnerHtml() {
     return Array.from(new Set(ordered.filter((m) => m && !deadSlugCache.has(m))));
   }
 
-  async function runNvidiaDomainTask(domainKey, pools, systemPrompt, userPrompt, maxTokens = 1400) {
+  async function runNvidiaDomainTask(domainKey, pools, systemPrompt, userPrompt, maxTokens = 1200) {
     let lastErr = "Key nvapi- belum ditemukan di tabel ai_keys";
     const nimTarget = "https://integrate.api.nvidia.com/v1/chat/completions";
     const { anon: sbAnon } = resolveSupabaseCredentials();
@@ -1453,23 +1454,19 @@ function buildBloombergTickerInnerHtml() {
               headers.apikey = sbAnon;
             }
 
-            const res = await fetchWithTimeout(
-              ep,
-              {
-                method: "POST",
-                headers,
-                body: JSON.stringify({
-                  model,
-                  messages: [
-                    { role: "system", content: systemPrompt },
-                    { role: "user", content: userPrompt },
-                  ],
-                  temperature: 0.2,
-                  max_tokens: maxTokens,
-                }),
-              },
-              13000
-            );
+            const res = await fetch(ep, {
+              method: "POST",
+              headers,
+              body: JSON.stringify({
+                model,
+                messages: [
+                  { role: "system", content: systemPrompt },
+                  { role: "user", content: userPrompt },
+                ],
+                temperature: 0.2,
+                max_tokens: maxTokens,
+              }),
+            });
 
             if (!res.ok) {
               lastErr = `HTTP ${res.status}`;
@@ -1493,8 +1490,8 @@ function buildBloombergTickerInnerHtml() {
                 engine: `NVIDIA (${shortSlug})`,
               };
             }
-          } catch (err) {
-            lastErr = err?.name === "AbortError" ? "Timeout 13s NIM" : "Worker NIM gagal dihubungi";
+          } catch (_) {
+            lastErr = "Worker NIM gagal dihubungi";
           }
         }
       }
@@ -1503,69 +1500,74 @@ function buildBloombergTickerInnerHtml() {
   }
 
   function buildSmartOfflineFallback(feeds, domainKey) {
-    const m0 = feeds.macroItems[0]?.title || "arah kebijakan suku bunga The Fed";
-    const m1 = feeds.macroItems[1]?.title || "pergerakan imbal hasil obligasi AS";
-    const g0 = feeds.globalItems[0]?.title || "dinamika pasar valas, minyak, dan kripto";
-    const g1 = feeds.globalItems[1]?.title || "permintaan aset lindung nilai global";
+    const topMacro = feeds.macroItems[0];
+    const topGlobal = feeds.globalItems[0];
+    const mTitle = topMacro ? topMacro.title : "Jadwal data inflasi & ketenagakerjaan AS";
+    const gTitle = topGlobal ? topGlobal.title : "Dinamika pasar valas, kripto, dan komoditas global";
 
     if (domainKey === "macro") {
-      return `Berita makro utama dari Investing.com, CME FedWatch, Bloomberg, CNBC, dan MarketWatch menyoroti "${m0}" serta "${m1}". Kedua kabar ini menentukan ekspektasi suku bunga The Fed, kekuatan Dolar AS (DXY), dan arah pergerakan Emas (XAU/USD).`;
+      return `Sorotan utama makro dari Investing.com, CME FedWatch, Bloomberg, CNBC, dan MarketWatch tertuju pada "${mTitle}". Pelaku pasar mencermati rilis data ekonomi AS (CPI, PPI, NFP, PMI, FOMC) untuk membaca probabilitas suku bunga The Fed. Jika data AS menguat, Dolar AS (DXY) berpotensi naik dan menekan Emas (XAU/USD); sebaliknya pelemahan data AS mendorong Emas naik.`;
     }
     if (domainKey === "volatility") {
-      return `Laporan FXStreet, Forex Global, dan Crypto Global menggarisbawahi perkembangan "${g0}" dan "${g1}". Pergeseran selera risiko dari berita tersebut memicu fluktuasi pada pasangan mata uang utama (EUR/USD, USD/JPY) serta pasar kripto.`;
+      return `Volatilitas pasar digerakkan oleh perkembangan "${mTitle}" serta laporan FXStreet, Forex Global, dan Crypto Global pada "${gTitle}". Pair mayor seperti EUR/USD dan GBP/USD cenderung reaktif menjelang sesi New York, sementara Bitcoin dan Ethereum bergerak mengikuti selera risiko terhadap imbal hasil obligasi AS.`;
     }
     if (domainKey === "geopolitics") {
-      return `Dari sisi geopolitik dan komoditas energi, Economy Global dan Bloomberg Technoz menyoroti "${g0}". Risiko geopolitik serta pergerakan harga minyak mentah turut menjaga minat investor terhadap aset safe-haven Emas (XAU/USD).`;
+      return `Dari sisi Economy Global, Bloomberg Technoz, dan The Feed, perhatian tertuju pada "${gTitle}". Dinamika geopolitik, harga minyak mentah, serta arus modal emerging market tetap menjadi katalis utama permintaan aset safe-haven Emas (XAU/USD).`;
     }
-    return `Intisari berita terpenting lintas 12 sumber hari ini merangkum "${m0}", perkembangan makro pada "${m1}", serta sentimen pasar global dalam "${g0}".`;
+    return `Penyaring data Nemotron memverifikasi silang ${feeds.macroItems.length} berita makro (Investing.com, CME Group, FedWatch, Bloomberg, CNBC, MarketWatch) dan ${feeds.globalItems.length} berita global (FXStreet, Forex Global, Crypto Global, Economy Global, The Feed) untuk dirajut oleh Llama-3.3-Nemotron-Super-49B.`;
   }
 
-  function explainSingleNewsFallback(item) {
+  function explainSingleEventFallback(item) {
     const t = `${item.title} ${item.summary}`.toLowerCase();
-    if (/cut|cuts|dovish|drop|fall|slow|cool|soft|unemployment|pemangkasan|melemah/i.test(t)) {
-      return `Berita "${item.title}" (${item.source}) mengindikasikan perlambatan data ekonomi atau peluang pelonggaran kebijakan suku bunga yang cenderung menekan Dolar AS (DXY) dan mendukung kenaikan harga Emas (XAU/USD).`;
+    if (/cut|cuts|dovish|drop|fall|slow|cool|unemployment|pemangkasan/i.test(t)) {
+      return `Konsensus sumber (${item.source}) menunjukkan sinyal pelonggaran moneter/perlambatan ekonomi pada "${item.title}" yang dapat menekan yield obligasi AS, melemahkan DXY, dan mendukung kenaikan Emas (XAU/USD).`;
     }
-    if (/jump|jumps|hike|hawkish|surge|hot|inflation|rise|war|oil|menguat|melonjak/i.test(t)) {
-      return `Laporan "${item.title}" (${item.source}) mencerminkan tekanan harga/geopolitik yang meningkatkan volatilitas pasar serta mendorong investor mencari aset lindung nilai seperti Emas dan Dolar AS.`;
+    if (/jump|jumps|hike|hawkish|surge|hot|inflation|rise|menguat/i.test(t)) {
+      return `Laporan ${item.source} pada "${item.title}" mencerminkan tekanan inflasi/penguatan ekonomi yang mendukung sikap hawkish bank sentral, memberi dorongan pada Dolar AS dan menekan Emas dalam jangka pendek.`;
     }
-    return `Berita "${item.title}" dari ${item.source} menjadi perhatian pelaku pasar karena memengaruhi sentimen likuiditas global dan arah pergerakan DXY serta XAU/USD.`;
+    return `Rilis kebijakan moneter dan pergerakan nilai tukar pada "${item.title}" (${item.source}) menjadi acuan volatilitas sesi Eropa–AS bagi arah DXY dan XAU/USD.`;
   }
 
   function buildDeterministicMaster(feeds) {
-    const newsPool = [...feeds.macroItems.slice(0, 2), ...feeds.globalItems.slice(0, 2)];
-    const allText = newsPool.map((x) => `${x.title} ${x.summary}`).join(" ").toLowerCase();
+    const allText = [...feeds.macroItems, ...feeds.globalItems]
+      .map((x) => `${x.title} ${x.summary}`)
+      .join(" ")
+      .toLowerCase();
 
-    const usdWeakSignals = (allText.match(/drop|cut|cuts|dovish|cool|slow|soft|weak|fall|decline|unemployment/g) || []).length;
-    const usdStrongSignals = (allText.match(/hike|hawkish|surge|hot|strong|beat|inflation rise|jumps/g) || []).length;
+    const usdWeakSignals = (allText.match(/drop|cut|cuts|dovish|cool|slow|weak|fall|decline|unemployment rise/g) || []).length;
+    const usdStrongSignals = (allText.match(/hike|hawkish|surge|hot|strong|beat|above forecast|inflation rise|jumps/g) || []).length;
 
     let usdDirection = "NEUTRAL";
-    let usdVerdict = "NETRAL / MIXED";
-    let usdReason = `Dolar AS bergerak fluktuatif menimbang berita "${feeds.macroItems[0]?.title || "kebijakan suku bunga The Fed"}" dan ekspektasi CME FedWatch.`;
-    let goldDirection = "BULLISH";
-    let goldVerdict = "GOOD FOR GOLD (Cenderung Didukung)";
-    let goldReason = `Permintaan safe-haven dari berita "${feeds.globalItems[0]?.title || "dinamika geopolitik & komoditas"}" menjaga minat beli pada XAU/USD.`;
+    let usdVerdict = "NETRAL / MENUNGGU DATA";
+    let usdReason = "Pasar menunggu rilis aktual CPI, PPI, NFP, PMI, atau pernyataan FOMC pada CME FedWatch.";
+    let goldDirection = "NEUTRAL";
+    let goldVerdict = "NETRAL / KONSOLIDASI";
+    let goldReason = "Emas bergerak seimbang mengikuti arah imbal hasil obligasi AS dan sentimen global.";
 
     if (usdWeakSignals > usdStrongSignals) {
       usdDirection = "BEARISH";
       usdVerdict = "BAD FOR USD (Cenderung Melemah)";
-      usdReason = `Sinyal perlambatan pada berita "${feeds.macroItems[0]?.title || "data tenaga kerja AS"}" menekan yield obligasi AS dan melemahkan DXY.`;
+      usdReason = "Data tenaga kerja/inflasi yang melandai meningkatkan peluang pemangkasan suku bunga The Fed di CME FedWatch.";
       goldDirection = "BULLISH";
       goldVerdict = "GOOD FOR GOLD (Cenderung Naik)";
-      goldReason = "Melemahnya Dolar AS dan turunnya imbal hasil obligasi AS mendorong penguatan Emas (XAU/USD).";
+      goldReason = "Pelemahan Dolar AS dan turunnya yield obligasi AS mendukung penguatan XAU/USD.";
     } else if (usdStrongSignals > usdWeakSignals) {
       usdDirection = "BULLISH";
       usdVerdict = "GOOD FOR USD (Cenderung Menguat)";
-      usdReason = `Tekanan inflasi pada berita "${feeds.macroItems[0]?.title || "ekonomi AS"}" mendukung sikap ketat The Fed dan menguatkan DXY.`;
+      usdReason = "Tekanan inflasi / data ekonomi AS yang kuat mendukung sikap hawkish The Fed.";
       goldDirection = "BEARISH";
       goldVerdict = "BAD FOR GOLD (Tertekan)";
-      goldReason = "Penguatan DXY dan kenaikan imbal hasil obligasi AS memberi tekanan jangka pendek pada Emas.";
+      goldReason = "Penguatan DXY dan imbal hasil obligasi AS memberi tekanan jangka pendek pada Emas.";
     }
 
-    const summarizedNews = newsPool.slice(0, 4).map((item) => ({
+    const detectedEvents = feeds.macroItems.slice(0, 4).map((item) => ({
       event: item.title,
-      usdImpact: usdDirection === "BEARISH" ? "BAD FOR USD" : usdDirection === "BULLISH" ? "GOOD FOR USD" : "NETRAL",
-      goldImpact: goldDirection === "BULLISH" ? "GOOD FOR GOLD" : goldDirection === "BEARISH" ? "BAD FOR GOLD" : "NETRAL",
-      note: explainSingleNewsFallback(item),
+      usdImpact: usdDirection === "BEARISH" ? "BAD FOR USD" : usdDirection === "BULLISH" ? "GOOD FOR USD" : "PANTAU RILIS",
+      goldImpact: goldDirection === "BULLISH" ? "GOOD FOR GOLD" : goldDirection === "BEARISH" ? "BAD FOR GOLD" : "PANTAU RILIS",
+      note:
+        item.summary && !/pembaruan real-time dari/i.test(item.summary)
+          ? item.summary
+          : explainSingleEventFallback(item),
     }));
 
     return {
@@ -1575,68 +1577,25 @@ function buildBloombergTickerInnerHtml() {
       goldDirection,
       goldVerdict,
       goldReason,
-      majorEvents: summarizedNews,
-      correlationMap: `Hubungan Lintas Berita: Perkembangan makro pada "${feeds.macroItems[0]?.title || "kebijakan The Fed"}" berinteraksi langsung dengan sentimen global dan harga komoditas pada "${feeds.globalItems[0]?.title || "pasar energi & valas"}", yang bersama-sama menentukan arah DXY dan XAU/USD.`,
-      unifiedSummary: `• Ringkasan Berita Utama: ${feeds.macroItems[0]?.title || "Pasar menyoroti arah kebijakan suku bunga The Fed."} menjadi fokus utama pelaku pasar.\n• Geopolitik & Komoditas: ${feeds.globalItems[0]?.title || "Dinamika geopolitik dan harga minyak mentah memengaruhi sentimen risiko global."}\n• Pengaruh ke USD, Emas & Forex: ${usdVerdict} untuk Dolar AS, sementara ${goldVerdict} untuk pergerakan XAU/USD.\n• Kesimpulan Praktis Trader: Perhatikan konfirmasi arah DXY dan imbal hasil obligasi AS sebelum mengambil posisi.`,
+      majorEvents: detectedEvents.length ? detectedEvents : state.masterSlide.majorEvents,
+      correlationMap: `Korelasi Lintas 12 Sumber: Ekspektasi suku bunga The Fed (${feeds.macroItems[0]?.title || "CME FedWatch & Investing.com"}) berinteraksi langsung dengan arus valas, kripto, dan komoditas (${feeds.globalItems[0]?.title || "FXStreet, Crypto Global & Economy Global"}), membentuk arah DXY dan XAU/USD.`,
+      unifiedSummary: `• Kondisi Dunia & Economy Global: ${feeds.globalItems[0]?.title || "Pasar mencermati pergerakan komoditas, energi, dan sentimen global."}\n• Arah Dolar AS (DXY) & FedWatch: ${usdVerdict} — ${usdReason}\n• Dampak ke Emas (XAU/USD), Forex & Crypto: ${goldVerdict} — ${goldReason}\n• Kesimpulan Valid 12 Sumber: Fokus pada konsensus rilis high-impact AS (CPI, PPI, NFP, PMI, FOMC) sebelum membuka posisi besar.`,
     };
   }
 
-  function isValidText(val, minLen = 10) {
-    const s = String(val || "").trim();
-    if (s.length < minLen) return false;
-    if (/menyusun ringkasan|menyusun penjelasan|menyusun peta|menyelaraskan data|python-filter|verifikasi silang python/i.test(s)) return false;
-    if (minLen >= 45 && !/[.!?]$/.test(s) && s.split(/\s+/).length < 8) return false;
-    return true;
+  function hasPendingSummaries() {
+    return state.aiSlides.some((s) =>
+      /menyinkronkan|menyaring dan memverifikasi|ditolak|belum terbaca|menunggu respons/i.test(s.aboutNews)
+    );
   }
 
-  async function tryLoadPythonAiSnapshot(activeIntervalMs) {
-    try {
-      const res = await fetchWithTimeout("./data/latest_news.json?t=" + Math.floor(Date.now() / 60000), {
-        cache: "no-store",
-      }, 4500);
-      if (!res.ok) return { gotNews: false, hasFullAi: false };
-      const snap = await res.json();
-      if (!snap || !snap.generatedAtTs) return { gotNews: false, hasFullAi: false };
-      if (Date.now() - snap.generatedAtTs >= activeIntervalMs) return { gotNews: false, hasFullAi: false };
-
-      if (Array.isArray(snap.feedSourcesActive)) state.feedSourcesActive = snap.feedSourcesActive;
-      if (Array.isArray(snap.rawMacroNews) && snap.rawMacroNews.length) {
-        state.rawMacroNews = snap.rawMacroNews.filter((x) => !/forex factory|menunggu rilis/i.test(`${x.source} ${x.summary}`));
-      }
-      if (Array.isArray(snap.rawGlobalNews) && snap.rawGlobalNews.length) {
-        state.rawGlobalNews = snap.rawGlobalNews.filter((x) => !/forex factory|menunggu rilis/i.test(`${x.source} ${x.summary}`));
-      }
-
-      const hasFullAi = Boolean(
-        snap.hasFullAi &&
-        Array.isArray(snap.aiSlides) &&
-        snap.aiSlides.length === 4 &&
-        snap.aiSlides.every((s) => s.engineUsed && !/python-filter|pending|fallback/i.test(s.engineUsed))
-      );
-
-      if (hasFullAi) {
-        state.aiSlides = snap.aiSlides;
-        if (snap.masterSlide) Object.assign(state.masterSlide, snap.masterSlide);
-        state.lastUpdatedTs = snap.generatedAtTs;
-      }
-
-      return {
-        gotNews: state.rawMacroNews.length > 0 || state.rawGlobalNews.length > 0,
-        hasFullAi,
-      };
-    } catch (_) {
-      return { gotNews: false, hasFullAi: false };
-    }
-  }
-
-  async function runScheduledAllNvidiaUpdate(force = false) {
+  async function runHourlyAllNvidiaUpdate(force = false) {
     if (state.loading) return;
-    const activeIntervalMs = getActiveUpdateIntervalMs();
     if (
       !force &&
       !hasPendingSummaries() &&
       state.lastUpdatedTs &&
-      Date.now() - state.lastUpdatedTs < activeIntervalMs
+      Date.now() - state.lastUpdatedTs < ONE_HOUR_MS
     ) {
       return;
     }
@@ -1644,212 +1603,186 @@ function buildBloombergTickerInnerHtml() {
     state.loading = true;
     renderCarouselContent();
 
-    try {
-      const snapStatus = await tryLoadPythonAiSnapshot(activeIntervalMs);
-      if (!force && snapStatus.hasFullAi) {
-        await fetchLiveBloombergTickerQuotes();
-        updateTickerTrackOnly();
-        state.loading = false;
-        saveCache();
-        renderCarouselContent();
-        return;
+    const [pools, feeds] = await Promise.all([loadNvidiaOnlyPools(), fetchRealTimeGlobalFeeds()]);
+
+    const macroDigest = feeds.macroItems
+      .slice(0, 8)
+      .map((m, i) => `${i + 1}. [${m.source} | ${m.currency}] ${m.title} — ${m.summary}`)
+      .join("\n");
+
+    const globalDigest = feeds.globalItems
+      .slice(0, 8)
+      .map((g, i) => `${i + 1}. [${g.source} | ${g.currency}] ${g.title} — ${g.summary}`)
+      .join("\n");
+
+    const allNewsDigest = `BERITA MAKRO, FEDWATCH & TERMINAL (INVESTING.COM / BLOOMBERG FEED / BLOOMBERG TECHNOZ / CME GROUP / FEDWATCH / CNBC / MARKETWATCH / FOREX FACTORY):\n${macroDigest}\n\nBERITA VALAS, KRIPTO & EKONOMI GLOBAL (FXSTREET / FOREX GLOBAL / CRYPTO GLOBAL / ECONOMY GLOBAL / THE FEED):\n${globalDigest}`;
+
+    const tasks = [
+      {
+        idx: 0,
+        domain: "macro",
+        sys: "Anda adalah NVIDIA Nemotron 3 Ultra 550B (Spesialis Makroekonomi, CME FedWatch, DXY & Emas) untuk GenZ Forex. Jawab langsung dalam 3 kalimat Bahasa Indonesia yang padat, akurat, dan terstruktur tanpa tanda pagar.",
+        prompt: `Analisislah gabungan berita real-time dari Investing.com, CME Group, FedWatch, Bloomberg Feed, Bloomberg Technoz, CNBC, dan MarketWatch berikut: jelaskan inti data ekonomi AS (CPI/PPI/NFP/PMI/FOMC) & probabilitas suku bunga The Fed, serta dampaknya ke Dolar AS (DXY) dan Emas (XAU/USD):\n\n${allNewsDigest}`,
+        maxTokens: 1350,
+      },
+      {
+        idx: 1,
+        domain: "volatility",
+        sys: "Anda adalah NVIDIA Nemotron 3.5 Lightning (Spesialis Volatilitas FXStreet, Forex Global & Crypto Global) untuk GenZ Forex. Jawab langsung dalam 3 kalimat Bahasa Indonesia yang jelas dan terstruktur.",
+        prompt: `Analisislah gabungan feed FXStreet, Forex Global, dan Crypto Global berikut: jelaskan dampaknya ke pair Forex mayor (EUR/USD, GBP/USD, USD/JPY, USD/IDR), aset Crypto (BTC/ETH/SOL), serta sentimen risk-on/risk-off:\n\n${allNewsDigest}`,
+        maxTokens: 1150,
+      },
+      {
+        idx: 2,
+        domain: "geopolitics",
+        sys: "Anda adalah NVIDIA Nemotron 3.5 Super (Spesialis Economy Global, Bloomberg Technoz, Oil & Safe-Haven Gold) untuk GenZ Forex. Jawab langsung dalam 3 kalimat Bahasa Indonesia yang jelas dan terstruktur.",
+        prompt: `Analisislah laporan Economy Global, Bloomberg Technoz, dan The Feed berikut: jelaskan perkembangan ekonomi global, harga minyak/komoditas, dan pengaruhnya terhadap permintaan aset safe-haven Emas (XAU/USD):\n\n${allNewsDigest}`,
+        maxTokens: 1200,
+      },
+      {
+        idx: 3,
+        domain: "filter",
+        sys: "Anda adalah NVIDIA Nemotron Bolt & Nano 30B (Mesin Sensor & Verifikasi Silang 12 Sumber Berita) untuk GenZ Forex. Jawab langsung dalam 3 kalimat Bahasa Indonesia yang ringkas dan valid.",
+        prompt: `Verifikasi silang dan saring fakta paling krusial yang konsisten muncul di Investing.com, Bloomberg, CME FedWatch, CNBC, MarketWatch, FXStreet, Forex Global, Crypto Global, Economy Global, dan The Feed sebelum dirajut oleh Llama-3.3-Nemotron-Super-49B:\n\n${allNewsDigest}`,
+        maxTokens: 1000,
+      },
+    ];
+
+    const slideResults = await Promise.all(
+      tasks.map((t) => runNvidiaDomainTask(t.domain, pools, t.sys, t.prompt, t.maxTokens))
+    );
+
+    slideResults.forEach((res, i) => {
+      const domain = tasks[i].domain;
+      if (res.ok) {
+        state.aiSlides[i].aboutNews = res.text;
+        state.aiSlides[i].engineUsed = res.engine;
+        state.aiSlides[i].keyStatus = `All-NVIDIA NIM Aktif • Verifikasi 12 Sumber (${domain.toUpperCase()})`;
+      } else {
+        state.aiSlides[i].aboutNews = buildSmartOfflineFallback(feeds, domain);
+        state.aiSlides[i].engineUsed = "NVIDIA Smart Fallback";
+        state.aiSlides[i].keyStatus = `Info NIM: ${res.error}`;
       }
+    });
 
-      const [pools, feeds] = await Promise.all([
-        loadNvidiaOnlyPools(),
-        snapStatus.gotNews
-          ? fetchLiveBloombergTickerQuotes().then(() => ({
-              macroItems: state.rawMacroNews,
-              globalItems: state.rawGlobalNews,
-            }))
-          : fetchRealTimeGlobalFeeds(),
-      ]);
+    const translateItemsToIndo = async (itemsList) => {
+      if (!itemsList.length) return itemsList;
+      const rawJson = JSON.stringify(
+        itemsList.slice(0, 4).map((x) => ({ title: x.title, summary: x.summary }))
+      );
+      const trPrompt = `Terjemahkan judul dan ringkasan berita finansial berikut ke Bahasa Indonesia yang natural dan jelas untuk trader (pertahankan istilah pasar seperti CPI, NFP, FOMC, DXY, XAU/USD). Balas HANYA JSON array [{"title":"...","summary":"..."}]:\n${rawJson}`;
 
-      const macroDigest = feeds.macroItems
-        .slice(0, 6)
-        .map((m, i) => `${i + 1}. [${m.source}] ${m.title} — ${m.summary}`)
-        .join("\n");
-
-      const globalDigest = feeds.globalItems
-        .slice(0, 6)
-        .map((g, i) => `${i + 1}. [${g.source}] ${g.title} — ${g.summary}`)
-        .join("\n");
-
-      const allNewsDigest = `BERITA MAKRO & BANK SENTRAL:\n${macroDigest}\n\nBERITA VALAS, KRIPTO & GEOPOLITIK:\n${globalDigest}`;
-
-      const tasks = [
-        {
-          idx: 0,
-          domain: "macro",
-          sys: "Anda adalah jurnalis dan analis makroekonomi GenZ Forex. Ringkas isi berita makro berikut dalam 3 kalimat Bahasa Indonesia yang jelas dan informatif untuk trader.",
-          prompt: `Ringkas berita makro AS, arah suku bunga The Fed, DXY, dan Emas (XAU/USD) dari daftar berita berikut:\n\n${allNewsDigest}`,
-          maxTokens: 2400,
-        },
-        {
-          idx: 1,
-          domain: "volatility",
-          sys: "Anda adalah analis pasar Forex & Crypto GenZ Forex. Ringkas isi berita valas & kripto berikut dalam 3 kalimat Bahasa Indonesia yang jelas.",
-          prompt: `Ringkas berita pergerakan Forex mayor (EUR/USD, GBP/USD, USD/JPY, USD/IDR) dan Crypto (BTC/ETH/SOL) dari daftar berikut:\n\n${allNewsDigest}`,
-          maxTokens: 2200,
-        },
-        {
-          idx: 2,
-          domain: "geopolitics",
-          sys: "Anda adalah analis geopolitik & komoditas GenZ Forex. Ringkas berita geopolitik, energi, dan safe-haven Emas dalam 3 kalimat Bahasa Indonesia.",
-          prompt: `Ringkas berita geopolitik, harga minyak dunia, dan dampaknya terhadap Emas (XAU/USD) dari daftar berikut:\n\n${allNewsDigest}`,
-          maxTokens: 2200,
-        },
-        {
-          idx: 3,
-          domain: "filter",
-          sys: "Anda adalah editor berita utama GenZ Forex. Rangkum 3 poin/kalimat intisari berita paling penting yang terkonfirmasi di lintas media hari ini dalam Bahasa Indonesia (JANGAN menyebut kata Python atau jumlah berita).",
-          prompt: `Rangkum intisari berita paling krusial lintas 12 sumber berita berikut:\n\n${allNewsDigest}`,
-          maxTokens: 2200,
-        },
-      ];
-
-      const slideResults = await Promise.all(
-        tasks.map((t) => runNvidiaDomainTask(t.domain, pools, t.sys, t.prompt, t.maxTokens))
+      const trRes = await runNvidiaDomainTask(
+        "filter",
+        pools,
+        "Terjemahkan JSON berita finansial ke Bahasa Indonesia. Balas HANYA JSON array valid tanpa teks lain.",
+        trPrompt,
+        1400
       );
 
-      slideResults.forEach((res, i) => {
-        const domain = tasks[i].domain;
-        if (res.ok && isValidText(res.text, 55)) {
-          state.aiSlides[i].aboutNews = res.text;
-          state.aiSlides[i].engineUsed = res.engine;
-          state.aiSlides[i].keyStatus = `Ringkasan AI Aktif • 12 Sumber Berita`;
-        } else {
-          state.aiSlides[i].aboutNews = buildSmartOfflineFallback(feeds, domain);
-          state.aiSlides[i].engineUsed = "NVIDIA Ringkasan";
-          state.aiSlides[i].keyStatus = `12 Sumber Berita Terhubung`;
+      if (trRes.ok) {
+        const arr = parseJsonSafely(trRes.text);
+        if (Array.isArray(arr)) {
+          return itemsList.slice(0, 4).map((orig, i) => ({
+            ...orig,
+            title: arr[i]?.title || orig.title,
+            summary: arr[i]?.summary || orig.summary,
+          }));
         }
-      });
+      }
+      return itemsList.slice(0, 4);
+    };
 
-      const translateItemsToIndo = async (itemsList) => {
-        if (!itemsList.length) return itemsList;
-        const rawJson = JSON.stringify(
-          itemsList.slice(0, 4).map((x) => ({ title: x.title, summary: x.summary }))
-        );
-        const trPrompt = `Terjemahkan dan ringkas judul serta isi berita finansial berikut ke Bahasa Indonesia yang natural dan jelas (pertahankan istilah pasar seperti The Fed, FOMC, DXY, XAU/USD). Balas HANYA JSON array [{"title":"...","summary":"..."}]:\n${rawJson}`;
+    const [indoMacro, indoGlobal] = await Promise.all([
+      translateItemsToIndo(feeds.macroItems),
+      translateItemsToIndo(feeds.globalItems),
+    ]);
 
-        const trRes = await runNvidiaDomainTask(
-          "filter",
-          pools,
-          "Terjemahkan JSON berita finansial ke Bahasa Indonesia yang jelas. Balas HANYA JSON array valid.",
-          trPrompt,
-          1100
-        );
+    state.aiSlides[0].items = indoMacro.slice(0, 4);
+    state.aiSlides[1].items = [...indoGlobal.slice(0, 2), ...indoMacro.slice(1, 3)].slice(0, 4);
+    state.aiSlides[2].items = [...indoGlobal.slice(2, 4), ...indoMacro.slice(0, 2)].slice(0, 4);
+    state.aiSlides[3].items = [indoMacro[0], indoGlobal[0], indoMacro[1], indoGlobal[1]].filter(Boolean);
 
-        if (trRes.ok) {
-          const arr = parseJsonSafely(trRes.text);
-          if (Array.isArray(arr)) {
-            return itemsList.slice(0, 4).map((orig, i) => ({
-              ...orig,
-              title: arr[i]?.title || orig.title,
-              summary: arr[i]?.summary || orig.summary,
-            }));
-          }
-        }
-        return itemsList.slice(0, 4);
-      };
+    const fourReports = state.aiSlides
+      .map((s, idx) => `Cabang ${idx + 1} (${s.aiName}): ${s.aboutNews}`)
+      .join("\n\n");
 
-      const [indoMacro, indoGlobal] = await Promise.all([
-        translateItemsToIndo(feeds.macroItems),
-        translateItemsToIndo(feeds.globalItems),
-      ]);
+    const masterPrompt = `Anda adalah NVIDIA Llama-3.3-Nemotron-Super-49B yang bertugas mengambil seluruh berita lolos sensor dari 12 sumber utama (Investing.com, Bloomberg Technoz, Bloomberg Feed, CME Group, The Feed, CNBC, FXStreet, Crypto Global, Forex Global, MarketWatch, Economy Global, dan FedWatch) melalui 4 cabang NVIDIA Nemotron, lalu merajutnya menjadi 1 Kesimpulan Komprehensif yang super akurat dalam Bahasa Indonesia.
 
-      state.aiSlides[0].items = indoMacro.slice(0, 4);
-      state.aiSlides[1].items = [...indoGlobal.slice(0, 2), ...indoMacro.slice(1, 3)].slice(0, 4);
-      state.aiSlides[2].items = [...indoGlobal.slice(2, 4), ...indoMacro.slice(0, 2)].slice(0, 4);
-      state.aiSlides[3].items = [...indoMacro.slice(2, 4), ...indoGlobal.slice(0, 2)].slice(0, 4);
-
-      const fourReports = state.aiSlides
-        .map((s, idx) => `Ringkasan ${idx + 1} (${s.aiName}): ${s.aboutNews}`)
-        .join("\n\n");
-
-      const masterPrompt = `Anda adalah NVIDIA Llama-3.3-Nemotron-Super-49B untuk GenZ Forex.
-Tugas Anda adalah MERINGKAS BERITA UTAMA dari 12 sumber berikut dan MENJELASKAN dampaknya terhadap Dolar AS (USD/DXY) dan Emas (XAU/USD) dalam Bahasa Indonesia yang jelas dan mendalam (JANGAN membuat jadwal kalender atau menulis kata Python/detik proses).
-
-Ringkasan 4 Cabang:
+Laporan 4 Cabang NVIDIA:
 ${fourReports}
 
-Daftar Berita Aktual:
+Berita Lolos Sensor 12 Sumber:
 ${allNewsDigest}
 
-Balas HANYA JSON valid persis seperti struktur ini:
+ATURAN WAJIB:
+1. Terjemahkan setiap judul event ke Bahasa Indonesia yang jelas dan jelaskan secara detail KENAPA berita itu berdampak Good/Bad for USD dan Good/Bad for Gold.
+2. Pada "correlationMap", jelaskan korelasi lintas 12 sumber (hubungan antara probabilitas CME FedWatch / The Fed, nilai tukar DXY & USD/IDR, FXStreet, Crypto Global, serta harga minyak & emas).
+3. Balas HANYA JSON valid dengan struktur persis berikut:
 {
   "usdDirection": "BULLISH atau BEARISH atau NEUTRAL",
   "usdVerdict": "GOOD FOR USD (Menguat) atau BAD FOR USD (Melemah) atau NETRAL / MIXED",
-  "usdReason": "Penjelasan 1-2 kalimat kenapa berita hari ini Good/Bad for USD",
+  "usdReason": "Penjelasan detail 1-2 kalimat kenapa Good/Bad for USD berdasarkan konsensus 12 sumber berita di atas",
   "goldDirection": "BULLISH atau BEARISH atau NEUTRAL",
   "goldVerdict": "GOOD FOR GOLD (Naik) atau BAD FOR GOLD (Turun) atau NETRAL / MIXED",
-  "goldReason": "Penjelasan 1-2 kalimat kenapa berita hari ini Good/Bad for Gold",
+  "goldReason": "Penjelasan detail 1-2 kalimat kenapa Good/Bad for Gold berdasarkan arah DXY, yield obligasi & sentimen pasar",
   "majorEvents": [
     {
-      "event": "Judul berita utama dalam Bahasa Indonesia yang jelas",
+      "event": "Judul berita besar dalam Bahasa Indonesia yang jelas",
       "usdImpact": "GOOD FOR USD atau BAD FOR USD atau NETRAL",
       "goldImpact": "GOOD FOR GOLD atau BAD FOR GOLD atau NETRAL",
-      "note": "Ringkasan isi berita tersebut dan penjelasan 2 kalimat kenapa berdampak terhadap USD dan Emas"
+      "note": "Penjelasan detail 1-2 kalimat isi berita tersebut dan mekanisme dampaknya ke Dolar AS serta Emas"
     }
   ],
-  "correlationMap": "Penjelasan 2-3 kalimat hubungan antar-berita makro, geopolitik, harga minyak, DXY, dan XAU/USD.",
-  "unifiedSummary": "Ringkasan berita & penjelasan lengkap dalam 4 poin (• Inti Berita Makro, • Berita Geopolitik & Komoditas, • Pengaruh ke USD, Emas & Forex, • Kesimpulan Praktis Trader)."
+  "correlationMap": "Penjelasan 2-3 kalimat peta korelasi lintas-berita dari Llama-3.3-Nemotron-Super-49B yang menghubungkan CME FedWatch, DXY, komoditas/minyak, valas, dan kripto.",
+  "unifiedSummary": "Ringkasan komprehensif 4 poin (• Kondisi Dunia & Economy Global, • Arah Dolar AS & CME FedWatch, • Dampak ke Emas, Forex & Crypto Global, • Kesimpulan Valid & Langkah Praktis Trader)."
 }`;
 
-      const masterRes = await runNvidiaDomainTask(
-        "synthesizer",
-        pools,
-        "Anda adalah NVIDIA Llama-3.3-Nemotron-Super-49B untuk GenZ Forex. Balas HANYA objek JSON valid tanpa teks tambahan.",
-        masterPrompt,
-        2400
-      );
+    const masterRes = await runNvidiaDomainTask(
+      "synthesizer",
+      pools,
+      "Anda adalah NVIDIA Llama-3.3-Nemotron-Super-49B untuk GenZ Forex. Balas HANYA objek JSON valid tanpa markdown dan tanpa teks pembuka.",
+      masterPrompt,
+      2048
+    );
 
-      const guaranteedMaster = buildDeterministicMaster({ macroItems: indoMacro, globalItems: indoGlobal });
-      const parsedMaster = masterRes.ok ? parseJsonSafely(masterRes.text) : null;
+    const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+    const parsedMaster = masterRes.ok ? parseJsonSafely(masterRes.text) : null;
 
-      if (parsedMaster && typeof parsedMaster === "object") {
-        if (isValidText(parsedMaster.usdDirection)) guaranteedMaster.usdDirection = String(parsedMaster.usdDirection).toUpperCase();
-        if (isValidText(parsedMaster.usdVerdict)) guaranteedMaster.usdVerdict = parsedMaster.usdVerdict;
-        if (isValidText(parsedMaster.usdReason)) guaranteedMaster.usdReason = parsedMaster.usdReason;
-        if (isValidText(parsedMaster.goldDirection)) guaranteedMaster.goldDirection = String(parsedMaster.goldDirection).toUpperCase();
-        if (isValidText(parsedMaster.goldVerdict)) guaranteedMaster.goldVerdict = parsedMaster.goldVerdict;
-        if (isValidText(parsedMaster.goldReason)) guaranteedMaster.goldReason = parsedMaster.goldReason;
-
-        if (Array.isArray(parsedMaster.majorEvents) && parsedMaster.majorEvents.length) {
-          const validEvents = parsedMaster.majorEvents
-            .filter((ev) => ev && isValidText(ev.event))
-            .slice(0, 4)
-            .map((ev) => ({
-              event: ev.event,
-              usdImpact: isValidText(ev.usdImpact) ? ev.usdImpact : guaranteedMaster.majorEvents[0]?.usdImpact || "NETRAL",
-              goldImpact: isValidText(ev.goldImpact) ? ev.goldImpact : guaranteedMaster.majorEvents[0]?.goldImpact || "NETRAL",
-              note: isValidText(ev.note) ? ev.note : explainSingleNewsFallback({ title: ev.event, summary: "", source: "12 Feed" }),
-            }));
-          if (validEvents.length) guaranteedMaster.majorEvents = validEvents;
-        }
-
-        if (isValidText(parsedMaster.correlationMap)) {
-          guaranteedMaster.correlationMap = parsedMaster.correlationMap;
-        }
-        if (isValidText(parsedMaster.unifiedSummary)) {
-          guaranteedMaster.unifiedSummary = parsedMaster.unifiedSummary;
-        }
+    if (parsedMaster && typeof parsedMaster === "object") {
+      state.masterSlide.status = `Update ${jam} WIB • 12 Sumber (${masterRes.rawModel})`;
+      if (masterRes.rawModel) {
+        state.masterSlide.activeSynthesizerModel = masterRes.rawModel;
       }
-
-      const nowTs = Date.now();
-      const jam = new Date(nowTs).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-      const schedTag = getScheduleShortLabel(nowTs);
-      const modelTag = masterRes.rawModel || "llama-3.3-nemotron-super-49b-v1.5";
-
-      Object.assign(state.masterSlide, guaranteedMaster);
-      state.masterSlide.activeSynthesizerModel = modelTag;
-      state.masterSlide.status = `Update ${jam} WIB • ${schedTag} (${modelTag})`;
-      state.lastUpdatedTs = nowTs;
-    } finally {
-      state.loading = false;
-      saveCache();
-      renderCarouselContent();
+      if (parsedMaster.usdDirection) state.masterSlide.usdDirection = String(parsedMaster.usdDirection).toUpperCase();
+      if (parsedMaster.usdVerdict) state.masterSlide.usdVerdict = parsedMaster.usdVerdict;
+      if (parsedMaster.usdReason) state.masterSlide.usdReason = parsedMaster.usdReason;
+      if (parsedMaster.goldDirection) state.masterSlide.goldDirection = String(parsedMaster.goldDirection).toUpperCase();
+      if (parsedMaster.goldVerdict) state.masterSlide.goldVerdict = parsedMaster.goldVerdict;
+      if (parsedMaster.goldReason) state.masterSlide.goldReason = parsedMaster.goldReason;
+      if (Array.isArray(parsedMaster.majorEvents) && parsedMaster.majorEvents.length) {
+        state.masterSlide.majorEvents = parsedMaster.majorEvents.slice(0, 4).map((ev) => ({
+          event: ev.event || "Rilis Ekonomi Utama",
+          usdImpact: ev.usdImpact || "PANTAU RILIS",
+          goldImpact: ev.goldImpact || "PANTAU RILIS",
+          note: ev.note || "Memantau dampak rilis data terhadap DXY dan XAU/USD.",
+        }));
+      }
+      if (parsedMaster.correlationMap) {
+        state.masterSlide.correlationMap = parsedMaster.correlationMap;
+      }
+      if (parsedMaster.unifiedSummary) {
+        state.masterSlide.unifiedSummary = parsedMaster.unifiedSummary;
+      }
+    } else {
+      Object.assign(state.masterSlide, buildDeterministicMaster(feeds));
+      state.masterSlide.status = `Update ${jam} WIB • 12 Sumber • Nemotron-Super-49B`;
     }
+
+    state.lastUpdatedTs = Date.now();
+    state.loading = false;
+    saveCache();
+    renderCarouselContent();
   }
 
   function getDirClass(dir) {
@@ -1870,10 +1803,9 @@ Balas HANYA JSON valid persis seperti struktur ini:
 
     updateTickerTrackOnly();
 
-    const schedLabel = getScheduleShortLabel();
     const jamStr = state.lastUpdatedTs
       ? new Date(state.lastUpdatedTs).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB"
-      : schedLabel;
+      : "Auto 1 Jam";
 
     const activeSet = new Set(state.feedSourcesActive.map((x) => x.toLowerCase()));
     const sourcesHtml = ALL_12_FEED_LABELS.map((s) => {
@@ -1887,7 +1819,7 @@ Balas HANYA JSON valid persis seperti struktur ini:
           (item) => `
           <div class="gfxc-news-item-card">
             <div class="gfxc-news-meta">
-              <span class="gfxc-impact-badge">${escapeHtml(item.impact || "BERITA PASAR")}</span>
+              <span class="gfxc-impact-badge">${escapeHtml(item.impact || "HIGH IMPACT")}</span>
               <span class="gfxc-curr-tag">${escapeHtml(item.source || "LIVE")} • ${escapeHtml(item.currency || "")}</span>
             </div>
             <div class="gfxc-news-item-title">${escapeHtml(item.title)}</div>
@@ -1907,7 +1839,7 @@ Balas HANYA JSON valid persis seperti struktur ini:
             <div class="gfxc-slide-head">
               <div>
                 <div class="gfxc-slide-title">${escapeHtml(slide.aiName)}</div>
-                <div class="gfxc-slide-sub">${escapeHtml(schedLabel)} (${escapeHtml(jamStr)}) • 12 Sumber • Geser →</div>
+                <div class="gfxc-slide-sub">12 Sumber Aktif • Update (${escapeHtml(jamStr)}) • Geser →</div>
               </div>
               <span class="gfxc-ai-filter-pill">${escapeHtml(slide.roleBadge)}</span>
             </div>
@@ -1948,16 +1880,16 @@ Balas HANYA JSON valid persis seperti struktur ini:
       )
       .join("");
 
-    const masterBadgeLabel = state.loading ? "MERANGKUM..." : schedLabel.toUpperCase();
-
     const masterSlideHtml = `
       <section class="gfxc-news-slide">
         <div class="gfxc-slide-head">
           <div>
-            <div class="gfxc-slide-title">Ringkasan Berita &amp; All-NVIDIA</div>
+            <div class="gfxc-slide-title">Perkumpulan Data &amp; All-NVIDIA</div>
             <div class="gfxc-slide-sub">${escapeHtml(state.masterSlide.status)}</div>
           </div>
-          <span class="gfxc-ai-filter-pill">${escapeHtml(masterBadgeLabel)}</span>
+          <button id="gfxc-refresh-news-ai" class="gfxc-run-ai-btn" ${state.loading ? "disabled" : ""}>
+            ${state.loading ? "Merajut..." : "Perbarui"}
+          </button>
         </div>
 
         <div class="gfxc-direction-grid">
@@ -1975,21 +1907,21 @@ Balas HANYA JSON valid persis seperti struktur ini:
 
         <div class="gfxc-major-events-box">
           <div style="font-size:10px;font-weight:800;letter-spacing:0.3px;color:#fcd34d;">
-            RINGKASAN BERITA UTAMA 12 SUMBER &amp; PENJELASAN DAMPAKNYA
+            DETEKSI NEWS BESAR 12 SUMBER (CPI • PPI • NFP • PMI • CME FEDWATCH)
           </div>
           ${majorEventsHtml}
         </div>
 
         <div id="gfxc-nvidia-final-summary" class="gfxc-nvidia-master-slot">
           <div class="gfxc-nvidia-header">
-            <span class="gfxc-nvidia-badge">ALL-NVIDIA NEMOTRON • RANGKUMAN BERITA 12 SUMBER</span>
+            <span class="gfxc-nvidia-badge">ALL-NVIDIA NEMOTRON • KESIMPULAN 12 SUMBER</span>
             <span style="font-size:9.5px;opacity:0.86;">Ultra 550B + Lightning + Super 120B + Super 49B</span>
           </div>
 
-          <div class="gfxc-sub-section-title">Hubungan Lintas Berita (Llama-3.3-Nemotron-Super-49B)</div>
+          <div class="gfxc-sub-section-title">Peta Korelasi Lintas 12 Sumber (Llama-3.3-Nemotron-Super-49B)</div>
           <div class="gfxc-nvidia-final-text">${formatRichText(state.masterSlide.correlationMap)}</div>
 
-          <div class="gfxc-sub-section-title">Ringkasan Berita &amp; Penjelasan Lengkap</div>
+          <div class="gfxc-sub-section-title">Kesimpulan Valid &amp; Dampak Pasar</div>
           <div class="gfxc-nvidia-final-text">${formatRichText(state.masterSlide.unifiedSummary)}</div>
 
           <div class="gfxc-why-49b-box">
@@ -2006,6 +1938,9 @@ Balas HANYA JSON valid persis seperti struktur ini:
         ${masterSlideHtml}
       </div>
     `;
+
+    const btn = root.querySelector("#gfxc-refresh-news-ai");
+    if (btn) btn.onclick = () => runHourlyAllNvidiaUpdate(true);
 
     scheduleSyncFlushLayout();
   }
@@ -2079,46 +2014,16 @@ Balas HANYA JSON valid persis seperti struktur ini:
       scheduleSyncFlushLayout();
 
       if (newsPanel.offsetParent !== null) {
-        const activeIntervalMs = getActiveUpdateIntervalMs();
         if (
           hasPendingSummaries() ||
           !state.lastUpdatedTs ||
-          Date.now() - state.lastUpdatedTs >= activeIntervalMs
+          Date.now() - state.lastUpdatedTs >= ONE_HOUR_MS
         ) {
-          runScheduledAllNvidiaUpdate(false);
+          runHourlyAllNvidiaUpdate(false);
         }
       }
     } finally {
       isMounting = false;
-    }
-  }
-
-  function setupDynamicScheduleWatcher() {
-    let wasTwoHourMode = isTwoHourRuleActive();
-
-    const checkScheduleTick = () => {
-      const now = Date.now();
-      const nowTwoHourMode = isTwoHourRuleActive(now);
-
-      if (nowTwoHourMode && !wasTwoHourMode) {
-        wasTwoHourMode = true;
-        if (state.masterSlide.status) {
-          state.masterSlide.status = state.masterSlide.status.replace(/Auto 1 Jam/gi, "Auto 2 Jam");
-        }
-        renderCarouselContent();
-      }
-
-      const activeIntervalMs = getActiveUpdateIntervalMs(now);
-      if (!state.loading && (!state.lastUpdatedTs || now - state.lastUpdatedTs >= activeIntervalMs)) {
-        runScheduledAllNvidiaUpdate(true);
-      }
-    };
-
-    setInterval(checkScheduleTick, 30 * 1000);
-
-    const msUntilMondayMidnight = TWO_HOUR_RULE_START_TS - Date.now();
-    if (msUntilMondayMidnight > 0 && msUntilMondayMidnight <= 24 * 60 * 60 * 1000) {
-      setTimeout(checkScheduleTick, msUntilMondayMidnight + 250);
     }
   }
 
@@ -2127,7 +2032,6 @@ Balas HANYA JSON valid persis seperti struktur ini:
     restoreCache();
     mountNewsCarouselSafely();
     fetchLiveBloombergTickerQuotes();
-    setupDynamicScheduleWatcher();
 
     window.addEventListener("resize", scheduleSyncFlushLayout, { passive: true });
     window.addEventListener("orientationchange", scheduleSyncFlushLayout, { passive: true });
@@ -2149,6 +2053,7 @@ Balas HANYA JSON valid persis seperti struktur ini:
     });
 
     setInterval(fetchLiveBloombergTickerQuotes, 30 * 1000);
+    setInterval(() => runHourlyAllNvidiaUpdate(true), ONE_HOUR_MS);
   }
 
   if (document.readyState === "loading") {
@@ -2157,6 +2062,3 @@ Balas HANYA JSON valid persis seperti struktur ini:
     init();
   }
 })();
-
-/* Keep News.js v112 as primary owner of #view-news */
-if (window.GenZNewsModule && window.GenZNewsModule.ready) { window.GenZNewsCarousel = window.GenZNewsModule; }
