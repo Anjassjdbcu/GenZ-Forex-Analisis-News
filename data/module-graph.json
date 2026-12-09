@@ -1,0 +1,27 @@
+{
+  "project": "GenZ Forex Analisis & News",
+  "version": "v108",
+  "nodes": [
+    { "id": "index.html", "type": "core", "role": "Jantung Aplikasi, Multi-Tema & Navigasi #liquidDock" },
+    { "id": "News.js", "type": "module", "role": "5-Slide Carousel Nemotron, 22 Sumber Berita & Siklus 2 Jam WIB" },
+    { "id": "Chart.js", "type": "module", "role": "Terminal Chart Real-Time TradingView & Pepperstone" },
+    { "id": "Calendar.js", "type": "module", "role": "Kalender Ekonomi Otomatis & Dampak Rilis" },
+    { "id": "Paket.js", "type": "module", "role": "Slot Paket & Layanan (Coming Soon)" },
+    { "id": "Cs.js", "type": "module", "role": "Slot Dukungan CS (Coming Soon)" },
+    { "id": "menu.js", "type": "router", "role": "Pengendali Tab & GenZHub Registry" },
+    { "id": "css/ui-ux-pro-max.css", "type": "design", "role": "Token Desain V15, shadcn/ui & Whitespace Mobile" },
+    { "id": "js/ui-ux-pro-max.js", "type": "interaction", "role": "Primitif Interaktif & Aksesibilitas Radix" },
+    { "id": "js/google-theme.js", "type": "theme", "role": "Material You Tonal & Sinkronisasi meta theme-color" },
+    { "id": "js/nemotron-realtime-sync.js", "type": "ai-sync", "role": "Sinkronisasi Ringkasan Keluarga Nemotron" }
+  ],
+  "edges": [
+    { "from": "index.html", "to": "News.js", "relation": "loads_deferred_v108" },
+    { "from": "index.html", "to": "Chart.js", "relation": "loads_deferred" },
+    { "from": "index.html", "to": "Calendar.js", "relation": "loads_deferred" },
+    { "from": "index.html", "to": "menu.js", "relation": "controls_liquidDock_views" },
+    { "from": "News.js", "to": "menu.js", "relation": "registers_news_tab_in_GenZHub" },
+    { "from": "News.js", "to": "data/latest_news.json", "relation": "fetches_and_merges_22_sources" },
+    { "from": "index.html", "to": "css/ui-ux-pro-max.css", "relation": "applies_v15_theme_tokens" },
+    { "from": "js/google-theme.js", "to": "index.html", "relation": "syncs_meta_theme_color" }
+  ]
+}
