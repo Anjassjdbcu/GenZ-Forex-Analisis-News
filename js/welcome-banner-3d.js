@@ -1,9 +1,39 @@
-/* === GENZ FOREX 3D WELCOME BANNER: ALWAYS PERSISTENT & THEME-SYNCED (v=96) === */
+/* === GENZ FOREX 3D WELCOME BANNER: INSTANT & PERSISTENT FOR ALL USERS (v=97) === */
 (() => {
   "use strict";
 
+  // Bersihkan Service Worker & Cache lama agar tidak ada tumpukan kode lama
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistrations().then((regs) => {
+      regs.forEach((reg) => reg.unregister().catch(() => {}));
+    }).catch(() => {});
+  }
+  if ("caches" in window) {
+    caches.keys().then((keys) => {
+      keys.forEach((k) => caches.delete(k).catch(() => {}));
+    }).catch(() => {});
+  }
+
   let cachedUsername = "";
   let forcedScene = "";
+
+  try {
+    cachedUsername =
+      localStorage.getItem("gf_welcome_username") ||
+      localStorage.getItem("gf_username") ||
+      localStorage.getItem("trader_username") ||
+      localStorage.getItem("username") ||
+      "";
+  } catch (_) {}
+
+  function persistUsername(name) {
+    const clean = String(name || "").trim();
+    if (!clean || clean.length < 2 || clean.length > 32) return;
+    cachedUsername = clean;
+    try {
+      localStorage.setItem("gf_welcome_username", clean);
+    } catch (_) {}
+  }
 
   function detectActiveScene() {
     if (forcedScene) return forcedScene;
@@ -46,21 +76,11 @@
     const afterLabel = cleaned.replace(/^Akun:\s*/i, "").replace(/^Akses:\s*/i, "");
     const beforeParen = afterLabel.split("(")[0].split("/")[0].trim();
     const candidate = beforeParen.replace(/keluar$/i, "").replace(/free\s*7\s*hari/i, "").trim();
-    if (candidate && candidate.length >= 2 && candidate.length <= 32) {
-      cachedUsername = candidate;
+    if (candidate && candidate.length >= 2 && candidate.length <= 32 && !/^akun$/i.test(candidate)) {
+      persistUsername(candidate);
       return candidate;
     }
     if (cachedUsername) return cachedUsername;
-    try {
-      const stored =
-        localStorage.getItem("gf_username") ||
-        localStorage.getItem("trader_username") ||
-        localStorage.getItem("username");
-      if (stored && stored.trim()) {
-        cachedUsername = stored.trim();
-        return cachedUsername;
-      }
-    } catch (_) {}
     return "Developer";
   }
 
@@ -106,11 +126,11 @@
       if (el.classList.contains("gf-welcome-card")) continue;
       const text = (el.textContent || "").replace(/\s+/g, " ").trim();
       const isAccountRow =
-        (text.includes("Akun:") && /keluar|free\s*7\s*hari/i.test(text)) ||
+        (text.includes("Akun:") && /keluar|free\s*7\s*hari|vvip/i.test(text)) ||
         /^Akses:\s*Free\s*7\s*Hari/i.test(text);
       if (!isAccountRow) continue;
-      if (text.length > 160) continue;
-      if (el.offsetHeight >= 28 && el.offsetHeight <= 190) {
+      if (text.length > 170) continue;
+      if (el.offsetHeight >= 26 && el.offsetHeight <= 200) {
         return el;
       }
     }
@@ -159,8 +179,8 @@
         }
 
         if (forcedScene) {
-          setTimeout(syncSceneAttribute, 40);
-          setTimeout(syncSceneAttribute, 220);
+          setTimeout(syncSceneAttribute, 30);
+          setTimeout(syncSceneAttribute, 180);
         }
       },
       true
@@ -171,9 +191,10 @@
     bindThemeClicks();
     transformAccountBar();
 
+    // Pantau cepat sejak detik pertama agar tidak sempat berkedip ke baris Akun: ... KELUAR saat refresh
     setInterval(() => {
       transformAccountBar();
-    }, 300);
+    }, 200);
 
     if (document.body) {
       const obs = new MutationObserver(() => {
