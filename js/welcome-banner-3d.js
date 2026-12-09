@@ -1,8 +1,7 @@
-/* === GENZ FOREX 3D WELCOME BANNER: INSTANT & PERSISTENT FOR ALL USERS (v=97) === */
+/* === GENZ FOREX 3D WELCOME BANNER: DIRECT DOM REPLACEMENT (v=98) === */
 (() => {
   "use strict";
 
-  // Bersihkan Service Worker & Cache lama agar tidak ada tumpukan kode lama
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.getRegistrations().then((regs) => {
       regs.forEach((reg) => reg.unregister().catch(() => {}));
@@ -63,12 +62,12 @@
   }
 
   function syncSceneAttribute() {
-    const card = document.querySelector(".gf-welcome-card");
-    if (!card) return;
-    const scene = detectActiveScene();
-    if (card.getAttribute("data-active-scene") !== scene) {
-      card.setAttribute("data-active-scene", scene);
-    }
+    document.querySelectorAll(".gf-welcome-card").forEach((card) => {
+      const scene = detectActiveScene();
+      if (card.getAttribute("data-active-scene") !== scene) {
+        card.setAttribute("data-active-scene", scene);
+      }
+    });
   }
 
   function extractTraderName(rawText) {
@@ -120,17 +119,16 @@
   }
 
   function findAccountBarContainer() {
-    const candidates = Array.from(document.querySelectorAll("div, section, header"));
+    const candidates = Array.from(document.querySelectorAll("div, section"));
     for (const el of candidates) {
       if (el.id === "liquidDock" || el.closest("#liquidDock")) continue;
       if (el.classList.contains("gf-welcome-card")) continue;
+      if (el.querySelector(".gf-welcome-card")) continue;
       const text = (el.textContent || "").replace(/\s+/g, " ").trim();
-      const isAccountRow =
-        (text.includes("Akun:") && /keluar|free\s*7\s*hari|vvip/i.test(text)) ||
-        /^Akses:\s*Free\s*7\s*Hari/i.test(text);
-      if (!isAccountRow) continue;
-      if (text.length > 170) continue;
-      if (el.offsetHeight >= 26 && el.offsetHeight <= 200) {
+      const hasKeluarBtn = Array.from(el.querySelectorAll("button, a")).some((b) =>
+        /keluar|logout/i.test(b.textContent || "")
+      );
+      if (text.includes("Akun:") && hasKeluarBtn && text.length <= 220) {
         return el;
       }
     }
@@ -146,7 +144,7 @@
 
     const username = extractTraderName(bar.textContent);
     const preservedBtns = Array.from(bar.querySelectorAll("button, a")).filter((btn) =>
-      /keluar|logout|free\s*7\s*hari/i.test(btn.textContent || "")
+      /keluar|logout/i.test(btn.textContent || "")
     );
 
     bar.classList.add("gf-welcome-card");
@@ -191,10 +189,9 @@
     bindThemeClicks();
     transformAccountBar();
 
-    // Pantau cepat sejak detik pertama agar tidak sempat berkedip ke baris Akun: ... KELUAR saat refresh
     setInterval(() => {
       transformAccountBar();
-    }, 200);
+    }, 250);
 
     if (document.body) {
       const obs = new MutationObserver(() => {
