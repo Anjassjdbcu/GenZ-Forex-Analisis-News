@@ -1,12 +1,12 @@
 {
   "engine": "Python 3 News Ingestion + NVIDIA NIM AI",
   "hasFullAi": false,
-  "generatedAtTs": 1796551720694,
-  "generatedAtWIB": "2026-12-06 17:08:40 WIB",
-  "fetchLatencySec": 2.88,
+  "generatedAtTs": 1796799767825,
+  "generatedAtWIB": "2026-12-09 14:02:47 WIB",
+  "fetchLatencySec": 4.51,
   "schedule": {
-    "intervalHours": 1,
-    "label": "Auto 1 Jam"
+    "intervalHours": 2,
+    "label": "Auto 2 Jam"
   },
   "feedSourcesActive": [
     "Bloomberg Feed",
@@ -26,163 +26,163 @@
     {
       "source": "INVESTING.COM • FOREX & MACRO",
       "impact": "BERITA MAKRO",
-      "currency": "17:08 WIB",
-      "title": "Bitcoin down 13.8% at $41,399",
-      "summary": "Laporan pasar dari Investing.com: Bitcoin down 13.8% at $41,399.",
+      "currency": "14:02 WIB",
+      "title": "Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens",
+      "summary": "Laporan pasar dari Investing.com: Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens.",
       "isGeopolitical": false
     },
     {
       "source": "INVESTING.COM • FOREX & MACRO",
       "impact": "BERITA MAKRO",
-      "currency": "17:08 WIB",
-      "title": "Dollar retreats after US jobs data but gained for sixth straight week",
-      "summary": "Laporan pasar dari Investing.com: Dollar retreats after US jobs data but gained for sixth straight week.",
+      "currency": "14:02 WIB",
+      "title": "Dollar clings near 21-month peak ahead of Fed; Aussie hovers near 1-year low",
+      "summary": "Laporan pasar dari Investing.com: Dollar clings near 21-month peak ahead of Fed; Aussie hovers near 1-year low.",
       "isGeopolitical": false
     },
     {
       "source": "INVESTING.COM • FOREX & MACRO",
       "impact": "BERITA MAKRO",
-      "currency": "17:08 WIB",
-      "title": "U.S. Treasury yields fall after shock payrolls contraction",
-      "summary": "Laporan pasar dari Investing.com: U.S. Treasury yields fall after shock payrolls contraction.",
-      "isGeopolitical": false
-    },
-    {
-      "source": "CNBC • ECONOMY & GEOPOLITICS",
-      "impact": "BERITA MAKRO",
-      "currency": "17:08 WIB",
-      "title": "AI is changing the labor market — even if it’s not killing jobs",
-      "summary": "AI has not caused massive U.S. job losses, but data shows it is changing hiring, job hunting and how employees spend their time.",
-      "isGeopolitical": false
-    },
-    {
-      "source": "CNBC • ECONOMY & GEOPOLITICS",
-      "impact": "GEOPOLITIK • HIGH",
-      "currency": "17:08 WIB",
-      "title": "World economy’s ‘buffers wearing thin’ as OECD warns AI sell-off could hamper global growth",
-      "summary": "The OECD raised its global growth forecast Friday, but warned inflation, high debt and financial market risks could test an increasingly thin economic cushion.",
-      "isGeopolitical": true
-    },
-    {
-      "source": "CNBC • ECONOMY & GEOPOLITICS",
-      "impact": "BERITA MAKRO",
-      "currency": "17:08 WIB",
-      "title": "Jobs market hits the brakes with 'shocking' 6,000 drop in November, clouding the picture for the Fed",
-      "summary": "The new payroll numbers counter earlier signs of labor market stability, though the unemployment rate edged lower.",
+      "currency": "14:02 WIB",
+      "title": "Canadian dollar steadies as oil weighs, traders await central bank rate decisions",
+      "summary": "Laporan pasar dari Investing.com: Canadian dollar steadies as oil weighs, traders await central bank rate decisions.",
       "isGeopolitical": false
     },
     {
       "source": "BLOOMBERG TECHNOZ • ID & GLOBAL",
       "impact": "BERITA MAKRO",
-      "currency": "17:08 WIB",
-      "title": "Rupiah Melemah Tak Terkendali, Ini Dampaknya bagi WNI - Market",
-      "summary": "Rupiah Melemah Tak Terkendali, Ini Dampaknya bagi WNI",
+      "currency": "14:02 WIB",
+      "title": "IHSG Menanti Sinyal The Fed, Cermati Support 5.300",
+      "summary": "IHSG Menanti Sinyal The Fed, Cermati Support 5.300 Bloomberg Technoz",
       "isGeopolitical": false
     },
     {
       "source": "BLOOMBERG TECHNOZ • ID & GLOBAL",
       "impact": "BERITA MAKRO",
-      "currency": "17:08 WIB",
-      "title": "Laporan DEN ke Prabowo, Pasar Modal hingga Pertumbuhan Ekonomi 9%",
-      "summary": "Laporan DEN ke Prabowo, Pasar Modal hingga Pertumbuhan Ekonomi 9% Bloomberg Technoz",
+      "currency": "14:02 WIB",
+      "title": "Penyebab IHSG Balik Arah Hingga Ditutup Melemah - Market",
+      "summary": "Penyebab IHSG Balik Arah Hingga Ditutup Melemah",
       "isGeopolitical": false
     },
     {
       "source": "BLOOMBERG TECHNOZ • ID & GLOBAL",
-      "impact": "GEOPOLITIK • HIGH",
-      "currency": "17:08 WIB",
-      "title": "Trump Klaim Warsh Puji Kondisi Ekonomi AS dalam Panggilan Telepon",
-      "summary": "Trump Klaim Warsh Puji Kondisi Ekonomi AS dalam Panggilan Telepon Bloomberg Technoz",
-      "isGeopolitical": true
+      "impact": "BERITA MAKRO",
+      "currency": "14:02 WIB",
+      "title": "IHSG dan Bursa Asia Berguguran, Ini Penyebabnya - Market",
+      "summary": "IHSG dan Bursa Asia Berguguran, Ini Penyebabnya",
+      "isGeopolitical": false
     },
     {
       "source": "FEDWATCH • FOMC & SUKU BUNGA",
       "impact": "BERITA MAKRO",
-      "currency": "17:08 WIB",
-      "title": "US Federal Reserve expected to raise rates by 25 basis points to combat inflation",
-      "summary": "US Federal Reserve expected to raise rates by 25 basis points to combat inflation TRT World",
+      "currency": "14:02 WIB",
+      "title": "The Federal Reserve is poised to hike interest rates for the second time this year",
+      "summary": "The Federal Reserve is poised to hike interest rates for the second time this year NBC News",
+      "isGeopolitical": false
+    },
+    {
+      "source": "FEDWATCH • FOMC & SUKU BUNGA",
+      "impact": "BERITA MAKRO",
+      "currency": "14:02 WIB",
+      "title": "Federal Reserve likely to raise rates to keep up inflation fight",
+      "summary": "Federal Reserve likely to raise rates to keep up inflation fight The Hill",
+      "isGeopolitical": false
+    },
+    {
+      "source": "FEDWATCH • FOMC & SUKU BUNGA",
+      "impact": "BERITA MAKRO",
+      "currency": "14:02 WIB",
+      "title": "The Fed is expected to raise interest rates on Wednesday. How many more hikes could follow in 2027?",
+      "summary": "The Fed is expected to raise interest rates on Wednesday. How many more hikes could follow in 2027? CBS News",
+      "isGeopolitical": false
+    },
+    {
+      "source": "MARKETWATCH • USD & BONDS",
+      "impact": "BERITA MAKRO",
+      "currency": "14:02 WIB",
+      "title": "Swiss National Bank cuts interest rates by a half point to 0.5%",
+      "summary": "Laporan pasar dari MarketWatch: Swiss National Bank cuts interest rates by a half point to 0.5%.",
       "isGeopolitical": false
     }
   ],
   "rawGlobalNews": [
     {
-      "source": "FXSTREET • FX & XAU/USD",
-      "impact": "BERITA PASAR",
-      "currency": "17:08 WIB",
-      "title": "USD/JPY Price Forecast: Bulls eye 162.00 despite intervention risk",
-      "summary": "The USD/JPY drifts lower on Friday by 0.12%, but overall, in the week it is up 0.69%, posting back-to-back weekly gains; even though the recent US jobs data was weaker, it didn’t change investors' view that the Federal Reserve (Fed) will raise interest rates n",
-      "isGeopolitical": false
-    },
-    {
-      "source": "FXSTREET • FX & XAU/USD",
-      "impact": "BERITA PASAR",
-      "currency": "17:08 WIB",
-      "title": "NZD/USD Price Forecast: Bears set sights on 0.5300 as selloff deepens",
-      "summary": "NZD/USD drifts lower for the second straight day on Friday as the pair is poised to finish the week with losses of more than 1.50%.",
-      "isGeopolitical": false
-    },
-    {
-      "source": "FXSTREET • FX & XAU/USD",
-      "impact": "BERITA PASAR",
-      "currency": "17:08 WIB",
-      "title": "Japan: Wage and price data could support BoJ normalisation",
-      "summary": "ING’s Deepali Bhargava and Lynn Song highlight that resilient wage growth and elevated producer price inflation would support expectations for further Bank of Japan (BoJ) policy normalisation. Markets expect real cash earnings growth to slow but remain positiv",
-      "isGeopolitical": false
-    },
-    {
-      "source": "CRYPTO GLOBAL • BTC & ETH",
-      "impact": "BERITA PASAR",
-      "currency": "17:08 WIB",
-      "title": "Bitcoin rebounds to $44,600 as OpenAI, Anthropic downplay encryption threat",
-      "summary": "OpenAI researcher Dan Roberts and Chief Research Officer Mark Chen confirmed that underlying mathematical weaknesses in internet encryption are not new.",
-      "isGeopolitical": false
-    },
-    {
-      "source": "CRYPTO GLOBAL • BTC & ETH",
+      "source": "ECONOMY GLOBAL • MACRO & OIL",
       "impact": "GEOPOLITIK • HIGH",
-      "currency": "17:08 WIB",
-      "title": "Iran restricts bank withdrawals at 8 crypto exchanges as rial weakens against dollar",
-      "summary": "The crackdown comes as annual inflation reaches 80% and the rial weakens past 3 million per dollar.",
+      "currency": "14:02 WIB",
+      "title": "China CPI inflation cools as expected in Nov, PPI growth slows",
+      "summary": "Laporan pasar dari Economy Global: China CPI inflation cools as expected in Nov, PPI growth slows.",
       "isGeopolitical": true
     },
     {
-      "source": "CRYPTO GLOBAL • BTC & ETH",
-      "impact": "BERITA PASAR",
-      "currency": "17:08 WIB",
-      "title": "FinCEN delays U.S. transfer ban on crypto exchange MEXC over money laundering concerns",
-      "summary": "The Treasury alleges MEXC facilitated at least $16 billion in illicit transactions over five years.",
-      "isGeopolitical": false
+      "source": "ECONOMY GLOBAL • MACRO & OIL",
+      "impact": "GEOPOLITIK • HIGH",
+      "currency": "14:02 WIB",
+      "title": "China’s producer price inflation eases in November amid lower oil prices, soft demand",
+      "summary": "Laporan pasar dari Economy Global: China’s producer price inflation eases in November amid lower oil prices, soft demand.",
+      "isGeopolitical": true
     },
     {
       "source": "ECONOMY GLOBAL • MACRO & OIL",
       "impact": "BERITA PASAR",
-      "currency": "17:08 WIB",
-      "title": "Brazil’s trade surplus rises 33% as higher oil prices boost exports",
-      "summary": "Laporan pasar dari Economy Global: Brazil’s trade surplus rises 33% as higher oil prices boost exports.",
-      "isGeopolitical": false
-    },
-    {
-      "source": "ECONOMY GLOBAL • MACRO & OIL",
-      "impact": "BERITA PASAR",
-      "currency": "17:08 WIB",
-      "title": "Canada’s Ivey PMI falls to four-month low in November",
-      "summary": "Laporan pasar dari Economy Global: Canada’s Ivey PMI falls to four-month low in November.",
-      "isGeopolitical": false
-    },
-    {
-      "source": "ECONOMY GLOBAL • MACRO & OIL",
-      "impact": "BERITA PASAR",
-      "currency": "17:08 WIB",
-      "title": "Soft November jobs report complicates Fed math",
-      "summary": "Laporan pasar dari Economy Global: Soft November jobs report complicates Fed math.",
+      "currency": "14:02 WIB",
+      "title": "Crude Stockpiles Surge as API Reports Higher Than Expected Increase",
+      "summary": "Laporan pasar dari Economy Global: Crude Stockpiles Surge as API Reports Higher Than Expected Increase.",
       "isGeopolitical": false
     },
     {
       "source": "THE FEED • GEOPOLITICAL & MARKET PULSE",
       "impact": "BERITA PASAR",
-      "currency": "17:08 WIB",
-      "title": "UBS Lowers Near-Term Gold Price Forecasts but Maintains $5,000 Target for End of 2027",
-      "summary": "UBS Lowers Near-Term Gold Price Forecasts but Maintains $5,000 Target for End of 2027 Yahoo Finance",
+      "currency": "14:02 WIB",
+      "title": "Gold price could struggle for another 3-6 months as Fed tightening weighs on demand – Metals Focus",
+      "summary": "Gold price could struggle for another 3-6 months as Fed tightening weighs on demand – Metals Focus Kitco",
+      "isGeopolitical": false
+    },
+    {
+      "source": "THE FEED • GEOPOLITICAL & MARKET PULSE",
+      "impact": "GEOPOLITIK • HIGH",
+      "currency": "14:02 WIB",
+      "title": "Oil Steadies But Middle East Tanker Attacks Keep Market on Edge",
+      "summary": "Oil Steadies But Middle East Tanker Attacks Keep Market on Edge Bloomberg",
+      "isGeopolitical": true
+    },
+    {
+      "source": "THE FEED • GEOPOLITICAL & MARKET PULSE",
+      "impact": "BERITA PASAR",
+      "currency": "14:02 WIB",
+      "title": "India Gold price today: Gold rises, according to FXStreet data",
+      "summary": "India Gold price today: Gold rises, according to FXStreet data www.tmgm.com",
+      "isGeopolitical": false
+    },
+    {
+      "source": "FOREX GLOBAL • LIVE FX",
+      "impact": "GEOPOLITIK • HIGH",
+      "currency": "14:02 WIB",
+      "title": "investingLive Asia-Pacific market news: A calibrated RBNZ hike",
+      "summary": "3 reasons Goldman Sachs Asset Management still backs gold despite high real yields 3 banks, one range: Citi joins JPMorgan, Morgan Stanley with a 2027 Kospi target of 7,500 Fed set to hike 25bp, but JPMorgan, BNY warn the dot plot may disappoint dollar bulls R",
+      "isGeopolitical": true
+    },
+    {
+      "source": "FOREX GLOBAL • LIVE FX",
+      "impact": "GEOPOLITIK • HIGH",
+      "currency": "14:02 WIB",
+      "title": "Gold jewellery prices fall for the first time since 2022 as China's CPI settles at 0.6%",
+      "summary": "The data reinforce the split between soft consumer demand and energy-driven factory inflation, with little to change policy expectations. The month-on-month drop in PPI, which the statistics bureau linked to lower crude and metals prices, suggests the oil shoc",
+      "isGeopolitical": true
+    },
+    {
+      "source": "FOREX GLOBAL • LIVE FX",
+      "impact": "GEOPOLITIK • HIGH",
+      "currency": "14:02 WIB",
+      "title": "China November CPI 0.6% y/y (expected 0.6%, prior 0.7%)",
+      "summary": "China November CPI +0.6% y/y (expected +0.6%, prior +0.7%) CPI m/m: -0.2% (expected -0.2%, prior 0.0%) PPI y/y: +5.3% (expected +5.2%, prior +5.7%) PPI m/m: -0.3% Consumer inflation came in exactly as expected. Factory-gate inflation slowed from October's four",
+      "isGeopolitical": true
+    },
+    {
+      "source": "CRYPTO GLOBAL • BTC & ETH",
+      "impact": "BERITA PASAR",
+      "currency": "14:02 WIB",
+      "title": "Here’s what happened in crypto today",
+      "summary": "Need to know what happened in crypto today? Here is the latest news on daily trends and events impacting Bitcoin price, blockchain, DeFi, Web3 and crypto regulation.",
       "isGeopolitical": false
     }
   ],
@@ -193,38 +193,38 @@
       "roleBadge": "NVIDIA #1 • Makro, FedWatch & Emas",
       "engineUsed": "pending-browser-ai",
       "keyStatus": "12 Sumber Berita Aktif (12 Terhubung)",
-      "aboutNews": "Berita makro utama menyoroti Bitcoin down 13.8% at $41,399 serta Dollar retreats after US jobs data but gained for sixth straight week. Kedua perkembangan ini menjadi penentu arah ekspektasi suku bunga The Fed, pergerakan Dolar AS (DXY), dan daya tarik Emas (XAU/USD).",
+      "aboutNews": "Berita makro utama menyoroti Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens serta Dollar clings near 21-month peak ahead of Fed; Aussie hovers near 1-year low. Kedua perkembangan ini menjadi penentu arah ekspektasi suku bunga The Fed, pergerakan Dolar AS (DXY), dan daya tarik Emas (XAU/USD).",
       "items": [
         {
           "source": "INVESTING.COM • FOREX & MACRO",
           "impact": "BERITA MAKRO",
-          "currency": "17:08 WIB",
-          "title": "Bitcoin down 13.8% at $41,399",
-          "summary": "Laporan pasar dari Investing.com: Bitcoin down 13.8% at $41,399.",
+          "currency": "14:02 WIB",
+          "title": "Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens",
+          "summary": "Laporan pasar dari Investing.com: Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens.",
           "isGeopolitical": false
         },
         {
           "source": "INVESTING.COM • FOREX & MACRO",
           "impact": "BERITA MAKRO",
-          "currency": "17:08 WIB",
-          "title": "Dollar retreats after US jobs data but gained for sixth straight week",
-          "summary": "Laporan pasar dari Investing.com: Dollar retreats after US jobs data but gained for sixth straight week.",
+          "currency": "14:02 WIB",
+          "title": "Dollar clings near 21-month peak ahead of Fed; Aussie hovers near 1-year low",
+          "summary": "Laporan pasar dari Investing.com: Dollar clings near 21-month peak ahead of Fed; Aussie hovers near 1-year low.",
           "isGeopolitical": false
         },
         {
           "source": "INVESTING.COM • FOREX & MACRO",
           "impact": "BERITA MAKRO",
-          "currency": "17:08 WIB",
-          "title": "U.S. Treasury yields fall after shock payrolls contraction",
-          "summary": "Laporan pasar dari Investing.com: U.S. Treasury yields fall after shock payrolls contraction.",
+          "currency": "14:02 WIB",
+          "title": "Canadian dollar steadies as oil weighs, traders await central bank rate decisions",
+          "summary": "Laporan pasar dari Investing.com: Canadian dollar steadies as oil weighs, traders await central bank rate decisions.",
           "isGeopolitical": false
         },
         {
-          "source": "CNBC • ECONOMY & GEOPOLITICS",
+          "source": "BLOOMBERG TECHNOZ • ID & GLOBAL",
           "impact": "BERITA MAKRO",
-          "currency": "17:08 WIB",
-          "title": "AI is changing the labor market — even if it’s not killing jobs",
-          "summary": "AI has not caused massive U.S. job losses, but data shows it is changing hiring, job hunting and how employees spend their time.",
+          "currency": "14:02 WIB",
+          "title": "IHSG Menanti Sinyal The Fed, Cermati Support 5.300",
+          "summary": "IHSG Menanti Sinyal The Fed, Cermati Support 5.300 Bloomberg Technoz",
           "isGeopolitical": false
         }
       ]
@@ -235,38 +235,38 @@
       "roleBadge": "NVIDIA #2 • FXStreet, Forex & Crypto Global",
       "engineUsed": "pending-browser-ai",
       "keyStatus": "12 Sumber Berita Aktif (12 Terhubung)",
-      "aboutNews": "Di pasar valas dan aset digital, pelaku pasar mencermati kabar USD/JPY Price Forecast: Bulls eye 162.00 despite intervention risk dan NZD/USD Price Forecast: Bears set sights on 0.5300 as selloff deepens. Pergeseran sentimen risiko global memengaruhi pasangan mata uang utama serta pergerakan Bitcoin.",
+      "aboutNews": "Di pasar valas dan aset digital, pelaku pasar mencermati kabar China CPI inflation cools as expected in Nov, PPI growth slows dan China’s producer price inflation eases in November amid lower oil prices, soft demand. Pergeseran sentimen risiko global memengaruhi pasangan mata uang utama serta pergerakan Bitcoin.",
       "items": [
         {
-          "source": "FXSTREET • FX & XAU/USD",
-          "impact": "BERITA PASAR",
-          "currency": "17:08 WIB",
-          "title": "USD/JPY Price Forecast: Bulls eye 162.00 despite intervention risk",
-          "summary": "The USD/JPY drifts lower on Friday by 0.12%, but overall, in the week it is up 0.69%, posting back-to-back weekly gains; even though the recent US jobs data was weaker, it didn’t change investors' view that the Federal Reserve (Fed) will raise interest rates n",
-          "isGeopolitical": false
+          "source": "ECONOMY GLOBAL • MACRO & OIL",
+          "impact": "GEOPOLITIK • HIGH",
+          "currency": "14:02 WIB",
+          "title": "China CPI inflation cools as expected in Nov, PPI growth slows",
+          "summary": "Laporan pasar dari Economy Global: China CPI inflation cools as expected in Nov, PPI growth slows.",
+          "isGeopolitical": true
         },
         {
-          "source": "FXSTREET • FX & XAU/USD",
-          "impact": "BERITA PASAR",
-          "currency": "17:08 WIB",
-          "title": "NZD/USD Price Forecast: Bears set sights on 0.5300 as selloff deepens",
-          "summary": "NZD/USD drifts lower for the second straight day on Friday as the pair is poised to finish the week with losses of more than 1.50%.",
+          "source": "ECONOMY GLOBAL • MACRO & OIL",
+          "impact": "GEOPOLITIK • HIGH",
+          "currency": "14:02 WIB",
+          "title": "China’s producer price inflation eases in November amid lower oil prices, soft demand",
+          "summary": "Laporan pasar dari Economy Global: China’s producer price inflation eases in November amid lower oil prices, soft demand.",
+          "isGeopolitical": true
+        },
+        {
+          "source": "INVESTING.COM • FOREX & MACRO",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "Dollar clings near 21-month peak ahead of Fed; Aussie hovers near 1-year low",
+          "summary": "Laporan pasar dari Investing.com: Dollar clings near 21-month peak ahead of Fed; Aussie hovers near 1-year low.",
           "isGeopolitical": false
         },
         {
           "source": "INVESTING.COM • FOREX & MACRO",
           "impact": "BERITA MAKRO",
-          "currency": "17:08 WIB",
-          "title": "Dollar retreats after US jobs data but gained for sixth straight week",
-          "summary": "Laporan pasar dari Investing.com: Dollar retreats after US jobs data but gained for sixth straight week.",
-          "isGeopolitical": false
-        },
-        {
-          "source": "INVESTING.COM • FOREX & MACRO",
-          "impact": "BERITA MAKRO",
-          "currency": "17:08 WIB",
-          "title": "U.S. Treasury yields fall after shock payrolls contraction",
-          "summary": "Laporan pasar dari Investing.com: U.S. Treasury yields fall after shock payrolls contraction.",
+          "currency": "14:02 WIB",
+          "title": "Canadian dollar steadies as oil weighs, traders await central bank rate decisions",
+          "summary": "Laporan pasar dari Investing.com: Canadian dollar steadies as oil weighs, traders await central bank rate decisions.",
           "isGeopolitical": false
         }
       ]
@@ -277,38 +277,38 @@
       "roleBadge": "NVIDIA #3 • Geopolitik, Oil & Economy Global",
       "engineUsed": "pending-browser-ai",
       "keyStatus": "12 Sumber Berita Aktif (12 Terhubung)",
-      "aboutNews": "Dari sisi geopolitik dan komoditas energi, perhatian tertuju pada USD/JPY Price Forecast: Bulls eye 162.00 despite intervention risk. Ketegangan geopolitik dan fluktuasi harga minyak mentah turut memperkuat permintaan aset lindung nilai seperti Emas.",
+      "aboutNews": "Dari sisi geopolitik dan komoditas energi, perhatian tertuju pada China CPI inflation cools as expected in Nov, PPI growth slows. Ketegangan geopolitik dan fluktuasi harga minyak mentah turut memperkuat permintaan aset lindung nilai seperti Emas.",
       "items": [
         {
-          "source": "FXSTREET • FX & XAU/USD",
+          "source": "ECONOMY GLOBAL • MACRO & OIL",
           "impact": "BERITA PASAR",
-          "currency": "17:08 WIB",
-          "title": "Japan: Wage and price data could support BoJ normalisation",
-          "summary": "ING’s Deepali Bhargava and Lynn Song highlight that resilient wage growth and elevated producer price inflation would support expectations for further Bank of Japan (BoJ) policy normalisation. Markets expect real cash earnings growth to slow but remain positiv",
+          "currency": "14:02 WIB",
+          "title": "Crude Stockpiles Surge as API Reports Higher Than Expected Increase",
+          "summary": "Laporan pasar dari Economy Global: Crude Stockpiles Surge as API Reports Higher Than Expected Increase.",
           "isGeopolitical": false
         },
         {
-          "source": "CRYPTO GLOBAL • BTC & ETH",
+          "source": "THE FEED • GEOPOLITICAL & MARKET PULSE",
           "impact": "BERITA PASAR",
-          "currency": "17:08 WIB",
-          "title": "Bitcoin rebounds to $44,600 as OpenAI, Anthropic downplay encryption threat",
-          "summary": "OpenAI researcher Dan Roberts and Chief Research Officer Mark Chen confirmed that underlying mathematical weaknesses in internet encryption are not new.",
+          "currency": "14:02 WIB",
+          "title": "Gold price could struggle for another 3-6 months as Fed tightening weighs on demand – Metals Focus",
+          "summary": "Gold price could struggle for another 3-6 months as Fed tightening weighs on demand – Metals Focus Kitco",
           "isGeopolitical": false
         },
         {
           "source": "INVESTING.COM • FOREX & MACRO",
           "impact": "BERITA MAKRO",
-          "currency": "17:08 WIB",
-          "title": "Bitcoin down 13.8% at $41,399",
-          "summary": "Laporan pasar dari Investing.com: Bitcoin down 13.8% at $41,399.",
+          "currency": "14:02 WIB",
+          "title": "Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens",
+          "summary": "Laporan pasar dari Investing.com: Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens.",
           "isGeopolitical": false
         },
         {
           "source": "INVESTING.COM • FOREX & MACRO",
           "impact": "BERITA MAKRO",
-          "currency": "17:08 WIB",
-          "title": "Dollar retreats after US jobs data but gained for sixth straight week",
-          "summary": "Laporan pasar dari Investing.com: Dollar retreats after US jobs data but gained for sixth straight week.",
+          "currency": "14:02 WIB",
+          "title": "Dollar clings near 21-month peak ahead of Fed; Aussie hovers near 1-year low",
+          "summary": "Laporan pasar dari Investing.com: Dollar clings near 21-month peak ahead of Fed; Aussie hovers near 1-year low.",
           "isGeopolitical": false
         }
       ]
@@ -319,79 +319,79 @@
       "roleBadge": "NVIDIA #4 • Intisari Lintas 12 Sumber",
       "engineUsed": "pending-browser-ai",
       "keyStatus": "12 Sumber Berita Aktif (12 Terhubung)",
-      "aboutNews": "Intisari lintas 12 sumber berita hari ini merangkum Bitcoin down 13.8% at $41,399, perkembangan kebijakan moneter dalam Dollar retreats after US jobs data but gained for sixth straight week, serta dinamika pasar global pada USD/JPY Price Forecast: Bulls eye 162.00 despite intervention risk.",
+      "aboutNews": "Intisari lintas 12 sumber berita hari ini merangkum Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens, perkembangan kebijakan moneter dalam Dollar clings near 21-month peak ahead of Fed; Aussie hovers near 1-year low, serta dinamika pasar global pada China CPI inflation cools as expected in Nov, PPI growth slows.",
       "items": [
         {
           "source": "INVESTING.COM • FOREX & MACRO",
           "impact": "BERITA MAKRO",
-          "currency": "17:08 WIB",
-          "title": "U.S. Treasury yields fall after shock payrolls contraction",
-          "summary": "Laporan pasar dari Investing.com: U.S. Treasury yields fall after shock payrolls contraction.",
+          "currency": "14:02 WIB",
+          "title": "Canadian dollar steadies as oil weighs, traders await central bank rate decisions",
+          "summary": "Laporan pasar dari Investing.com: Canadian dollar steadies as oil weighs, traders await central bank rate decisions.",
           "isGeopolitical": false
         },
         {
-          "source": "CNBC • ECONOMY & GEOPOLITICS",
+          "source": "BLOOMBERG TECHNOZ • ID & GLOBAL",
           "impact": "BERITA MAKRO",
-          "currency": "17:08 WIB",
-          "title": "AI is changing the labor market — even if it’s not killing jobs",
-          "summary": "AI has not caused massive U.S. job losses, but data shows it is changing hiring, job hunting and how employees spend their time.",
+          "currency": "14:02 WIB",
+          "title": "IHSG Menanti Sinyal The Fed, Cermati Support 5.300",
+          "summary": "IHSG Menanti Sinyal The Fed, Cermati Support 5.300 Bloomberg Technoz",
           "isGeopolitical": false
         },
         {
-          "source": "FXSTREET • FX & XAU/USD",
-          "impact": "BERITA PASAR",
-          "currency": "17:08 WIB",
-          "title": "USD/JPY Price Forecast: Bulls eye 162.00 despite intervention risk",
-          "summary": "The USD/JPY drifts lower on Friday by 0.12%, but overall, in the week it is up 0.69%, posting back-to-back weekly gains; even though the recent US jobs data was weaker, it didn’t change investors' view that the Federal Reserve (Fed) will raise interest rates n",
-          "isGeopolitical": false
+          "source": "ECONOMY GLOBAL • MACRO & OIL",
+          "impact": "GEOPOLITIK • HIGH",
+          "currency": "14:02 WIB",
+          "title": "China CPI inflation cools as expected in Nov, PPI growth slows",
+          "summary": "Laporan pasar dari Economy Global: China CPI inflation cools as expected in Nov, PPI growth slows.",
+          "isGeopolitical": true
         },
         {
-          "source": "FXSTREET • FX & XAU/USD",
-          "impact": "BERITA PASAR",
-          "currency": "17:08 WIB",
-          "title": "NZD/USD Price Forecast: Bears set sights on 0.5300 as selloff deepens",
-          "summary": "NZD/USD drifts lower for the second straight day on Friday as the pair is poised to finish the week with losses of more than 1.50%.",
-          "isGeopolitical": false
+          "source": "ECONOMY GLOBAL • MACRO & OIL",
+          "impact": "GEOPOLITIK • HIGH",
+          "currency": "14:02 WIB",
+          "title": "China’s producer price inflation eases in November amid lower oil prices, soft demand",
+          "summary": "Laporan pasar dari Economy Global: China’s producer price inflation eases in November amid lower oil prices, soft demand.",
+          "isGeopolitical": true
         }
       ]
     }
   ],
   "masterSlide": {
-    "status": "Update 17:08 WIB • Auto 1 Jam (12 Sumber Berita)",
+    "status": "Update 14:02 WIB • Auto 2 Jam (12 Sumber Berita)",
     "activeSynthesizerModel": "llama-3.3-nemotron-super-49b-v1.5",
     "usdDirection": "NEUTRAL",
     "usdVerdict": "NETRAL / MIXED",
-    "usdReason": "Pasar menimbang dampak berita 'Bitcoin down 13.8% at $41,399' terhadap arah kebijakan suku bunga The Fed dan indeks DXY.",
+    "usdReason": "Pasar menimbang dampak berita 'Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens' terhadap arah kebijakan suku bunga The Fed dan indeks DXY.",
     "goldDirection": "BULLISH",
     "goldVerdict": "GOOD FOR GOLD (Cenderung Didukung)",
-    "goldReason": "Ketidakpastian makro dan geopolitik dari 'USD/JPY Price Forecast: Bulls eye 162.00 despite intervention risk' menjaga minat beli pada aset safe-haven XAU/USD.",
+    "goldReason": "Ketidakpastian makro dan geopolitik dari 'China CPI inflation cools as expected in Nov, PPI growth slows' menjaga minat beli pada aset safe-haven XAU/USD.",
     "majorEvents": [
       {
-        "event": "Bitcoin down 13.8% at $41,399",
-        "usdImpact": "PANTAU DAMPAK",
+        "event": "Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens",
+        "usdImpact": "BAD FOR USD",
         "goldImpact": "PANTAU DAMPAK",
-        "note": "Laporan pasar dari Investing.com: Bitcoin down 13.8% at $41,399."
+        "note": "Laporan pasar dari Investing.com: Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens."
       },
       {
-        "event": "Dollar retreats after US jobs data but gained for sixth straight week",
+        "event": "Dollar clings near 21-month peak ahead of Fed; Aussie hovers near 1-year low",
         "usdImpact": "PANTAU DAMPAK",
         "goldImpact": "PANTAU DAMPAK",
-        "note": "Laporan pasar dari Investing.com: Dollar retreats after US jobs data but gained for sixth straight week."
+        "note": "Laporan pasar dari Investing.com: Dollar clings near 21-month peak ahead of Fed; Aussie hovers near 1-year low."
       },
       {
-        "event": "USD/JPY Price Forecast: Bulls eye 162.00 despite intervention risk",
-        "usdImpact": "PANTAU DAMPAK",
-        "goldImpact": "PANTAU DAMPAK",
-        "note": "The USD/JPY drifts lower on Friday by 0.12%, but overall, in the week it is up 0.69%, posting back-to-back weekly gains; even though the recent US jobs data was weaker, it didn’t change investors' view that the Federal Reserve (Fed) will raise interest rates n"
+        "event": "China CPI inflation cools as expected in Nov, PPI growth slows",
+        "usdImpact": "BAD FOR USD",
+        "goldImpact": "GOOD FOR GOLD",
+        "note": "Laporan pasar dari Economy Global: China CPI inflation cools as expected in Nov, PPI growth slows."
       },
       {
-        "event": "NZD/USD Price Forecast: Bears set sights on 0.5300 as selloff deepens",
-        "usdImpact": "PANTAU DAMPAK",
-        "goldImpact": "PANTAU DAMPAK",
-        "note": "NZD/USD drifts lower for the second straight day on Friday as the pair is poised to finish the week with losses of more than 1.50%."
+        "event": "China’s producer price inflation eases in November amid lower oil prices, soft demand",
+        "usdImpact": "BAD FOR USD",
+        "goldImpact": "GOOD FOR GOLD",
+        "note": "Laporan pasar dari Economy Global: China’s producer price inflation eases in November amid lower oil prices, soft demand."
       }
     ],
-    "correlationMap": "Korelasi berita lintas 12 sumber menghubungkan sentimen kebijakan moneter pada 'Bitcoin down 13.8% at $41,399' dengan dinamika komoditas dan geopolitik pada 'USD/JPY Price Forecast: Bulls eye 162.00 despite intervention risk', yang bersama-sama menentukan arah DXY dan XAU/USD.",
-    "unifiedSummary": "• Ringkasan Berita Utama: Bitcoin down 13.8% at $41,399 menjadi sorotan utama pasar finansial global.\n• Geopolitik & Komoditas: USD/JPY Price Forecast: Bulls eye 162.00 despite intervention risk memengaruhi harga energi serta sentimen risiko investor.\n• Dampak ke USD & Emas: Dolar AS bergerak fluktuatif mengikuti ekspektasi suku bunga The Fed, sementara Emas mendapat dukungan dari permintaan lindung nilai.\n• Catatan Trader: Gunakan manajemen risiko ketat saat merespons volatilitas berita lintas sesi."
+    "correlationMap": "Korelasi berita lintas 12 sumber menghubungkan sentimen kebijakan moneter pada 'Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens' dengan dinamika komoditas dan geopolitik pada 'China CPI inflation cools as expected in Nov, PPI growth slows', yang bersama-sama menentukan arah DXY dan XAU/USD.",
+    "unifiedSummary": "• Ringkasan Berita Utama: Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens menjadi sorotan utama pasar finansial global.\n• Geopolitik & Komoditas: China CPI inflation cools as expected in Nov, PPI growth slows memengaruhi harga energi serta sentimen risiko investor.\n• Dampak ke USD & Emas: Dolar AS bergerak fluktuatif mengikuti ekspektasi suku bunga The Fed, sementara Emas mendapat dukungan dari permintaan lindung nilai.\n• Catatan Trader: Gunakan manajemen risiko ketat saat merespons volatilitas berita lintas sesi."
   }
 }

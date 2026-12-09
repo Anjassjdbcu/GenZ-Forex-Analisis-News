@@ -67,3 +67,34 @@ def clean_anti_slop(raw: str) -> str:
     if len(text) > 1:
         text = text[0].upper() + text[1:]
     return text
+
+ANTI_SLOP_SYSTEM_RULE = (
+    "Tulis analisis pasar langsung pada inti data, level harga, dan katalis makro "
+    "dalam bahasa Indonesia alami tanpa kalimat pembuka atau penutup klise AI."
+)
+
+
+import re as _re
+
+def clean_slop_text(text):
+    if not isinstance(text, str):
+        return text
+    cleaned = _re.sub(r"<think>[\s\S]*?</think>", "", text, flags=_re.IGNORECASE)
+    cleaned = _re.sub(r"[#*`]+", "", cleaned)
+    cleaned = _re.sub(
+        r"^(?:berikut adalah|penting untuk dicatat|dalam lanskap pasar|secara keseluruhan|kesimpulannya)[,:\s-]+",
+        "",
+        cleaned.strip(),
+        flags=_re.IGNORECASE,
+    )
+    return _re.sub(r"\s{2,}", " ", cleaned).strip()
+
+
+def clean_slop_payload(payload):
+    if isinstance(payload, str):
+        return clean_slop_text(payload)
+    if isinstance(payload, list):
+        return [clean_slop_payload(item) for item in payload]
+    if isinstance(payload, dict):
+        return {k: clean_slop_payload(v) for k, v in payload.items()}
+    return payload
