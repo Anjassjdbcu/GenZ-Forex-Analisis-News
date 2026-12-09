@@ -1,8 +1,25 @@
-/* === GENZ FOREX 3D WELCOME BANNER: STRICT THEME ISOLATION (v=90) === */
+/* === GENZ FOREX 3D WELCOME BANNER: UPGRADED & CACHE-CLEAN (v=95) === */
 (() => {
   "use strict";
 
+  // Bersihkan Service Worker & Cache lama agar tidak menumpuk dengan kode baru
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistrations().then((regs) => {
+      regs.forEach((reg) => reg.unregister().catch(() => {}));
+    }).catch(() => {});
+  }
+  if ("caches" in window) {
+    caches.keys().then((keys) => {
+      keys.forEach((k) => caches.delete(k).catch(() => {}));
+    }).catch(() => {});
+  }
+
+  let cachedUsername = "";
+  let forcedScene = "";
+
   function detectActiveScene() {
+    if (forcedScene) return forcedScene;
+
     const attrTheme = (
       document.documentElement.getAttribute("data-theme") ||
       document.body?.getAttribute("data-theme") ||
@@ -12,6 +29,18 @@
 
     if (attrTheme.includes("cyber") || cls.includes("cyber")) return "cyber";
     if (attrTheme.includes("sunset") || cls.includes("sunset")) return "sunset";
+
+    try {
+      const saved = (
+        localStorage.getItem("gf_theme") ||
+        localStorage.getItem("theme") ||
+        localStorage.getItem("genz_theme") ||
+        ""
+      ).toLowerCase();
+      if (saved.includes("cyber")) return "cyber";
+      if (saved.includes("sunset")) return "sunset";
+    } catch (_) {}
+
     return "dark";
   }
 
@@ -30,14 +59,19 @@
     const beforeParen = afterLabel.split("(")[0].trim();
     const candidate = beforeParen.replace(/keluar$/i, "").trim();
     if (candidate && candidate.length >= 2 && candidate.length <= 32) {
+      cachedUsername = candidate;
       return candidate;
     }
+    if (cachedUsername) return cachedUsername;
     try {
       const stored =
         localStorage.getItem("gf_username") ||
         localStorage.getItem("trader_username") ||
         localStorage.getItem("username");
-      if (stored && stored.trim()) return stored.trim();
+      if (stored && stored.trim()) {
+        cachedUsername = stored.trim();
+        return cachedUsername;
+      }
     } catch (_) {}
     return "Developer";
   }
@@ -84,8 +118,8 @@
       if (el.classList.contains("gf-welcome-card")) continue;
       const text = (el.textContent || "").replace(/\s+/g, " ").trim();
       if (!text.includes("Akun:") || !/keluar/i.test(text)) continue;
-      if (text.length > 140) continue;
-      if (el.offsetHeight >= 36 && el.offsetHeight <= 150) {
+      if (text.length > 150) continue;
+      if (el.offsetHeight >= 30 && el.offsetHeight <= 180) {
         return el;
       }
     }
@@ -93,14 +127,11 @@
   }
 
   function transformAccountBar() {
-    const existing = document.querySelector(".gf-welcome-card");
-    if (existing) {
-      syncSceneAttribute();
-      return true;
-    }
-
     const bar = findAccountBarContainer();
-    if (!bar) return false;
+    if (!bar) {
+      syncSceneAttribute();
+      return false;
+    }
 
     const username = extractTraderName(bar.textContent);
     const preservedBtns = Array.from(bar.querySelectorAll("button, a")).filter((btn) =>
@@ -120,23 +151,42 @@
     return true;
   }
 
+  function bindThemeClicks() {
+    document.addEventListener(
+      "click",
+      (e) => {
+        const el = e.target && e.target.closest ? e.target.closest("button, [role='button'], a") : null;
+        if (!el || el.closest("#liquidDock")) return;
+        const meta = `${el.id || ""} ${el.className || ""} ${el.getAttribute("aria-label") || ""} ${el.getAttribute("data-theme") || ""} ${el.title || ""}`.toLowerCase();
+
+        if (meta.includes("cyber")) {
+          forcedScene = "cyber";
+        } else if (meta.includes("sunset")) {
+          forcedScene = "sunset";
+        } else if (meta.includes("dark") || meta.includes("moon")) {
+          forcedScene = "dark";
+        }
+
+        if (forcedScene) {
+          setTimeout(syncSceneAttribute, 40);
+          setTimeout(syncSceneAttribute, 220);
+        }
+      },
+      true
+    );
+  }
+
   function boot() {
+    bindThemeClicks();
     transformAccountBar();
-    let tries = 0;
-    const interval = setInterval(() => {
-      tries += 1;
-      if (transformAccountBar() || tries > 35) {
-        clearInterval(interval);
-      }
+
+    setInterval(() => {
+      transformAccountBar();
     }, 350);
 
     if (document.body) {
       const obs = new MutationObserver(() => {
-        if (!document.querySelector(".gf-welcome-card")) {
-          transformAccountBar();
-        } else {
-          syncSceneAttribute();
-        }
+        transformAccountBar();
       });
       obs.observe(document.body, {
         childList: true,
@@ -146,14 +196,12 @@
       });
     }
 
-    obsHtml = new MutationObserver(syncSceneAttribute);
+    const obsHtml = new MutationObserver(syncSceneAttribute);
     obsHtml.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["data-theme", "class"]
     });
   }
-
-  let obsHtml;
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", boot);

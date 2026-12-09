@@ -1,4 +1,4 @@
-/* === GENZ FOREX ANTI-SLOP SANITIZER & REFINER (v=93) === */
+/* === GENZ FOREX ANTI-SLOP SANITIZER & REFINER (v=95) === */
 (() => {
   "use strict";
 
