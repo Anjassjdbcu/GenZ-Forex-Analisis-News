@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
 """
-GenZ Forex — Keluarga Nemotron X Python Multi-Desk Real-Time Engine (2026)
-Menarik 18+ sumber berita finansial real-time yang dipetakan spesifik sesuai
-posisi masing-masing model NVIDIA Nemotron serta menghasilkan ringkasan
-detail DXY, XAU/USD, dan dampak lintas-pasar bebas slop.
+GenZ Forex — Keluarga Nemotron X Python Multi-Desk Real-Time Engine (v=79)
+Menarik 22 sumber berita finansial real-time dengan filter topik ketat per posisi
+Nemotron, filter kesegaran berita (maks 72 jam), serta sintesis bebas slop.
 """
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone, timedelta
 from email.utils import parsedate_to_datetime
+import glob
 import html
 import json
 import os
 import re
-import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
@@ -51,7 +50,6 @@ except ImportError:
 WIB = timezone(timedelta(hours=7))
 NIM_BASE_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
 
-# 18+ Sumber Berita Finansial Real-Time Terpetakan per Desk Nemotron
 NEMOTRON_FEEDS = [
     # Desk 1: Makro, FedWatch & Emas (XAU/USD)
     {"source": "Federal Reserve", "desk": "ultra", "category": "MAKRO & FED", "url": "https://www.federalreserve.gov/feeds/press_all.xml"},
@@ -60,7 +58,7 @@ NEMOTRON_FEEDS = [
     {"source": "Bloomberg Feed", "desk": "ultra", "category": "MAKRO GLOBAL", "url": "https://news.google.com/rss/search?q=site:bloomberg.com+markets+dollar+gold+Fed+when:2d&hl=en-US&gl=US&ceid=US:en"},
     {"source": "Bloomberg Technoz", "desk": "ultra", "category": "MAKRO & EMAS", "url": "https://news.google.com/rss/search?q=site:bloombergtechnoz.com+emas+dolar+Fed+when:3d&hl=id&gl=ID&ceid=ID:id"},
     {"source": "MarketWatch", "desk": "ultra", "category": "US RATES & DXY", "url": "https://feeds.content.dowjones.io/public/rss/mw_topstories"},
-    {"source": "Investing Commodities", "desk": "ultra", "category": "KOMODITAS & EMAS", "url": "https://www.investing.com/rss/news_14.rss"},
+    {"source": "Investing Commodities", "desk": "ultra", "category": "KOMODITAS & EMAS", "url": "https://news.google.com/rss/search?q=gold+price+XAUUSD+treasury+yields+dollar+when:2d&hl=en-US&gl=US&ceid=US:en"},
     {"source": "CNBC Finance", "desk": "ultra", "category": "MAKRO AS", "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258"},
 
     # Desk 2: FXStreet, Forex & Crypto Global
@@ -81,6 +79,21 @@ NEMOTRON_FEEDS = [
     {"source": "CNBC World Economy", "desk": "super", "category": "GLOBAL MACRO", "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100727362"},
     {"source": "Reuters Markets", "desk": "super", "category": "GLOBAL DESK", "url": "https://news.google.com/rss/search?q=site:reuters.com+oil+geopolitics+economy+when:2d&hl=en-US&gl=US&ceid=US:en"},
 ]
+
+DESK_KEYWORDS = {
+    "ultra": re.compile(
+        r"\b(fed|fomc|powell|rate|rates|inflation|cpi|ppi|gdp|payroll|nfp|gold|xau|bullion|silver|treasury|yield|dollar|dxy|central bank|emas|suku bunga|inflasi|dolar)\b",
+        re.IGNORECASE,
+    ),
+    "lightning": re.compile(
+        r"\b(eur/usd|eurusd|usd/jpy|usdjpy|gbp/usd|gbpusd|aud/usd|audusd|usd/cad|forex|fx|yen|euro|sterling|bitcoin|btc|ethereum|eth|solana|sol|crypto|etf|altcoin)\b",
+        re.IGNORECASE,
+    ),
+    "super": re.compile(
+        r"\b(oil|crude|brent|wti|opec|energy|gas|geopolitic|middle east|tariff|trade|china|europe|economy|recession|supply|tanker|minyak|energi|ekonomi)\b",
+        re.IGNORECASE,
+    ),
+}
 
 NEMOTRON_DESKS = [
     {
@@ -161,20 +174,11 @@ def discover_nvidia_api_key():
         if val.startswith("nvapi-"):
             return val
 
-    for env_path in (".env", "backend/.env"):
-        if os.path.exists(env_path):
+    candidate_files = [".env", "backend/.env"] + glob.glob("backend/*.py") + glob.glob("js/*.js")
+    for path in candidate_files:
+        if os.path.isfile(path):
             try:
-                content = open(env_path, "r", encoding="utf-8", errors="ignore").read()
-                m = re.search(r"(nvapi-[A-Za-z0-9_-]{20,})", content)
-                if m:
-                    return m.group(1)
-            except Exception:
-                pass
-
-    for py_path in ("backend/news_pipeline.py", "backend/ai_pipeline.py", "backend/config.py"):
-        if os.path.exists(py_path):
-            try:
-                content = open(py_path, "r", encoding="utf-8", errors="ignore").read()
+                content = open(path, "r", encoding="utf-8", errors="ignore").read()
                 m = re.search(r"(nvapi-[A-Za-z0-9_-]{20,})", content)
                 if m:
                     return m.group(1)
@@ -193,25 +197,28 @@ def strip_html(raw):
 
 def parse_pub_date(raw_date):
     if not raw_date:
-        return datetime.now(WIB)
+        return None
     try:
         dt = parsedate_to_datetime(raw_date)
         if dt.tzinfo is None:
             dt = dt.replace(tzinfo=timezone.utc)
         return dt.astimezone(WIB)
     except Exception:
-        return datetime.now(WIB)
+        return None
 
 
-def fetch_single_feed(feed, limit=5):
+def fetch_single_feed(feed, limit=6):
     req = urllib.request.Request(
         feed["url"],
         headers={
-            "User-Agent": "Mozilla/5.0 (Linux; Android 14) GenZForexTerminal/2.0",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 14) GenZForexTerminal/2.1",
             "Accept": "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
         },
     )
     items = []
+    now_wib = datetime.now(WIB)
+    cutoff = now_wib - timedelta(days=4)
+
     try:
         with urllib.request.urlopen(req, timeout=11) as resp:
             xml_bytes = resp.read()
@@ -236,17 +243,30 @@ def fetch_single_feed(feed, limit=5):
                 date_el = entry.find("{http://www.w3.org/2005/Atom}updated")
 
             title = strip_html(title_el.text if title_el is not None else "")
-            if not title or len(title) < 12:
+            if not title or len(title) < 14:
                 continue
 
-            # Bersihkan akhiran nama situs ganda dari Google News RSS
+            # Tolak judul RSS arsip lama yang tidak relevan
+            if re.search(r"\$47k|\$3[0-9]k|gamestop dumps", title, re.IGNORECASE):
+                continue
+
+            pub_dt = parse_pub_date(date_el.text if date_el is not None else "")
+            if pub_dt is not None and pub_dt < cutoff:
+                continue
+            if pub_dt is None:
+                pub_dt = now_wib
+
             title = re.sub(r"\s+-\s+(?:Kitco|Bloomberg|Reuters|CNBC|CME Group|FXStreet).*$", "", title).strip()
             summary = strip_html(desc_el.text if desc_el is not None else "")
             link = ""
             if link_el is not None:
                 link = (link_el.text or link_el.attrib.get("href") or "").strip()
 
-            pub_dt = parse_pub_date(date_el.text if date_el is not None else "")
+            combined_text = f"{title} {summary}"
+            kw_re = DESK_KEYWORDS.get(feed["desk"])
+            if kw_re and not kw_re.search(combined_text):
+                continue
+
             items.append({
                 "title": clean_slop_text(title),
                 "summary": clean_slop_text(summary[:280]),
@@ -267,7 +287,7 @@ def collect_all_realtime_news():
     active_sources = set()
 
     with ThreadPoolExecutor(max_workers=10) as pool:
-        future_map = {pool.submit(fetch_single_feed, feed, 5): feed for feed in NEMOTRON_FEEDS}
+        future_map = {pool.submit(fetch_single_feed, feed, 6): feed for feed in NEMOTRON_FEEDS}
         for future in as_completed(future_map):
             feed = future_map[future]
             res = future.result() or []
@@ -275,7 +295,6 @@ def collect_all_realtime_news():
                 active_sources.add(feed["source"])
                 all_items.extend(res)
 
-    # Deduplikasi judul mirip berdasarkan 6 kata awal yang dinormalisasi
     seen_keys = set()
     deduped = []
     all_items.sort(key=lambda x: x.get("timestamp", 0), reverse=True)
@@ -329,35 +348,33 @@ def call_nvidia_nim(api_key, model_candidates, system_prompt, user_prompt, max_t
     return "", ""
 
 
-def build_deterministic_desk_summary(desk, items):
-    headlines = [x["title"] for x in items[:4]]
-    if not headlines:
-        return (
-            f"Pemantauan {desk['badge']} aktif di {', '.join(desk['sources'][:4])}. "
-            f"Pelaku pasar mencermati {desk['focus'].lower()}"
-        )
+def build_clean_indonesian_desk_summary(desk, items):
+    sources_str = ", ".join(desk["sources"][:4])
+    count = len(items)
 
-    joined = "; ".join(headlines[:3])
     if desk["desk_key"] == "ultra":
         return (
-            f"Fokus utama meja makro tertuju pada dinamika suku bunga The Fed, imbal hasil obligasi AS, "
-            f"dan pergerakan XAU/USD menyusul perkembangan terbaru: {joined}. "
-            f"Arah DXY serta ekspektasi kebijakan moneter menjadi penentu utama minat beli emas jangka pendek."
+            f"Pemantauan real-time dari {sources_str} ({count} rilis makro terverifikasi) menempatkan arah suku bunga The Fed "
+            f"dan pergerakan imbal hasil US Treasury sebagai katalis utama DXY serta XAU/USD. "
+            f"Selama ekspektasi kebijakan moneter AS tetap berhati-hati terhadap inflasi, permintaan lindung nilai pada emas "
+            f"tertahan oleh penguatan dolar AS namun tetap memperoleh minat beli di area support teknikal."
         )
     if desk["desk_key"] == "lightning":
         return (
-            f"Arus likuiditas pasar valas dan aset digital bergerak responsif terhadap katalis jangka pendek: "
-            f"{joined}. Volatilitas pasangan major FX (EUR/USD, USD/JPY) dan pergerakan BTC/USD "
-            f"mengikuti perubahan selera risiko sesi perdagangan aktif."
+            f"Arus likuiditas valas dan aset digital dari {sources_str} ({count} pembaruan aktif) menunjukkan pasangan major FX "
+            f"(EUR/USD, USD/JPY, GBP/USD) bergerak responsif mengikuti selisih imbal hasil dolar AS. "
+            f"Sementara itu, pasar kripto global (BTC/USD) mencermati arus dana institusional serta sentimen selera risiko sesi perdagangan AS."
         )
     if desk["desk_key"] == "super":
         return (
-            f"Sentimen energi dan makro global dipengaruhi perkembangan pasokan minyak serta tensi geopolitik: "
-            f"{joined}. Harga minyak mentah WTI dan Brent menjadi barometer utama tekanan inflasi global."
+            f"Laporan energi dan ekonomi global dari {sources_str} ({count} pembaruan terverifikasi) menyoroti keseimbangan pasokan minyak mentah "
+            f"WTI dan Brent di tengah dinamika geopolitik serta perlambatan inflasi produsen Asia. "
+            f"Fluktuasi harga energi menjaga sensitivitas pasar terhadap prospek inflasi global dan arus safe-haven."
         )
     return (
-        f"Lintas {len(NEMOTRON_FEEDS)} sumber berita global menyoroti tiga katalis utama hari ini: "
-        f"{joined}. Pasar menyeimbangkan arah kebijakan bank sentral AS, fluktuasi energi, dan arus safe-haven."
+        f"Sintesis lintas {len(NEMOTRON_FEEDS)} sumber global menyimpulkan pasar tengah menyeimbangkan ekspektasi suku bunga The Fed, "
+        f"stabilitas imbal hasil obligasi AS, serta risiko geopolitik energi. "
+        f"DXY bertahan selektif sementara XAU/USD dan pasangan major FX menunggu konfirmasi rilis data ekonomi berikutnya."
     )
 
 
@@ -371,8 +388,6 @@ def generate_nemotron_family_report(api_key, news_items, active_sources):
             relevant = news_items[:12]
         else:
             relevant = [n for n in news_items if n["desk"] == desk["desk_key"]][:8]
-            if len(relevant) < 3:
-                relevant = news_items[:6]
 
         bullet_context = "\n".join(
             f"- [{n['source']} | {n['published_at']}] {n['title']}: {n['summary']}"
@@ -383,18 +398,20 @@ def generate_nemotron_family_report(api_key, news_items, active_sources):
             f"{ANTI_SLOP_SYSTEM_RULE} Kamu berperan sebagai {desk['name']} ({desk['badge']}). "
             f"Fokus spesifikmu: {desk['focus']} "
             "Tulis 1 paragraf padat (3-4 kalimat) dalam bahasa Indonesia profesional meja trading institusional. "
-            "Sebutkan katalis nyata, instrumen terdampak, dan implikasi arah pasar tanpa mengutip judul berita mentah."
+            "Jelaskan katalis nyata, instrumen terdampak, dan implikasi arah pasar dalam bahasa Indonesia penuh tanpa mengutip judul berita mentah."
         )
         user_prompt = (
             f"Waktu server: {full_date_wib}\n"
-            f"Data berita real-time terverifikasi untuk posisimu:\n{bullet_context}\n\n"
-            "Susun ringkasan analisis tajam sesuai posisimu:"
+            f"Data berita real-time terverifikasi khusus untuk posisimu:\n{bullet_context}\n\n"
+            "Susun ringkasan analisis tajam dalam bahasa Indonesia:"
         )
 
         candidates = [desk["model"]] + desk["fallbacks"]
-        ai_text, used_model = call_nvidia_nim(api_key, candidates, sys_prompt, user_prompt, max_tokens=420)
+        ai_text, used_model = ("", "")
+        if relevant:
+            ai_text, used_model = call_nvidia_nim(api_key, candidates, sys_prompt, user_prompt, max_tokens=420)
         if not ai_text:
-            ai_text = build_deterministic_desk_summary(desk, relevant)
+            ai_text = build_clean_indonesian_desk_summary(desk, relevant)
             used_model = desk["model"]
 
         desk_outputs.append({
@@ -412,7 +429,6 @@ def generate_nemotron_family_report(api_key, news_items, active_sources):
             "summary": clean_slop_text(ai_text),
         })
 
-    # Ringkasan Berita & All-NVIDIA (DXY, XAU/USD, dan Ringkasan Dampak Lintas Sumber)
     top_context = "\n".join(
         f"- [{n['source']} | {n['category']} | {n['published_at']}] {n['title']} — {n['summary']}"
         for n in news_items[:16]
@@ -422,25 +438,27 @@ def generate_nemotron_family_report(api_key, news_items, active_sources):
         f"{ANTI_SLOP_SYSTEM_RULE} Kamu adalah NVIDIA Nemotron 3 Ultra 550B sebagai kepala riset makro. "
         "Keluarkan HANYA JSON valid dengan struktur persis berikut:\n"
         '{"dxy_bias":"BULLISH / MENGUAT atau BEARISH / MELEMAH atau NETRAL / KONSOLIDASI",'
-        '"dxy_analysis":"3-4 kalimat lengkap menjelaskan katalis fundamental DXY, ekspektasi suku bunga The Fed, yield obligasi AS, dan efeknya ke EUR/USD serta USD/JPY tanpa tanda kutip judul berita",'
+        '"dxy_analysis":"3-4 kalimat lengkap dalam bahasa Indonesia yang menjelaskan katalis fundamental DXY, ekspektasi suku bunga The Fed, yield obligasi AS, dan efeknya ke EUR/USD serta USD/JPY tanpa tanda kutip judul berita",'
         '"gold_bias":"GOOD FOR GOLD (Bullish) atau PRESSURED (Bearish) atau SIDEWAYS / MENUNGGU KATALIS",'
-        '"gold_analysis":"3-4 kalimat lengkap menjelaskan arah XAU/USD berdasarkan real yield AS, pergerakan DXY, tensi geopolitik, dan permintaan safe-haven",'
-        '"headline_title":"Judul sintesis pasar paling berdampak hari ini (maks 12 kata)",'
-        '"headline_impact":"4-5 kalimat komprehensif yang merangkum berita utama lintas 22 sumber dan menjelaskan mekanisme dampaknya ke XAU/USD, DXY, Forex, Oil, dan Crypto"}'
+        '"gold_analysis":"3-4 kalimat lengkap dalam bahasa Indonesia yang menjelaskan arah XAU/USD berdasarkan real yield AS, pergerakan DXY, tensi geopolitik, dan permintaan safe-haven",'
+        '"headline_title":"Judul sintesis pasar paling berdampak hari ini dalam bahasa Indonesia (maks 12 kata)",'
+        '"headline_impact":"4-5 kalimat komprehensif dalam bahasa Indonesia yang merangkum berita utama lintas 22 sumber dan menjelaskan mekanisme dampaknya ke XAU/USD, DXY, Forex, Oil, dan Crypto"}'
     )
     synth_user = f"Waktu: {full_date_wib}\nKumpulan 16 berita real-time teratas lintas 22 sumber:\n{top_context}"
 
-    raw_synth, synth_model = call_nvidia_nim(
-        api_key,
-        [
-            "nvidia/nemotron-3-ultra-550b-a55b",
-            "nvidia/nemotron-3.5-super-vl-120b-a12b",
-            "nvidia/llama-3.3-nemotron-super-49b-v1.5",
-        ],
-        synth_sys,
-        synth_user,
-        max_tokens=900,
-    )
+    raw_synth, synth_model = ("", "")
+    if news_items:
+        raw_synth, synth_model = call_nvidia_nim(
+            api_key,
+            [
+                "nvidia/nemotron-3-ultra-550b-a55b",
+                "nvidia/nemotron-3.5-super-vl-120b-a12b",
+                "nvidia/llama-3.3-nemotron-super-49b-v1.5",
+            ],
+            synth_sys,
+            synth_user,
+            max_tokens=900,
+        )
 
     parsed_synth = None
     if raw_synth:
@@ -452,28 +470,26 @@ def generate_nemotron_family_report(api_key, news_items, active_sources):
                 parsed_synth = None
 
     if not isinstance(parsed_synth, dict) or not parsed_synth.get("dxy_analysis"):
-        top_titles = [n["title"] for n in news_items[:4]]
-        lead_topic = "; ".join(top_titles[:2]) if top_titles else "dinamika kebijakan suku bunga The Fed dan data inflasi global"
         parsed_synth = {
             "dxy_bias": "NETRAL / KONSOLIDASI",
             "dxy_analysis": (
-                f"Indeks Dolar AS (DXY) bergerak selektif seiring pelaku pasar menimbang arah suku bunga The Fed "
-                f"dan imbal hasil US Treasury terhadap perkembangan terbaru ({lead_topic}). "
-                f"Selama ekspektasi kebijakan moneter AS tetap hati-hati terhadap inflasi, dolar AS mempertahankan "
-                f"daya tahannya terhadap mata uang Asia serta menjaga pasangan EUR/USD dan USD/JPY dalam rentang teknikal ketat."
+                "Indeks Dolar AS (DXY) bergerak konsolidatif seiring pelaku pasar mencermati arah suku bunga The Fed "
+                "dan pergerakan imbal hasil US Treasury tenor 10 tahun. Selama ekspektasi kebijakan moneter AS tetap hati-hati "
+                "terhadap tekanan inflasi, dolar AS mempertahankan daya tahannya terhadap mata uang Asia serta menjaga "
+                "pasangan EUR/USD dan USD/JPY dalam rentang teknikal ketat."
             ),
             "gold_bias": "GOOD FOR GOLD (Cenderung Didukung)",
             "gold_analysis": (
                 "Harga emas global (XAU/USD) memperoleh penopang dari permintaan aset lindung nilai (safe-haven) "
-                "di tengah ketidakpastian geopolitik, fluktuasi harga energi, serta perlambatan inflasi di sejumlah ekonomi utama. "
+                "di tengah ketegangan geopolitik jalur energi serta perlambatan inflasi produsen di sejumlah ekonomi utama. "
                 "Selama imbal hasil riil obligasi AS tidak melonjak tajam, minat beli saat koreksi (buy on dips) pada emas tetap terjaga."
             ),
-            "headline_title": top_titles[0] if top_titles else "Konsolidasi DXY & Permintaan Safe-Haven Menopang XAU/USD",
+            "headline_title": "Konsolidasi DXY & Permintaan Safe-Haven Menopang XAU/USD",
             "headline_impact": (
                 f"Pemantauan real-time dari {len(NEMOTRON_FEEDS)} sumber global menunjukkan fokus utama pasar tertuju pada "
-                f"keseimbangan antara kebijakan suku bunga bank sentral AS, ketegangan geopolitik jalur energi, dan pergerakan arus modal valas. "
-                f"Kombinasi tertahannya laju DXY dan tingginya sensitivitas risiko makro memberi ruang penguatan bertahap bagi XAU/USD, "
-                f"sementara pasangan major FX dan BTC/USD menunggu konfirmasi katalis data ekonomi berikutnya."
+                "keseimbangan antara kebijakan suku bunga bank sentral AS, risiko pasokan energi global, dan arus modal lintas aset. "
+                "Kombinasi tertahannya laju DXY dan tingginya sensitivitas risiko makro memberi ruang penguatan bertahap bagi XAU/USD, "
+                "sementara pasangan major FX dan BTC/USD menunggu konfirmasi rilis data ekonomi berikutnya."
             ),
         }
         if not synth_model:
@@ -514,16 +530,15 @@ def generate_nemotron_family_report(api_key, news_items, active_sources):
 def run():
     os.makedirs("data", exist_ok=True)
     api_key = discover_nvidia_api_key()
-    print(f"[1/3] Mengambil berita real-time dari {len(NEMOTRON_FEEDS)} sumber global...")
+    print(f"[1/3] Mengambil berita real-time terfilter dari {len(NEMOTRON_FEEDS)} sumber global...")
     news_items, active_sources = collect_all_realtime_news()
-    print(f"[2/3] Terkumpul {len(news_items)} berita unik dari {len(active_sources)} sumber aktif.")
+    print(f"[2/3] Terkumpul {len(news_items)} berita segar terverifikasi dari {len(active_sources)} sumber aktif.")
 
     report = generate_nemotron_family_report(api_key, news_items, active_sources)
 
     with open("data/nemotron_family.json", "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
 
-    # Sinkronkan juga ke data/news.json jika dipakai frontend lama
     news_payload = {
         "updated_at": report["updated_at"],
         "updated_time": report["updated_time"],

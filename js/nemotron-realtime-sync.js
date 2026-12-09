@@ -1,4 +1,4 @@
-/* === GENZ FOREX: KELUARGA NEMOTRON & RINGKASAN ALL-NVIDIA REAL-TIME SYNC (v=78) === */
+/* === GENZ FOREX: ISOLATED SLIDE SYNC FOR KELUARGA NEMOTRON & ALL-NVIDIA (v=79) === */
 (() => {
   "use strict";
 
@@ -55,52 +55,81 @@
       .trim();
   }
 
+  /* Temukan container SATU slide saja — berhenti sebelum menyentuh wrapper multi-slide */
+  function findIsolatedSlide(titleNode) {
+    let cur = titleNode.parentElement;
+    let best = cur;
+    while (cur && cur !== document.body) {
+      const txt = cur.textContent || "";
+      const titleMatches = txt.match(/NVIDIA\s+Nemotron\s+(?:3\s+Ultra\s+550B|3\.5\s+Lightning|3\.5\s+Super|Bolt\s*&\s*Nano)/gi) || [];
+      if (titleMatches.length > 1) {
+        break;
+      }
+      best = cur;
+      if (txt.includes("RINGKASAN NVIDIA NEMOTRON")) {
+        return cur;
+      }
+      cur = cur.parentElement;
+    }
+    return best;
+  }
+
   function hydrateNemotronCards(report) {
     if (!report || !Array.isArray(report.desks)) return;
 
-    const allHeadings = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, span"));
     const totalSources = report.total_sources || 22;
     const updatedTime = report.updated_time || "";
+    const allHeadings = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, span"));
 
     for (const cfg of DESK_CONFIG) {
       const deskData = report.desks.find((d) => d.desk_key === cfg.key);
       if (!deskData) continue;
 
       const titleNode = allHeadings.find((el) => {
-        if (el.children.length > 2) return false;
+        if (el.children.length > 3) return false;
         const txt = (el.textContent || "").trim();
         return cfg.match.test(txt) && !txt.startsWith("RINGKASAN");
       });
 
       if (!titleNode) continue;
-      const card = titleNode.closest("article, section, div[class]")?.parentElement?.closest("article, section, div[class]") || titleNode.closest("article, section, div[class]");
-      if (!card) continue;
+      const slide = findIsolatedSlide(titleNode);
+      if (!slide) continue;
 
-      // Perbarui info waktu & jumlah sumber (dari 12 Sumber -> 22 Sumber)
-      card.querySelectorAll("p, span, div").forEach((el) => {
-        if (el.children.length > 0) return;
-        const t = (el.textContent || "").trim();
-        if (t.includes("12 Sumber")) {
-          el.textContent = updatedTime
-            ? `Auto 2 Jam (${updatedTime}) • ${totalSources} Sumber`
-            : t.replace("12 Sumber", `${totalSources} Sumber`);
+      // 1. Perbarui subtitle di bawah judul (pulihkan jika sempat tertimpa ringkasan panjang)
+      const headerZone = titleNode.parentElement;
+      if (headerZone) {
+        const subMeta = Array.from(headerZone.querySelectorAll("p, span, div")).find(
+          (el) => el !== titleNode && !titleNode.contains(el) && el.children.length === 0
+        );
+        if (subMeta) {
+          subMeta.style.display = "";
+          subMeta.textContent = updatedTime
+            ? `Auto 2 Jam (${updatedTime}) • ${totalSources} Sumber • Geser →`
+            : `Auto 2 Jam • ${totalSources} Sumber • Geser →`;
         }
-        if (/^NVIDIA\s*\(NEMOTRON/i.test(t)) {
-          el.textContent = deskData.model_label || cfg.modelLabel;
-        }
-      });
+      }
 
-      // Perbarui pill sumber berita sesuai spesialisasi desk masing-masing
-      const pillSamples = Array.from(card.querySelectorAll("span, div, button")).filter((el) => {
+      // 2. Perbarui pill sumber berita HANYA di dalam slide ini
+      const knownPillLabels = new Set([
+        "Investing.com", "Bloomberg Technoz", "Bloomberg Feed", "CME Group",
+        "The Feed", "CNBC", "FXStreet", "Crypto Global", "Forex Global",
+        "MarketWatch", "Economy Global", "FedWatch", "Federal Reserve",
+        "Kitco Gold", "Investing Commodities", "CNBC Finance", "FXStreet News",
+        "FXStreet Analysis", "Investing Forex", "CoinDesk", "Cointelegraph",
+        "Decrypt", "Investing Crypto", "OilPrice.com", "Investing Energy",
+        "Al Jazeera Global", "BBC World Business", "CNBC World Economy", "Reuters Markets"
+      ]);
+
+      const pillElements = Array.from(slide.querySelectorAll("span, div, button")).filter((el) => {
         if (el.children.length > 0) return false;
-        const txt = (el.textContent || "").trim();
-        return ["Investing.com", "Bloomberg Technoz", "CME Group", "FXStreet", "FedWatch"].includes(txt);
+        if (headerZone && headerZone.contains(el)) return false;
+        return knownPillLabels.has((el.textContent || "").trim());
       });
 
-      if (pillSamples.length > 0) {
-        const pillContainer = pillSamples[0].parentElement;
-        const sampleClass = pillSamples[0].className;
-        const sampleStyle = pillSamples[0].getAttribute("style") || "";
+      if (pillElements.length > 0) {
+        const pillContainer = pillElements[0].parentElement;
+        const sampleClass = pillElements[0].className;
+        const sampleStyle = pillElements[0].getAttribute("style") || "";
         const sourceList = Array.isArray(deskData.sources) && deskData.sources.length ? deskData.sources : cfg.sources;
 
         pillContainer.innerHTML = sourceList
@@ -112,21 +141,31 @@
           .join("");
       }
 
-      // Perbarui paragraf ringkasan khusus desk tersebut
-      const summaryHeading = Array.from(card.querySelectorAll("p, span, div, h4")).find((el) =>
+      // 3. Perbarui model label & isi ringkasan HANYA di dalam kotak RINGKASAN bawah slide ini
+      const summaryHeading = Array.from(slide.querySelectorAll("p, span, div, h4")).find((el) =>
         /^RINGKASAN NVIDIA NEMOTRON/i.test((el.textContent || "").trim())
       );
+
       if (summaryHeading && summaryHeading.parentElement) {
-        const paragraphs = Array.from(summaryHeading.parentElement.querySelectorAll("p, div")).filter((el) => {
-          if (el === summaryHeading || el.children.length > 0) return false;
+        const summaryBox = summaryHeading.parentElement;
+
+        const modelNode = Array.from(summaryBox.querySelectorAll("p, span, div")).find((el) =>
+          /^NVIDIA\s*\(/i.test((el.textContent || "").trim())
+        );
+        if (modelNode) {
+          modelNode.style.display = "";
+          modelNode.textContent = deskData.model_label || cfg.modelLabel;
+        }
+
+        const bodyCandidates = Array.from(summaryBox.querySelectorAll("p, div")).filter((el) => {
+          if (el === summaryHeading || el === modelNode || el.children.length > 0) return false;
           const t = (el.textContent || "").trim();
-          return t.length > 40 && !/^NVIDIA\s*\(/i.test(t) && !/^Ringkasan AI Aktif/i.test(t);
+          return !/^Ringkasan AI Aktif/i.test(t) && !/^RINGKASAN NVIDIA/i.test(t);
         });
-        if (paragraphs.length > 0 && deskData.summary) {
-          paragraphs[0].textContent = cleanText(deskData.summary);
-          for (let i = 1; i < paragraphs.length; i++) {
-            paragraphs[i].style.display = "none";
-          }
+
+        if (bodyCandidates.length > 0 && deskData.summary) {
+          bodyCandidates[0].style.display = "";
+          bodyCandidates[0].textContent = cleanText(deskData.summary);
         }
       }
     }
@@ -145,21 +184,23 @@
     const section = headerNode.closest("section, article, div[class]")?.parentElement || headerNode.parentElement;
     if (!section) return;
 
-    // Update subtitle model ke nemotron-3-ultra-550b-a55b
+    // Pastikan tidak menyentuh kartu slide Nemotron di atasnya
     section.querySelectorAll("p, span, div").forEach((el) => {
       if (el.children.length > 0) return;
+      if (el.closest("[data-nemotron-slide]") || (el.parentElement && /Nemotron\s+(?:3|3\.5|Bolt)/i.test(el.parentElement.textContent || ""))) {
+        return;
+      }
       const t = (el.textContent || "").trim();
-      if (t.includes("llama-3.3-nemotron") || t.includes("Auto 2 Jam (")) {
+      if (t.includes("llama-3.3-nemotron") || /^Update\s+\d{2}\.\d{2}\s+WIB/i.test(t)) {
         const timeStr = synth.updated_time || report.updated_time || "Real-Time";
         const modelStr = synth.model_label || "nemotron-3-ultra-550b-a55b";
         el.textContent = `Update ${timeStr} • Auto 2 Jam (${modelStr})`;
       }
-      if (t.includes("RINGKASAN BERITA UTAMA 12 SUMBER")) {
+      if (/RINGKASAN BERITA UTAMA \d+ SUMBER/i.test(t)) {
         el.textContent = `RINGKASAN BERITA UTAMA ${report.total_sources || 22} SUMBER & PENJELASAN DAMPAKNYA`;
       }
     });
 
-    // Update kotak ARAH DOLAR AS (USD / DXY)
     const dxyLabel = Array.from(section.querySelectorAll("p, span, div")).find((el) =>
       /ARAH DOLAR AS\s*\(USD\s*\/\s*DXY\)/i.test((el.textContent || "").trim())
     );
@@ -172,7 +213,6 @@
       if (texts[1] && synth.dxy.analysis) texts[1].textContent = cleanText(synth.dxy.analysis);
     }
 
-    // Update kotak ARAH EMAS (XAU/USD)
     const goldLabel = Array.from(section.querySelectorAll("p, span, div")).find((el) =>
       /ARAH EMAS\s*\(XAU\/USD\)/i.test((el.textContent || "").trim())
     );
@@ -185,7 +225,6 @@
       if (texts[1] && synth.gold.analysis) texts[1].textContent = cleanText(synth.gold.analysis);
     }
 
-    // Update kotak RINGKASAN BERITA UTAMA & PENJELASAN DAMPAKNYA
     const impactHeader = Array.from(section.querySelectorAll("p, span, div")).find((el) =>
       /RINGKASAN BERITA UTAMA .* PENJELASAN DAMPAKNYA/i.test((el.textContent || "").trim())
     );
@@ -219,8 +258,8 @@
 
   function boot() {
     syncNemotronData();
-    setTimeout(syncNemotronData, 1200);
-    setTimeout(syncNemotronData, 3200);
+    setTimeout(syncNemotronData, 1000);
+    setTimeout(syncNemotronData, 2800);
   }
 
   if (document.readyState === "loading") {
