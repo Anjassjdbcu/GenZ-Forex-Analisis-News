@@ -95,7 +95,6 @@
       if (topCard && topCard.innerHTML.includes("Free")) {
         topCard.innerHTML = topCard.innerHTML.replace(
           /\(Free[^)]*\)/i,
-          `<span style="color:#34d399;font-weight:700;">(DEVELOPER • VVIP UNLIMITED)</span>`
         );
       }
     };
@@ -126,7 +125,6 @@
     const email = (user.email || "").toLowerCase();
     isDev = email === DEV_EMAIL;
 
-    // 1. Jika Developer (anjassghhbv@gmail.com): paksa role='dev' & active_plan='DEVELOPER • VVIP UNLIMITED'
     if (isDev) {
     statCard?.classList.add("gzfx-is-dev");
   } else {

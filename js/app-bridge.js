@@ -313,8 +313,7 @@
     if (!topCard) return;
     const status = window.GenzDB.getAccessStatus(profile);
     topCard.innerHTML = `
-      <span class="text-xs theme-muted">Akun: <strong style="color:var(--text-main)">${esc(profile.username)}</strong> (${esc(status.label)})</span>
-      <button type="button" id="btnQuickLogout" class="px-2.5 py-1 rounded-full theme-sub text-[10px] font-bold tracking-wider">KELUAR</button>
+      
     `;
     const outBtn = document.getElementById('btnQuickLogout');
     if (outBtn) {
