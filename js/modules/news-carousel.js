@@ -78,7 +78,7 @@
   const STYLE_ID = "gfxc-news-carousel-style";
   const CAROUSEL_ID = "gfxc-news-swiper-root";
   const TICKER_ID = "gfxc-bloomberg-fixed-bar";
-  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v22";
+  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v23";
   try {
     localStorage.removeItem("gfxc_news_all_nvidia_cache_v21");
     const prevRaw = localStorage.getItem(CACHE_KEY);
@@ -247,7 +247,7 @@
       },
     ],
     masterSlide: {
-      status: "Auto-Update 1 Jam • 12-Source All-NVIDIA NIM",
+      status: "Auto-Update 2 Jam • 12-Source All-NVIDIA NIM",
       activeSynthesizerModel: "Llama-3.3-Nemotron-Super-49B",
       usdVerdict: "MENYELARASKAN DATA...",
       usdDirection: "NEUTRAL",
@@ -257,7 +257,7 @@
       goldReason: "Menganalisis arah DXY, imbal hasil obligasi AS, FXStreet & sentimen geopolitik/emas...",
       majorEvents: [
         {
-          event: "CPI / PPI / NFP / PMI / CME FedWatch",
+          event: "6 Sektor Makro Utama (Tenaga Kerja, Inflasi, GDP/PMI, Konsumsi, FOMC, CME FedWatch)",
           usdImpact: "PROSES NVIDIA",
           goldImpact: "PROSES NVIDIA",
           note: "Memetakan detail rilis berita besar dari 12 sumber beserta mekanisme dampaknya terhadap Dolar AS dan Emas.",
@@ -1474,7 +1474,7 @@
 
       // Tarik seluruh 12 sumber berita secara paralel dengan fallback URL per sumber
       ...multiSourceFeeds.map(async (src) => {
-        for (const url of src.urls) {
+        for (const url of (src.urls || []).slice(0, 2)) {
           const rawList = await fetchRssItemsDual(url);
           if (!rawList.length) continue;
 
@@ -1538,7 +1538,7 @@
     const endpoints = Array.from(
       new Set([...(Array.isArray(pools.nvidiaProxies) ? pools.nvidiaProxies : []), nimTarget])
     );
-    const candidates = getDomainModelCandidates(domainKey, pools.nvidiaModelsFromDb);
+    const candidates = getDomainModelCandidates(domainKey, pools.nvidiaModelsFromDb).slice(0, 2);
 
     for (const apiKey of pools.nvidia) {
       for (const model of candidates) {
@@ -1552,7 +1552,10 @@
               headers.apikey = sbAnon;
             }
 
-            const res = await fetch(ep, {
+            const nimCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const nimTimer = nimCtrl ? setTimeout(() => nimCtrl.abort(), 8500) : null;
+        const res = await fetch(ep, {
+          signal: nimCtrl ? nimCtrl.signal : undefined,
               method: "POST",
               headers,
               body: JSON.stringify({
@@ -1859,7 +1862,7 @@ ATURAN WAJIB:
       if (parsedMaster.goldVerdict) state.masterSlide.goldVerdict = parsedMaster.goldVerdict;
       if (parsedMaster.goldReason) state.masterSlide.goldReason = parsedMaster.goldReason;
       if (Array.isArray(parsedMaster.majorEvents) && parsedMaster.majorEvents.length) {
-        state.masterSlide.majorEvents = parsedMaster.majorEvents.slice(0, 4).map((ev) => ({
+        state.masterSlide.majorEvents = parsedMaster.majorEvents.slice(0, 6).map((ev) => ({
           event: ev.event || "Rilis Ekonomi Utama",
           usdImpact: ev.usdImpact || "PANTAU RILIS",
           goldImpact: ev.goldImpact || "PANTAU RILIS",
@@ -1903,7 +1906,7 @@ ATURAN WAJIB:
 
     const jamStr = state.lastUpdatedTs
       ? new Date(state.lastUpdatedTs).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB"
-      : "Auto 1 Jam";
+      : "Auto 2 Jam";
 
     const activeSet = new Set(state.feedSourcesActive.map((x) => x.toLowerCase()));
     const sourcesHtml = ALL_12_FEED_LABELS.map((s) => {
@@ -2005,7 +2008,7 @@ ATURAN WAJIB:
 
         <div class="gfxc-major-events-box">
           <div style="font-size:10px;font-weight:800;letter-spacing:0.3px;color:#fcd34d;">
-            DETEKSI NEWS BESAR 12 SUMBER (CPI • PPI • NFP • PMI • CME FEDWATCH)
+            PENJELASAN RINGKASAN NEWS BESAR YANG BERDAMPAK KE MARKET
           </div>
           ${majorEventsHtml}
         </div>
