@@ -498,22 +498,45 @@
     if (gate) gate.classList.remove('hidden');
   }
 
-  window.addEventListener('DOMContentLoaded', async () => {
-    if (!window.GenzDB) return;
-    window.GenzDB.init();
+  window.lockApp = lockApp;
+  window.unlockApp = unlockApp;
 
+  window.addEventListener('DOMContentLoaded', async () => {
+    if (!window.GenzDB) {
+      lockApp();
+      return;
+    }
+    window.GenzDB.init();
     if (window.GenzDB.sb) {
+      try {
+        const { data } = await window.GenzDB.sb.auth.getSession();
+        if (data && data.session && data.session.user) {
+          const prof = await window.GenzDB.getProfile();
+          if (prof) {
+            unlockApp(prof);
+          } else {
+            unlockApp({
+              id: data.session.user.id,
+              email: data.session.user.email,
+              username: (data.session.user.email || 'user').split('@')[0],
+              role: 'trial',
+              trial_expires_at: new Date(Date.now() + 7 * 86400000).toISOString()
+            });
+          }
+        } else {
+          lockApp();
+        }
+      } catch (_) {
+        lockApp();
+      }
       window.GenzDB.sb.auth.onAuthStateChange(async (event, session) => {
-        if (session?.user) {
+        if (session && session.user) {
           const prof = await window.GenzDB.getProfile();
           if (prof) unlockApp(prof);
+        } else if (event === 'SIGNED_OUT') {
+          lockApp();
         }
       });
-    }
-
-    const profile = await window.GenzDB.getProfile();
-    if (profile) {
-      unlockApp(profile);
     } else {
       lockApp();
     }
