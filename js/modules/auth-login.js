@@ -11,7 +11,7 @@
     if (/officialzainstore\.my\.id$/i.test(window.location.hostname)) {
       return window.location.origin + "/";
     }
-    return "https://www.officialzainstore.my.id/";
+    return "https://www.zainstore.my.id/";
   }
 
   function getSbClient() {
@@ -102,6 +102,7 @@
   }
 
   function openLoginScreen() {
+    if (typeof window.lockApp === "function") return window.lockApp();
     if (typeof window.openAuthModal === "function") return window.openAuthModal();
     if (typeof window.openLoginModal === "function") return window.openLoginModal();
     if (typeof window.showLoginModal === "function") return window.showLoginModal();
@@ -141,6 +142,7 @@
     }
 
     clearAllAuthStorage();
+    if (typeof window.lockApp === "function") window.lockApp();
 
     document.querySelectorAll("div, span, p").forEach((el) => {
       if (el.children.length === 0 && /akun:\s*anjas/i.test(el.textContent || "")) {

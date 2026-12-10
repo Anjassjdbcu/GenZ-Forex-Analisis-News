@@ -1,5 +1,9 @@
 (function () {
   let authMode = 'signin';
+  let otpPendingEmail = '';
+  let otpPendingType = 'email';
+  let otpResendSec = 0;
+  let otpResendTimer = null;
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -27,6 +31,11 @@
     const st = document.createElement('style');
     st.id = 'genzAuthStyles';
     st.textContent = `
+      #genzAuthGate.hidden { display: none !important; }
+      .auth-otp-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; margin: 10px 0 14px; }
+      .auth-otp-digit { width: 100%; height: 48px; text-align: center; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; border-radius: 12px; border: 1px solid rgba(148,163,184,0.3); background: rgba(15,23,42,0.85); color: #fff; outline: none; }
+      .auth-otp-digit:focus { border-color: #38bdf8; }
+      .auth-otp-alt-btn { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(56,189,248,0.35); background: rgba(56,189,248,0.1); color: #7dd3fc; font-size: 12.5px; font-weight: 600; cursor: pointer; }
       #genzAuthGate {
         position: fixed;
         inset: 0;
@@ -170,6 +179,42 @@
             <div class="flex-1 h-px" style="background:rgba(148,163,184,0.25);"></div>
           </div>
 
+          <!-- TOMBOL MASUK CEPAT VIA KODE OTP EMAIL -->
+          ${authMode !== 'otp-verify' ? `
+            <button type="button" id="btnSwitchEmailOtp" class="auth-otp-alt-btn">
+              ${authMode === 'otp-request' ? 'Kembali ke Login Password' : 'Masuk / Daftar dengan Kode OTP Email (6 Digit)'}
+            </button>
+          ` : ''}
+
+          ${authMode === 'otp-verify' ? `
+            <div class="space-y-3">
+              <div class="text-xs theme-muted" style="line-height:1.5;">
+                Kode OTP 6 digit telah dikirim ke <strong style="color:#38bdf8;">${esc(otpPendingEmail)}</strong>. Periksa Kotak Masuk atau folder Spam.
+              </div>
+              <div class="auth-otp-grid">
+                <input class="auth-otp-digit" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="1" />
+                <input class="auth-otp-digit" type="text" inputmode="numeric" maxlength="1" />
+                <input class="auth-otp-digit" type="text" inputmode="numeric" maxlength="1" />
+                <input class="auth-otp-digit" type="text" inputmode="numeric" maxlength="1" />
+                <input class="auth-otp-digit" type="text" inputmode="numeric" maxlength="1" />
+                <input class="auth-otp-digit" type="text" inputmode="numeric" maxlength="1" />
+              </div>
+              <button type="button" id="btnVerifyOtpSubmit" class="auth-submit-btn">Verifikasi 6 Digit OTP</button>
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <button type="button" id="btnResendOtp" class="text-xs font-medium underline" style="color:#38bdf8;">Kirim Ulang Kode</button>
+                <button type="button" id="btnCancelOtp" class="text-xs theme-muted underline">Ganti Email / Kembali</button>
+              </div>
+            </div>
+          ` : authMode === 'otp-request' ? `
+            <form id="genzOtpRequestForm" class="space-y-3">
+              <div class="space-y-1">
+                <label class="block text-xs font-semibold">Alamat Email Aktif</label>
+                <input id="authOtpEmailInput" type="email" required placeholder="nama@gmail.com" value="${esc(otpPendingEmail)}" class="auth-input" />
+              </div>
+              <p class="text-[11px] theme-muted">Kode verifikasi 6 digit akan dikirim langsung ke email kamu.</p>
+              <button type="submit" id="btnSendOtpSubmit" class="auth-submit-btn">Kirim Kode OTP 6 Digit</button>
+            </form>
+          ` : `
           <!-- FORM EMAIL / USERNAME -->
           <form id="genzMainAuthForm" class="space-y-3">
             ${isSignUp ? `
@@ -204,17 +249,131 @@
               ${isSignUp ? 'Create account' : 'Sign in'}
             </button>
           </form>
+          `}
         </div>
       </div>
     `;
 
-    document.getElementById('btnToggleAuthMode').onclick = () => {
-      authMode = authMode === 'signin' ? 'signup' : 'signin';
-      renderAuthGate();
-    };
+    const toggleModeBtn = document.getElementById('btnToggleAuthMode');
+    if (toggleModeBtn) {
+      toggleModeBtn.onclick = () => {
+        authMode = authMode === 'signin' ? 'signup' : 'signin';
+        renderAuthGate();
+      };
+    }
+    const switchOtpBtn = document.getElementById('btnSwitchEmailOtp');
+    if (switchOtpBtn) {
+      switchOtpBtn.onclick = () => {
+        authMode = authMode === 'otp-request' ? 'signin' : 'otp-request';
+        renderAuthGate();
+      };
+    }
+    const otpReqForm = document.getElementById('genzOtpRequestForm');
+    if (otpReqForm) {
+      otpReqForm.onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btnSendOtpSubmit');
+        const em = document.getElementById('authOtpEmailInput').value.trim().toLowerCase();
+        btn.disabled = true;
+        try {
+          await window.GenzDB.sendEmailOtp(em);
+          otpPendingEmail = em;
+          otpPendingType = 'email';
+          authMode = 'otp-verify';
+          renderAuthGate();
+          showAuthToast('Kode OTP 6 digit terkirim ke ' + em + '.');
+        } catch (err) {
+          showAuthToast(err.message || 'Gagal mengirim kode OTP.', true);
+        } finally {
+          btn.disabled = false;
+        }
+      };
+    }
+    const otpBoxes = Array.from(gate.querySelectorAll('.auth-otp-digit'));
+    if (otpBoxes.length === 6) {
+      otpBoxes[0].focus();
+      otpBoxes.forEach((box, idx) => {
+        box.addEventListener('input', (e) => {
+          const digits = e.target.value.replace(/\D/g, '');
+          if (digits.length > 1) {
+            digits.slice(0, 6).split('').forEach((d, i) => { if (otpBoxes[i]) otpBoxes[i].value = d; });
+            otpBoxes[Math.min(digits.length, 6) - 1].focus();
+            return;
+          }
+          e.target.value = digits.slice(0, 1);
+          if (e.target.value && idx < 5) otpBoxes[idx + 1].focus();
+        });
+        box.addEventListener('keydown', (e) => {
+          if (e.key === 'Backspace' && !e.target.value && idx > 0) otpBoxes[idx - 1].focus();
+        });
+        box.addEventListener('paste', (e) => {
+          const pasted = ((e.clipboardData || window.clipboardData).getData('text') || '').replace(/\D/g, '').slice(0, 6);
+          if (pasted.length === 6) {
+            e.preventDefault();
+            otpBoxes.forEach((b, i) => { b.value = pasted[i] || ''; });
+            otpBoxes[5].focus();
+          }
+        });
+      });
+      const verifyOtpBtn = document.getElementById('btnVerifyOtpSubmit');
+      if (verifyOtpBtn) {
+        verifyOtpBtn.onclick = async () => {
+          const code = otpBoxes.map((b) => b.value).join('');
+          verifyOtpBtn.disabled = true;
+          try {
+            const prof = await window.GenzDB.verifyEmailOtp(otpPendingEmail, code, otpPendingType);
+            authMode = 'signin';
+            if (prof) {
+              unlockApp(prof);
+              showAuthToast('Verifikasi berhasil! Selamat datang, ' + prof.username + '!');
+            }
+          } catch (err) {
+            showAuthToast(err.message || 'Kode OTP salah atau kedaluwarsa.', true);
+          } finally {
+            verifyOtpBtn.disabled = false;
+          }
+        };
+      }
+      const resendBtn = document.getElementById('btnResendOtp');
+      if (resendBtn) {
+        if (otpResendTimer) clearInterval(otpResendTimer);
+        otpResendSec = 60;
+        resendBtn.disabled = true;
+        resendBtn.textContent = 'Kirim Ulang (' + otpResendSec + 'd)';
+        otpResendTimer = setInterval(() => {
+          otpResendSec -= 1;
+          if (otpResendSec <= 0) {
+            clearInterval(otpResendTimer);
+            resendBtn.disabled = false;
+            resendBtn.textContent = 'Kirim Ulang Kode';
+          } else {
+            resendBtn.textContent = 'Kirim Ulang (' + otpResendSec + 'd)';
+          }
+        }, 1000);
+        resendBtn.onclick = async () => {
+          resendBtn.disabled = true;
+          try {
+            await window.GenzDB.sendEmailOtp(otpPendingEmail);
+            showAuthToast('Kode OTP baru telah dikirim ulang.');
+            renderAuthGate();
+          } catch (err) {
+            showAuthToast(err.message || 'Gagal mengirim ulang OTP.', true);
+            resendBtn.disabled = false;
+          }
+        };
+      }
+      const cancelOtpBtn = document.getElementById('btnCancelOtp');
+      if (cancelOtpBtn) {
+        cancelOtpBtn.onclick = () => {
+          if (otpResendTimer) clearInterval(otpResendTimer);
+          authMode = 'otp-request';
+          renderAuthGate();
+        };
+      }
+    }
 
     const passInput = document.getElementById('authPassword');
-    document.getElementById('btnTogglePass').onclick = (e) => {
+    const togglePassBtn = document.getElementById('btnTogglePass'); if (togglePassBtn) togglePassBtn.onclick = (e) => {
       const show = passInput.type === 'password';
       passInput.type = show ? 'text' : 'password';
       e.target.textContent = show ? 'Hide' : 'Show';
@@ -272,7 +431,7 @@
       };
     }
 
-    document.getElementById('genzMainAuthForm').onsubmit = async (e) => {
+    const mainAuthForm = document.getElementById('genzMainAuthForm'); if (mainAuthForm) mainAuthForm.onsubmit = async (e) => {
       e.preventDefault();
       const submitBtn = document.getElementById('btnAuthSubmit');
       submitBtn.disabled = true;
@@ -287,9 +446,11 @@
             unlockApp(prof);
             showAuthToast('Akun berhasil dibuat! Free Trial 7 Hari aktif.');
           } else {
-            showAuthToast('Pendaftaran berhasil! Cek email untuk klik link verifikasi, lalu Sign in.');
-            authMode = 'signin';
+            otpPendingEmail = idVal.trim().toLowerCase();
+            otpPendingType = 'signup';
+            authMode = 'otp-verify';
             renderAuthGate();
+            showAuthToast('Kode OTP 6 digit telah dikirim ke ' + otpPendingEmail + '.');
           }
         } else {
           const prof = await window.GenzDB.login(idVal, pwVal);

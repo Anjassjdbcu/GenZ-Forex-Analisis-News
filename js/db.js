@@ -193,5 +193,47 @@ window.GenzDB = {
       role: 'trial',
       label: `Free ${days}h ${hours}j`
     };
-  }
+  },
+  async sendEmailOtp(email) {
+    if (!this.sb) throw new Error('Supabase belum siap');
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      throw new Error('Masukkan alamat email yang valid.');
+    }
+    const { data, error } = await this.sb.auth.signInWithOtp({
+      email: cleanEmail,
+      options: {
+        shouldCreateUser: true,
+        emailRedirectTo: window.APP_CONFIG?.redirectUrl
+      }
+    });
+    if (error) throw error;
+    return data;
+  },
+  async verifyEmailOtp(email, token, preferredType = 'email') {
+    if (!this.sb) throw new Error('Supabase belum siap');
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanToken = String(token || '').replace(/\D/g, '');
+    if (cleanToken.length !== 6) {
+      throw new Error('Masukkan lengkap 6 digit angka OTP.');
+    }
+    const typesToTry = preferredType === 'signup' ? ['signup', 'email'] : ['email', 'signup'];
+    let lastError = null;
+    for (const otpType of typesToTry) {
+      const res = await this.sb.auth.verifyOtp({
+        email: cleanEmail,
+        token: cleanToken,
+        type: otpType
+      });
+      if (!res.error) {
+        const profile = await this.getProfile();
+        if (profile) {
+          this.saveQuickAccount({ ...profile, provider: 'email' });
+        }
+        return profile;
+      }
+      lastError = res.error;
+    }
+    throw lastError || new Error('Kode OTP salah atau sudah kedaluwarsa.');
+  },
 };
