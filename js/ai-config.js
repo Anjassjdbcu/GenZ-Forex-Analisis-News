@@ -70,11 +70,29 @@ window.GENZ_AI_CONFIG = {
   },
 
   async loadKeysFromVault() {
-    if (!window.GenzDB?.sb) return false;
-    const { data, error } = await window.GenzDB.sb
-      .from('ai_keys')
-      .select('id, api_key, model');
-    if (error || !data || !data.length) return false;
+    if (!window.GenzDB?.sb && typeof window.GenzDB?.init === 'function') {
+      window.GenzDB.init();
+    }
+    let rows = null;
+    if (window.GenzDB?.sb) {
+      const { data, error } = await window.GenzDB.sb
+        .from('ai_keys')
+        .select('id, api_key, model');
+      if (!error && Array.isArray(data) && data.length) rows = data;
+    }
+    if (!rows) {
+      try {
+        const cfg = window.APP_CONFIG?.supabase || {};
+        const sbUrl = cfg.url || 'https://hirlvprzhpdypjuzfsta.supabase.co';
+        const sbKey = cfg.anonKey || 'sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T';
+        const res = await fetch(`${sbUrl.replace(/\/$/, '')}/rest/v1/ai_keys?select=id,api_key,model`, {
+          headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}`, Accept: 'application/json' }
+        });
+        if (res.ok) rows = await res.json();
+      } catch (_) {}
+    }
+    if (!Array.isArray(rows) || !rows.length) return false;
+    const data = rows;
     data.forEach((row) => {
       if (this.engines[row.id]) {
         this.engines[row.id].apiKey = row.api_key;

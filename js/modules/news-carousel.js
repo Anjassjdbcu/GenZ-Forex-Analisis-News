@@ -78,7 +78,15 @@
   const STYLE_ID = "gfxc-news-carousel-style";
   const CAROUSEL_ID = "gfxc-news-swiper-root";
   const TICKER_ID = "gfxc-bloomberg-fixed-bar";
-  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v21";
+  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v22";
+  try {
+    localStorage.removeItem("gfxc_news_all_nvidia_cache_v21");
+    const prevRaw = localStorage.getItem(CACHE_KEY);
+    if (prevRaw && /belum ditemukan|Smart Fallback/i.test(prevRaw)) {
+      localStorage.removeItem(CACHE_KEY);
+      localStorage.removeItem("gfxc_last_auto2h_slot");
+    }
+  } catch (_) {}
   const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
   const TICKER_HEIGHT = 54;
   const CARD_TOP_GAP = 8;
