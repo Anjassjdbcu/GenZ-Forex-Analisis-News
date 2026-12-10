@@ -149,11 +149,11 @@
   function resolveSupabaseConfig() {
     const sbObj = window.GenzDB?.sb || window.supabaseClient || window.sb || null;
     const url =
-      window.SUPABASE_URL ||
+      (window.APP_CONFIG?.supabase?.url || window.SUPABASE_URL || "https://hirlvprzhpdypjuzfsta.supabase.co") ||
       sbObj?.supabaseUrl ||
       (AUTO_SB_URL && !AUTO_SB_URL.startsWith("__INJECT_") ? AUTO_SB_URL : "");
     const anon =
-      window.SUPABASE_ANON_KEY ||
+      (window.APP_CONFIG?.supabase?.anonKey || window.SUPABASE_ANON_KEY || "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T") ||
       sbObj?.supabaseKey ||
       (AUTO_SB_ANON && !AUTO_SB_ANON.startsWith("__INJECT_") ? AUTO_SB_ANON : "");
     return { sbObj, url, anon };

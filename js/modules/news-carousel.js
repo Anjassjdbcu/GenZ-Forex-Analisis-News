@@ -462,14 +462,15 @@
       .gfxc-news-slide::-webkit-scrollbar { display: none; }
       .gfxc-slide-head {
         display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        padding-bottom: 8px;
+        flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-start;
+      gap: 8px;
+      padding-bottom: 10px;
         border-bottom: 1px solid rgba(255, 255, 255, 0.12);
         flex-shrink: 0;
       }
-      .gfxc-slide-title { font-size: 14px; font-weight: 800; letter-spacing: 0.2px; }
+      .gfxc-slide-title { font-size: 15px; font-weight: 800; letter-spacing: 0.2px; line-height: 1.3; }
       .gfxc-slide-sub { font-size: 10px; opacity: 0.78; margin-top: 2px; }
       .gfxc-ai-filter-pill {
         font-size: 10px;
@@ -918,17 +919,22 @@
   }
 
   function resolveSupabaseCredentials() {
-    const sbObj = findGlobalSupabaseClient();
-    const url =
-      window.SUPABASE_URL ||
-      sbObj?.supabaseUrl ||
-      (AUTO_SB_URL && !AUTO_SB_URL.startsWith("__INJECT_") ? AUTO_SB_URL : "");
-    const anon =
-      window.SUPABASE_ANON_KEY ||
-      sbObj?.supabaseKey ||
-      (AUTO_SB_ANON && !AUTO_SB_ANON.startsWith("__INJECT_") ? AUTO_SB_ANON : "");
-    return { sbObj, url, anon };
-  }
+  const sbObj = (window.GenzDB && window.GenzDB.sb) || findGlobalSupabaseClient();
+  const cfgSb = (window.APP_CONFIG && window.APP_CONFIG.supabase) || {};
+  const url =
+    cfgSb.url ||
+    window.SUPABASE_URL ||
+    sbObj?.supabaseUrl ||
+    (AUTO_SB_URL && !AUTO_SB_URL.startsWith("__INJECT_") ? AUTO_SB_URL : "") ||
+    "https://hirlvprzhpdypjuzfsta.supabase.co";
+  const anon =
+    cfgSb.anonKey ||
+    window.SUPABASE_ANON_KEY ||
+    sbObj?.supabaseKey ||
+    (AUTO_SB_ANON && !AUTO_SB_ANON.startsWith("__INJECT_") ? AUTO_SB_ANON : "") ||
+    "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T";
+  return { sbObj, url, anon };
+}
 
   async function loadNvidiaOnlyPools() {
     const pools = {
