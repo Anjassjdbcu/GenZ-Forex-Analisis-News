@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GENZ FOREX — MODUL PROFIL (TERHUBUNG LANGSUNG KE window.switchTab & #liquidPill)
+   GENZ FOREX — MODUL PROFIL (ROUTER SYNC)
    ========================================================================== */
 (function () {
   "use strict";
@@ -98,17 +98,13 @@
     renderProfilData();
     if (typeof window.switchTab === "function") {
       window.switchTab("profil", true, true);
-      return;
     }
-    document.querySelectorAll("section[id^='view-']").forEach((sec) => {
-      sec.classList.toggle("hidden", sec.id !== "view-profil");
-    });
   }
 
   function initProfil() {
     const navProfil = document.getElementById("nav-profil");
-    if (navProfil && !navProfil._profilSwitchBound) {
-      navProfil._profilSwitchBound = true;
+    if (navProfil && !navProfil._profilRouterBound) {
+      navProfil._profilRouterBound = true;
       navProfil.addEventListener("click", (e) => {
         e.preventDefault();
         openProfilTab();
