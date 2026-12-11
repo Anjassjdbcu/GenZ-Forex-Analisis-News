@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GENZ FOREX — HALAMAN PROFIL PENGGUNA (SELARAS LIQUID GLASS DOCK)
+   GENZ FOREX — PROFIL VIEW & DOCK ITEM STYLING
    ========================================================================== */
 
 #view-profil {
@@ -18,8 +18,37 @@
   box-sizing: border-box;
 }
 
-#view-profil:not(.hidden) {
-  display: block;
+#view-profil.hidden {
+  display: none !important;
+}
+
+/* Samakan ukuran ikon & teks tombol Profil dengan navigasi lain di dock */
+#liquidDock #nav-profil,
+.liquid-dock #nav-profil {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px 2px;
+  font-size: 10px;
+  line-height: 1.15;
+}
+
+#liquidDock #nav-profil svg,
+.liquid-dock #nav-profil svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+#liquidDock #nav-profil span,
+.liquid-dock #nav-profil span {
+  font-size: 10px;
+  line-height: 1.15;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .gf-profil-wrap {
@@ -232,45 +261,4 @@
   font-size: 0.76rem;
   font-weight: 800;
   cursor: pointer;
-}
-
-
-/* Samakan proporsi #nav-profil dengan Beranda, Chart, News, Calendar, Paket, CS */
-#liquidDock #nav-profil,
-.liquid-dock #nav-profil {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-width: 0;
-  width: auto;
-  height: auto;
-  padding: 4px 2px;
-  margin: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  font-size: 10px !important;
-  line-height: 1.15 !important;
-  letter-spacing: 0 !important;
-}
-
-#liquidDock #nav-profil svg,
-.liquid-dock #nav-profil svg {
-  width: 17px !important;
-  height: 17px !important;
-  min-width: 17px !important;
-  min-height: 17px !important;
-  flex-shrink: 0;
-}
-
-#liquidDock #nav-profil span,
-.liquid-dock #nav-profil span {
-  display: block;
-  font-size: 10px !important;
-  line-height: 1.15 !important;
-  font-weight: 600 !important;
-  letter-spacing: 0 !important;
-  white-space: nowrap;
 }

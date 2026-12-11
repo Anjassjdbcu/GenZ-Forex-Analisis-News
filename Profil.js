@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GENZ FOREX — MODUL PROFIL (ROUTER SYNC)
+   GENZ FOREX — MODUL PROFIL RINGAN & AMAN
    ========================================================================== */
 (function () {
   "use strict";
@@ -94,20 +94,16 @@
     }
   }
 
-  function openProfilTab() {
-    renderProfilData();
-    if (typeof window.switchTab === "function") {
-      window.switchTab("profil", true, true);
-    }
-  }
-
   function initProfil() {
     const navProfil = document.getElementById("nav-profil");
-    if (navProfil && !navProfil._profilRouterBound) {
-      navProfil._profilRouterBound = true;
+    if (navProfil && !navProfil._boundProfil) {
+      navProfil._boundProfil = true;
       navProfil.addEventListener("click", (e) => {
         e.preventDefault();
-        openProfilTab();
+        renderProfilData();
+        if (typeof window.switchTab === "function") {
+          window.switchTab("profil", true, true);
+        }
       });
     }
 
@@ -172,7 +168,7 @@
     renderProfilData();
   }
 
-  window.GenZProfil = { open: openProfilTab, refresh: renderProfilData };
+  window.GenZProfil = { refresh: renderProfilData };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initProfil);

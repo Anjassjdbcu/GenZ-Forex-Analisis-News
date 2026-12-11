@@ -202,6 +202,22 @@ function animatePillToIndex(index, elastic = true) {
     }
 
 window.switchTab = function(selectedTab, animateCards = true, playSound = true) {
+    /* CLEAN_PROFIL_SWITCH */
+    if (typeof arguments[0] === "string") {
+      const __t = arguments[0];
+      const __pv = document.getElementById("view-profil");
+      if (__t === "profil") {
+        document.querySelectorAll("section[id^='view-']").forEach((__s) => {
+          if (__s.id !== "view-profil") __s.classList.add("hidden");
+        });
+        if (__pv) __pv.classList.remove("hidden");
+        if (window.GenZProfil && typeof window.GenZProfil.refresh === "function") {
+          window.GenZProfil.refresh();
+        }
+      } else if (__pv) {
+        __pv.classList.add("hidden");
+      }
+    }
   const idx = TABS.indexOf(selectedTab);
   if (idx === -1) return;
   currentIndex = idx;
