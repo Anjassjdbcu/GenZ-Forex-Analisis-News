@@ -1,45 +1,45 @@
 /* ==========================================================================
-   GENZ FOREX — BERANDA & LIVE STREAM HUB (v64)
+   GENZ FOREX — BERANDA & LIVE STREAM HUB (STABLE RELEASE)
    ========================================================================== */
 
 :root,
 [data-theme="dark"] {
   --bg-main: #070b12;
-  --bg-card: rgba(13, 20, 31, 0.9);
-  --bg-slot: rgba(19, 29, 44, 0.94);
+  --bg-card: rgba(13, 20, 31, 0.92);
+  --bg-slot: rgba(19, 29, 44, 0.95);
   --text-main: #f1f5f9;
   --text-muted: #94a3b8;
-  --border-color: rgba(56, 189, 248, 0.2);
+  --border-color: rgba(56, 189, 248, 0.22);
   --accent-primary: #2dd4bf;
   --accent-gold: #fbbf24;
   --accent-danger: #fb7185;
   --accent-pos: #34d399;
   --radar-core: #2dd4bf;
-  --hero-grad: linear-gradient(135deg, rgba(251, 191, 36, 0.14), rgba(13, 20, 31, 0.95) 55%);
+  --hero-grad: linear-gradient(135deg, rgba(251, 191, 36, 0.14), rgba(13, 20, 31, 0.96) 55%);
   --card-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
   --glitch-shadow: none;
 }
 
 [data-theme="sunset"] {
   --bg-main: #140c14;
-  --bg-card: rgba(30, 18, 28, 0.9);
-  --bg-slot: rgba(44, 25, 36, 0.94);
+  --bg-card: rgba(30, 18, 28, 0.92);
+  --bg-slot: rgba(44, 25, 36, 0.95);
   --text-main: #fff7ed;
   --text-muted: #d6b4a8;
-  --border-color: rgba(251, 146, 60, 0.3);
+  --border-color: rgba(251, 146, 60, 0.32);
   --accent-primary: #fb923c;
   --accent-gold: #fcd34d;
   --accent-danger: #f43f5e;
   --accent-pos: #4ade80;
   --radar-core: #fb923c;
-  --hero-grad: linear-gradient(135deg, rgba(251, 146, 60, 0.22), rgba(30, 18, 28, 0.95) 60%);
+  --hero-grad: linear-gradient(135deg, rgba(251, 146, 60, 0.22), rgba(30, 18, 28, 0.96) 60%);
   --card-shadow: 0 10px 28px rgba(24, 8, 16, 0.5);
   --glitch-shadow: none;
 }
 
 [data-theme="cyberpunk"] {
   --bg-main: #040911;
-  --bg-card: rgba(8, 18, 30, 0.92);
+  --bg-card: rgba(8, 18, 30, 0.94);
   --bg-slot: rgba(11, 27, 43, 0.96);
   --text-main: #e0f2fe;
   --text-muted: #7dd3fc;
@@ -49,7 +49,7 @@
   --accent-danger: #ff2a85;
   --accent-pos: #00f5a0;
   --radar-core: #22d3ee;
-  --hero-grad: linear-gradient(135deg, rgba(34, 211, 238, 0.16), rgba(255, 42, 133, 0.08) 50%, rgba(8, 18, 30, 0.95));
+  --hero-grad: linear-gradient(135deg, rgba(34, 211, 238, 0.16), rgba(255, 42, 133, 0.08) 50%, rgba(8, 18, 30, 0.96));
   --card-shadow: 0 0 22px rgba(34, 211, 238, 0.14);
   --glitch-shadow: -1px 0 rgba(255, 42, 133, 0.75), 1px 0 rgba(34, 211, 238, 0.75);
 }
@@ -61,11 +61,19 @@
   box-sizing: border-box;
 }
 
+#view-home,
+#view-beranda,
+section[id^="view-"].gf-radar-hub {
+  padding-bottom: calc(112px + env(safe-area-inset-bottom, 16px));
+}
+
 section[id^="view-"].gf-radar-hub {
   width: 100%;
   max-width: 100%;
   overflow-x: hidden;
-  padding: 12px 12px calc(104px + env(safe-area-inset-bottom, 16px));
+  padding-top: 12px;
+  padding-left: 12px;
+  padding-right: 12px;
   color: var(--text-main);
   margin: 0 auto;
 }
@@ -74,11 +82,6 @@ section[id^="view-"].gf-radar-hub {
   display: block !important;
   opacity: 1 !important;
   visibility: visible !important;
-}
-
-body:not([data-active-tab="chart"]) #view-chart,
-body:not([data-active-tab="news"]) #view-news {
-  overflow: hidden;
 }
 
 .gf-num { font-variant-numeric: tabular-nums; }
@@ -116,11 +119,15 @@ body:not([data-active-tab="news"]) #view-news {
 }
 
 .gf-beranda-slot {
-  margin-top: 12px;
-  margin-bottom: 12px;
+  display: block;
+  position: relative;
+  clear: both;
+  width: 100%;
+  margin: 12px 0;
+  z-index: 1;
 }
 
-/* 1. Developer Elite Pro Terminal Card */
+/* 1. Developer Elite Pro Terminal */
 .gf-hero-card {
   background: var(--hero-grad);
   border-color: rgba(251, 191, 36, 0.35);
@@ -240,7 +247,7 @@ body:not([data-active-tab="news"]) #view-news {
 .gf-snr-levels div {
   background: rgba(0, 0, 0, 0.22);
   border-radius: 8px;
-  padding: 5px 5px;
+  padding: 5px;
   min-width: 0;
 }
 
@@ -257,7 +264,7 @@ body:not([data-active-tab="news"]) #view-news {
   margin-top: 1px;
 }
 
-/* 2. Market Session Radar Orbit Card */
+/* 2. Market Session Radar Orbit */
 .gf-card-head-row {
   display: flex;
   justify-content: space-between;
@@ -580,14 +587,4 @@ body:not([data-active-tab="news"]) #view-news {
   .gf-wave-bars.is-playing span {
     animation: none !important;
   }
-}
-
-/* BERANDA SLOT ISOLATION */
-.gf-beranda-slot {
-  display: block;
-  position: relative;
-  clear: both;
-  width: 100%;
-  margin: 12px 0;
-  z-index: 1;
 }

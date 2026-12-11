@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GENZ FOREX — BERANDA PLACEMENT, TERMINAL BRIDGE & SPOKEN AI BRIEFING
+   GENZ FOREX — SELF-HEALING BERANDA PLACEMENT & TERMINAL BRIDGE
    ========================================================================== */
 (function () {
   "use strict";
@@ -22,91 +22,98 @@
     livePrice: 96420.0,
     isSpeaking: false,
     speechSeconds: 0,
-    speechTimerId: null
+    speechTimerId: null,
+    isMutatingDom: false
   };
 
   const HERO_TEMPLATE = "<div class=\"gf-card gf-hero-card gf-beranda-slot\" id=\"gfBerandaHeroCard\">\n  <div class=\"gf-hero-top\">\n    <div class=\"gf-hero-id-wrap\">\n      <h2 class=\"gf-hero-title\" id=\"gfHeroTitle\">DEVELOPER &bull; ELITE PRO TERMINAL</h2>\n      <p class=\"gf-hero-sub\" id=\"gfHeroSub\">ID: GZ-48CD6 &bull; Active: VIP Access &bull; Menunggu Feed Pepperstone</p>\n    </div>\n    <span class=\"gf-badge-vip\" id=\"gfHeroBadge\">DEVELOPER VIP</span>\n  </div>\n\n  <div class=\"gf-kpi-grid\">\n    <div class=\"gf-kpi-box\">\n      <span class=\"gf-kpi-label\">WIN RATE</span>\n      <strong class=\"gf-kpi-val gf-num\" id=\"gfKpiWinRate\">0%</strong>\n    </div>\n    <div class=\"gf-kpi-box\">\n      <span class=\"gf-kpi-label\">NET PIPS</span>\n      <strong class=\"gf-kpi-val gf-num\" id=\"gfKpiNetPips\">0 Pips</strong>\n    </div>\n    <div class=\"gf-kpi-box\">\n      <span class=\"gf-kpi-label\">LIVE SINYAL</span>\n      <strong class=\"gf-kpi-val gf-num\" id=\"gfKpiLiveSignal\">0 Aktif</strong>\n    </div>\n    <div class=\"gf-kpi-box\">\n      <span class=\"gf-kpi-label\">AI SENTIMENT</span>\n      <strong class=\"gf-kpi-val gf-num gf-accent\" id=\"gfKpiSentiment\">Standby</strong>\n      <span class=\"gf-kpi-pair\" id=\"gfKpiPair\">(BTC/USD)</span>\n    </div>\n  </div>\n\n  <div class=\"gf-snr-strip\" id=\"gfLiveSnrBox\">\n    <div class=\"gf-snr-head\">\n      <span id=\"gfSnrPairLabel\">SETUP AI CHART &bull; BTC/USD</span>\n      <span class=\"gf-snr-status\" id=\"gfSnrStatus\">Pepperstone Belum Terhubung</span>\n    </div>\n    <div class=\"gf-snr-levels gf-num\">\n      <div><span>SL</span><strong class=\"gf-neg\" id=\"gfValSl\">--</strong></div>\n      <div><span>TP</span><strong class=\"gf-pos\" id=\"gfValTp\">--</strong></div>\n      <div><span>Support 1</span><strong class=\"gf-accent\" id=\"gfValS1\">--</strong></div>\n      <div><span>Resistance 1</span><strong class=\"gf-gold\" id=\"gfValR1\">--</strong></div>\n    </div>\n  </div>\n</div>";
-  const RADAR_TEMPLATE = "<div class=\"gf-card gf-radar-card gf-beranda-slot\" id=\"gfBerandaRadarCard\">\n  <div class=\"gf-card-head-row\">\n    <span class=\"gf-section-title\">MARKET SESSION RADAR ORBIT</span>\n    <span class=\"gf-pill-active\" id=\"gfSessionBadge\">ACTIVE ORBIT</span>\n  </div>\n\n  <div class=\"gf-radar-stage\">\n    <svg class=\"gf-radar-svg\" viewBox=\"0 0 260 260\" role=\"img\" aria-label=\"Radar Sesi Pasar London New York Sydney\">\n      <defs>\n        <radialGradient id=\"gfRadarGlow\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n          <stop offset=\"0%\" stop-color=\"var(--radar-core)\" stop-opacity=\"0.28\"/>\n          <stop offset=\"100%\" stop-color=\"var(--radar-core)\" stop-opacity=\"0\"/>\n        </radialGradient>\n      </defs>\n      <circle cx=\"130\" cy=\"130\" r=\"112\" fill=\"url(#gfRadarGlow)\"/>\n      <circle cx=\"130\" cy=\"130\" r=\"108\" class=\"gf-ring\"/>\n      <circle cx=\"130\" cy=\"130\" r=\"78\" class=\"gf-ring\"/>\n      <circle cx=\"130\" cy=\"130\" r=\"46\" class=\"gf-ring\"/>\n      <line x1=\"130\" y1=\"16\" x2=\"130\" y2=\"244\" class=\"gf-axis\"/>\n      <line x1=\"16\" y1=\"130\" x2=\"244\" y2=\"130\" class=\"gf-axis\"/>\n\n      <path d=\"M 48 85 A 94 94 0 0 1 135 36\" class=\"gf-arc-london\"/>\n      <path d=\"M 115 48 A 82 82 0 0 1 208 115\" class=\"gf-arc-ny\"/>\n      <path d=\"M 192 175 A 78 78 0 0 1 72 182\" class=\"gf-arc-sydney\"/>\n\n      <g class=\"gf-radar-sweep\">\n        <line x1=\"130\" y1=\"130\" x2=\"215\" y2=\"62\" class=\"gf-sweep-line\"/>\n      </g>\n\n      <circle cx=\"84\" cy=\"54\" r=\"4.5\" class=\"gf-node-cyan\"/>\n      <text x=\"58\" y=\"42\" class=\"gf-radar-label\">London</text>\n\n      <circle cx=\"168\" cy=\"64\" r=\"4.5\" class=\"gf-node-gold\"/>\n      <text x=\"142\" y=\"48\" class=\"gf-radar-label gf-label-gold\">New York</text>\n\n      <circle cx=\"182\" cy=\"192\" r=\"4\" class=\"gf-node-gold\"/>\n      <text x=\"192\" y=\"196\" class=\"gf-radar-label\">Sydney</text>\n\n      <circle cx=\"130\" cy=\"130\" r=\"4\" class=\"gf-node-cyan\"/>\n    </svg>\n\n    <div class=\"gf-radar-stat\">\n      <strong class=\"gf-num\" id=\"gfRadarPairTitle\">BTC/USD</strong>\n      <span id=\"gfRadarModeSub\">Radar Sesi Aktif &bull; Sync Chart</span>\n      <small class=\"gf-radar-note\">Memantau jam likuiditas utama London, New York, dan Sydney secara otomatis.</small>\n    </div>\n  </div>\n</div>";
+  const RADAR_TEMPLATE = "<div class=\"gf-card gf-radar-card gf-beranda-slot\" id=\"gfBerandaRadarCard\">\n  <div class=\"gf-card-head-row\">\n    <span class=\"gf-section-title\">MARKET SESSION RADAR ORBIT</span>\n    <span class=\"gf-pill-active\" id=\"gfSessionBadge\">LONDON ORBIT ACTIVE</span>\n  </div>\n\n  <div class=\"gf-radar-stage\">\n    <svg class=\"gf-radar-svg\" viewBox=\"0 0 260 260\" role=\"img\" aria-label=\"Radar Sesi Pasar London New York Sydney\">\n      <defs>\n        <radialGradient id=\"gfRadarGlow\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n          <stop offset=\"0%\" stop-color=\"var(--radar-core)\" stop-opacity=\"0.28\"/>\n          <stop offset=\"100%\" stop-color=\"var(--radar-core)\" stop-opacity=\"0\"/>\n        </radialGradient>\n      </defs>\n      <circle cx=\"130\" cy=\"130\" r=\"112\" fill=\"url(#gfRadarGlow)\"/>\n      <circle cx=\"130\" cy=\"130\" r=\"108\" class=\"gf-ring\"/>\n      <circle cx=\"130\" cy=\"130\" r=\"78\" class=\"gf-ring\"/>\n      <circle cx=\"130\" cy=\"130\" r=\"46\" class=\"gf-ring\"/>\n      <line x1=\"130\" y1=\"16\" x2=\"130\" y2=\"244\" class=\"gf-axis\"/>\n      <line x1=\"16\" y1=\"130\" x2=\"244\" y2=\"130\" class=\"gf-axis\"/>\n\n      <path d=\"M 48 85 A 94 94 0 0 1 135 36\" class=\"gf-arc-london\"/>\n      <path d=\"M 115 48 A 82 82 0 0 1 208 115\" class=\"gf-arc-ny\"/>\n      <path d=\"M 192 175 A 78 78 0 0 1 72 182\" class=\"gf-arc-sydney\"/>\n\n      <g class=\"gf-radar-sweep\">\n        <line x1=\"130\" y1=\"130\" x2=\"215\" y2=\"62\" class=\"gf-sweep-line\"/>\n      </g>\n\n      <circle cx=\"84\" cy=\"54\" r=\"4.5\" class=\"gf-node-cyan\"/>\n      <text x=\"58\" y=\"42\" class=\"gf-radar-label\">London</text>\n\n      <circle cx=\"168\" cy=\"64\" r=\"4.5\" class=\"gf-node-gold\"/>\n      <text x=\"142\" y=\"48\" class=\"gf-radar-label gf-label-gold\">New York</text>\n\n      <circle cx=\"182\" cy=\"192\" r=\"4\" class=\"gf-node-gold\"/>\n      <text x=\"192\" y=\"196\" class=\"gf-radar-label\">Sydney</text>\n\n      <circle cx=\"130\" cy=\"130\" r=\"4\" class=\"gf-node-cyan\"/>\n    </svg>\n\n    <div class=\"gf-radar-stat\">\n      <strong class=\"gf-num\" id=\"gfRadarPairTitle\">BTC/USD</strong>\n      <span id=\"gfRadarModeSub\">Radar Sesi Aktif &bull; Sync Chart</span>\n      <small class=\"gf-radar-note\">Memantau jam likuiditas utama London, New York, dan Sydney secara otomatis.</small>\n    </div>\n  </div>\n</div>";
 
-  function findCardByKeyword(root, keywordRegex) {
-    if (!root) return null;
-    const candidates = root.querySelectorAll("section > div, .card, [class*='card'], [class*='box'], article, div");
-    let best = null;
-    for (let i = 0; i < candidates.length; i++) {
-      const el = candidates[i];
-      if (el.id === "gfBerandaHeroCard" || el.id === "gfBerandaRadarCard") continue;
-      if (el.closest("#gfBerandaHeroCard, #gfBerandaRadarCard")) continue;
-      if (el.parentElement === root && keywordRegex.test(el.textContent || "")) {
-        return el;
-      }
-      if (!best && keywordRegex.test(el.textContent || "") && (el.textContent || "").length < 600) {
-        best = el;
-      }
-    }
-    if (best) {
-      let cur = best;
-      while (cur.parentElement && cur.parentElement !== root && cur.parentElement.tagName !== "MAIN") {
-        cur = cur.parentElement;
-      }
-      return cur;
-    }
-    return null;
+  function getBerandaRoot() {
+    return (
+      document.getElementById("view-home") ||
+      document.getElementById("view-beranda") ||
+      document.querySelector("section[id*='home'], section[id*='beranda']")
+    );
   }
 
   function ensureBerandaModulesPlaced() {
-    const berandaRoot =
-      document.getElementById("view-home") ||
-      document.getElementById("view-beranda") ||
-      document.querySelector("section[id*='home'], section[id*='beranda']");
+    if (terminalState.isMutatingDom) return;
+    const berandaRoot = getBerandaRoot();
     if (!berandaRoot) return;
 
-    // Hapus duplikat jika ada, pertahankan elemen yang sudah dirender statis
-    const allHeros = berandaRoot.querySelectorAll("#gfBerandaHeroCard");
-    for (let i = 1; i < allHeros.length; i++) allHeros[i].remove();
-    const allRadars = berandaRoot.querySelectorAll("#gfBerandaRadarCard");
-    for (let i = 1; i < allRadars.length; i++) allRadars[i].remove();
+    terminalState.isMutatingDom = true;
+    try {
+      // Bersihkan jika ada elemen nyasar di luar Beranda (misal di #view-menu)
+      document.querySelectorAll("#gfBerandaHeroCard, .gf-hero-card").forEach((el) => {
+        if (!berandaRoot.contains(el)) el.remove();
+      });
+      document.querySelectorAll("#gfBerandaRadarCard, .gf-radar-card").forEach((el) => {
+        if (!berandaRoot.contains(el)) el.remove();
+      });
+      document.querySelectorAll(".gf-mode-grid, [data-set-theme]").forEach((node) => {
+        if (!node.closest("header, nav")) {
+          const block = node.closest(".gf-section-block") || node;
+          block.remove();
+        }
+      });
 
-    const directCards = Array.from(berandaRoot.children).filter(
-      (el) => el.id !== "gfBerandaHeroCard" && el.id !== "gfBerandaRadarCard"
-    );
+      // Pertahankan hanya 1 instance masing-masing di Beranda
+      const allHeros = berandaRoot.querySelectorAll("#gfBerandaHeroCard");
+      for (let i = 1; i < allHeros.length; i++) allHeros[i].remove();
+      const allRadars = berandaRoot.querySelectorAll("#gfBerandaRadarCard");
+      for (let i = 1; i < allRadars.length; i++) allRadars[i].remove();
 
-    const welcomeCard = directCards.find((el) => /Selamat datang/i.test(el.textContent || ""));
-    const ringkasanCard = directCards.find((el) => /RINGKASAN MARKET/i.test(el.textContent || ""));
-    const sinyalCepatCard = directCards.find((el) => /SINYAL CEPAT/i.test(el.textContent || ""));
-
-    let heroEl = document.getElementById("gfBerandaHeroCard");
-    if (!heroEl) {
-      const wrap = document.createElement("div");
-      wrap.innerHTML = HERO_TEMPLATE;
-      heroEl = wrap.firstElementChild;
-    }
-
-    let radarEl = document.getElementById("gfBerandaRadarCard");
-    if (!radarEl) {
-      const wrap = document.createElement("div");
-      wrap.innerHTML = RADAR_TEMPLATE;
-      radarEl = wrap.firstElementChild;
-    }
-
-    // Tempatkan tepat di bawah kartu Selamat Datang (JANGAN pernah prepend di atasnya)
-    if (welcomeCard && welcomeCard.nextElementSibling !== heroEl) {
-      welcomeCard.insertAdjacentElement("afterend", heroEl);
-    }
-
-    // Tempatkan tepat di bawah Ringkasan Market & di atas Sinyal Cepat
-    if (ringkasanCard && ringkasanCard.nextElementSibling !== radarEl) {
-      ringkasanCard.insertAdjacentElement("afterend", radarEl);
-    } else if (!ringkasanCard && sinyalCepatCard && sinyalCepatCard.previousElementSibling !== radarEl) {
-      sinyalCepatCard.insertAdjacentElement("beforebegin", radarEl);
-    }
-
-    // Pastikan System 3-Mode Selector benar-benar bersih
-    document.querySelectorAll(".gf-mode-grid, [data-set-theme]").forEach((node) => {
-      if (!node.closest("header, nav")) {
-        const block = node.closest(".gf-section-block") || node;
-        block.remove();
+      let heroEl = document.getElementById("gfBerandaHeroCard");
+      if (!heroEl) {
+        const wrap = document.createElement("div");
+        wrap.innerHTML = HERO_TEMPLATE;
+        heroEl = wrap.firstElementChild;
       }
-    });
+
+      let radarEl = document.getElementById("gfBerandaRadarCard");
+      if (!radarEl) {
+        const wrap = document.createElement("div");
+        wrap.innerHTML = RADAR_TEMPLATE;
+        radarEl = wrap.firstElementChild;
+      }
+
+      const directChildren = Array.from(berandaRoot.children).filter(
+        (el) => el.id !== "gfBerandaHeroCard" && el.id !== "gfBerandaRadarCard"
+      );
+
+      const welcomeCard = directChildren.find((el) => /Selamat datang|welcome/i.test(el.textContent || ""));
+      const ringkasanCard = directChildren.find((el) => /RINGKASAN MARKET/i.test(el.textContent || ""));
+      const sinyalCepatCard = directChildren.find((el) => /SINYAL CEPAT/i.test(el.textContent || ""));
+
+      // 1. Tepat di bawah ucapan Selamat Datang
+      if (welcomeCard) {
+        if (welcomeCard.nextElementSibling !== heroEl) {
+          welcomeCard.insertAdjacentElement("afterend", heroEl);
+        }
+      } else if (directChildren.length > 0) {
+        if (directChildren[0].nextElementSibling !== heroEl) {
+          directChildren[0].insertAdjacentElement("afterend", heroEl);
+        }
+      } else if (!berandaRoot.contains(heroEl)) {
+        berandaRoot.appendChild(heroEl);
+      }
+
+      // 2. Di bawah Ringkasan Market & di atas Sinyal Cepat
+      if (ringkasanCard) {
+        if (ringkasanCard.nextElementSibling !== radarEl) {
+          ringkasanCard.insertAdjacentElement("afterend", radarEl);
+        }
+      } else if (sinyalCepatCard) {
+        if (sinyalCepatCard.previousElementSibling !== radarEl) {
+          sinyalCepatCard.insertAdjacentElement("beforebegin", radarEl);
+        }
+      } else if (!berandaRoot.contains(radarEl)) {
+        berandaRoot.appendChild(radarEl);
+      }
+    } finally {
+      terminalState.isMutatingDom = false;
+    }
   }
 
   function getCurrentHourKey() {
@@ -153,7 +160,7 @@
     return "";
   }
 
-  function detectPairFromChartPage() {
+  function detectPairFromStorageOrChart() {
     try {
       const stored =
         localStorage.getItem("genz_active_pair") ||
@@ -171,8 +178,6 @@
           const fromEl = normalizePairName(val);
           if (fromEl) return fromEl;
         }
-        const match = (chartView.textContent || "").match(/\b(XAU\/USD|BTC\/USD|EUR\/USD|GBP\/USD|USD\/JPY)\b/i);
-        if (match) return match[1].toUpperCase();
       }
     } catch (_) {}
     return terminalState.activePair || "BTC/USD";
@@ -279,8 +284,11 @@
 
   function setActiveStreamPair(pairName) {
     const normalized = normalizePairName(pairName) || "BTC/USD";
+    const changed = terminalState.activePair !== normalized;
     terminalState.activePair = normalized;
-    if (!terminalState.candles.length) seedCandlesForPair(normalized);
+    if (changed || !terminalState.candles.length) {
+      seedCandlesForPair(normalized);
+    }
     renderLiveMiniChart();
 
     const badge = document.getElementById("gfStreamPairBadge");
@@ -358,7 +366,6 @@
         resistance1: Number(payload.resistance1),
         hourKey: getCurrentHourKey()
       };
-      seedCandlesForPair(pair);
       setActiveStreamPair(pair);
       refreshKpiAndSnrDisplay();
     },
@@ -666,39 +673,54 @@
     }
   }
 
-  function initHubInteractions() {
+  function syncAllBerandaState() {
     ensureBerandaModulesPlaced();
     resolveUserProfile();
-
-    const detected = detectPairFromChartPage();
-    seedCandlesForPair(detected);
-    setActiveStreamPair(detected);
+    setActiveStreamPair(detectPairFromStorageOrChart());
     refreshKpiAndSnrDisplay();
     updateMarketOrbitSession();
+  }
+
+  function initHubInteractions() {
+    syncAllBerandaState();
+
+    // Kunci posisi ulang setelah splash screen & rendering profil selesai
+    [350, 1000, 2200, 3500].forEach((ms) => setTimeout(syncAllBerandaState, ms));
+    window.addEventListener("load", syncAllBerandaState);
+
+    // Self-healing MutationObserver pada Beranda jika skrip lain merender ulang ucapan
+    const berandaRoot = getBerandaRoot();
+    if (berandaRoot && typeof MutationObserver !== "undefined") {
+      let debounceTimer = null;
+      const obs = new MutationObserver(() => {
+        if (terminalState.isMutatingDom) return;
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(syncAllBerandaState, 60);
+      });
+      obs.observe(berandaRoot, { childList: true, subtree: true });
+    }
 
     setInterval(() => stepLiveCandleMotion(), 1400);
     setInterval(updateMarketOrbitSession, 60000);
 
-    // Pantau perubahan pair dari Beranda (Ringkasan Market) maupun halaman Chart
+    // Sinkronkan pair saat pengguna klik pair di Beranda atau halaman Chart
     const handlePairSelection = (e) => {
       const picked = normalizePairName(e.target && (e.target.value || e.target.textContent));
       if (picked) {
         try { localStorage.setItem("genz_active_pair", picked); } catch (_) {}
-        seedCandlesForPair(picked);
         setActiveStreamPair(picked);
         refreshKpiAndSnrDisplay();
       }
     };
 
+    if (berandaRoot) {
+      berandaRoot.addEventListener("click", handlePairSelection);
+    }
+
     const chartView = document.getElementById("view-chart");
     if (chartView) {
       chartView.addEventListener("click", handlePairSelection);
       chartView.addEventListener("change", handlePairSelection);
-    }
-
-    const berandaRoot = document.getElementById("view-home") || document.getElementById("view-beranda");
-    if (berandaRoot) {
-      berandaRoot.addEventListener("click", handlePairSelection);
     }
 
     const playBtn = document.getElementById("gfToggleBriefing");
@@ -718,7 +740,7 @@
         if (document.body) document.body.setAttribute("data-active-tab", "menu");
         const sec = document.getElementById("view-menu");
         if (sec) sec.classList.remove("hidden");
-        setActiveStreamPair(detectPairFromChartPage());
+        setActiveStreamPair(detectPairFromStorageOrChart());
       });
     }
 
@@ -726,9 +748,7 @@
     if (navHome) {
       navHome.addEventListener("click", () => {
         if (document.body) document.body.setAttribute("data-active-tab", "home");
-        ensureBerandaModulesPlaced();
-        resolveUserProfile();
-        refreshKpiAndSnrDisplay();
+        syncAllBerandaState();
       });
     }
   }

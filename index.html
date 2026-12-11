@@ -11,7 +11,7 @@
   <meta name="theme-color" content="#090A0D" />
   <meta name="mobile-web-app-capable" content="yes" />
   <link rel="stylesheet" href="css/style.css?v=105" />
-  <link rel="stylesheet" href="css/ui-ux-pro-max.css?v=1796992830739" />
+  <link rel="stylesheet" href="css/ui-ux-pro-max.css?v=1796993183434" />
   <link rel="stylesheet" href="css/splash.css?v=105" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round">
 <link rel="preconnect" href="https://www.tradingview-widget.com" crossorigin>
@@ -50,6 +50,48 @@
         <span class="text-xs theme-muted">Akses: <strong style="color:var(--text-main)">Free 7 Hari / Dev</strong></span>
         <span class="px-2.5 py-1 rounded-full theme-sub text-[10px] font-bold tracking-wide">FREE • 7 HARI</span>
       </div>
+<div class="gf-card gf-hero-card gf-beranda-slot" id="gfBerandaHeroCard">
+  <div class="gf-hero-top">
+    <div class="gf-hero-id-wrap">
+      <h2 class="gf-hero-title" id="gfHeroTitle">DEVELOPER &bull; ELITE PRO TERMINAL</h2>
+      <p class="gf-hero-sub" id="gfHeroSub">ID: GZ-48CD6 &bull; Active: VIP Access &bull; Menunggu Feed Pepperstone</p>
+    </div>
+    <span class="gf-badge-vip" id="gfHeroBadge">DEVELOPER VIP</span>
+  </div>
+
+  <div class="gf-kpi-grid">
+    <div class="gf-kpi-box">
+      <span class="gf-kpi-label">WIN RATE</span>
+      <strong class="gf-kpi-val gf-num" id="gfKpiWinRate">0%</strong>
+    </div>
+    <div class="gf-kpi-box">
+      <span class="gf-kpi-label">NET PIPS</span>
+      <strong class="gf-kpi-val gf-num" id="gfKpiNetPips">0 Pips</strong>
+    </div>
+    <div class="gf-kpi-box">
+      <span class="gf-kpi-label">LIVE SINYAL</span>
+      <strong class="gf-kpi-val gf-num" id="gfKpiLiveSignal">0 Aktif</strong>
+    </div>
+    <div class="gf-kpi-box">
+      <span class="gf-kpi-label">AI SENTIMENT</span>
+      <strong class="gf-kpi-val gf-num gf-accent" id="gfKpiSentiment">Standby</strong>
+      <span class="gf-kpi-pair" id="gfKpiPair">(BTC/USD)</span>
+    </div>
+  </div>
+
+  <div class="gf-snr-strip" id="gfLiveSnrBox">
+    <div class="gf-snr-head">
+      <span id="gfSnrPairLabel">SETUP AI CHART &bull; BTC/USD</span>
+      <span class="gf-snr-status" id="gfSnrStatus">Pepperstone Belum Terhubung</span>
+    </div>
+    <div class="gf-snr-levels gf-num">
+      <div><span>SL</span><strong class="gf-neg" id="gfValSl">--</strong></div>
+      <div><span>TP</span><strong class="gf-pos" id="gfValTp">--</strong></div>
+      <div><span>Support 1</span><strong class="gf-accent" id="gfValS1">--</strong></div>
+      <div><span>Resistance 1</span><strong class="gf-gold" id="gfValR1">--</strong></div>
+    </div>
+  </div>
+</div>
       <div class="wireframe-box anim-card space-y-2.5">
         <div class="text-[11px] font-bold uppercase tracking-wider theme-muted">RINGKASAN MARKET</div>
         <div class="grid grid-cols-3 gap-2">
@@ -61,7 +103,7 @@
 <div class="gf-card gf-radar-card gf-beranda-slot" id="gfBerandaRadarCard">
   <div class="gf-card-head-row">
     <span class="gf-section-title">MARKET SESSION RADAR ORBIT</span>
-    <span class="gf-pill-active" id="gfSessionBadge">ACTIVE ORBIT</span>
+    <span class="gf-pill-active" id="gfSessionBadge">LONDON ORBIT ACTIVE</span>
   </div>
 
   <div class="gf-radar-stage">
@@ -106,6 +148,7 @@
     </div>
   </div>
 </div>
+
       <div class="wireframe-box anim-card space-y-2.5">
         <div class="text-[11px] font-bold uppercase tracking-wider theme-muted">SINYAL CEPAT</div>
         <div class="wireframe-slot h-28 flex items-center justify-center">Menunggu konfirmasi setup BUY / SELL...</div>
@@ -128,170 +171,20 @@
 
     
     <section id="view-news" class="hidden space-y-3"></section>
-<section id="view-menu" class="gf-radar-hub hidden" aria-label="Menu Terminal Radar Orbit & Live Stream">
-  <div class="gf-hub-container">
-
-    <!-- KOLOM KIRI (DESKTOP) / BAGIAN ATAS (MOBILE) -->
-    <div class="gf-hub-col-left">
-
-      <!-- 1. HERO TERMINAL CARD -->
-      <div class="gf-card gf-hero-card">
-        <div class="gf-hero-top">
-          <div class="gf-hero-id-wrap">
-            <h2 class="gf-hero-title" id="gfHeroTitle">DEVELOPER &bull; ELITE PRO TERMINAL</h2>
-            <p class="gf-hero-sub" id="gfHeroSub">ID: GZ-48CD6 &bull; Active: VIP Access &bull; Menunggu Feed Pepperstone</p>
-          </div>
-          <span class="gf-badge-vip" id="gfHeroBadge">DEVELOPER VIP</span>
-        </div>
-
-        <div class="gf-kpi-grid">
-          <div class="gf-kpi-box">
-            <span class="gf-kpi-label">WIN RATE</span>
-            <strong class="gf-kpi-val gf-num" id="gfKpiWinRate">0%</strong>
-          </div>
-          <div class="gf-kpi-box">
-            <span class="gf-kpi-label">NET PIPS</span>
-            <strong class="gf-kpi-val gf-num" id="gfKpiNetPips">0 Pips</strong>
-          </div>
-          <div class="gf-kpi-box">
-            <span class="gf-kpi-label">LIVE SINYAL</span>
-            <strong class="gf-kpi-val gf-num" id="gfKpiLiveSignal">0 Aktif</strong>
-          </div>
-          <div class="gf-kpi-box">
-            <span class="gf-kpi-label">AI SENTIMENT</span>
-            <strong class="gf-kpi-val gf-num gf-accent" id="gfKpiSentiment">Standby</strong>
-            <span class="gf-kpi-pair" id="gfKpiPair">(XAU/USD)</span>
-          </div>
-        </div>
-
-        <!-- SLOT LIVE SINYAL & SNR REAL-TIME (1 SUPPORT & 1 RESISTANCE SAJA) -->
-        <div class="gf-snr-strip" id="gfLiveSnrBox">
-          <div class="gf-snr-head">
-            <span id="gfSnrPairLabel">SETUP AI CHART &bull; XAU/USD</span>
-            <span class="gf-snr-status" id="gfSnrStatus">Pepperstone Belum Terhubung</span>
-          </div>
-          <div class="gf-snr-levels gf-num">
-            <div><span>SL</span><strong class="gf-neg" id="gfValSl">--</strong></div>
-            <div><span>TP</span><strong class="gf-pos" id="gfValTp">--</strong></div>
-            <div><span>Support 1</span><strong class="gf-accent" id="gfValS1">--</strong></div>
-            <div><span>Resistance 1</span><strong class="gf-gold" id="gfValR1">--</strong></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 2. SYSTEM 3-MODE SELECTOR -->
-      <div class="gf-section-block">
-        <div class="gf-section-head">
-          <span>SYSTEM 3-MODE SELECTOR</span>
-          <span class="gf-head-hint" id="gfDeviceTag">Mobile View</span>
-        </div>
-        <div class="gf-mode-grid" role="group" aria-label="Pemilih Tema Terminal">
-          <button type="button" class="gf-mode-btn" data-set-theme="dark">
-            <span class="gf-mode-icon" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-              </svg>
-            </span>
-            <span class="gf-mode-text">
-              <strong>Dark Mode</strong>
-              <small>Midnight Radar</small>
-            </span>
-          </button>
-
-          <button type="button" class="gf-mode-btn" data-set-theme="sunset">
-            <span class="gf-mode-icon" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="2" x2="12" y2="9"/>
-                <line x1="4.22" y1="10.22" x2="5.64" y2="11.64"/><line x1="1" y1="18" x2="3" y2="18"/>
-                <line x1="21" y1="18" x2="23" y2="18"/><line x1="18.36" y1="11.64" x2="19.78" y2="10.22"/>
-              </svg>
-            </span>
-            <span class="gf-mode-text">
-              <strong>Sunset Mode</strong>
-              <small>Dawn Forecast</small>
-            </span>
-          </button>
-
-          <button type="button" class="gf-mode-btn" data-set-theme="cyberpunk">
-            <span class="gf-mode-icon" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/>
-                <line x1="12" y1="17" x2="12" y2="21"/><polyline points="7 8 10 11 7 14"/>
-              </svg>
-            </span>
-            <span class="gf-mode-text">
-              <strong>Cyberpunk</strong>
-              <small>12-Feed HUD</small>
-            </span>
-          </button>
-        </div>
-      </div>
-
-      <!-- 3. MARKET SESSION RADAR ORBIT -->
-      <div class="gf-card gf-radar-card">
-        <div class="gf-card-head-row">
-          <span class="gf-section-title">MARKET SESSION RADAR ORBIT</span>
-          <span class="gf-pill-active" id="gfSessionBadge">ACTIVE ORBIT</span>
-        </div>
-
-        <div class="gf-radar-stage">
-          <svg class="gf-radar-svg" viewBox="0 0 260 260" role="img" aria-label="Radar Sesi Pasar London New York Sydney">
-            <defs>
-              <radialGradient id="gfRadarGlow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="var(--radar-core)" stop-opacity="0.28"/>
-                <stop offset="100%" stop-color="var(--radar-core)" stop-opacity="0"/>
-              </radialGradient>
-            </defs>
-            <circle cx="130" cy="130" r="112" fill="url(#gfRadarGlow)"/>
-            <circle cx="130" cy="130" r="108" class="gf-ring"/>
-            <circle cx="130" cy="130" r="78" class="gf-ring"/>
-            <circle cx="130" cy="130" r="46" class="gf-ring"/>
-            <line x1="130" y1="16" x2="130" y2="244" class="gf-axis"/>
-            <line x1="16" y1="130" x2="244" y2="130" class="gf-axis"/>
-
-            <path d="M 48 85 A 94 94 0 0 1 135 36" class="gf-arc-london"/>
-            <path d="M 115 48 A 82 82 0 0 1 208 115" class="gf-arc-ny"/>
-            <path d="M 192 175 A 78 78 0 0 1 72 182" class="gf-arc-sydney"/>
-
-            <g class="gf-radar-sweep">
-              <line x1="130" y1="130" x2="215" y2="62" class="gf-sweep-line"/>
-            </g>
-
-            <circle cx="84" cy="54" r="4.5" class="gf-node-cyan"/>
-            <text x="58" y="42" class="gf-radar-label">London</text>
-
-            <circle cx="168" cy="64" r="4.5" class="gf-node-gold"/>
-            <text x="142" y="48" class="gf-radar-label gf-label-gold">New York</text>
-
-            <circle cx="182" cy="192" r="4" class="gf-node-gold"/>
-            <text x="192" y="196" class="gf-radar-label">Sydney</text>
-
-            <circle cx="130" cy="130" r="4" class="gf-node-cyan"/>
-          </svg>
-
-          <div class="gf-radar-stat">
-            <strong class="gf-num" id="gfRadarPairTitle">XAU/USD</strong>
-            <span id="gfRadarModeSub">Radar Sesi Aktif &bull; Sync Chart</span>
-            <small class="gf-radar-note">Memantau jam likuiditas utama London, New York, dan Sydney secara otomatis.</small>
-          </div>
-        </div>
-      </div>
-
-    </div>
-
-    <!-- KOLOM KANAN (DESKTOP) / BAGIAN BAWAH (MOBILE) -->
+<section id="view-menu" class="gf-radar-hub hidden" aria-label="Menu Terminal Live Stream">
+  <div class="gf-hub-container gf-menu-only">
     <div class="gf-hub-col-right">
 
-      <!-- 4. LIVE STREAM HUB (MINI CHART BERGERAK + SUARA AI NEMOTRON) -->
+      <!-- LIVE STREAM HUB -->
       <div class="gf-card gf-stream-card">
         <div class="gf-card-head-row">
-          <span class="gf-section-title">LIVE STREAM HUB &bull; <span class="gf-accent" id="gfStreamPairBadge">XAU/USD</span></span>
+          <span class="gf-section-title">LIVE STREAM HUB &bull; <span class="gf-accent" id="gfStreamPairBadge">BTC/USD</span></span>
           <span class="gf-source-count gf-num" id="gfStreamFeedState">Live Motion &bull; Nemotron AI</span>
         </div>
 
         <div class="gf-live-ticker">
           <span class="gf-live-dot"></span>
-          <span class="gf-live-text" id="gfLiveTickerText">LIVE STREAM: XAU/USD &bull; SINKRON HALAMAN CHART &amp; NEMOTRON</span>
+          <span class="gf-live-text" id="gfLiveTickerText">LIVE STREAM: BTC/USD &bull; SINKRON HALAMAN CHART &amp; NEMOTRON</span>
         </div>
 
         <div class="gf-chart-box">
@@ -303,9 +196,9 @@
             <path id="gfLiveEmaPath" d="" fill="none" class="gf-ema-line"/>
           </svg>
           <div class="gf-price-axis gf-num">
-            <span id="gfAxisHigh">2940.00</span>
-            <span class="gf-price-live" id="gfAxisLive">2928.50</span>
-            <span id="gfAxisLow">2910.00</span>
+            <span id="gfAxisHigh">97100.0</span>
+            <span class="gf-price-live" id="gfAxisLive">96420.0</span>
+            <span id="gfAxisLow">95800.0</span>
           </div>
         </div>
 
@@ -321,7 +214,7 @@
         </div>
       </div>
 
-      <!-- 5. AKSES CEPAT LAYANAN (TANPA KALKULATOR LOT) -->
+      <!-- AKSES CEPAT LAYANAN -->
       <div class="gf-quick-tools">
         <button type="button" class="gf-tool-chip" data-hub-action="news">Sintesis AI 12-Feed</button>
         <button type="button" class="gf-tool-chip" data-hub-action="paket">Paket Sinyal VIP</button>
@@ -494,7 +387,7 @@
       <script src="js/modules/gfxc-hybrid-engine.js?v=1796900014238"></script>
   <script src="Calendar.js?v=105"></script>
   <script src="js/anti-slop.js?v=105"></script>
-  <script src="js/ui-ux-pro-max.js?v=1796992830739" defer></script>
+  <script src="js/ui-ux-pro-max.js?v=1796993183434" defer></script>
   <script src="js/modules/news-carousel.js?v=1796901384608" defer></script>
   <script src="./Chart.js?v=105" defer></script>
   <script src="./News.js?v=1796900014238" defer></script>
