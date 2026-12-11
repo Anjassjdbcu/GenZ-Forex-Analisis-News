@@ -115,14 +115,29 @@ window.setTheme = function(themeName, silent = false) { if (themeName === 'light
 };
 
 function renderFloatingPill() {
-  const dock = document.getElementById('liquidDock');
-  const pill = document.getElementById('liquidPill');
-  if (!dock || !pill) return;
-  const slotW = (dock.clientWidth - 10) / TABS.length;
-  const pillW = Math.max(54, slotW - 4);
-  pill.style.width = `${pillW.toFixed(1)}px`;
-  pill.style.transform = `translate3d(${(pillState.centerX - pillW / 2).toFixed(1)}px, 0, 0) scale(${pillState.scaleX.toFixed(3)}, ${pillState.scaleY.toFixed(3)})`;
-}
+      const dock = document.getElementById('liquidDock');
+      const pill = document.getElementById('liquidPill');
+      if (!dock || !pill) return;
+      if (pill.childNodes.length > 0) {
+        Array.from(pill.childNodes).forEach((n) => {
+          if (n.nodeType === 3 || (n.nodeType === 1 && !n.classList.contains('pill-specular') && !n.classList.contains('pill-highlight'))) {
+            n.remove();
+          }
+        });
+      }
+      const items = Array.from(dock.querySelectorAll('button, a, [data-tab]')).filter((el) => {
+        const style = window.getComputedStyle(el);
+        return style.display !== 'none' && el.offsetParent !== null;
+      });
+      const count = Math.max(items.length, 1);
+      const dockRect = dock.getBoundingClientRect();
+      const innerW = Math.max((dockRect.width || dock.clientWidth || 320) - 8, 54);
+      const slotW = innerW / count;
+      const pillW = Math.max(46, Math.min(slotW - 4, 72));
+      const tx = 4 + (pillState.centerX || 0) - pillW / 2;
+      pill.style.width = pillW.toFixed(1) + 'px';
+      pill.style.transform = 'translate3d(' + tx.toFixed(1) + 'px, 0, 0) scale(' + (pillState.scaleX || 1).toFixed(3) + ', ' + (pillState.scaleY || 1).toFixed(3) + ')';
+    }
 
 function highlightFloatingTab(activeIdx, lifting = false) {
   TABS.forEach((tab, i) => {
@@ -143,21 +158,48 @@ function highlightFloatingTab(activeIdx, lifting = false) {
 }
 
 function animatePillToIndex(index, elastic = true) {
-  const dock = document.getElementById('liquidDock');
-  const slotW = dock ? (dock.clientWidth - 10) / TABS.length : 72;
-  const targetX = 5 + (index + 0.5) * slotW;
-  if (typeof window.gsap !== 'undefined') {
-    window.gsap.killTweensOf(pillState);
-    if (elastic) {
-      window.gsap.to(pillState, { centerX: targetX, duration: 0.52, ease: 'elastic.out(1, 0.64)', onUpdate: renderFloatingPill });
-      window.gsap.fromTo(pillState, { scaleX: 1.16, scaleY: 0.94 }, { scaleX: 1, scaleY: 1, duration: 0.48, ease: 'elastic.out(1, 0.58)', onUpdate: renderFloatingPill });
-    } else {
-      pillState.centerX = targetX; pillState.scaleX = 1; pillState.scaleY = 1; renderFloatingPill();
+      const dock = document.getElementById('liquidDock');
+      const pill = document.getElementById('liquidPill');
+      if (!dock) return;
+      const items = Array.from(dock.querySelectorAll('button, a, [data-tab]')).filter((el) => {
+        const style = window.getComputedStyle(el);
+        return style.display !== 'none' && el.offsetParent !== null;
+      });
+      const safeIdx = Math.max(0, Math.min(Number(index) || 0, Math.max(items.length - 1, 0)));
+      const targetBtn = items[safeIdx];
+      let targetX = slotCenterFallback(safeIdx, items.length, dock);
+      if (targetBtn) {
+        const dockRect = dock.getBoundingClientRect();
+        const btnRect = targetBtn.getBoundingClientRect();
+        if (btnRect.width > 0 && dockRect.width > 0) {
+          targetX = (btnRect.left - dockRect.left - 4) + btnRect.width / 2;
+        }
+      }
+      if (typeof window.gsap !== 'undefined' && elastic && pill) {
+        window.gsap.killTweensOf(pillState);
+        window.gsap.to(pillState, {
+          centerX: targetX,
+          duration: 0.42,
+          ease: 'power3.out',
+          onUpdate: renderFloatingPill
+        });
+        window.gsap.fromTo(
+          pillState,
+          { scaleX: 1.08, scaleY: 0.96 },
+          { scaleX: 1, scaleY: 1, duration: 0.36, ease: 'power2.out', onUpdate: renderFloatingPill }
+        );
+      } else {
+        pillState.centerX = targetX;
+        pillState.scaleX = 1;
+        pillState.scaleY = 1;
+        renderFloatingPill();
+      }
     }
-  } else {
-    pillState.centerX = targetX; pillState.scaleX = 1; pillState.scaleY = 1; renderFloatingPill();
-  }
-}
+    function slotCenterFallback(idx, count, dock) {
+      const w = Math.max(((dock && (dock.getBoundingClientRect().width || dock.clientWidth)) || 320) - 8, 54);
+      const slotW = w / Math.max(count || 1, 1);
+      return idx * slotW + slotW / 2;
+    }
 
 window.switchTab = function(selectedTab, animateCards = true, playSound = true) {
   const idx = TABS.indexOf(selectedTab);
@@ -257,3 +299,22 @@ window.addEventListener('DOMContentLoaded', () => {
   initLiquidDock();
   window.switchTab('beranda', true, false);
 });
+
+/* BERANDA_NO_BLANK_AFTER_SPLASH */
+(function() {
+  function revealHomeIfIdle() {
+    const activeTab = (document.body && document.body.getAttribute('data-active-tab')) || 'home';
+    if (activeTab !== 'home' && activeTab !== 'beranda') return;
+    const homeSec = document.getElementById('view-home') || document.getElementById('view-beranda');
+    if (homeSec && homeSec.classList.contains('hidden')) {
+      homeSec.classList.remove('hidden');
+      homeSec.style.display = 'block';
+      homeSec.style.opacity = '1';
+    }
+  }
+  [300, 900, 1800, 3000].forEach((ms) => setTimeout(revealHomeIfIdle, ms));
+  if (typeof MutationObserver !== 'undefined') {
+    const obs = new MutationObserver(() => revealHomeIfIdle());
+    if (document.body) obs.observe(document.body, { attributes: true, attributeFilter: ['class', 'style', 'data-active-tab'] });
+  }
+})();
