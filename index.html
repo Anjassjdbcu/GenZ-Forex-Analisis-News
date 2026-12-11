@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#090A0D" />
   <meta name="mobile-web-app-capable" content="yes" />
   <link rel="stylesheet" href="css/style.css?v=105" />
-  <link rel="stylesheet" href="css/ui-ux-pro-max.css?v=1796986442427" />
+  <link rel="stylesheet" href="css/ui-ux-pro-max.css?v=1796987010967" />
   <link rel="stylesheet" href="css/splash.css?v=105" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round">
 <link rel="preconnect" href="https://www.tradingview-widget.com" crossorigin>
@@ -88,7 +88,7 @@
       <!-- 1. HERO TERMINAL CARD -->
       <div class="gf-card gf-hero-card">
         <div class="gf-hero-top">
-          <div>
+          <div class="gf-hero-id-wrap">
             <h2 class="gf-hero-title" id="gfHeroTitle">DEVELOPER &bull; ELITE PRO TERMINAL</h2>
             <p class="gf-hero-sub" id="gfHeroSub">ID: GZ-48CD6 &bull; Active: VIP Access &bull; Full Terminal &amp; 12-Feed AI</p>
           </div>
@@ -120,6 +120,7 @@
       <div class="gf-section-block">
         <div class="gf-section-head">
           <span>SYSTEM 3-MODE SELECTOR</span>
+          <span class="gf-head-hint" id="gfDeviceTag">Mobile View</span>
         </div>
         <div class="gf-mode-grid" role="group" aria-label="Pemilih Tema Terminal">
           <button type="button" class="gf-mode-btn" data-set-theme="dark">
@@ -130,7 +131,7 @@
             </span>
             <span class="gf-mode-text">
               <strong>Dark Mode</strong>
-              <small>Midnight Market Radar</small>
+              <small>Midnight Radar</small>
             </span>
           </button>
 
@@ -144,7 +145,7 @@
             </span>
             <span class="gf-mode-text">
               <strong>Sunset Mode</strong>
-              <small>Dawn Session Forecast</small>
+              <small>Dawn Forecast</small>
             </span>
           </button>
 
@@ -156,14 +157,14 @@
               </svg>
             </span>
             <span class="gf-mode-text">
-              <strong>Cyberpunk Glitch</strong>
-              <small>12-Feed AI Synth HUD</small>
+              <strong>Cyberpunk</strong>
+              <small>12-Feed HUD</small>
             </span>
           </button>
         </div>
       </div>
 
-      <!-- 3. RADAR ORBIT + LIVE STREAM HUB -->
+      <!-- 3. RADAR ORBIT & LIVE STREAM HUB (STACKED RAPI DI MOBILE, SPLIT DI DESKTOP) -->
       <div class="gf-radar-stream-wrapper">
         <div class="gf-card gf-radar-card">
           <div class="gf-card-head-row">
@@ -209,6 +210,7 @@
             <div class="gf-radar-stat">
               <strong class="gf-num">+86%</strong>
               <span>Bullish Sentiment<br>(XAU/USD)</span>
+              <small class="gf-radar-note">Likuiditas tinggi sesi London–New York aktif memantau momentum Emas &amp; DXY.</small>
             </div>
           </div>
         </div>
@@ -317,7 +319,7 @@
       <div class="gf-section-block">
         <div class="gf-section-head">
           <span>ACTIVE FOREX SIGNAL CARDS</span>
-          <span class="gf-head-hint">Ketuk kartu untuk salin setup</span>
+          <span class="gf-head-hint">Ketuk untuk salin</span>
         </div>
 
         <div class="gf-signals-strip">
@@ -373,10 +375,10 @@
 
       <!-- 6. AKSES CEPAT ALAT ANALISIS & VIP -->
       <div class="gf-quick-tools">
-        <button type="button" class="gf-tool-chip" data-nav-target="nav-chart">Kalkulator Lot &amp; Risiko</button>
-        <button type="button" class="gf-tool-chip" data-nav-target="nav-news">Sintesis AI 12-Feed</button>
-        <button type="button" class="gf-tool-chip" data-nav-target="nav-paket">Paket Sinyal VIP</button>
-        <button type="button" class="gf-tool-chip" data-nav-target="nav-cs">Priority CS 24/7</button>
+        <button type="button" class="gf-tool-chip" data-hub-action="calc">Kalkulator Lot &amp; Risiko</button>
+        <button type="button" class="gf-tool-chip" data-hub-action="news">Sintesis AI 12-Feed</button>
+        <button type="button" class="gf-tool-chip" data-hub-action="paket">Paket Sinyal VIP</button>
+        <button type="button" class="gf-tool-chip" data-hub-action="cs">Priority CS 24/7</button>
       </div>
 
     </div>
@@ -545,7 +547,7 @@
       <script src="js/modules/gfxc-hybrid-engine.js?v=1796900014238"></script>
   <script src="Calendar.js?v=105"></script>
   <script src="js/anti-slop.js?v=105"></script>
-  <script src="js/ui-ux-pro-max.js?v=1796986442427" defer></script>
+  <script src="js/ui-ux-pro-max.js?v=1796987010967" defer></script>
   <script src="js/modules/news-carousel.js?v=1796901384608" defer></script>
   <script src="./Chart.js?v=105" defer></script>
   <script src="./News.js?v=1796900014238" defer></script>
