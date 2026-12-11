@@ -987,60 +987,60 @@ header [data-gf-theme-btn]:focus-visible {
   }
 }
 
-/* === GENZ FOREX ELITE PRO TERMINAL MENU (LUXURY GOLD & TRI-MODE) === */
+/* === GENZ FOREX ELITE PRO TERMINAL MENU (100% LUXURY GOLD & BUG-FREE) === */
 :root,
 [data-theme="dark"] {
   --bg-main: #080c14;
-  --bg-card: rgba(16, 22, 34, 0.92);
-  --bg-slot: rgba(22, 30, 46, 0.86);
+  --bg-card: rgba(15, 21, 33, 0.92);
+  --bg-slot: rgba(21, 29, 45, 0.88);
   --text-main: #f8fafc;
   --text-muted: #9aa8be;
-  --border-color: rgba(218, 178, 92, 0.34);
-  --gold-light: #f3d58d;
+  --border-color: rgba(226, 188, 107, 0.34);
+  --gold-light: #f6dc9b;
   --gold-main: #d4af37;
-  --accent-primary: #e5c17b;
+  --accent-primary: #e8c67c;
   --accent-secondary: #2dd4bf;
   --accent-green: #34d399;
   --accent-glow: rgba(212, 175, 55, 0.18);
   --vip-bg:
-    radial-gradient(120% 90% at 88% 12%, rgba(229, 193, 123, 0.24) 0%, rgba(229, 193, 123, 0) 58%),
-    linear-gradient(125deg, rgba(212, 175, 55, 0.18) 0%, rgba(16, 23, 36, 0.96) 44%, rgba(45, 212, 191, 0.12) 100%);
+    radial-gradient(115% 95% at 88% 10%, rgba(232, 198, 124, 0.28) 0%, rgba(232, 198, 124, 0) 58%),
+    linear-gradient(128deg, rgba(212, 175, 55, 0.22) 0%, rgba(16, 23, 36, 0.96) 44%, rgba(45, 212, 191, 0.14) 100%);
 }
 
 [data-theme="sunset"] {
   --bg-main: #150d11;
-  --bg-card: rgba(32, 19, 25, 0.93);
-  --bg-slot: rgba(46, 27, 35, 0.88);
+  --bg-card: rgba(31, 18, 24, 0.93);
+  --bg-slot: rgba(45, 26, 34, 0.88);
   --text-main: #fff7ed;
   --text-muted: #d8b8ac;
   --border-color: rgba(245, 176, 65, 0.38);
-  --gold-light: #fcd34d;
+  --gold-light: #fde047;
   --gold-main: #f59e0b;
   --accent-primary: #fbbf24;
   --accent-secondary: #fb7185;
   --accent-green: #34d399;
   --accent-glow: rgba(245, 158, 11, 0.20);
   --vip-bg:
-    radial-gradient(120% 90% at 88% 12%, rgba(251, 191, 36, 0.26) 0%, rgba(251, 191, 36, 0) 58%),
-    linear-gradient(125deg, rgba(245, 158, 11, 0.22) 0%, rgba(32, 19, 25, 0.96) 46%, rgba(251, 113, 133, 0.14) 100%);
+    radial-gradient(115% 95% at 88% 10%, rgba(251, 191, 36, 0.28) 0%, rgba(251, 191, 36, 0) 58%),
+    linear-gradient(128deg, rgba(245, 158, 11, 0.24) 0%, rgba(32, 19, 25, 0.96) 46%, rgba(251, 113, 133, 0.15) 100%);
 }
 
 [data-theme="cyberpunk"] {
   --bg-main: #071015;
-  --bg-card: rgba(13, 24, 32, 0.93);
-  --bg-slot: rgba(18, 35, 45, 0.88);
+  --bg-card: rgba(13, 23, 31, 0.93);
+  --bg-slot: rgba(18, 34, 44, 0.88);
   --text-main: #f0fdfa;
   --text-muted: #98bcc6;
-  --border-color: rgba(218, 178, 92, 0.38);
-  --gold-light: #f3d58d;
+  --border-color: rgba(226, 188, 107, 0.38);
+  --gold-light: #f6dc9b;
   --gold-main: #d4af37;
-  --accent-primary: #e5c17b;
+  --accent-primary: #e8c67c;
   --accent-secondary: #2dd4bf;
   --accent-green: #34d399;
   --accent-glow: rgba(45, 212, 191, 0.18);
   --vip-bg:
-    radial-gradient(120% 90% at 88% 12%, rgba(229, 193, 123, 0.25) 0%, rgba(229, 193, 123, 0) 58%),
-    linear-gradient(125deg, rgba(212, 175, 55, 0.20) 0%, rgba(12, 24, 32, 0.96) 45%, rgba(45, 212, 191, 0.16) 100%);
+    radial-gradient(115% 95% at 88% 10%, rgba(232, 198, 124, 0.28) 0%, rgba(232, 198, 124, 0) 58%),
+    linear-gradient(128deg, rgba(212, 175, 55, 0.22) 0%, rgba(12, 24, 32, 0.96) 45%, rgba(45, 212, 191, 0.16) 100%);
 }
 
 section[id^="view-"] {
@@ -1052,6 +1052,31 @@ section[id^="view-"] {
   opacity: 1 !important;
   visibility: visible !important;
   transform: none !important;
+  position: relative;
+}
+
+/* Latar cahaya ambient & debu emas mewah khusus layar Menu */
+#view-menu:not(.hidden)::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 86% 18%, rgba(232, 198, 124, 0.14) 0%, transparent 42%),
+    radial-gradient(circle at 14% 52%, rgba(45, 212, 191, 0.10) 0%, transparent 46%),
+    radial-gradient(circle at 82% 84%, rgba(212, 175, 55, 0.10) 0%, transparent 44%),
+    radial-gradient(1.5px 1.5px at 18% 22%, rgba(246, 220, 155, 0.55) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 84% 34%, rgba(246, 220, 155, 0.65) 50%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 74% 68%, rgba(45, 212, 191, 0.55) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 26% 78%, rgba(246, 220, 155, 0.50) 50%, transparent 100%);
+}
+
+/* Sembunyikan ticker sticky dari tab News saat user berpindah ke Menu/tab lain */
+body:not([data-active-tab="news"]) .gfxc-news-ticker-bar,
+body:not([data-active-tab="news"]) [id*="news-ticker"],
+body:not([data-active-tab="news"]) [class*="news-ticker"] {
+  display: none !important;
 }
 
 .gfxc-tabular,
@@ -1060,46 +1085,61 @@ section[id^="view-"] {
   font-variant-numeric: tabular-nums;
 }
 
-.gfxc-pro-menu {
+#view-menu .gfxc-pro-menu {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 10px;
   color: var(--text-main);
 }
 
-/* 1. KARTU IDENTITAS VIP DENGAN CAHAYA EMAS DIAGONAL */
-.gfxc-vip-hero {
-  background: var(--vip-bg);
-  border: 1px solid var(--border-color);
-  border-radius: 16px;
-  padding: 13px 13px 11px;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 243, 205, 0.18);
+/* 1. KARTU VIP DENGAN KILAU EMAS DIAGONAL */
+#view-menu .gfxc-vip-hero {
+  background: var(--vip-bg) !important;
+  border: 1px solid rgba(232, 198, 124, 0.42) !important;
+  border-radius: 16px !important;
+  padding: 13px 12px 11px !important;
+  margin: 0 !important;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 246, 214, 0.24) !important;
   position: relative;
   overflow: hidden;
 }
 
-.gfxc-vip-hero::after {
+#view-menu .gfxc-vip-hero::before {
   content: "";
   position: absolute;
-  top: -35%;
-  right: -12%;
-  width: 62%;
-  height: 170%;
-  background: linear-gradient(115deg, rgba(243, 213, 141, 0) 15%, rgba(243, 213, 141, 0.14) 48%, rgba(243, 213, 141, 0) 80%);
-  transform: rotate(14deg);
+  top: -40%;
+  right: 4%;
+  width: 48%;
+  height: 185%;
+  background: linear-gradient(110deg, rgba(246, 220, 155, 0) 10%, rgba(246, 220, 155, 0.16) 48%, rgba(246, 220, 155, 0) 85%);
+  transform: rotate(18deg);
   pointer-events: none;
 }
 
-.gfxc-vip-title {
-  font-size: 15px;
+#view-menu .gfxc-vip-hero::after {
+  content: "";
+  position: absolute;
+  top: -30%;
+  right: -14%;
+  width: 44%;
+  height: 170%;
+  background: linear-gradient(110deg, rgba(246, 220, 155, 0) 15%, rgba(246, 220, 155, 0.11) 50%, rgba(246, 220, 155, 0) 85%);
+  transform: rotate(-22deg);
+  pointer-events: none;
+}
+
+#view-menu .gfxc-vip-title {
+  font-size: 14.5px;
   font-weight: 800;
   letter-spacing: 0.35px;
   color: var(--gold-light);
-  text-shadow: 0 1px 10px rgba(212, 175, 55, 0.25);
+  text-shadow: 0 1px 12px rgba(212, 175, 55, 0.32);
   line-height: 1.25;
 }
 
-.gfxc-vip-meta {
+#view-menu .gfxc-vip-meta {
   font-size: 11px;
   color: #cbd5e1;
   margin-top: 3px;
@@ -1109,7 +1149,7 @@ section[id^="view-"] {
   gap: 5px;
 }
 
-.gfxc-vip-badge {
+#view-menu .gfxc-vip-badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -1118,64 +1158,64 @@ section[id^="view-"] {
   color: var(--gold-light);
 }
 
-.gfxc-crown-circle {
+#view-menu .gfxc-crown-circle {
   width: 15px;
   height: 15px;
   border-radius: 50%;
-  background: rgba(212, 175, 55, 0.22);
-  border: 1px solid rgba(243, 213, 141, 0.55);
+  background: rgba(212, 175, 55, 0.24);
+  border: 1px solid rgba(246, 220, 155, 0.65);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: var(--gold-light);
 }
 
-.gfxc-api-sub {
+#view-menu .gfxc-api-sub {
   font-size: 10.5px;
-  color: var(--text-muted);
+  color: #b6c3d6;
   margin-top: 3px;
 }
 
-/* Strip 4 Statistik Sejajar Horizontal (Selalu 4 Kolom di HP) */
-.gfxc-vip-stats {
+/* Strip 4 Statistik Sejajar Horizontal (Anti-Terpotong) */
+#view-menu .gfxc-vip-stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: 0.92fr 1.06fr 0.92fr 1.10fr;
   gap: 0;
-  margin-top: 11px;
+  margin-top: 10px;
   padding-top: 9px;
-  border-top: 1px solid rgba(255, 255, 255, 0.10);
+  border-top: 1px solid rgba(255, 255, 255, 0.11);
 }
 
-.gfxc-vip-stat {
+#view-menu .gfxc-vip-stat {
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 2px 4px;
+  gap: 4px;
+  padding: 1px 3px;
   min-width: 0;
 }
 
-.gfxc-vip-stat:not(:last-child) {
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
+#view-menu .gfxc-vip-stat:not(:last-child) {
+  border-right: 1px solid rgba(255, 255, 255, 0.09);
 }
 
-.gfxc-stat-ico {
-  width: 14px;
-  height: 14px;
+#view-menu .gfxc-stat-ico {
+  width: 13px;
+  height: 13px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
-.gfxc-vip-stat-lbl {
-  font-size: 8.5px;
+#view-menu .gfxc-vip-stat-lbl {
+  font-size: 8px;
   color: var(--text-muted);
   line-height: 1.1;
   white-space: nowrap;
 }
 
-.gfxc-vip-stat-val {
-  font-size: 10.5px;
+#view-menu .gfxc-vip-stat-val {
+  font-size: 9.8px;
   font-weight: 800;
   color: #ffffff;
   line-height: 1.2;
@@ -1183,7 +1223,7 @@ section[id^="view-"] {
 }
 
 /* HEADER SEKSI */
-.gfxc-sec-head {
+#view-menu .gfxc-sec-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1191,11 +1231,11 @@ section[id^="view-"] {
   margin-top: 2px;
 }
 
-.gfxc-sec-title {
+#view-menu .gfxc-sec-title {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 10.8px;
   font-weight: 800;
   letter-spacing: 0.35px;
   text-transform: uppercase;
@@ -1203,31 +1243,32 @@ section[id^="view-"] {
   min-width: 0;
 }
 
-.gfxc-sec-pill {
-  font-size: 9px;
+#view-menu .gfxc-sec-pill {
+  font-size: 8.8px;
   font-weight: 800;
   letter-spacing: 0.3px;
   padding: 3px 8px;
   border-radius: 6px;
   background: rgba(212, 175, 55, 0.14);
-  border: 1px solid rgba(218, 178, 92, 0.48);
+  border: 1px solid rgba(232, 198, 124, 0.48);
   color: var(--gold-light);
   white-space: nowrap;
   flex-shrink: 0;
 }
 
-/* 2. SYSTEM 3-MODE SELECTOR (SELALU 3 KOLOM SEJAJAR DI HP) */
-.gfxc-trimode-grid {
+/* 2. SYSTEM 3-MODE SELECTOR (3 KOLOM SEJAJAR) */
+#view-menu .gfxc-trimode-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
 
-.gfxc-mode-btn {
-  background: var(--bg-card);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  border-radius: 11px;
-  padding: 8px 7px;
+#view-menu .gfxc-mode-btn {
+  background: var(--bg-card) !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  border-radius: 11px !important;
+  padding: 8px 7px !important;
+  margin: 0 !important;
   text-align: left;
   color: var(--text-main);
   cursor: pointer;
@@ -1235,32 +1276,32 @@ section[id^="view-"] {
   min-width: 0;
 }
 
-.gfxc-mode-btn:active {
+#view-menu .gfxc-mode-btn:active {
   transform: scale(0.97);
 }
 
-.gfxc-mode-btn.is-active {
-  border-color: var(--gold-main);
-  background: linear-gradient(135deg, rgba(212, 175, 55, 0.14), rgba(20, 184, 166, 0.14));
-  box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.45), 0 6px 14px rgba(0, 0, 0, 0.32);
+#view-menu .gfxc-mode-btn.is-active {
+  border-color: var(--gold-main) !important;
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.16), rgba(20, 184, 166, 0.15)) !important;
+  box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.48), 0 6px 14px rgba(0, 0, 0, 0.34) !important;
 }
 
-.gfxc-mode-top {
+#view-menu .gfxc-mode-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
+  gap: 3px;
 }
 
-.gfxc-mode-title-row {
+#view-menu .gfxc-mode-title-row {
   display: flex;
   align-items: center;
   gap: 4px;
   min-width: 0;
 }
 
-.gfxc-mode-name {
-  font-size: 10.5px;
+#view-menu .gfxc-mode-name {
+  font-size: 10px;
   font-weight: 800;
   color: #ffffff;
   white-space: nowrap;
@@ -1268,8 +1309,8 @@ section[id^="view-"] {
   text-overflow: ellipsis;
 }
 
-.gfxc-mode-desc {
-  font-size: 8.5px;
+#view-menu .gfxc-mode-desc {
+  font-size: 8.3px;
   color: var(--text-muted);
   margin-top: 2px;
   line-height: 1.2;
@@ -1278,39 +1319,49 @@ section[id^="view-"] {
   text-overflow: ellipsis;
 }
 
-/* 3 & 4. KARTU UTAMA (NEWS AI & SINYAL TRADING) */
-.gfxc-feat-card {
-  background: var(--bg-card);
-  border: 1px solid rgba(218, 178, 92, 0.26);
-  border-radius: 13px;
-  padding: 10px 11px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+/* 3 & 4. KARTU HORIZONTAL RAMPING (ANTI-MELAR VERTIKAL) */
+#view-menu .gfxc-feat-card {
+  background: var(--bg-card) !important;
+  border: 1px solid rgba(232, 198, 124, 0.28) !important;
+  border-radius: 13px !important;
+  padding: 10px 11px !important;
+  margin: 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
   cursor: pointer;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
   transition: transform 0.15s ease;
 }
 
-.gfxc-feat-card:active {
+#view-menu .gfxc-feat-card:active {
   transform: scale(0.985);
 }
 
-.gfxc-feat-left {
-  display: flex;
-  align-items: center;
-  gap: 9px;
+#view-menu .gfxc-feat-left {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 9px !important;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 auto;
 }
 
-.gfxc-icon-box {
+#view-menu .gfxc-feat-text {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+#view-menu .gfxc-icon-box {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: rgba(212, 175, 55, 0.10);
-  border: 1px solid rgba(218, 178, 92, 0.34);
+  background: rgba(212, 175, 55, 0.11);
+  border: 1px solid rgba(232, 198, 124, 0.36);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1318,60 +1369,60 @@ section[id^="view-"] {
   flex-shrink: 0;
 }
 
-.gfxc-icon-box.is-cyan {
-  background: rgba(45, 212, 191, 0.10);
-  border-color: rgba(45, 212, 191, 0.34);
+#view-menu .gfxc-icon-box.is-cyan {
+  background: rgba(45, 212, 191, 0.11);
+  border-color: rgba(45, 212, 191, 0.38);
   color: var(--accent-secondary);
 }
 
-.gfxc-card-title {
-  font-size: 12px;
+#view-menu .gfxc-card-title {
+  font-size: 11.8px;
   font-weight: 800;
   color: #ffffff;
   line-height: 1.25;
 }
 
-.gfxc-card-sub {
-  font-size: 10px;
+#view-menu .gfxc-card-sub {
+  font-size: 9.8px;
   color: var(--text-muted);
   margin-top: 2px;
   line-height: 1.3;
 }
 
-.gfxc-tag-row {
+#view-menu .gfxc-tag-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 4px;
   margin-top: 5px;
 }
 
-.gfxc-tag-pos {
-  font-size: 9px;
+#view-menu .gfxc-tag-pos {
+  font-size: 8.8px;
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 5px;
   background: rgba(16, 185, 129, 0.16);
-  border: 1px solid rgba(52, 211, 153, 0.36);
+  border: 1px solid rgba(52, 211, 153, 0.38);
   color: #6ee7b7;
 }
 
-.gfxc-tag-model {
-  font-size: 9px;
+#view-menu .gfxc-tag-model {
+  font-size: 8.8px;
   color: var(--text-muted);
   font-weight: 600;
 }
 
-/* Visual Gauge & Mini Candlestick di Kanan Kartu Nemotron */
-.gfxc-nemotron-viz {
+/* Gauge & Candlestick Mini di Kanan Kartu Nemotron */
+#view-menu .gfxc-nemotron-viz {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
-/* Mini Timeline Event di Kanan Kartu Radar Makro */
-.gfxc-timeline-box {
+/* Timeline Event di Kanan Kartu Radar Makro */
+#view-menu .gfxc-timeline-box {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -1379,32 +1430,32 @@ section[id^="view-"] {
   flex-shrink: 0;
 }
 
-.gfxc-timeline-dates {
-  font-size: 8.5px;
+#view-menu .gfxc-timeline-dates {
+  font-size: 8px;
   color: var(--text-muted);
   display: flex;
   gap: 8px;
 }
 
-.gfxc-timeline-track {
+#view-menu .gfxc-timeline-track {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 13px;
   position: relative;
-  padding: 2px 4px;
+  padding: 2px 3px;
 }
 
-.gfxc-timeline-track::before {
+#view-menu .gfxc-timeline-track::before {
   content: "";
   position: absolute;
-  left: 6px;
-  right: 6px;
+  left: 5px;
+  right: 5px;
   top: 50%;
   height: 1px;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.22);
 }
 
-.gfxc-tl-dot {
+#view-menu .gfxc-tl-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -1414,116 +1465,189 @@ section[id^="view-"] {
   z-index: 1;
 }
 
-.gfxc-tl-dot.is-gold {
+#view-menu .gfxc-tl-dot.is-gold {
   background: var(--gold-light);
   box-shadow: 0 0 6px var(--gold-light);
 }
 
-.gfxc-timeline-lbls {
-  font-size: 8px;
+#view-menu .gfxc-timeline-lbls {
+  font-size: 7.5px;
   color: var(--text-muted);
   display: flex;
-  gap: 7px;
-}
-
-/* GRID 2 KOLOM SEJAJAR (SELALU 2 KOLOM DI HP) */
-.gfxc-sub-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.gfxc-mini-card {
-  background: var(--bg-card);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  border-radius: 12px;
-  padding: 9px 10px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 3px;
-  cursor: pointer;
-  min-width: 0;
-  transition: transform 0.15s ease;
-}
-
-.gfxc-mini-card:active {
-  transform: scale(0.98);
-}
-
-.gfxc-mini-head {
-  display: flex;
-  align-items: center;
   gap: 6px;
-  font-size: 11px;
-  font-weight: 800;
-  color: #ffffff;
-  line-height: 1.25;
 }
 
-.gfxc-mini-head svg {
-  color: var(--gold-light);
-  flex-shrink: 0;
-}
-
-.gfxc-mini-head.is-cyan svg {
-  color: var(--accent-secondary);
-}
-
-.gfxc-mini-desc {
-  font-size: 9.5px;
-  color: var(--text-muted);
-  line-height: 1.28;
-}
-
-.gfxc-sig-pill {
-  font-size: 9px;
+/* Pill Sinyal Ramping */
+#view-menu .gfxc-sig-pill {
+  font-size: 8.6px;
   font-weight: 800;
   padding: 4px 7px;
   border-radius: 7px;
   background: rgba(45, 212, 191, 0.12);
-  border: 1px solid rgba(45, 212, 191, 0.42);
+  border: 1px solid rgba(45, 212, 191, 0.44);
   color: #5eead4;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
-/* Drawer Kalkulator Risiko & Lot */
-.gfxc-lot-drawer {
-  background: var(--bg-slot);
-  border: 1px solid var(--border-color);
-  border-radius: 13px;
-  padding: 11px;
-  display: none;
-  flex-direction: column;
+/* GRID 2 KOLOM SEJAJAR */
+#view-menu .gfxc-sub-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
-.gfxc-lot-drawer.is-open {
+#view-menu .gfxc-mini-card {
+  background: var(--bg-card) !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  border-radius: 12px !important;
+  padding: 9px 10px !important;
+  margin: 0 !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  cursor: pointer;
+  min-width: 0;
+  transition: transform 0.15s ease;
+}
+
+#view-menu .gfxc-mini-card.is-gold-border {
+  border-color: rgba(232, 198, 124, 0.36) !important;
+}
+
+#view-menu .gfxc-mini-card:active {
+  transform: scale(0.98);
+}
+
+#view-menu .gfxc-mini-head {
   display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.8px;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.25;
+}
+
+#view-menu .gfxc-mini-head svg {
+  color: var(--gold-light);
+  flex-shrink: 0;
+}
+
+#view-menu .gfxc-mini-head.is-cyan svg {
+  color: var(--accent-secondary);
+}
+
+#view-menu .gfxc-mini-desc {
+  font-size: 9.2px;
+  color: var(--text-muted);
+  line-height: 1.28;
+}
+
+/* PANEL INTERAKTIF PRO DRAWER (UNTUK SEMUA KARTU MENU) */
+.gfxc-pro-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 8, 14, 0.76);
+  backdrop-filter: blur(6px);
+  z-index: 9998;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px 12px calc(92px + env(safe-area-inset-bottom, 12px));
+}
+
+.gfxc-pro-sheet-backdrop.is-open {
+  display: flex;
+}
+
+.gfxc-pro-sheet {
+  width: 100%;
+  max-width: 480px;
+  max-height: 76vh;
+  overflow-y: auto;
+  background: #0d1522;
+  border: 1px solid rgba(232, 198, 124, 0.42);
+  border-radius: 18px;
+  padding: 15px;
+  color: #f8fafc;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.65);
+}
+
+.gfxc-sheet-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  margin-bottom: 11px;
+}
+
+.gfxc-sheet-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--gold-light);
+}
+
+.gfxc-sheet-close {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
+  border-radius: 8px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gfxc-sheet-item {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 11px;
+  padding: 10px;
+  margin-bottom: 8px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.gfxc-sheet-btn {
+  width: 100%;
+  background: linear-gradient(135deg, #d4af37, #f3d58d);
+  color: #090d16;
+  font-weight: 800;
+  font-size: 11.5px;
+  border: none;
+  border-radius: 10px;
+  padding: 9px 12px;
+  cursor: pointer;
+  margin-top: 4px;
 }
 
 .gfxc-lot-inputs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 7px;
+  margin-bottom: 9px;
 }
 
 .gfxc-lot-field label {
   display: block;
-  font-size: 9px;
+  font-size: 9.5px;
   color: var(--text-muted);
   margin-bottom: 3px;
 }
 
 .gfxc-lot-field input {
   width: 100%;
-  background: rgba(0, 0, 0, 0.36);
-  border: 1px solid var(--border-color);
+  background: rgba(0, 0, 0, 0.42);
+  border: 1px solid rgba(232, 198, 124, 0.35);
   border-radius: 8px;
-  padding: 6px 8px;
+  padding: 7px 8px;
   color: #ffffff;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
