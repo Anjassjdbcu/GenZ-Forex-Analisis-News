@@ -1171,9 +1171,23 @@ body:not([data-active-tab="news"]) [class*="news-ticker"] {
 }
 
 #view-menu .gfxc-api-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 10.5px;
-  color: #b6c3d6;
-  margin-top: 3px;
+  font-weight: 600;
+  color: #cbd5e1;
+  margin-top: 4px;
+}
+
+#view-menu .gfxc-api-sub::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-green);
+  box-shadow: 0 0 8px var(--accent-green);
+  flex-shrink: 0;
 }
 
 /* Strip 4 Statistik Sejajar Horizontal (Anti-Terpotong) */
