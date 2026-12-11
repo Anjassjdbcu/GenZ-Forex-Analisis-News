@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#090A0D" />
   <meta name="mobile-web-app-capable" content="yes" />
   <link rel="stylesheet" href="css/style.css?v=105" />
-  <link rel="stylesheet" href="css/ui-ux-pro-max.css?v=1796983774227" />
+  <link rel="stylesheet" href="css/ui-ux-pro-max.css?v=1796986442427" />
   <link rel="stylesheet" href="css/splash.css?v=105" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round">
 <link rel="preconnect" href="https://www.tradingview-widget.com" crossorigin>
@@ -79,6 +79,309 @@
 
     
     <section id="view-news" class="hidden space-y-3"></section>
+<section id="view-menu" class="gf-radar-hub hidden" aria-label="Menu Terminal Radar Orbit & Live Stream">
+  <div class="gf-hub-container">
+
+    <!-- KOLOM KIRI (DESKTOP) / BAGIAN ATAS (MOBILE) -->
+    <div class="gf-hub-col-left">
+
+      <!-- 1. HERO TERMINAL CARD -->
+      <div class="gf-card gf-hero-card">
+        <div class="gf-hero-top">
+          <div>
+            <h2 class="gf-hero-title" id="gfHeroTitle">DEVELOPER &bull; ELITE PRO TERMINAL</h2>
+            <p class="gf-hero-sub" id="gfHeroSub">ID: GZ-48CD6 &bull; Active: VIP Access &bull; Full Terminal &amp; 12-Feed AI</p>
+          </div>
+          <span class="gf-badge-vip" id="gfHeroBadge">DEVELOPER VIP</span>
+        </div>
+
+        <div class="gf-kpi-grid">
+          <div class="gf-kpi-box">
+            <span class="gf-kpi-label">WIN RATE</span>
+            <strong class="gf-kpi-val gf-num">91.4%</strong>
+          </div>
+          <div class="gf-kpi-box">
+            <span class="gf-kpi-label">NET PIPS</span>
+            <strong class="gf-kpi-val gf-num gf-pos">+1,840 Pips</strong>
+          </div>
+          <div class="gf-kpi-box">
+            <span class="gf-kpi-label">LIVE SINYAL</span>
+            <strong class="gf-kpi-val gf-num">4 Aktif</strong>
+          </div>
+          <div class="gf-kpi-box">
+            <span class="gf-kpi-label">AI SENTIMENT</span>
+            <strong class="gf-kpi-val gf-num gf-accent" id="gfKpiSentiment">+86% Bullish</strong>
+            <span class="gf-kpi-pair">(XAU/USD)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. SYSTEM 3-MODE SELECTOR -->
+      <div class="gf-section-block">
+        <div class="gf-section-head">
+          <span>SYSTEM 3-MODE SELECTOR</span>
+        </div>
+        <div class="gf-mode-grid" role="group" aria-label="Pemilih Tema Terminal">
+          <button type="button" class="gf-mode-btn" data-set-theme="dark">
+            <span class="gf-mode-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+              </svg>
+            </span>
+            <span class="gf-mode-text">
+              <strong>Dark Mode</strong>
+              <small>Midnight Market Radar</small>
+            </span>
+          </button>
+
+          <button type="button" class="gf-mode-btn" data-set-theme="sunset">
+            <span class="gf-mode-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="2" x2="12" y2="9"/>
+                <line x1="4.22" y1="10.22" x2="5.64" y2="11.64"/><line x1="1" y1="18" x2="3" y2="18"/>
+                <line x1="21" y1="18" x2="23" y2="18"/><line x1="18.36" y1="11.64" x2="19.78" y2="10.22"/>
+              </svg>
+            </span>
+            <span class="gf-mode-text">
+              <strong>Sunset Mode</strong>
+              <small>Dawn Session Forecast</small>
+            </span>
+          </button>
+
+          <button type="button" class="gf-mode-btn" data-set-theme="cyberpunk">
+            <span class="gf-mode-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/>
+                <line x1="12" y1="17" x2="12" y2="21"/><polyline points="7 8 10 11 7 14"/>
+              </svg>
+            </span>
+            <span class="gf-mode-text">
+              <strong>Cyberpunk Glitch</strong>
+              <small>12-Feed AI Synth HUD</small>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. RADAR ORBIT + LIVE STREAM HUB -->
+      <div class="gf-radar-stream-wrapper">
+        <div class="gf-card gf-radar-card">
+          <div class="gf-card-head-row">
+            <span class="gf-section-title">MARKET SESSION RADAR ORBIT</span>
+            <span class="gf-pill-active" id="gfSessionBadge">ACTIVE ORBIT</span>
+          </div>
+
+          <div class="gf-radar-stage">
+            <svg class="gf-radar-svg" viewBox="0 0 260 260" role="img" aria-label="Radar Sesi Pasar London New York Sydney">
+              <defs>
+                <radialGradient id="gfRadarGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="var(--radar-core)" stop-opacity="0.28"/>
+                  <stop offset="100%" stop-color="var(--radar-core)" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <circle cx="130" cy="130" r="112" fill="url(#gfRadarGlow)"/>
+              <circle cx="130" cy="130" r="108" class="gf-ring"/>
+              <circle cx="130" cy="130" r="78" class="gf-ring"/>
+              <circle cx="130" cy="130" r="46" class="gf-ring"/>
+              <line x1="130" y1="16" x2="130" y2="244" class="gf-axis"/>
+              <line x1="16" y1="130" x2="244" y2="130" class="gf-axis"/>
+
+              <path d="M 48 85 A 94 94 0 0 1 135 36" class="gf-arc-london"/>
+              <path d="M 115 48 A 82 82 0 0 1 208 115" class="gf-arc-ny"/>
+              <path d="M 192 175 A 78 78 0 0 1 72 182" class="gf-arc-sydney"/>
+
+              <g class="gf-radar-sweep">
+                <line x1="130" y1="130" x2="215" y2="62" class="gf-sweep-line"/>
+              </g>
+
+              <circle cx="84" cy="54" r="4.5" class="gf-node-cyan"/>
+              <text x="58" y="42" class="gf-radar-label">London</text>
+
+              <circle cx="168" cy="64" r="4.5" class="gf-node-gold"/>
+              <text x="142" y="48" class="gf-radar-label gf-label-gold">New York</text>
+
+              <circle cx="182" cy="192" r="4" class="gf-node-gold"/>
+              <text x="192" y="196" class="gf-radar-label">Sydney</text>
+
+              <circle cx="130" cy="130" r="4" class="gf-node-cyan"/>
+            </svg>
+
+            <div class="gf-radar-stat">
+              <strong class="gf-num">+86%</strong>
+              <span>Bullish Sentiment<br>(XAU/USD)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="gf-card gf-stream-card">
+          <div class="gf-card-head-row">
+            <span class="gf-section-title">LIVE STREAM HUB</span>
+            <span class="gf-source-count gf-num">Active: 12 Sources</span>
+          </div>
+
+          <div class="gf-live-ticker">
+            <span class="gf-live-dot"></span>
+            <span class="gf-live-text">LIVE STREAM: LONDON-NY OVERLAP &bull; 12-FEED AI SYNTH</span>
+          </div>
+
+          <div class="gf-chart-box">
+            <svg viewBox="0 0 360 120" preserveAspectRatio="none" class="gf-mini-chart" aria-hidden="true">
+              <line x1="0" y1="30" x2="360" y2="30" class="gf-grid-line"/>
+              <line x1="0" y1="60" x2="360" y2="60" class="gf-grid-line"/>
+              <line x1="0" y1="90" x2="360" y2="90" class="gf-grid-line"/>
+              <g class="gf-candles">
+                <rect x="18" y="64" width="6" height="22" class="gf-c-up"/>
+                <rect x="36" y="54" width="6" height="26" class="gf-c-up"/>
+                <rect x="54" y="48" width="6" height="18" class="gf-c-down"/>
+                <rect x="72" y="58" width="6" height="28" class="gf-c-down"/>
+                <rect x="90" y="72" width="6" height="24" class="gf-c-down"/>
+                <rect x="108" y="62" width="6" height="20" class="gf-c-up"/>
+                <rect x="126" y="46" width="6" height="24" class="gf-c-up"/>
+                <rect x="144" y="40" width="6" height="18" class="gf-c-up"/>
+                <rect x="162" y="50" width="6" height="22" class="gf-c-down"/>
+                <rect x="180" y="56" width="6" height="18" class="gf-c-up"/>
+                <rect x="198" y="42" width="6" height="24" class="gf-c-up"/>
+                <rect x="216" y="34" width="6" height="20" class="gf-c-up"/>
+                <rect x="234" y="44" width="6" height="18" class="gf-c-down"/>
+                <rect x="252" y="32" width="6" height="22" class="gf-c-up"/>
+                <rect x="270" y="24" width="6" height="24" class="gf-c-up"/>
+                <rect x="288" y="28" width="6" height="16" class="gf-c-down"/>
+                <rect x="306" y="18" width="6" height="22" class="gf-c-up"/>
+                <rect x="324" y="14" width="6" height="18" class="gf-c-up"/>
+              </g>
+              <path d="M 15 78 Q 95 76, 155 54 T 275 34 T 335 20" fill="none" class="gf-ema-line"/>
+            </svg>
+            <div class="gf-price-axis gf-num">
+              <span>2940.00</span>
+              <span class="gf-price-live">2928.50</span>
+              <span>2910.00</span>
+            </div>
+          </div>
+
+          <div class="gf-audio-bar">
+            <button type="button" class="gf-play-btn" id="gfToggleBriefing" aria-label="Putar Audio Briefing AI">&#9654;</button>
+            <span class="gf-audio-time gf-num" id="gfAudioTimer">0:29 / 0:50</span>
+            <div class="gf-wave-bars" id="gfWaveBars" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <span class="gf-wave-status">AI Audio</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- KOLOM KANAN (DESKTOP) / BAGIAN BAWAH (MOBILE) -->
+    <div class="gf-hub-col-right">
+
+      <!-- 4. REAL-TIME MACRO IMPACT ALERTS -->
+      <div class="gf-section-block">
+        <div class="gf-section-head">
+          <span>REAL-TIME MACRO IMPACT ALERTS</span>
+          <span class="gf-head-hint">Auto-Sync Kalender</span>
+        </div>
+
+        <div class="gf-macro-strip">
+          <article class="gf-macro-card">
+            <div class="gf-macro-top">
+              <strong>CPI US (YoY)</strong>
+              <span class="gf-impact-badge gf-impact-high">HIGH IMPACT</span>
+            </div>
+            <p class="gf-macro-time gf-num">19:30 WIB &bull; Est: 2.9%</p>
+            <span class="gf-macro-bias">Volatilitas Tinggi XAU/USD</span>
+          </article>
+
+          <article class="gf-macro-card">
+            <div class="gf-macro-top">
+              <strong>NFP Payrolls</strong>
+              <span class="gf-impact-badge gf-impact-high">HIGH IMPACT</span>
+            </div>
+            <p class="gf-macro-time gf-num">19:30 WIB &bull; Est: +185K</p>
+            <span class="gf-macro-bias">Katalis Utama DXY &amp; Emas</span>
+          </article>
+
+          <article class="gf-macro-card">
+            <div class="gf-macro-top">
+              <strong>FOMC Rate</strong>
+              <span class="gf-impact-badge gf-impact-high">HIGH IMPACT</span>
+            </div>
+            <p class="gf-macro-time gf-num">01:00 WIB &bull; Hold 4.50%</p>
+            <span class="gf-macro-bias">Fokus Pernyataan Powell</span>
+          </article>
+        </div>
+      </div>
+
+      <!-- 5. ACTIVE FOREX SIGNAL CARDS -->
+      <div class="gf-section-block">
+        <div class="gf-section-head">
+          <span>ACTIVE FOREX SIGNAL CARDS</span>
+          <span class="gf-head-hint">Ketuk kartu untuk salin setup</span>
+        </div>
+
+        <div class="gf-signals-strip">
+          <article class="gf-signal-card" data-copy="XAU/USD BUY | Entry: 2918.50 | SL: 2908.00 | TP1: 2931.50 | TP2: 2945.00">
+            <div class="gf-sig-head">
+              <div>
+                <strong class="gf-sig-pair">XAU/USD</strong>
+                <span class="gf-sig-dir gf-dir-buy">BUY</span>
+              </div>
+              <span class="gf-sig-target gf-num">Target +130 Pips</span>
+            </div>
+            <div class="gf-sig-levels gf-num">
+              <div><span>Entry</span><strong>2,918.50</strong></div>
+              <div><span>SL</span><strong class="gf-neg">2,908.00</strong></div>
+              <div><span>TP1</span><strong class="gf-pos">2,931.50</strong></div>
+              <div><span>TP2</span><strong class="gf-pos">2,945.00</strong></div>
+            </div>
+          </article>
+
+          <article class="gf-signal-card" data-copy="BTC/USD BUY | Entry: 96,420 | SL: 95,100 | TP1: 98,200 | TP2: 99,850">
+            <div class="gf-sig-head">
+              <div>
+                <strong class="gf-sig-pair">BTC/USD</strong>
+                <span class="gf-sig-dir gf-dir-buy">BUY</span>
+              </div>
+              <span class="gf-sig-target gf-num">Target +1,780 Pts</span>
+            </div>
+            <div class="gf-sig-levels gf-num">
+              <div><span>Entry</span><strong>96,420</strong></div>
+              <div><span>SL</span><strong class="gf-neg">95,100</strong></div>
+              <div><span>TP1</span><strong class="gf-pos">98,200</strong></div>
+              <div><span>TP2</span><strong class="gf-pos">99,850</strong></div>
+            </div>
+          </article>
+
+          <article class="gf-signal-card" data-copy="EUR/USD SELL | Entry: 1.0845 | SL: 1.0885 | TP1: 1.0795 | TP2: 1.0750">
+            <div class="gf-sig-head">
+              <div>
+                <strong class="gf-sig-pair">EUR/USD</strong>
+                <span class="gf-sig-dir gf-dir-sell">SELL</span>
+              </div>
+              <span class="gf-sig-target gf-num">Target +95 Pips</span>
+            </div>
+            <div class="gf-sig-levels gf-num">
+              <div><span>Entry</span><strong>1.0845</strong></div>
+              <div><span>SL</span><strong class="gf-neg">1.0885</strong></div>
+              <div><span>TP1</span><strong class="gf-pos">1.0795</strong></div>
+              <div><span>TP2</span><strong class="gf-pos">1.0750</strong></div>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- 6. AKSES CEPAT ALAT ANALISIS & VIP -->
+      <div class="gf-quick-tools">
+        <button type="button" class="gf-tool-chip" data-nav-target="nav-chart">Kalkulator Lot &amp; Risiko</button>
+        <button type="button" class="gf-tool-chip" data-nav-target="nav-news">Sintesis AI 12-Feed</button>
+        <button type="button" class="gf-tool-chip" data-nav-target="nav-paket">Paket Sinyal VIP</button>
+        <button type="button" class="gf-tool-chip" data-nav-target="nav-cs">Priority CS 24/7</button>
+      </div>
+
+    </div>
+  </div>
+</section>
 </main>
 
   <div class="liquid-dock-wrap">
@@ -242,7 +545,7 @@
       <script src="js/modules/gfxc-hybrid-engine.js?v=1796900014238"></script>
   <script src="Calendar.js?v=105"></script>
   <script src="js/anti-slop.js?v=105"></script>
-  <script src="js/ui-ux-pro-max.js?v=1796983774227" defer></script>
+  <script src="js/ui-ux-pro-max.js?v=1796986442427" defer></script>
   <script src="js/modules/news-carousel.js?v=1796901384608" defer></script>
   <script src="./Chart.js?v=105" defer></script>
   <script src="./News.js?v=1796900014238" defer></script>
