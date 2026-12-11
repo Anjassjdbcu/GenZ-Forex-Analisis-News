@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GENZ FOREX — RADAR ORBIT & LIVE STREAM HUB CONTROLLER
+   GENZ FOREX — TERMINAL BRIDGE, LIVE STREAM MOTION & SPOKEN AI BRIEFING
    ========================================================================== */
 (function () {
   "use strict";
@@ -11,10 +11,422 @@
     cyberpunk: "#040911"
   };
 
+  const PAIR_PRESETS = {
+    "XAU/USD": { base: 2928.50, spread: 14.0, decimals: 2, pipSize: 0.1 },
+    "BTC/USD": { base: 96420.0, spread: 850.0, decimals: 1, pipSize: 1.0 },
+    "EUR/USD": { base: 1.0845, spread: 0.0045, decimals: 4, pipSize: 0.0001 },
+    "GBP/USD": { base: 1.2680, spread: 0.0052, decimals: 4, pipSize: 0.0001 },
+    "USD/JPY": { base: 152.40, spread: 0.65, decimals: 2, pipSize: 0.01 }
+  };
+
+  const terminalState = {
+    activePair: "XAU/USD",
+    winCount: 0,
+    lossCount: 0,
+    netPips: 0,
+    activeSignal: null,
+    candles: [],
+    livePrice: 2928.50,
+    isSpeaking: false,
+    speechSeconds: 0,
+    speechTimerId: null
+  };
+
+  function getCurrentHourKey() {
+    const d = new Date();
+    return d.getUTCFullYear() + "-" + d.getUTCMonth() + "-" + d.getUTCDate() + "-" + d.getUTCHours();
+  }
+
+  function getLatestNemotronSummary() {
+    try {
+      let bestText = "";
+      let bestTime = 0;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("gf_news_2h_slot_")) {
+          const item = JSON.parse(localStorage.getItem(k) || "{}");
+          if (item && item.body && (item.savedAt || 0) >= bestTime) {
+            bestTime = item.savedAt || 0;
+            const parsed = JSON.parse(item.body);
+            const raw =
+              parsed.summary ||
+              parsed.ringkasan ||
+              (parsed.choices && parsed.choices[0] && parsed.choices[0].message && parsed.choices[0].message.content) ||
+              "";
+            if (raw) {
+              bestText = String(raw).replace(/[#*_>]/g, "").replace(/\s+/g, " ").trim();
+            }
+          }
+        }
+      }
+      return bestText;
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function normalizePairName(raw) {
+    const clean = String(raw || "").toUpperCase().replace(/[^A-Z/]/g, "");
+    if (/XAU|GOLD/.test(clean)) return "XAU/USD";
+    if (/BTC|BITCOIN/.test(clean)) return "BTC/USD";
+    if (/EURUSD|EUR\/USD/.test(clean)) return "EUR/USD";
+    if (/GBPUSD|GBP\/USD/.test(clean)) return "GBP/USD";
+    if (/USDJPY|USD\/JPY/.test(clean)) return "USD/JPY";
+    if (clean.includes("/") && clean.length >= 6 && clean.length <= 8) return clean;
+    return "";
+  }
+
+  function detectPairFromChartPage() {
+    try {
+      const stored =
+        localStorage.getItem("genz_active_pair") ||
+        localStorage.getItem("gf_active_pair") ||
+        localStorage.getItem("selectedPair") ||
+        "";
+      const fromStorage = normalizePairName(stored);
+      if (fromStorage) return fromStorage;
+
+      const chartView = document.getElementById("view-chart");
+      if (chartView) {
+        const activeEl = chartView.querySelector(".active, [aria-selected='true'], [aria-pressed='true'], select");
+        if (activeEl) {
+          const val = activeEl.value || activeEl.textContent || "";
+          const fromEl = normalizePairName(val);
+          if (fromEl) return fromEl;
+        }
+        const match = (chartView.textContent || "").match(/\b(XAU\/USD|BTC\/USD|EUR\/USD|GBP\/USD|USD\/JPY)\b/i);
+        if (match) return match[1].toUpperCase();
+      }
+    } catch (_) {}
+    return terminalState.activePair || "XAU/USD";
+  }
+
+  function seedCandlesForPair(pair) {
+    const preset = PAIR_PRESETS[pair] || { base: 100.0, spread: 1.0, decimals: 2, pipSize: 0.01 };
+    const list = [];
+    let cursor = preset.base - preset.spread * 0.18;
+    for (let i = 0; i < 18; i++) {
+      const step = (Math.sin(i * 0.85) + (i % 3 === 0 ? 0.55 : -0.25)) * (preset.spread * 0.06);
+      const open = cursor;
+      const close = open + step;
+      const high = Math.max(open, close) + preset.spread * 0.035;
+      const low = Math.min(open, close) - preset.spread * 0.035;
+      list.push({ open, close, high, low });
+      cursor = close;
+    }
+    terminalState.candles = list;
+    terminalState.livePrice = cursor;
+  }
+
+  function renderLiveMiniChart() {
+    const layer = document.getElementById("gfLiveCandlesLayer");
+    const emaPath = document.getElementById("gfLiveEmaPath");
+    if (!layer || !emaPath || !terminalState.candles.length) return;
+
+    const pair = terminalState.activePair;
+    const preset = PAIR_PRESETS[pair] || { decimals: 2 };
+    const candles = terminalState.candles;
+
+    let minP = Infinity;
+    let maxP = -Infinity;
+    candles.forEach((c) => {
+      if (c.low < minP) minP = c.low;
+      if (c.high > maxP) maxP = c.high;
+    });
+    const range = Math.max(maxP - minP, 0.0001);
+    const toY = (price) => 108 - ((price - minP) / range) * 94;
+
+    let svgHtml = "";
+    const emaPoints = [];
+    let ema = candles[0].close;
+
+    candles.forEach((c, idx) => {
+      const x = 12 + idx * 19;
+      const yOpen = toY(c.open);
+      const yClose = toY(c.close);
+      const yHigh = toY(c.high);
+      const yLow = toY(c.low);
+      const isUp = c.close >= c.open;
+      const cls = isUp ? "gf-c-up" : "gf-c-down";
+      const bodyTop = Math.min(yOpen, yClose);
+      const bodyH = Math.max(Math.abs(yClose - yOpen), 2.5);
+
+      svgHtml +=
+        '<line x1="' + (x + 3) + '" y1="' + yHigh.toFixed(1) + '" x2="' + (x + 3) + '" y2="' + yLow.toFixed(1) + '" stroke="' + (isUp ? "#34d399" : "#fb7185") + '" stroke-width="1.2"/>' +
+        '<rect x="' + x + '" y="' + bodyTop.toFixed(1) + '" width="6.5" height="' + bodyH.toFixed(1) + '" rx="1" class="' + cls + '"/>';
+
+      ema = ema * 0.72 + c.close * 0.28;
+      emaPoints.push((idx === 0 ? "M " : "L ") + (x + 3) + " " + toY(ema).toFixed(1));
+    });
+
+    layer.innerHTML = svgHtml;
+    emaPath.setAttribute("d", emaPoints.join(" "));
+
+    const highEl = document.getElementById("gfAxisHigh");
+    const liveEl = document.getElementById("gfAxisLive");
+    const lowEl = document.getElementById("gfAxisLow");
+    if (highEl) highEl.textContent = maxP.toFixed(preset.decimals);
+    if (liveEl) liveEl.textContent = terminalState.livePrice.toFixed(preset.decimals);
+    if (lowEl) lowEl.textContent = minP.toFixed(preset.decimals);
+  }
+
+  function stepLiveCandleMotion(externalPrice) {
+    const pair = terminalState.activePair;
+    const preset = PAIR_PRESETS[pair] || { spread: 1.0, decimals: 2 };
+    if (!terminalState.candles.length) seedCandlesForPair(pair);
+
+    const last = terminalState.candles[terminalState.candles.length - 1];
+    const delta =
+      typeof externalPrice === "number"
+        ? externalPrice - last.close
+        : (Math.random() - 0.48) * (preset.spread * 0.045);
+
+    const nextClose = typeof externalPrice === "number" ? externalPrice : last.close + delta;
+    last.close = nextClose;
+    if (nextClose > last.high) last.high = nextClose;
+    if (nextClose < last.low) last.low = nextClose;
+    terminalState.livePrice = nextClose;
+
+    if (Math.random() < 0.22 && typeof externalPrice !== "number") {
+      terminalState.candles.shift();
+      terminalState.candles.push({
+        open: nextClose,
+        close: nextClose,
+        high: nextClose,
+        low: nextClose
+      });
+    }
+
+    renderLiveMiniChart();
+  }
+
+  function setActiveStreamPair(pairName) {
+    const normalized = normalizePairName(pairName) || "XAU/USD";
+    if (terminalState.activePair === normalized && terminalState.candles.length) return;
+
+    terminalState.activePair = normalized;
+    seedCandlesForPair(normalized);
+    renderLiveMiniChart();
+
+    const badge = document.getElementById("gfStreamPairBadge");
+    const ticker = document.getElementById("gfLiveTickerText");
+    const kpiPair = document.getElementById("gfKpiPair");
+    const radarTitle = document.getElementById("gfRadarPairTitle");
+    const snrPair = document.getElementById("gfSnrPairLabel");
+
+    if (badge) badge.textContent = normalized;
+    if (ticker) ticker.textContent = "LIVE STREAM: " + normalized + " • SINKRON HALAMAN CHART & NEMOTRON";
+    if (kpiPair) kpiPair.textContent = "(" + normalized + ")";
+    if (radarTitle) radarTitle.textContent = normalized;
+    if (snrPair && !terminalState.activeSignal) {
+      snrPair.textContent = "SETUP AI CHART • " + normalized;
+    }
+  }
+
+  function refreshKpiAndSnrDisplay() {
+    const total = terminalState.winCount + terminalState.lossCount;
+    const winRate = total > 0 ? ((terminalState.winCount / total) * 100).toFixed(1) + "%" : "0%";
+    const netSign = terminalState.netPips > 0 ? "+" : "";
+    const netText = netSign + Math.round(terminalState.netPips) + " Pips";
+    const activeCount = terminalState.activeSignal ? "1 Aktif" : "0 Aktif";
+
+    const wrEl = document.getElementById("gfKpiWinRate");
+    const npEl = document.getElementById("gfKpiNetPips");
+    const lsEl = document.getElementById("gfKpiLiveSignal");
+
+    if (wrEl) wrEl.textContent = winRate;
+    if (npEl) {
+      npEl.textContent = netText;
+      npEl.className = "gf-kpi-val gf-num " + (terminalState.netPips > 0 ? "gf-pos" : terminalState.netPips < 0 ? "gf-neg" : "");
+    }
+    if (lsEl) lsEl.textContent = activeCount;
+
+    const sig = terminalState.activeSignal;
+    const preset = PAIR_PRESETS[(sig && sig.pair) || terminalState.activePair] || { decimals: 2 };
+    const slEl = document.getElementById("gfValSl");
+    const tpEl = document.getElementById("gfValTp");
+    const s1El = document.getElementById("gfValS1");
+    const r1El = document.getElementById("gfValR1");
+    const statusEl = document.getElementById("gfSnrStatus");
+    const pairEl = document.getElementById("gfSnrPairLabel");
+
+    if (sig) {
+      if (pairEl) pairEl.textContent = "LIVE SINYAL • " + sig.pair + " (" + sig.direction + ")";
+      if (statusEl) statusEl.textContent = "Aktif Jam Ini (1 S1 / 1 R1)";
+      if (slEl) slEl.textContent = Number(sig.sl).toFixed(preset.decimals);
+      if (tpEl) tpEl.textContent = Number(sig.tp).toFixed(preset.decimals);
+      if (s1El) s1El.textContent = Number(sig.support1).toFixed(preset.decimals);
+      if (r1El) r1El.textContent = Number(sig.resistance1).toFixed(preset.decimals);
+    } else {
+      if (pairEl) pairEl.textContent = "SETUP AI CHART • " + terminalState.activePair;
+      if (statusEl) statusEl.textContent = "Pepperstone Belum Terhubung";
+      if (slEl) slEl.textContent = "--";
+      if (tpEl) tpEl.textContent = "--";
+      if (s1El) s1El.textContent = "--";
+      if (r1El) r1El.textContent = "--";
+    }
+  }
+
+  window.GenZSignalBridge = {
+    getNemotronSummary: getLatestNemotronSummary,
+
+    setChartAiSignal: function (payload) {
+      if (!payload || !payload.pair) return;
+      const pair = normalizePairName(payload.pair) || terminalState.activePair;
+      terminalState.activeSignal = {
+        pair: pair,
+        direction: String(payload.direction || "BUY").toUpperCase(),
+        entry: Number(payload.entry),
+        sl: Number(payload.sl),
+        tp: Number(payload.tp),
+        support1: Number(payload.support1),
+        resistance1: Number(payload.resistance1),
+        hourKey: getCurrentHourKey()
+      };
+      setActiveStreamPair(pair);
+      refreshKpiAndSnrDisplay();
+    },
+
+    onPepperstoneTick: function (pair, price) {
+      const normalized = normalizePairName(pair);
+      const numPrice = Number(price);
+      if (!normalized || Number.isNaN(numPrice)) return;
+
+      if (normalized === terminalState.activePair) {
+        stepLiveCandleMotion(numPrice);
+      }
+
+      const sig = terminalState.activeSignal;
+      if (!sig || sig.pair !== normalized) return;
+
+      if (sig.hourKey !== getCurrentHourKey()) {
+        terminalState.activeSignal = null;
+        refreshKpiAndSnrDisplay();
+        return;
+      }
+
+      const preset = PAIR_PRESETS[normalized] || { pipSize: 0.1 };
+      const isBuy = sig.direction === "BUY";
+      const hitTp = isBuy ? numPrice >= sig.tp : numPrice <= sig.tp;
+      const hitSl = isBuy ? numPrice <= sig.sl : numPrice >= sig.sl;
+
+      if (hitTp) {
+        const gainedPips = Math.abs(sig.tp - sig.entry) / preset.pipSize;
+        terminalState.winCount += 1;
+        terminalState.netPips += gainedPips;
+        terminalState.activeSignal = null;
+        refreshKpiAndSnrDisplay();
+        showSingleToast("TP Tersentuh! +" + Math.round(gainedPips) + " Pips");
+      } else if (hitSl) {
+        const lostPips = Math.abs(sig.entry - sig.sl) / preset.pipSize;
+        terminalState.lossCount += 1;
+        terminalState.netPips -= lostPips;
+        terminalState.activeSignal = null;
+        refreshKpiAndSnrDisplay();
+        showSingleToast("SL Tersentuh! -" + Math.round(lostPips) + " Pips");
+      }
+    }
+  };
+
+  function buildSpokenBriefingText() {
+    const pair = terminalState.activePair;
+    const preset = PAIR_PRESETS[pair] || { decimals: 2 };
+    const priceStr = terminalState.livePrice.toFixed(preset.decimals);
+    const nemotronText = getLatestNemotronSummary();
+
+    if (nemotronText) {
+      const clipped = nemotronText.slice(0, 220);
+      return "Pembaruan AI GenZ Forex untuk " + pair + " di harga " + priceStr + ". Ringkasan Nemotron: " + clipped;
+    }
+
+    const first = terminalState.candles[0];
+    const last = terminalState.candles[terminalState.candles.length - 1];
+    const trend =
+      first && last && last.close > first.open
+        ? "cenderung menguat bertahap"
+        : first && last && last.close < first.open
+        ? "mengalami tekanan koreksi"
+        : "bergerak dalam fase konsolidasi";
+
+    return (
+      "Pembaruan Live Stream Hub untuk " + pair + ". " +
+      "Saat ini harga berada di sekitar level " + priceStr + " dan " + trend + ". " +
+      "Menunggu sinkronisasi penuh pusat harga Pepperstone untuk mengaktifkan perhitungan otomatis Stop Loss, Take Profit, serta Support 1 dan Resistance 1."
+    );
+  }
+
+  function stopAiVoiceBriefing() {
+    const playBtn = document.getElementById("gfToggleBriefing");
+    const waveBars = document.getElementById("gfWaveBars");
+    const statusText = document.getElementById("gfAudioStatusText");
+
+    terminalState.isSpeaking = false;
+    clearInterval(terminalState.speechTimerId);
+    if (waveBars) waveBars.classList.remove("is-playing");
+    if (playBtn) playBtn.innerHTML = "&#9654;";
+    if (statusText) statusText.textContent = "Suara AI Siap";
+
+    try {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    } catch (_) {}
+  }
+
+  function toggleAiVoiceBriefing() {
+    if (terminalState.isSpeaking) {
+      stopAiVoiceBriefing();
+      showSingleToast("Suara AI dihentikan");
+      return;
+    }
+
+    const playBtn = document.getElementById("gfToggleBriefing");
+    const waveBars = document.getElementById("gfWaveBars");
+    const statusText = document.getElementById("gfAudioStatusText");
+    const timerEl = document.getElementById("gfAudioTimer");
+
+    terminalState.isSpeaking = true;
+    terminalState.speechSeconds = 0;
+    if (waveBars) waveBars.classList.add("is-playing");
+    if (playBtn) playBtn.innerHTML = "&#10074;&#10074;";
+    if (statusText) statusText.textContent = "AI Berbicara...";
+
+    clearInterval(terminalState.speechTimerId);
+    terminalState.speechTimerId = setInterval(() => {
+      terminalState.speechSeconds += 1;
+      const mins = Math.floor(terminalState.speechSeconds / 60);
+      const secs = String(terminalState.speechSeconds % 60).padStart(2, "0");
+      if (timerEl) timerEl.textContent = mins + ":" + secs + " / AI";
+    }, 1000);
+
+    const script = buildSpokenBriefingText();
+
+    if ("speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(script);
+        utter.lang = "id-ID";
+        utter.rate = 1.02;
+        utter.pitch = 1.0;
+
+        const voices = window.speechSynthesis.getVoices();
+        const idVoice = voices.find((v) => /id[-_]ID/i.test(v.lang));
+        if (idVoice) utter.voice = idVoice;
+
+        utter.onend = () => stopAiVoiceBriefing();
+        utter.onerror = () => stopAiVoiceBriefing();
+
+        window.speechSynthesis.speak(utter);
+        showSingleToast("Membacakan analisis " + terminalState.activePair);
+        return;
+      } catch (_) {}
+    }
+
+    showSingleToast(script.slice(0, 90) + "...");
+    setTimeout(stopAiVoiceBriefing, 8000);
+  }
+
   function syncDeviceMode() {
     const isDesktop = window.matchMedia("(min-width: 1024px)").matches;
-    const mode = isDesktop ? "desktop" : "mobile";
-    document.documentElement.setAttribute("data-device", mode);
+    document.documentElement.setAttribute("data-device", isDesktop ? "desktop" : "mobile");
     const tag = document.getElementById("gfDeviceTag");
     if (tag) tag.textContent = isDesktop ? "Desktop Cockpit" : "Mobile View";
   }
@@ -32,20 +444,20 @@
       const shortId = userId ? "GZ-" + userId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 5).toUpperCase() : "GZ-48CD6";
 
       let tierBadge = "FREE ACCESS";
-      let accessText = "Active: Free Access • Standard Market Radar";
+      let accessText = "Active: Free Access • Menunggu Feed Pepperstone";
 
       if (isDev) {
         tierBadge = "DEVELOPER VIP";
-        accessText = "Active: VIP Access • Full Terminal & 12-Feed AI";
+        accessText = "Active: VIP Access • Menunggu Feed Pepperstone";
       } else if (/vip|ultimate|elite/i.test(rawPlan) || cached.is_vip) {
         tierBadge = "VIP ACCESS";
-        accessText = "Active: VIP Access • Full Signals & 12-Feed AI";
+        accessText = "Active: VIP Access • Menunggu Feed Pepperstone";
       } else if (/pro|premium/i.test(rawPlan) || cached.is_pro) {
         tierBadge = "PRO ACCESS";
-        accessText = "Active: Pro Access • AI Signals & Macro Synth";
+        accessText = "Active: Pro Access • Menunggu Feed Pepperstone";
       } else if (/basic|starter/i.test(rawPlan)) {
         tierBadge = "BASIC ACCESS";
-        accessText = "Active: Basic Access • Daily News & Radar";
+        accessText = "Active: Basic Access • Menunggu Feed Pepperstone";
       }
 
       const titleEl = document.getElementById("gfHeroTitle");
@@ -62,7 +474,7 @@
         displayName: "DEVELOPER",
         shortId: "GZ-48CD6",
         tierBadge: "DEVELOPER VIP",
-        accessText: "Active: VIP Access • Full Terminal & 12-Feed AI"
+        accessText: "Active: VIP Access • Menunggu Feed Pepperstone"
       };
     }
   }
@@ -101,7 +513,6 @@
   }
 
   function showSingleToast(message) {
-    // Sembunyikan toast bawaan lain yang bertumpuk jika ada
     document.querySelectorAll(".toast, [id*='toast']:not(#gfMiniToast)").forEach((el) => {
       el.style.display = "none";
     });
@@ -122,7 +533,10 @@
         borderRadius: "999px",
         fontSize: "12px",
         fontWeight: "700",
+        maxWidth: "88vw",
         whiteSpace: "nowrap",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
         boxShadow: "0 10px 25px rgba(0, 0, 0, 0.55)",
         zIndex: "9999",
         pointerEvents: "none",
@@ -134,7 +548,7 @@
     toast.textContent = message;
     toast.style.opacity = "1";
     clearTimeout(toast._hideTimer);
-    toast._hideTimer = setTimeout(() => { toast.style.opacity = "0"; }, 2200);
+    toast._hideTimer = setTimeout(() => { toast.style.opacity = "0"; }, 2400);
   }
 
   function openHubDrawer(title, bodyHtml) {
@@ -176,34 +590,6 @@
       return;
     }
 
-    if (action === "calc") {
-      openHubDrawer(
-        "Kalkulator Lot & Manajemen Risiko",
-        '<div class="gf-calc-grid">' +
-          '<div><label>Modal ($)</label><input id="gfLotBal" type="number" value="1000" min="10"></div>' +
-          '<div><label>Risiko (%)</label><input id="gfLotRisk" type="number" value="1" min="0.1" step="0.1"></div>' +
-          '<div><label>SL (Pips)</label><input id="gfLotSl" type="number" value="30" min="1"></div>' +
-        '</div>' +
-        '<div class="gf-drawer-box" style="text-align:center;">' +
-          '<div style="font-size:11px;color:var(--text-muted);">REKOMENDASI LOT IDEAL</div>' +
-          '<div id="gfLotOut" style="font-size:18px;font-weight:800;color:var(--accent-pos);margin-top:3px;">0.03 Lot &bull; Risiko $10.00</div>' +
-        '</div>'
-      );
-      const recalc = () => {
-        const b = Math.max(0, Number(document.getElementById("gfLotBal")?.value) || 0);
-        const r = Math.max(0, Number(document.getElementById("gfLotRisk")?.value) || 0);
-        const s = Math.max(1, Number(document.getElementById("gfLotSl")?.value) || 1);
-        const usd = b * (r / 100);
-        const lot = Math.max(0.01, usd / (s * 10));
-        const out = document.getElementById("gfLotOut");
-        if (out) out.textContent = lot.toFixed(2) + " Lot • Risiko $" + usd.toFixed(2);
-      };
-      ["gfLotBal", "gfLotRisk", "gfLotSl"].forEach((id) => {
-        document.getElementById(id)?.addEventListener("input", recalc);
-      });
-      return;
-    }
-
     if (action === "paket") {
       openHubDrawer(
         "Paket Sinyal VIP & Status Akses",
@@ -212,10 +598,10 @@
           '<div style="color:var(--accent-pos);margin-top:3px;">● ' + profile.accessText + '</div>' +
         '</div>' +
         '<div class="gf-drawer-box">' +
-          '<strong>Fasilitas Terminal:</strong><br>' +
-          '&bull; Sintesis Berita AI 12 Sumber Real-Time<br>' +
-          '&bull; Sinyal XAU/USD, BTC/USD &amp; Forex Mayor<br>' +
-          '&bull; Radar Sesi Pasar &amp; Kalender Dampak Makro' +
+          '<strong>Alur Otomatis Terminal:</strong><br>' +
+          '&bull; Ringkasan Berita AI Nemotron (Siklus 2 Jam)<br>' +
+          '&bull; Transfer ke AI Chart (SL, TP, Support 1 &amp; Resistance 1)<br>' +
+          '&bull; Sinkronisasi Live Feed Pepperstone ke Win Rate &amp; Net Pips' +
         '</div>'
       );
       return;
@@ -226,7 +612,7 @@
         "Priority CS 24/7 (VIP Support)",
         '<div class="gf-drawer-box">' +
           '<div style="font-weight:800;color:var(--accent-primary);">Jalur Bantuan Prioritas Aktif</div>' +
-          '<div style="margin-top:4px;">Bantuan aktivasi paket VIP/Pro, sinkronisasi akun, dan panduan indikator TradingView.</div>' +
+          '<div style="margin-top:4px;">Bantuan integrasi Pepperstone, paket VIP/Pro, dan sinkronisasi indikator TradingView.</div>' +
         '</div>' +
         '<div class="gf-drawer-box">Kontak Resmi: <strong style="color:var(--accent-gold);">support@zainstore.my.id</strong></div>'
       );
@@ -245,6 +631,28 @@
     } catch (_) {}
     applyTerminalTheme(savedTheme);
 
+    setActiveStreamPair(detectPairFromChartPage());
+    refreshKpiAndSnrDisplay();
+    setInterval(() => stepLiveCandleMotion(), 1400);
+
+    const chartView = document.getElementById("view-chart");
+    if (chartView) {
+      chartView.addEventListener("click", (e) => {
+        const picked = normalizePairName(e.target && e.target.textContent);
+        if (picked) {
+          try { localStorage.setItem("genz_active_pair", picked); } catch (_) {}
+          setActiveStreamPair(picked);
+        }
+      });
+      chartView.addEventListener("change", (e) => {
+        const picked = normalizePairName(e.target && e.target.value);
+        if (picked) {
+          try { localStorage.setItem("genz_active_pair", picked); } catch (_) {}
+          setActiveStreamPair(picked);
+        }
+      });
+    }
+
     document.querySelectorAll(".gf-mode-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         applyTerminalTheme(btn.getAttribute("data-set-theme"));
@@ -252,29 +660,9 @@
     });
 
     const playBtn = document.getElementById("gfToggleBriefing");
-    const waveBars = document.getElementById("gfWaveBars");
-    if (playBtn && waveBars) {
-      playBtn.addEventListener("click", () => {
-        const playing = waveBars.classList.toggle("is-playing");
-        playBtn.innerHTML = playing ? "&#10074;&#10074;" : "&#9654;";
-        showSingleToast(playing ? "Memutar Audio Briefing AI 12-Feed..." : "Audio Briefing dijeda");
-      });
+    if (playBtn) {
+      playBtn.addEventListener("click", toggleAiVoiceBriefing);
     }
-
-    document.querySelectorAll(".gf-signal-card").forEach((card) => {
-      card.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const signalText = card.getAttribute("data-copy");
-        if (!signalText) return;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(signalText)
-            .then(() => showSingleToast("Setup sinyal disalin ke clipboard"))
-            .catch(() => showSingleToast("Setup sinyal disalin"));
-        } else {
-          showSingleToast("Setup sinyal disalin");
-        }
-      });
-    });
 
     document.querySelectorAll(".gf-tool-chip[data-hub-action]").forEach((chip) => {
       chip.addEventListener("click", () => {
@@ -289,6 +677,8 @@
         const sec = document.getElementById("view-menu");
         if (sec) sec.classList.remove("hidden");
         resolveUserProfile();
+        setActiveStreamPair(detectPairFromChartPage());
+        refreshKpiAndSnrDisplay();
       });
     }
 
