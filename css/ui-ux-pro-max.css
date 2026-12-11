@@ -987,45 +987,60 @@ header [data-gf-theme-btn]:focus-visible {
   }
 }
 
-/* === GENZ FOREX ELITE PRO TERMINAL MENU (DARK • SUNSET • CYBERPUNK) === */
+/* === GENZ FOREX ELITE PRO TERMINAL MENU (LUXURY GOLD & TRI-MODE) === */
 :root,
 [data-theme="dark"] {
-  --bg-main: #090d16;
-  --bg-card: rgba(15, 22, 36, 0.92);
-  --bg-slot: rgba(23, 33, 54, 0.84);
+  --bg-main: #080c14;
+  --bg-card: rgba(16, 22, 34, 0.92);
+  --bg-slot: rgba(22, 30, 46, 0.86);
   --text-main: #f8fafc;
-  --text-muted: #a3b3c9;
-  --border-color: rgba(212, 175, 55, 0.28);
-  --accent-primary: #d4af37;
-  --accent-secondary: #10b981;
-  --accent-glow: rgba(212, 175, 55, 0.16);
-  --vip-grad: linear-gradient(135deg, rgba(212, 175, 55, 0.22) 0%, rgba(15, 23, 42, 0.96) 55%, rgba(16, 185, 129, 0.14) 100%);
+  --text-muted: #9aa8be;
+  --border-color: rgba(218, 178, 92, 0.34);
+  --gold-light: #f3d58d;
+  --gold-main: #d4af37;
+  --accent-primary: #e5c17b;
+  --accent-secondary: #2dd4bf;
+  --accent-green: #34d399;
+  --accent-glow: rgba(212, 175, 55, 0.18);
+  --vip-bg:
+    radial-gradient(120% 90% at 88% 12%, rgba(229, 193, 123, 0.24) 0%, rgba(229, 193, 123, 0) 58%),
+    linear-gradient(125deg, rgba(212, 175, 55, 0.18) 0%, rgba(16, 23, 36, 0.96) 44%, rgba(45, 212, 191, 0.12) 100%);
 }
 
 [data-theme="sunset"] {
-  --bg-main: #170e12;
-  --bg-card: rgba(34, 19, 25, 0.93);
-  --bg-slot: rgba(49, 27, 35, 0.85);
+  --bg-main: #150d11;
+  --bg-card: rgba(32, 19, 25, 0.93);
+  --bg-slot: rgba(46, 27, 35, 0.88);
   --text-main: #fff7ed;
-  --text-muted: #dec0b4;
-  --border-color: rgba(245, 158, 11, 0.32);
-  --accent-primary: #f59e0b;
+  --text-muted: #d8b8ac;
+  --border-color: rgba(245, 176, 65, 0.38);
+  --gold-light: #fcd34d;
+  --gold-main: #f59e0b;
+  --accent-primary: #fbbf24;
   --accent-secondary: #fb7185;
-  --accent-glow: rgba(245, 158, 11, 0.18);
-  --vip-grad: linear-gradient(135deg, rgba(245, 158, 11, 0.24) 0%, rgba(34, 19, 25, 0.96) 55%, rgba(251, 113, 133, 0.15) 100%);
+  --accent-green: #34d399;
+  --accent-glow: rgba(245, 158, 11, 0.20);
+  --vip-bg:
+    radial-gradient(120% 90% at 88% 12%, rgba(251, 191, 36, 0.26) 0%, rgba(251, 191, 36, 0) 58%),
+    linear-gradient(125deg, rgba(245, 158, 11, 0.22) 0%, rgba(32, 19, 25, 0.96) 46%, rgba(251, 113, 133, 0.14) 100%);
 }
 
 [data-theme="cyberpunk"] {
-  --bg-main: #061014;
-  --bg-card: rgba(10, 24, 30, 0.93);
-  --bg-slot: rgba(15, 37, 46, 0.86);
-  --text-main: #ecfeff;
-  --text-muted: #98cfd9;
-  --border-color: rgba(20, 184, 166, 0.36);
-  --accent-primary: #14b8a6;
-  --accent-secondary: #38bdf8;
-  --accent-glow: rgba(20, 184, 166, 0.20);
-  --vip-grad: linear-gradient(135deg, rgba(20, 184, 166, 0.24) 0%, rgba(9, 22, 28, 0.96) 55%, rgba(56, 189, 248, 0.16) 100%);
+  --bg-main: #071015;
+  --bg-card: rgba(13, 24, 32, 0.93);
+  --bg-slot: rgba(18, 35, 45, 0.88);
+  --text-main: #f0fdfa;
+  --text-muted: #98bcc6;
+  --border-color: rgba(218, 178, 92, 0.38);
+  --gold-light: #f3d58d;
+  --gold-main: #d4af37;
+  --accent-primary: #e5c17b;
+  --accent-secondary: #2dd4bf;
+  --accent-green: #34d399;
+  --accent-glow: rgba(45, 212, 191, 0.18);
+  --vip-bg:
+    radial-gradient(120% 90% at 88% 12%, rgba(229, 193, 123, 0.25) 0%, rgba(229, 193, 123, 0) 58%),
+    linear-gradient(125deg, rgba(212, 175, 55, 0.20) 0%, rgba(12, 24, 32, 0.96) 45%, rgba(45, 212, 191, 0.16) 100%);
 }
 
 section[id^="view-"] {
@@ -1039,10 +1054,6 @@ section[id^="view-"] {
   transform: none !important;
 }
 
-#gzfx-menu-widget {
-  margin-top: 12px;
-}
-
 .gfxc-tabular,
 .gfxc-vip-stat-val,
 .gfxc-sig-pill {
@@ -1052,147 +1063,176 @@ section[id^="view-"] {
 .gfxc-pro-menu {
   display: flex;
   flex-direction: column;
-  gap: 13px;
+  gap: 11px;
   color: var(--text-main);
 }
 
+/* 1. KARTU IDENTITAS VIP DENGAN CAHAYA EMAS DIAGONAL */
 .gfxc-vip-hero {
-  background: var(--vip-grad);
+  background: var(--vip-bg);
   border: 1px solid var(--border-color);
-  border-radius: 18px;
-  padding: 15px;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 13px 13px 11px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 243, 205, 0.18);
+  position: relative;
+  overflow: hidden;
+}
+
+.gfxc-vip-hero::after {
+  content: "";
+  position: absolute;
+  top: -35%;
+  right: -12%;
+  width: 62%;
+  height: 170%;
+  background: linear-gradient(115deg, rgba(243, 213, 141, 0) 15%, rgba(243, 213, 141, 0.14) 48%, rgba(243, 213, 141, 0) 80%);
+  transform: rotate(14deg);
+  pointer-events: none;
 }
 
 .gfxc-vip-title {
   font-size: 15px;
   font-weight: 800;
-  letter-spacing: 0.4px;
-  color: var(--accent-primary);
+  letter-spacing: 0.35px;
+  color: var(--gold-light);
+  text-shadow: 0 1px 10px rgba(212, 175, 55, 0.25);
   line-height: 1.25;
 }
 
 .gfxc-vip-meta {
   font-size: 11px;
-  color: var(--text-muted);
-  margin-top: 4px;
+  color: #cbd5e1;
+  margin-top: 3px;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
 }
 
 .gfxc-vip-badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 800;
-  background: var(--accent-glow);
-  border: 1px solid var(--border-color);
-  color: var(--accent-primary);
+  color: var(--gold-light);
 }
 
-.gfxc-api-dot {
+.gfxc-crown-circle {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: rgba(212, 175, 55, 0.22);
+  border: 1px solid rgba(243, 213, 141, 0.55);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  color: var(--text-main);
-  margin-top: 6px;
+  justify-content: center;
+  color: var(--gold-light);
 }
 
-.gfxc-api-dot::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent-secondary);
-  box-shadow: 0 0 8px var(--accent-secondary);
-  flex-shrink: 0;
+.gfxc-api-sub {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-top: 3px;
 }
 
+/* Strip 4 Statistik Sejajar Horizontal (Selalu 4 Kolom di HP) */
 .gfxc-vip-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 7px;
-  margin-top: 12px;
-  padding-top: 11px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  gap: 0;
+  margin-top: 11px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(255, 255, 255, 0.10);
 }
 
 .gfxc-vip-stat {
-  background: rgba(0, 0, 0, 0.24);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 10px;
-  padding: 7px 5px;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 4px;
+  min-width: 0;
+}
+
+.gfxc-vip-stat:not(:last-child) {
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.gfxc-stat-ico {
+  width: 14px;
+  height: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .gfxc-vip-stat-lbl {
-  font-size: 9px;
+  font-size: 8.5px;
   color: var(--text-muted);
-  text-transform: uppercase;
+  line-height: 1.1;
+  white-space: nowrap;
 }
 
 .gfxc-vip-stat-val {
-  font-size: 11.5px;
+  font-size: 10.5px;
   font-weight: 800;
-  color: var(--text-main);
-  margin-top: 2px;
+  color: #ffffff;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
-.gfxc-val-pos {
-  color: var(--accent-secondary);
-}
-
+/* HEADER SEKSI */
 .gfxc-sec-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   margin-top: 2px;
 }
 
 .gfxc-sec-title {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.45px;
+  letter-spacing: 0.35px;
   text-transform: uppercase;
-  color: var(--text-main);
+  color: #f1f5f9;
+  min-width: 0;
 }
 
 .gfxc-sec-pill {
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 800;
+  letter-spacing: 0.3px;
   padding: 3px 8px;
   border-radius: 6px;
-  background: var(--accent-glow);
-  border: 1px solid var(--border-color);
-  color: var(--accent-primary);
+  background: rgba(212, 175, 55, 0.14);
+  border: 1px solid rgba(218, 178, 92, 0.48);
+  color: var(--gold-light);
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
+/* 2. SYSTEM 3-MODE SELECTOR (SELALU 3 KOLOM SEJAJAR DI HP) */
 .gfxc-trimode-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 6px;
 }
 
 .gfxc-mode-btn {
   background: var(--bg-card);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  border-radius: 13px;
-  padding: 10px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 11px;
+  padding: 8px 7px;
   text-align: left;
   color: var(--text-main);
   cursor: pointer;
-  transition: transform 0.16s ease, border-color 0.16s ease;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+  min-width: 0;
 }
 
 .gfxc-mode-btn:active {
@@ -1200,35 +1240,57 @@ section[id^="view-"] {
 }
 
 .gfxc-mode-btn.is-active {
-  border-color: var(--accent-primary);
-  background: var(--bg-slot);
-  box-shadow: 0 0 0 1px var(--accent-primary), 0 8px 18px var(--accent-glow);
+  border-color: var(--gold-main);
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.14), rgba(20, 184, 166, 0.14));
+  box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.45), 0 6px 14px rgba(0, 0, 0, 0.32);
 }
 
-.gfxc-mode-name {
-  font-size: 11px;
-  font-weight: 800;
-  margin-top: 5px;
-}
-
-.gfxc-mode-desc {
-  font-size: 9.5px;
-  color: var(--text-muted);
-  margin-top: 2px;
-  line-height: 1.25;
-}
-
-.gfxc-feat-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: 15px;
-  padding: 13px;
+.gfxc-mode-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 4px;
+}
+
+.gfxc-mode-title-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.gfxc-mode-name {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gfxc-mode-desc {
+  font-size: 8.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 3 & 4. KARTU UTAMA (NEWS AI & SINYAL TRADING) */
+.gfxc-feat-card {
+  background: var(--bg-card);
+  border: 1px solid rgba(218, 178, 92, 0.26);
+  border-radius: 13px;
+  padding: 10px 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   cursor: pointer;
-  transition: transform 0.16s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: transform 0.15s ease;
 }
 
 .gfxc-feat-card:active {
@@ -1238,78 +1300,151 @@ section[id^="view-"] {
 .gfxc-feat-left {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 9px;
   min-width: 0;
+  flex: 1;
 }
 
 .gfxc-icon-box {
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
-  background: var(--bg-slot);
-  border: 1px solid var(--border-color);
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(212, 175, 55, 0.10);
+  border: 1px solid rgba(218, 178, 92, 0.34);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--accent-primary);
+  color: var(--gold-light);
   flex-shrink: 0;
 }
 
+.gfxc-icon-box.is-cyan {
+  background: rgba(45, 212, 191, 0.10);
+  border-color: rgba(45, 212, 191, 0.34);
+  color: var(--accent-secondary);
+}
+
 .gfxc-card-title {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
-  color: var(--text-main);
-  line-height: 1.3;
+  color: #ffffff;
+  line-height: 1.25;
 }
 
 .gfxc-card-sub {
-  font-size: 11px;
+  font-size: 10px;
   color: var(--text-muted);
   margin-top: 2px;
-  line-height: 1.35;
+  line-height: 1.3;
 }
 
 .gfxc-tag-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 7px;
+  gap: 5px;
+  margin-top: 5px;
 }
 
 .gfxc-tag-pos {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 6px;
+  padding: 2px 6px;
+  border-radius: 5px;
   background: rgba(16, 185, 129, 0.16);
-  border: 1px solid rgba(16, 185, 129, 0.36);
-  color: var(--accent-secondary);
+  border: 1px solid rgba(52, 211, 153, 0.36);
+  color: #6ee7b7;
 }
 
 .gfxc-tag-model {
-  font-size: 10px;
+  font-size: 9px;
   color: var(--text-muted);
   font-weight: 600;
 }
 
+/* Visual Gauge & Mini Candlestick di Kanan Kartu Nemotron */
+.gfxc-nemotron-viz {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+/* Mini Timeline Event di Kanan Kartu Radar Makro */
+.gfxc-timeline-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.gfxc-timeline-dates {
+  font-size: 8.5px;
+  color: var(--text-muted);
+  display: flex;
+  gap: 8px;
+}
+
+.gfxc-timeline-track {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  position: relative;
+  padding: 2px 4px;
+}
+
+.gfxc-timeline-track::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 50%;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.gfxc-tl-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-secondary);
+  box-shadow: 0 0 6px var(--accent-secondary);
+  position: relative;
+  z-index: 1;
+}
+
+.gfxc-tl-dot.is-gold {
+  background: var(--gold-light);
+  box-shadow: 0 0 6px var(--gold-light);
+}
+
+.gfxc-timeline-lbls {
+  font-size: 8px;
+  color: var(--text-muted);
+  display: flex;
+  gap: 7px;
+}
+
+/* GRID 2 KOLOM SEJAJAR (SELALU 2 KOLOM DI HP) */
 .gfxc-sub-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
+  gap: 8px;
 }
 
 .gfxc-mini-card {
   background: var(--bg-card);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 13px;
-  padding: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 12px;
+  padding: 9px 10px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 6px;
+  justify-content: center;
+  gap: 3px;
   cursor: pointer;
-  transition: transform 0.16s ease;
+  min-width: 0;
+  transition: transform 0.15s ease;
 }
 
 .gfxc-mini-card:active {
@@ -1319,44 +1454,49 @@ section[id^="view-"] {
 .gfxc-mini-head {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: 11.5px;
+  gap: 6px;
+  font-size: 11px;
   font-weight: 800;
-  color: var(--text-main);
+  color: #ffffff;
   line-height: 1.25;
 }
 
 .gfxc-mini-head svg {
-  color: var(--accent-primary);
+  color: var(--gold-light);
   flex-shrink: 0;
 }
 
+.gfxc-mini-head.is-cyan svg {
+  color: var(--accent-secondary);
+}
+
 .gfxc-mini-desc {
-  font-size: 10.5px;
+  font-size: 9.5px;
   color: var(--text-muted);
-  line-height: 1.3;
+  line-height: 1.28;
 }
 
 .gfxc-sig-pill {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 800;
-  padding: 4px 8px;
-  border-radius: 8px;
-  background: var(--bg-slot);
-  border: 1px solid var(--border-color);
-  color: var(--accent-secondary);
+  padding: 4px 7px;
+  border-radius: 7px;
+  background: rgba(45, 212, 191, 0.12);
+  border: 1px solid rgba(45, 212, 191, 0.42);
+  color: #5eead4;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
+/* Drawer Kalkulator Risiko & Lot */
 .gfxc-lot-drawer {
   background: var(--bg-slot);
   border: 1px solid var(--border-color);
-  border-radius: 14px;
-  padding: 12px;
+  border-radius: 13px;
+  padding: 11px;
   display: none;
   flex-direction: column;
-  gap: 9px;
+  gap: 8px;
 }
 
 .gfxc-lot-drawer.is-open {
@@ -1371,29 +1511,23 @@ section[id^="view-"] {
 
 .gfxc-lot-field label {
   display: block;
-  font-size: 9.5px;
+  font-size: 9px;
   color: var(--text-muted);
   margin-bottom: 3px;
 }
 
 .gfxc-lot-field input {
   width: 100%;
-  background: rgba(0, 0, 0, 0.34);
+  background: rgba(0, 0, 0, 0.36);
   border: 1px solid var(--border-color);
   border-radius: 8px;
   padding: 6px 8px;
-  color: var(--text-main);
-  font-size: 12px;
+  color: #ffffff;
+  font-size: 11.5px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 380px) {
-  .gfxc-vip-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .gfxc-trimode-grid,
-  .gfxc-sub-grid {
-    grid-template-columns: 1fr;
-  }
+#gzfx-menu-widget {
+  margin-top: 6px;
 }
