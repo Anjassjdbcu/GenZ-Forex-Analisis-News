@@ -115,6 +115,18 @@ window.setTheme = function(themeName, silent = false) { if (themeName === 'light
 };
 
 function renderFloatingPill() {
+      /* PURGE_PILL_TEXT_AND_ICON */
+      const __pill = document.getElementById('liquidPill');
+      if (__pill) {
+        __pill.querySelectorAll('svg, i, img, span, small, label, button, a, p, div').forEach((__el) => {
+          if (!__el.classList.contains('pill-specular') && !__el.classList.contains('pill-highlight') && !__el.classList.contains('liquid-specular')) {
+            __el.remove();
+          }
+        });
+        Array.from(__pill.childNodes).forEach((__n) => {
+          if (__n.nodeType === 3) __n.remove();
+        });
+      }
       const dock = document.getElementById('liquidDock');
       const pill = document.getElementById('liquidPill');
       if (!dock || !pill) return;
