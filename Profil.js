@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GENZ FOREX — MODUL HALAMAN PROFIL & SINKRONISASI LIQUID GLASS DOCK
+   GENZ FOREX — MODUL PROFIL (TERHUBUNG LANGSUNG KE window.switchTab & #liquidPill)
    ========================================================================== */
 (function () {
   "use strict";
@@ -44,23 +44,6 @@
     el.style.opacity = "1";
     clearTimeout(el._t);
     el._t = setTimeout(() => { el.style.opacity = "0"; }, 2300);
-  }
-
-  function moveLiquidPillTo(targetBtn) {
-    const dock = document.getElementById("liquidDock");
-    if (!dock || !targetBtn) return;
-
-    const pill = dock.querySelector(".liquid-glass, .dock-pill, .nav-indicator, [data-dock-pill], .glass-indicator");
-    if (!pill) return;
-
-    const dockRect = dock.getBoundingClientRect();
-    const btnRect = targetBtn.getBoundingClientRect();
-    if (!btnRect.width) return;
-
-    const leftOffset = btnRect.left - dockRect.left;
-    pill.style.transition = "transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), width 0.34s cubic-bezier(0.22, 1, 0.36, 1)";
-    pill.style.width = btnRect.width + "px";
-    pill.style.transform = "translate3d(" + leftOffset + "px, 0, 0)";
   }
 
   function renderProfilData() {
@@ -111,83 +94,26 @@
     }
   }
 
-  function activateProfilTab() {
-    const profSec = document.getElementById("view-profil");
-    const navProfil = document.getElementById("nav-profil");
-
-    // Sembunyikan section lain memakai pola kelas bawaan tanpa merusak inline display loader lain
-    document.querySelectorAll("section[id^='view-']").forEach((sec) => {
-      if (sec.id === "view-profil") {
-        sec.classList.remove("hidden");
-        sec.classList.add("active");
-        sec.style.display = "block";
-      } else {
-        sec.classList.add("hidden");
-        sec.classList.remove("active");
-        sec.style.display = "none";
-      }
-    });
-
-    document.querySelectorAll("#liquidDock button, #liquidDock a").forEach((btn) => {
-      const isProfil = btn.id === "nav-profil";
-      btn.classList.toggle("active", isProfil);
-      btn.setAttribute("aria-selected", isProfil ? "true" : "false");
-    });
-
-    if (navProfil) moveLiquidPillTo(navProfil);
-    if (document.body) document.body.setAttribute("data-active-tab", "profil");
+  function openProfilTab() {
     renderProfilData();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (typeof window.switchTab === "function") {
+      window.switchTab("profil", true, true);
+      return;
+    }
+    document.querySelectorAll("section[id^='view-']").forEach((sec) => {
+      sec.classList.toggle("hidden", sec.id !== "view-profil");
+    });
   }
 
-  function bindProfilEvents() {
-    const dock = document.getElementById("liquidDock");
+  function initProfil() {
     const navProfil = document.getElementById("nav-profil");
-
-    if (navProfil && !navProfil._profilBound) {
-      navProfil._profilBound = true;
+    if (navProfil && !navProfil._profilSwitchBound) {
+      navProfil._profilSwitchBound = true;
       navProfil.addEventListener("click", (e) => {
         e.preventDefault();
-        e.stopPropagation();
-        activateProfilTab();
+        openProfilTab();
       });
     }
-
-    // Saat tombol dock selain Profil diklik, pastikan #view-profil tertutup & section target tampil mulus
-    if (dock && !dock._delegatedBound) {
-      dock._delegatedBound = true;
-      dock.addEventListener("click", (e) => {
-        const btn = e.target.closest("button, a");
-        if (!btn || btn.id === "nav-profil") return;
-
-        const profSec = document.getElementById("view-profil");
-        if (profSec) {
-          profSec.classList.add("hidden");
-          profSec.classList.remove("active");
-          profSec.style.display = "none";
-        }
-        if (navProfil) {
-          navProfil.classList.remove("active");
-          navProfil.setAttribute("aria-selected", "false");
-        }
-
-        // Pastikan target view terbuka jika router utama belum membukanya
-        const tabKey = (btn.getAttribute("data-tab") || btn.id.replace(/^nav-/, "")).trim();
-        const targetId = tabKey === "beranda" ? "view-home" : "view-" + tabKey;
-        const targetSec = document.getElementById(targetId);
-        if (targetSec) {
-          targetSec.classList.remove("hidden");
-          targetSec.style.display = "";
-        }
-
-        moveLiquidPillTo(btn);
-      }, true);
-    }
-
-    window.addEventListener("resize", () => {
-      const activeBtn = document.querySelector("#liquidDock button.active, #liquidDock a.active");
-      if (activeBtn) moveLiquidPillTo(activeBtn);
-    });
 
     const saveBtn = document.getElementById("gfProfSaveBtn");
     if (saveBtn && !saveBtn._bound) {
@@ -199,20 +125,15 @@
           showProfilToast("Username minimal 3 karakter");
           return;
         }
-
         const cached = readCachedProfile();
         cached.username = nextName;
-        try {
-          localStorage.setItem("genz_profile_cache", JSON.stringify(cached));
-        } catch (_) {}
-
+        try { localStorage.setItem("genz_profile_cache", JSON.stringify(cached)); } catch (_) {}
         try {
           const sb = window.supabaseClient || window._supabase;
           if (sb && cached.id) {
             await sb.from("profiles").update({ username: nextName }).eq("id", cached.id);
           }
         } catch (_) {}
-
         renderProfilData();
         showProfilToast("Username profil diperbarui: " + nextName);
       });
@@ -222,7 +143,8 @@
     if (goPaketBtn && !goPaketBtn._bound) {
       goPaketBtn._bound = true;
       goPaketBtn.addEventListener("click", () => {
-        document.getElementById("nav-paket")?.click();
+        if (typeof window.switchTab === "function") window.switchTab("paket", true, true);
+        else document.querySelector("#nav-paket, [data-tab='paket']")?.click();
       });
     }
 
@@ -230,7 +152,8 @@
     if (goCsBtn && !goCsBtn._bound) {
       goCsBtn._bound = true;
       goCsBtn.addEventListener("click", () => {
-        document.getElementById("nav-cs")?.click();
+        if (typeof window.switchTab === "function") window.switchTab("cs", true, true);
+        else document.querySelector("#nav-cs, [data-tab='cs']")?.click();
       });
     }
 
@@ -253,15 +176,11 @@
     renderProfilData();
   }
 
-  window.GenZProfil = {
-    open: activateProfilTab,
-    refresh: renderProfilData
-  };
+  window.GenZProfil = { open: openProfilTab, refresh: renderProfilData };
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", bindProfilEvents);
+    document.addEventListener("DOMContentLoaded", initProfil);
   } else {
-    bindProfilEvents();
+    initProfil();
   }
-  [400, 1400, 2800].forEach((ms) => setTimeout(bindProfilEvents, ms));
 })();

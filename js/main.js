@@ -1,4 +1,4 @@
-const TABS = ['beranda', 'chart', 'news', "calendar", 'paket', 'cs'];
+const TABS = ['beranda', 'chart', 'news', "calendar", 'paket', 'cs', 'profil'];
 const THEME_KEY = 'genz_forex_theme';
 let lenisInstance = null;
 let currentIndex = 0;
@@ -166,7 +166,21 @@ window.switchTab = function(selectedTab, animateCards = true, playSound = true) 
 
   let activeSection = null;
   TABS.forEach((tab) => {
+    /* PROFIL_TAB_SUPPORT */
+    document.querySelectorAll("section[id^='view-']").forEach((sec) => {
+      if (sec.id !== "view-" + tab) {
+        sec.classList.add("hidden");
+        sec.classList.remove("active");
+      }
+    });
     const view = document.getElementById(`view-${tab}`);
+    if (view) {
+      view.classList.remove("hidden");
+      view.classList.add("active");
+    }
+    if (tab === "profil" && window.GenZProfil && typeof window.GenZProfil.refresh === "function") {
+      window.GenZProfil.refresh();
+    }
     if (view) {
       const isTarget = tab === selectedTab;
       view.classList.toggle('hidden', !isTarget);
