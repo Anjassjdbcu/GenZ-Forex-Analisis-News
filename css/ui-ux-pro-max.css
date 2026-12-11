@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GENZ FOREX — RADAR ORBIT & LIVE STREAM HUB (CLEANED & SYNCED)
+   GENZ FOREX — BERANDA & LIVE STREAM HUB (v64)
    ========================================================================== */
 
 :root,
@@ -54,6 +54,8 @@
   --glitch-shadow: -1px 0 rgba(255, 42, 133, 0.75), 1px 0 rgba(34, 211, 238, 0.75);
 }
 
+.gf-card,
+.gf-card *,
 #view-menu.gf-radar-hub,
 #view-menu.gf-radar-hub * {
   box-sizing: border-box;
@@ -92,17 +94,13 @@ body:not([data-active-tab="news"]) #view-news {
   width: 100%;
 }
 
-.gf-hub-col-left,
-.gf-hub-col-right,
-.gf-section-block {
+.gf-hub-col-right {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
   width: 100%;
 }
-
-.gf-section-block { gap: 8px; }
 
 .gf-card {
   width: 100%;
@@ -111,11 +109,18 @@ body:not([data-active-tab="news"]) #view-news {
   border: 1px solid var(--border-color);
   border-radius: 16px;
   padding: 13px;
+  color: var(--text-main);
   box-shadow: var(--card-shadow);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
 
+.gf-beranda-slot {
+  margin-top: 12px;
+  margin-bottom: 12px;
+}
+
+/* 1. Developer Elite Pro Terminal Card */
 .gf-hero-card {
   background: var(--hero-grad);
   border-color: rgba(251, 191, 36, 0.35);
@@ -137,6 +142,7 @@ body:not([data-active-tab="news"]) #view-news {
   letter-spacing: 0.03em;
   margin: 0 0 3px;
   line-height: 1.25;
+  color: var(--text-main);
   text-shadow: var(--glitch-shadow);
 }
 
@@ -228,19 +234,21 @@ body:not([data-active-tab="news"]) #view-news {
 .gf-snr-levels {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  gap: 5px;
 }
 
 .gf-snr-levels div {
   background: rgba(0, 0, 0, 0.22);
   border-radius: 8px;
-  padding: 5px 6px;
+  padding: 5px 5px;
+  min-width: 0;
 }
 
 .gf-snr-levels span {
   display: block;
-  font-size: 0.56rem;
+  font-size: 0.54rem;
   color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .gf-snr-levels strong {
@@ -249,85 +257,7 @@ body:not([data-active-tab="news"]) #view-news {
   margin-top: 1px;
 }
 
-.gf-section-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
-}
-
-.gf-head-hint {
-  font-weight: 600;
-  letter-spacing: 0;
-  font-size: 0.66rem;
-  color: var(--accent-primary);
-}
-
-.gf-mode-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
-}
-
-.gf-mode-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  text-align: left;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  padding: 9px 8px;
-  color: var(--text-main);
-  cursor: pointer;
-  min-width: 0;
-  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
-}
-
-.gf-mode-btn:active { transform: scale(0.97); }
-
-.gf-mode-btn.is-active {
-  background: var(--bg-slot);
-  border-color: var(--accent-primary);
-  box-shadow: 0 0 0 1px var(--accent-primary);
-}
-
-.gf-mode-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--accent-primary);
-  flex-shrink: 0;
-}
-
-.gf-mode-text {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  min-width: 0;
-}
-
-.gf-mode-text strong {
-  font-size: 0.72rem;
-  line-height: 1.2;
-}
-
-.gf-mode-text small {
-  font-size: 0.6rem;
-  color: var(--text-muted);
-  margin-top: 1px;
-  line-height: 1.2;
-}
-
+/* 2. Market Session Radar Orbit Card */
 .gf-card-head-row {
   display: flex;
   justify-content: space-between;
@@ -419,6 +349,7 @@ body:not([data-active-tab="news"]) #view-news {
   line-height: 1.35;
 }
 
+/* 3. Live Stream Hub (Menu) */
 .gf-source-count { font-size: 0.64rem; color: var(--text-muted); white-space: nowrap; }
 
 .gf-live-ticker {
@@ -462,7 +393,7 @@ body:not([data-active-tab="news"]) #view-news {
   border: 1px solid var(--border-color);
   border-radius: 10px;
   padding: 6px 54px 6px 6px;
-  height: 122px;
+  height: 145px;
   display: flex;
   align-items: center;
   width: 100%;
@@ -630,29 +561,17 @@ body:not([data-active-tab="news"]) #view-news {
 
 @media (min-width: 1024px) {
   section[id^="view-"].gf-radar-hub {
-    max-width: 1440px;
+    max-width: 1100px;
     padding: 20px 28px 110px;
-  }
-
-  .gf-hub-container {
-    grid-template-columns: 44% minmax(0, 1fr);
-    gap: 20px;
-    align-items: start;
   }
 
   .gf-kpi-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  .gf-mode-btn {
-    flex-direction: row;
-    align-items: center;
-    padding: 10px 12px;
-  }
-
-  .gf-radar-svg { width: 210px; height: 210px; }
-  .gf-radar-stat strong { font-size: 1.55rem; }
-  .gf-chart-box { height: 215px; }
+  .gf-radar-svg { width: 195px; height: 195px; }
+  .gf-radar-stat strong { font-size: 1.5rem; }
+  .gf-chart-box { height: 220px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
