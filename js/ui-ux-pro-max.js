@@ -58,14 +58,21 @@
       document.getElementById("view-home") ||
       document.getElementById("view-beranda") ||
       document.querySelector("section[id*='home'], section[id*='beranda']");
-
     if (!berandaRoot) return;
 
-    // Pastikan tidak ada duplikat
-    const allHeros = document.querySelectorAll("#gfBerandaHeroCard");
+    // Hapus duplikat jika ada, pertahankan elemen yang sudah dirender statis
+    const allHeros = berandaRoot.querySelectorAll("#gfBerandaHeroCard");
     for (let i = 1; i < allHeros.length; i++) allHeros[i].remove();
-    const allRadars = document.querySelectorAll("#gfBerandaRadarCard");
+    const allRadars = berandaRoot.querySelectorAll("#gfBerandaRadarCard");
     for (let i = 1; i < allRadars.length; i++) allRadars[i].remove();
+
+    const directCards = Array.from(berandaRoot.children).filter(
+      (el) => el.id !== "gfBerandaHeroCard" && el.id !== "gfBerandaRadarCard"
+    );
+
+    const welcomeCard = directCards.find((el) => /Selamat datang/i.test(el.textContent || ""));
+    const ringkasanCard = directCards.find((el) => /RINGKASAN MARKET/i.test(el.textContent || ""));
+    const sinyalCepatCard = directCards.find((el) => /SINYAL CEPAT/i.test(el.textContent || ""));
 
     let heroEl = document.getElementById("gfBerandaHeroCard");
     if (!heroEl) {
@@ -81,27 +88,19 @@
       radarEl = wrap.firstElementChild;
     }
 
-    // 1. Tempatkan Developer Elite Pro Terminal tepat di bawah ucapan Selamat Datang
-    const welcomeCard = findCardByKeyword(berandaRoot, /Selamat datang/i);
+    // Tempatkan tepat di bawah kartu Selamat Datang (JANGAN pernah prepend di atasnya)
     if (welcomeCard && welcomeCard.nextElementSibling !== heroEl) {
       welcomeCard.insertAdjacentElement("afterend", heroEl);
-    } else if (!welcomeCard && !berandaRoot.contains(heroEl)) {
-      berandaRoot.prepend(heroEl);
     }
 
-    // 2. Tempatkan Market Session Radar Orbit di bawah Ringkasan Market & di atas Sinyal Cepat
-    const ringkasanCard = findCardByKeyword(berandaRoot, /RINGKASAN MARKET/i);
-    const sinyalCepatCard = findCardByKeyword(berandaRoot, /SINYAL CEPAT/i);
-
+    // Tempatkan tepat di bawah Ringkasan Market & di atas Sinyal Cepat
     if (ringkasanCard && ringkasanCard.nextElementSibling !== radarEl) {
       ringkasanCard.insertAdjacentElement("afterend", radarEl);
     } else if (!ringkasanCard && sinyalCepatCard && sinyalCepatCard.previousElementSibling !== radarEl) {
       sinyalCepatCard.insertAdjacentElement("beforebegin", radarEl);
-    } else if (!berandaRoot.contains(radarEl)) {
-      berandaRoot.appendChild(radarEl);
     }
 
-    // 3. Hapus sisa System 3-Mode Selector bila masih ada di DOM
+    // Pastikan System 3-Mode Selector benar-benar bersih
     document.querySelectorAll(".gf-mode-grid, [data-set-theme]").forEach((node) => {
       if (!node.closest("header, nav")) {
         const block = node.closest(".gf-section-block") || node;

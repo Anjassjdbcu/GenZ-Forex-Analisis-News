@@ -581,3 +581,13 @@ body:not([data-active-tab="news"]) #view-news {
     animation: none !important;
   }
 }
+
+/* BERANDA SLOT ISOLATION */
+.gf-beranda-slot {
+  display: block;
+  position: relative;
+  clear: both;
+  width: 100%;
+  margin: 12px 0;
+  z-index: 1;
+}
