@@ -46,20 +46,16 @@
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) metaTheme.setAttribute("content", THEME_META_COLORS[target]);
 
-    // Sinkronkan juga tombol pengalih tema bawaan di header atas jika ada
-    const headerThemeBtns = document.querySelectorAll(
-      "[data-set-theme], [data-theme-btn], [data-theme-target]"
-    );
-    headerThemeBtns.forEach((btn) => {
+    if (window.GenzGoogleTheme && typeof window.GenzGoogleTheme.apply === "function") {
+      try { window.GenzGoogleTheme.apply(target); } catch (_) {}
+    }
+
+    document.querySelectorAll("[data-set-theme], [data-theme-btn], [data-theme-target]").forEach((btn) => {
       const m =
         btn.getAttribute("data-set-theme") ||
         btn.getAttribute("data-theme-btn") ||
         btn.getAttribute("data-theme-target");
-      if (m === target) {
-        btn.classList.add("active");
-      } else {
-        btn.classList.remove("active");
-      }
+      btn.classList.toggle("active", m === target);
     });
 
     renderProMenu();
@@ -109,6 +105,11 @@
   }
 
   function jumpToTab(tabId) {
+    const clean = String(tabId || "").replace(/^nav-|^view-/, "");
+    if (window.GenZHub && typeof window.GenZHub.switchTab === "function") {
+      window.GenZHub.switchTab(clean);
+      return;
+    }
     const btn = document.getElementById(tabId);
     if (btn) btn.click();
   }
@@ -125,23 +126,19 @@
     };
   }
 
-  function getOrCreateViewMenu() {
+  function ensureMenuContainer() {
     let sec = document.getElementById("view-menu");
     if (!sec) {
       const host =
         document.querySelector("main") ||
-        document.getElementById("view-news")?.parentElement ||
+        document.getElementById("view-beranda")?.parentElement ||
         document.body;
       sec = document.createElement("section");
       sec.id = "view-menu";
       sec.className = "hidden space-y-3";
       host.appendChild(sec);
     }
-    return sec;
-  }
 
-  function renderProMenu() {
-    const sec = getOrCreateViewMenu();
     let root = document.getElementById("gfxcProMenuRoot");
     if (!root) {
       root = document.createElement("div");
@@ -150,6 +147,17 @@
       sec.prepend(root);
     }
 
+    if (!document.getElementById("gzfx-menu-widget")) {
+      const widget = document.createElement("div");
+      widget.id = "gzfx-menu-widget";
+      sec.appendChild(widget);
+    }
+
+    return { sec, root };
+  }
+
+  function renderProMenu() {
+    const { root } = ensureMenuContainer();
     const currentTheme = getActiveTheme();
     const live = readLiveTerminalState();
     const initCalc = calculateLotSize(1000, 1, 30);
@@ -417,24 +425,38 @@
   function bootProMenu() {
     renderProMenu();
 
+    // Sambungkan ke GenZHub tab:changed
+    if (window.GenZHub && typeof window.GenZHub.on === "function") {
+      window.GenZHub.on("tab:changed", (payload) => {
+        if (payload && payload.tab === "menu") {
+          const { sec } = ensureMenuContainer();
+          sec.classList.remove("hidden");
+          renderProMenu();
+        }
+      });
+    }
+
     const navMenu = document.getElementById("nav-menu");
     if (navMenu && !navMenu.dataset.gfxcProBound) {
       navMenu.dataset.gfxcProBound = "1";
       navMenu.addEventListener("click", () => {
-        const sec = getOrCreateViewMenu();
+        const { sec } = ensureMenuContainer();
         sec.classList.remove("hidden");
         renderProMenu();
       });
     }
 
+    // Sinkronkan kartu 3-mode jika tombol tema di header atas ditekan
     if (typeof MutationObserver !== "undefined") {
-      const obs = new MutationObserver(() => {
-        const sec = document.getElementById("view-menu");
-        if (sec && !document.getElementById("gfxcProMenuRoot")) {
+      const themeObs = new MutationObserver(() => {
+        if (document.getElementById("gfxcProMenuRoot")) {
           renderProMenu();
         }
       });
-      obs.observe(document.body, { childList: true, subtree: true });
+      themeObs.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-theme"]
+      });
     }
   }
 

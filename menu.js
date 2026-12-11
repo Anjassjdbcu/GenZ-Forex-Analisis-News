@@ -305,6 +305,7 @@ window._gzfxToggleRole = async (id, currentRole) => {
       ensureView: (host) => {
         const s = ensureMenuSection(host);
         if (typeof mountMenuWidget === "function") mountMenuWidget();
+        if (window.GenzProDesign && typeof window.GenzProDesign.renderProMenu === "function") window.GenzProDesign.renderProMenu();
         return s;
       }
     });

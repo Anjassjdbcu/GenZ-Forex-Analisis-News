@@ -987,26 +987,25 @@ header [data-gf-theme-btn]:focus-visible {
   }
 }
 
-
 /* === GENZ FOREX ELITE PRO TERMINAL MENU (DARK • SUNSET • CYBERPUNK) === */
 :root,
 [data-theme="dark"] {
   --bg-main: #090d16;
   --bg-card: rgba(15, 22, 36, 0.92);
-  --bg-slot: rgba(23, 33, 54, 0.82);
+  --bg-slot: rgba(23, 33, 54, 0.84);
   --text-main: #f8fafc;
   --text-muted: #a3b3c9;
   --border-color: rgba(212, 175, 55, 0.28);
   --accent-primary: #d4af37;
   --accent-secondary: #10b981;
   --accent-glow: rgba(212, 175, 55, 0.16);
-  --vip-grad: linear-gradient(135deg, rgba(212, 175, 55, 0.22) 0%, rgba(15, 23, 42, 0.95) 55%, rgba(16, 185, 129, 0.14) 100%);
+  --vip-grad: linear-gradient(135deg, rgba(212, 175, 55, 0.22) 0%, rgba(15, 23, 42, 0.96) 55%, rgba(16, 185, 129, 0.14) 100%);
 }
 
 [data-theme="sunset"] {
   --bg-main: #170e12;
   --bg-card: rgba(34, 19, 25, 0.93);
-  --bg-slot: rgba(49, 27, 35, 0.84);
+  --bg-slot: rgba(49, 27, 35, 0.85);
   --text-main: #fff7ed;
   --text-muted: #dec0b4;
   --border-color: rgba(245, 158, 11, 0.32);
@@ -1019,7 +1018,7 @@ header [data-gf-theme-btn]:focus-visible {
 [data-theme="cyberpunk"] {
   --bg-main: #061014;
   --bg-card: rgba(10, 24, 30, 0.93);
-  --bg-slot: rgba(15, 37, 46, 0.85);
+  --bg-slot: rgba(15, 37, 46, 0.86);
   --text-main: #ecfeff;
   --text-muted: #98cfd9;
   --border-color: rgba(20, 184, 166, 0.36);
@@ -1033,8 +1032,15 @@ section[id^="view-"] {
   padding-bottom: calc(108px + env(safe-area-inset-bottom, 16px)) !important;
 }
 
-#view-menu > :not(#gfxcProMenuRoot):not(#devDrawer):not([id*="dev"]) {
-  display: none !important;
+#view-menu:not(.hidden) {
+  display: block !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+}
+
+#gzfx-menu-widget {
+  margin-top: 12px;
 }
 
 .gfxc-tabular,
