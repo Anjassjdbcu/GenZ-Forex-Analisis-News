@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GENZ FOREX — HALAMAN PROFIL PENGGUNA & PENGATURAN AKUN
+   GENZ FOREX — HALAMAN PROFIL PENGGUNA (SELARAS LIQUID GLASS DOCK)
    ========================================================================== */
 
 #view-profil {
@@ -19,9 +19,7 @@
 }
 
 #view-profil:not(.hidden) {
-  display: block !important;
-  opacity: 1 !important;
-  visibility: visible !important;
+  display: block;
 }
 
 .gf-profil-wrap {
@@ -52,13 +50,13 @@
 }
 
 .gf-prof-avatar {
-  width: 54px;
-  height: 54px;
-  border-radius: 16px;
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
   background: var(--bg-slot, rgba(19, 29, 44, 0.95));
   border: 1.5px solid var(--accent-primary, #2dd4bf);
   color: var(--accent-primary, #2dd4bf);
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   font-weight: 800;
   display: flex;
   align-items: center;
@@ -81,7 +79,7 @@
 
 .gf-prof-name {
   margin: 0;
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   font-weight: 800;
   color: var(--text-main, #f1f5f9);
   white-space: nowrap;
@@ -205,10 +203,6 @@
   white-space: nowrap;
 }
 
-.gf-prof-btn:active {
-  transform: scale(0.98);
-}
-
 .gf-prof-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -227,10 +221,6 @@
   cursor: pointer;
 }
 
-.gf-prof-action-btn:active {
-  border-color: var(--accent-primary, #2dd4bf);
-}
-
 .gf-prof-danger {
   width: 100%;
   margin-top: 8px;
@@ -242,32 +232,4 @@
   font-size: 0.76rem;
   font-weight: 800;
   cursor: pointer;
-}
-
-/* Sinkronisasi ukuran tombol #nav-profil di dock bawah */
-#liquidDock #nav-profil,
-nav #nav-profil {
-  font-size: inherit;
-  line-height: inherit;
-  padding: inherit;
-  min-width: 0;
-  flex: 1 1 0%;
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-#liquidDock #nav-profil svg,
-nav #nav-profil svg {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-}
-
-#liquidDock #nav-profil span,
-nav #nav-profil span {
-  font-size: 10px;
-  line-height: 1.2;
-  letter-spacing: 0;
 }

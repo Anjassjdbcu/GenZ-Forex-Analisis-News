@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GENZ FOREX — MODUL HALAMAN PROFIL (PENGGANTI MENU)
+   GENZ FOREX — MODUL HALAMAN PROFIL & SINKRONISASI LIQUID GLASS DOCK
    ========================================================================== */
 (function () {
   "use strict";
@@ -44,6 +44,23 @@
     el.style.opacity = "1";
     clearTimeout(el._t);
     el._t = setTimeout(() => { el.style.opacity = "0"; }, 2300);
+  }
+
+  function moveLiquidPillTo(targetBtn) {
+    const dock = document.getElementById("liquidDock");
+    if (!dock || !targetBtn) return;
+
+    const pill = dock.querySelector(".liquid-glass, .dock-pill, .nav-indicator, [data-dock-pill], .glass-indicator");
+    if (!pill) return;
+
+    const dockRect = dock.getBoundingClientRect();
+    const btnRect = targetBtn.getBoundingClientRect();
+    if (!btnRect.width) return;
+
+    const leftOffset = btnRect.left - dockRect.left;
+    pill.style.transition = "transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), width 0.34s cubic-bezier(0.22, 1, 0.36, 1)";
+    pill.style.width = btnRect.width + "px";
+    pill.style.transform = "translate3d(" + leftOffset + "px, 0, 0)";
   }
 
   function renderProfilData() {
@@ -95,52 +112,81 @@
   }
 
   function activateProfilTab() {
+    const profSec = document.getElementById("view-profil");
+    const navProfil = document.getElementById("nav-profil");
+
+    // Sembunyikan section lain memakai pola kelas bawaan tanpa merusak inline display loader lain
     document.querySelectorAll("section[id^='view-']").forEach((sec) => {
       if (sec.id === "view-profil") {
         sec.classList.remove("hidden");
+        sec.classList.add("active");
         sec.style.display = "block";
       } else {
         sec.classList.add("hidden");
-        sec.style.display = "";
+        sec.classList.remove("active");
+        sec.style.display = "none";
       }
     });
 
-    document.querySelectorAll("#liquidDock button, #liquidDock a, [id^='nav-']").forEach((btn) => {
-      const isProfil = btn.id === "nav-profil" || btn.getAttribute("data-tab") === "profil";
+    document.querySelectorAll("#liquidDock button, #liquidDock a").forEach((btn) => {
+      const isProfil = btn.id === "nav-profil";
       btn.classList.toggle("active", isProfil);
       btn.setAttribute("aria-selected", isProfil ? "true" : "false");
     });
 
+    if (navProfil) moveLiquidPillTo(navProfil);
     if (document.body) document.body.setAttribute("data-active-tab", "profil");
     renderProfilData();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function bindProfilEvents() {
+    const dock = document.getElementById("liquidDock");
     const navProfil = document.getElementById("nav-profil");
+
     if (navProfil && !navProfil._profilBound) {
       navProfil._profilBound = true;
       navProfil.addEventListener("click", (e) => {
         e.preventDefault();
+        e.stopPropagation();
         activateProfilTab();
       });
     }
 
-    // Pastikan tombol dock lain menyembunyikan #view-profil saat diklik
-    document.querySelectorAll("#liquidDock button, #liquidDock a, [id^='nav-']").forEach((btn) => {
-      if (btn.id === "nav-profil" || btn._hideProfilBound) return;
-      btn._hideProfilBound = true;
-      btn.addEventListener("click", () => {
+    // Saat tombol dock selain Profil diklik, pastikan #view-profil tertutup & section target tampil mulus
+    if (dock && !dock._delegatedBound) {
+      dock._delegatedBound = true;
+      dock.addEventListener("click", (e) => {
+        const btn = e.target.closest("button, a");
+        if (!btn || btn.id === "nav-profil") return;
+
         const profSec = document.getElementById("view-profil");
         if (profSec) {
           profSec.classList.add("hidden");
-          profSec.style.display = "";
+          profSec.classList.remove("active");
+          profSec.style.display = "none";
         }
         if (navProfil) {
           navProfil.classList.remove("active");
           navProfil.setAttribute("aria-selected", "false");
         }
-      });
+
+        // Pastikan target view terbuka jika router utama belum membukanya
+        const tabKey = (btn.getAttribute("data-tab") || btn.id.replace(/^nav-/, "")).trim();
+        const targetId = tabKey === "beranda" ? "view-home" : "view-" + tabKey;
+        const targetSec = document.getElementById(targetId);
+        if (targetSec) {
+          targetSec.classList.remove("hidden");
+          targetSec.style.display = "";
+        }
+
+        moveLiquidPillTo(btn);
+      }, true);
+    }
+
+    window.addEventListener("resize", () => {
+      const activeBtn = document.querySelector("#liquidDock button.active, #liquidDock a.active");
+      if (activeBtn) moveLiquidPillTo(activeBtn);
     });
 
     const saveBtn = document.getElementById("gfProfSaveBtn");
@@ -176,8 +222,7 @@
     if (goPaketBtn && !goPaketBtn._bound) {
       goPaketBtn._bound = true;
       goPaketBtn.addEventListener("click", () => {
-        const navPaket = document.getElementById("nav-paket") || document.querySelector("[data-tab='paket']");
-        if (navPaket) navPaket.click();
+        document.getElementById("nav-paket")?.click();
       });
     }
 
@@ -185,8 +230,7 @@
     if (goCsBtn && !goCsBtn._bound) {
       goCsBtn._bound = true;
       goCsBtn.addEventListener("click", () => {
-        const navCs = document.getElementById("nav-cs") || document.querySelector("[data-tab='cs']");
-        if (navCs) navCs.click();
+        document.getElementById("nav-cs")?.click();
       });
     }
 
