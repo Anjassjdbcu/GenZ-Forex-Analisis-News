@@ -1,4 +1,4 @@
-/* GenZ Forex Analisis & News — Profil ala WhatsApp + Banner Foto/Video & Pangkas ala TikTok */
+/* GenZ Forex Analisis & News — Profil & Akun Keamanan ala WhatsApp */
 (function () {
   "use strict";
 
@@ -41,18 +41,19 @@
     }
   }
 
+  function formatTanggalIndo(dateObj) {
+    const bulan = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+    const d = dateObj || new Date();
+    return d.getDate() + " " + bulan[d.getMonth()] + " " + d.getFullYear();
+  }
+
   function openBannerDB() {
     return new Promise(function (resolve, reject) {
-      if (!window.indexedDB) {
-        reject(new Error("IndexedDB tidak didukung"));
-        return;
-      }
+      if (!window.indexedDB) { reject(new Error("IndexedDB tidak didukung")); return; }
       const req = window.indexedDB.open(DB_NAME, 1);
       req.onupgradeneeded = function () {
         const db = req.result;
-        if (!db.objectStoreNames.contains(DB_STORE)) {
-          db.createObjectStore(DB_STORE);
-        }
+        if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
       };
       req.onsuccess = function () { resolve(req.result); };
       req.onerror = function () { reject(req.error); };
@@ -78,9 +79,7 @@
         req.onsuccess = function () { resolve(req.result || null); };
         req.onerror = function () { resolve(null); };
       });
-    } catch (_) {
-      return null;
-    }
+    } catch (_) { return null; }
   }
 
   async function deleteBannerFromDB() {
@@ -100,27 +99,8 @@
     const rec = await loadBannerFromDB();
     if (rec && rec.blob) {
       const url = URL.createObjectURL(rec.blob);
-      activeBannerState = {
-        type: rec.type || "image",
-        url: url,
-        blob: rec.blob,
-        scale: Number(rec.scale) || 1,
-        panX: Number(rec.panX) || 0,
-        panY: Number(rec.panY) || 0
-      };
+      activeBannerState = { type: rec.type || "image", url: url, blob: rec.blob, scale: Number(rec.scale) || 1, panX: Number(rec.panX) || 0, panY: Number(rec.panY) || 0 };
       return activeBannerState;
-    }
-    const saved = loadLocalProfile();
-    if (saved.coverUrl) {
-      try {
-        const res = await fetch(saved.coverUrl);
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        activeBannerState = { type: "image", url: url, blob: blob, scale: 1, panX: 0, panY: 0 };
-        await saveBannerToDB({ type: "image", blob: blob, scale: 1, panX: 0, panY: 0 });
-        saveLocalProfile({ coverUrl: "" });
-        return activeBannerState;
-      } catch (_) {}
     }
     return null;
   }
@@ -132,36 +112,25 @@
     const mw = mediaEl.videoWidth || mediaEl.naturalWidth || cw;
     const mh = mediaEl.videoHeight || mediaEl.naturalHeight || ch;
     if (!mw || !mh || !cw || !ch) return;
-
     const containerRatio = cw / ch;
     const mediaRatio = mw / mh;
     let baseW, baseH;
-    if (mediaRatio > containerRatio) {
-      baseH = ch;
-      baseW = ch * mediaRatio;
-    } else {
-      baseW = cw;
-      baseH = cw / mediaRatio;
-    }
-
+    if (mediaRatio > containerRatio) { baseH = ch; baseW = ch * mediaRatio; }
+    else { baseW = cw; baseH = cw / mediaRatio; }
     const z = Math.max(1, Number(scale) || 1);
     const renderW = baseW * z;
     const renderH = baseH * z;
     const maxOffsetX = Math.max(0, (renderW - cw) / 2);
     const maxOffsetY = Math.max(0, (renderH - ch) / 2);
-
     const cx = Math.max(-1, Math.min(1, Number(panX) || 0));
     const cy = Math.max(-1, Math.min(1, Number(panY) || 0));
-    const tx = cx * maxOffsetX;
-    const ty = cy * maxOffsetY;
-
     mediaEl.style.width = renderW + "px";
     mediaEl.style.height = renderH + "px";
     mediaEl.style.maxWidth = "none";
     mediaEl.style.maxHeight = "none";
     mediaEl.style.left = "50%";
     mediaEl.style.top = "50%";
-    mediaEl.style.transform = "translate(calc(-50% + " + tx.toFixed(2) + "px), calc(-50% + " + ty.toFixed(2) + "px))";
+    mediaEl.style.transform = "translate(calc(-50% + " + (cx * maxOffsetX).toFixed(2) + "px), calc(-50% + " + (cy * maxOffsetY).toFixed(2) + "px))";
   }
 
   function hydrateBannerMediaElements(root) {
@@ -195,12 +164,7 @@
   }
 
   function syncFullscreenFlags() {
-    const isFullscreenSubpage = isProfilTabActive && (
-      currentSubPage === "detail" ||
-      currentSubPage === "photo" ||
-      currentSubPage === "banner-preview" ||
-      currentSubPage === "banner-crop"
-    );
+    const isFullscreenSubpage = isProfilTabActive && currentSubPage !== "hub";
     document.documentElement.classList.toggle("gfxc-profil-active", isProfilTabActive);
     document.body.classList.toggle("gfxc-profil-active", isProfilTabActive);
     document.body.classList.toggle("gfxc-profil-fullbleed", isProfilTabActive);
@@ -222,12 +186,10 @@
     isProfilTabActive = Boolean(active);
     if (!isProfilTabActive) currentSubPage = "hub";
     syncFullscreenFlags();
-
     const parent = sec.parentElement;
     if (parent && parent !== document.body && parent !== document.documentElement) {
       parent.classList.toggle("gfxc-profil-parent-flush", isProfilTabActive);
     }
-
     if (isProfilTabActive) {
       sec.hidden = false;
       sec.classList.remove("hidden");
@@ -245,9 +207,6 @@
         });
       });
       window.scrollTo(0, 0);
-      document.documentElement.scrollTop = 0;
-      document.body.scrollTop = 0;
-      if (parent) parent.scrollTop = 0;
     } else {
       sec.hidden = true;
       sec.classList.add("hidden");
@@ -292,9 +251,20 @@
     let joined = saved.joined || "Des 2026";
     let accountId = saved.accountId || "GZ-48CD6";
     let avatarUrl = saved.avatarUrl || "";
+    let phone = saved.phone || "+62 877-1384-0280";
     let twoFactor = saved.twoFactor !== false;
+    let twoFactorPin = saved.twoFactorPin || "258014";
+    let securityAlerts = saved.securityAlerts !== false;
     let notifications = saved.notifications !== false;
     let privateAccount = Boolean(saved.privateAccount);
+    let autoReportAccount = Boolean(saved.autoReportAccount);
+    let autoReportActivity = Boolean(saved.autoReportActivity);
+    let passkeys = Array.isArray(saved.passkeys) ? saved.passkeys : [
+      { id: "pk-default", label: "Pengelola Kata Sandi Perangkat", createdAt: "12 Desember 2026" }
+    ];
+    let trustedDevices = Array.isArray(saved.trustedDevices) ? saved.trustedDevices : [
+      { id: "dev-1", name: "TECNO Spark 20 (Perangkat Ini)", location: "Tangerang, ID", active: true }
+    ];
 
     try {
       const sb = (window.GenzDB && window.GenzDB.sb) || window.supabaseClient || null;
@@ -304,8 +274,8 @@
         if (u) {
           email = u.email || email;
           const meta = u.user_metadata || {};
-          fullName = fullName || meta.full_name || meta.name || (email ? email.split("@")[0] : "Pengguna GenZ");
-          username = username || meta.username || ("@" + (email ? email.split("@")[0].replace(/[^a-zA-Z0-9._]/g, "").toLowerCase() : "trader"));
+          fullName = fullName || meta.full_name || meta.name || (email ? email.split("@")[0] : "Developer");
+          username = username || meta.username || ("@" + (email ? email.split("@")[0].replace(/[^a-zA-Z0-9._]/g, "").toLowerCase() : "developer"));
           if (u.id) accountId = "GZ-" + String(u.id).replace(/-/g, "").slice(0, 5).toUpperCase();
           if (u.created_at) {
             const d = new Date(u.created_at);
@@ -321,7 +291,14 @@
     if (!username.startsWith("@")) username = "@" + username;
     if (!email) email = "akun@zainstore.my.id";
 
-    return { name: fullName, username: username, email: email, bio: bio, subtitle: subtitle, joined: joined, accountId: accountId, avatarUrl: avatarUrl, twoFactor: twoFactor, notifications: notifications, privateAccount: privateAccount };
+    return {
+      name: fullName, username: username, email: email, bio: bio, subtitle: subtitle,
+      joined: joined, accountId: accountId, avatarUrl: avatarUrl, phone: phone,
+      twoFactor: twoFactor, twoFactorPin: twoFactorPin, securityAlerts: securityAlerts,
+      notifications: notifications, privateAccount: privateAccount,
+      autoReportAccount: autoReportAccount, autoReportActivity: autoReportActivity,
+      passkeys: passkeys, trustedDevices: trustedDevices
+    };
   }
 
   function showToast(msg) {
@@ -352,10 +329,10 @@
     const overlay = document.createElement("div");
     overlay.id = "gfxc-profil-modal";
     overlay.className = "gfxc-profil-modal-backdrop";
+    const inputType = opts.inputType || "text";
     const fieldHtml = opts.multiline
       ? '<textarea name="fieldVal" rows="3" maxlength="' + (opts.maxLength || 120) + '" placeholder="' + escapeHtml(opts.placeholder || "") + '">' + escapeHtml(opts.value) + '</textarea>'
-      : '<input type="text" name="fieldVal" maxlength="' + (opts.maxLength || 54) + '" placeholder="' + escapeHtml(opts.placeholder || "") + '" value="' + escapeHtml(opts.value) + '" required />';
-
+      : '<input type="' + inputType + '" name="fieldVal" maxlength="' + (opts.maxLength || 54) + '" placeholder="' + escapeHtml(opts.placeholder || "") + '" value="' + escapeHtml(opts.value) + '" required />';
     overlay.innerHTML = [
       '<div class="gfxc-profil-modal-sheet" role="dialog" aria-modal="true" aria-label="' + escapeHtml(opts.title) + '">',
       '  <div class="gfxc-profil-modal-handle"></div>',
@@ -366,18 +343,15 @@
       '  </form>',
       '</div>'
     ].join("");
-
     document.body.appendChild(overlay);
     requestAnimationFrame(function () {
       overlay.classList.add("is-open");
       const inp = overlay.querySelector("input, textarea");
-      if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      if (inp) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (_) {} }
     });
-
     overlay.addEventListener("click", function (e) {
       if (e.target === overlay || e.target.closest(".gfxc-profil-modal-close") || e.target.closest("[data-cancel]")) closeModal();
     });
-
     const form = overlay.querySelector("#gfxc-single-field-form");
     form.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -396,7 +370,6 @@
     const trashBtn = u.avatarUrl
       ? '<button type="button" class="gfxc-wa-icon-btn gfxc-wa-trash" data-remove-photo aria-label="Hapus foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg></button>'
       : '<span style="width:32px"></span>';
-
     overlay.innerHTML = [
       '<div class="gfxc-profil-modal-sheet" role="dialog" aria-modal="true" aria-label="Foto profil">',
       '  <div class="gfxc-profil-modal-handle"></div>',
@@ -407,7 +380,6 @@
       '  </div>',
       '</div>'
     ].join("");
-
     document.body.appendChild(overlay);
     requestAnimationFrame(function () { overlay.classList.add("is-open"); });
     overlay.addEventListener("click", function (e) {
@@ -434,7 +406,6 @@
       '  <button type="button" class="gfxc-tt-sheet-item is-cancel" data-cancel>Batal</button>',
       '</div>'
     ].join("");
-
     document.body.appendChild(overlay);
     requestAnimationFrame(function () { overlay.classList.add("is-open"); });
     overlay.addEventListener("click", function (e) {
@@ -477,9 +448,7 @@
         canvas.height = size;
         const ctx = canvas.getContext("2d");
         const minSide = Math.min(img.width, img.height);
-        const sx = (img.width - minSide) / 2;
-        const sy = (img.height - minSide) / 2;
-        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        ctx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, size, size);
         saveLocalProfile({ avatarUrl: canvas.toDataURL("image/jpeg", 0.88) });
         showToast("Foto profil diperbarui");
         if (typeof done === "function") done();
@@ -493,15 +462,9 @@
     if (!file) return;
     const isVideo = String(file.type || "").startsWith("video/");
     const isImage = String(file.type || "").startsWith("image/");
-    if (!isVideo && !isImage) {
-      showToast("Pilih file foto atau video yang didukung");
-      return;
-    }
-    if (pendingCropState && pendingCropState.url) {
-      try { URL.revokeObjectURL(pendingCropState.url); } catch (_) {}
-    }
-    const url = URL.createObjectURL(file);
-    pendingCropState = { type: isVideo ? "video" : "image", url: url, file: file, scale: 1, panX: 0, panY: 0, aspect: bannerAspectRatio || 3.4 };
+    if (!isVideo && !isImage) { showToast("Pilih file foto atau video yang didukung"); return; }
+    if (pendingCropState && pendingCropState.url) { try { URL.revokeObjectURL(pendingCropState.url); } catch (_) {} }
+    pendingCropState = { type: isVideo ? "video" : "image", url: URL.createObjectURL(file), file: file, scale: 1, panX: 0, panY: 0, aspect: bannerAspectRatio || 3.4 };
     navigateSubPage("banner-crop", true);
   }
 
@@ -511,22 +474,15 @@
     overlay.className = "gfxc-tt-uploading-pill";
     overlay.innerHTML = '<span class="gfxc-tt-dots"><i></i><i></i></span><span>Mengunggah...</span>';
     sec.appendChild(overlay);
-    const type = pendingCropState.type;
-    const url = pendingCropState.url;
-    const file = pendingCropState.file;
-    const scale = pendingCropState.scale;
-    const panX = pendingCropState.panX;
-    const panY = pendingCropState.panY;
+    const p = pendingCropState;
     try {
-      if (activeBannerState && activeBannerState.url && activeBannerState.url !== url) {
-        try { URL.revokeObjectURL(activeBannerState.url); } catch (_) {}
-      }
-      await saveBannerToDB({ type: type, blob: file, scale: scale, panX: panX, panY: panY });
-      activeBannerState = { type: type, url: url, blob: file, scale: scale, panX: panX, panY: panY };
+      if (activeBannerState && activeBannerState.url && activeBannerState.url !== p.url) { try { URL.revokeObjectURL(activeBannerState.url); } catch (_) {} }
+      await saveBannerToDB({ type: p.type, blob: p.file, scale: p.scale, panX: p.panX, panY: p.panY });
+      activeBannerState = { type: p.type, url: p.url, blob: p.file, scale: p.scale, panX: p.panX, panY: p.panY };
       pendingCropState = null;
       await new Promise(function (r) { setTimeout(r, 380); });
       overlay.remove();
-      showToast(type === "video" ? "Banner video diterapkan" : "Sampul profil diperbarui");
+      showToast(p.type === "video" ? "Banner video diterapkan" : "Sampul profil diperbarui");
       navigateSubPage("hub", false);
     } catch (_) {
       overlay.remove();
@@ -562,6 +518,26 @@
     }
   }
 
+  function downloadAccountReport(u, kind) {
+    const payload = {
+      aplikasi: "GenZ Forex Analisis & News",
+      jenisLaporan: kind === "activity" ? "Laporan Aktivitas & Keamanan" : "Laporan Informasi Akun",
+      waktuDibuat: new Date().toISOString(),
+      akun: { id: u.accountId, nama: u.name, username: u.username, email: u.email, telepon: u.phone, bergabung: u.joined },
+      keamanan: { verifikasiDuaLangkah2FA: u.twoFactor ? "Aktif" : "Nonaktif", jumlahPasskey: u.passkeys.length, notifikasiKeamanan: u.securityAlerts ? "Aktif" : "Nonaktif", perangkatTepercaya: u.trustedDevices }
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "genz-forex-" + (kind === "activity" ? "aktivitas" : "info-akun") + "-" + u.accountId.toLowerCase() + ".json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1200);
+    showToast("Laporan berhasil dibuat & diunduh");
+  }
+
   function renderDefaultGridSvg() {
     return [
       '<svg class="gfxc-x8-grid-svg" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">',
@@ -581,18 +557,12 @@
       '  </defs>',
       '  <rect width="400" height="120" fill="url(#gfxcCoreFlare)" />',
       '  <g stroke="var(--pf-grid-line)" stroke-width="0.85" opacity="0.55">',
-      '    <line x1="200" y1="55" x2="-40" y2="120" />',
-      '    <line x1="200" y1="55" x2="35" y2="120" />',
-      '    <line x1="200" y1="55" x2="105" y2="120" />',
-      '    <line x1="200" y1="55" x2="165" y2="120" />',
-      '    <line x1="200" y1="55" x2="235" y2="120" />',
-      '    <line x1="200" y1="55" x2="295" y2="120" />',
-      '    <line x1="200" y1="55" x2="365" y2="120" />',
-      '    <line x1="200" y1="55" x2="440" y2="120" />',
-      '    <line x1="0" y1="64" x2="400" y2="64" />',
-      '    <line x1="0" y1="75" x2="400" y2="75" />',
-      '    <line x1="0" y1="89" x2="400" y2="89" />',
-      '    <line x1="0" y1="106" x2="400" y2="106" />',
+      '    <line x1="200" y1="55" x2="-40" y2="120" /><line x1="200" y1="55" x2="35" y2="120" />',
+      '    <line x1="200" y1="55" x2="105" y2="120" /><line x1="200" y1="55" x2="165" y2="120" />',
+      '    <line x1="200" y1="55" x2="235" y2="120" /><line x1="200" y1="55" x2="295" y2="120" />',
+      '    <line x1="200" y1="55" x2="365" y2="120" /><line x1="200" y1="55" x2="440" y2="120" />',
+      '    <line x1="0" y1="64" x2="400" y2="64" /><line x1="0" y1="75" x2="400" y2="75" />',
+      '    <line x1="0" y1="89" x2="400" y2="89" /><line x1="0" y1="106" x2="400" y2="106" />',
       '  </g>',
       '  <rect x="0" y="53.5" width="400" height="3" fill="url(#gfxcHorizonGlow)" />',
       '  <line x1="0" y1="55" x2="400" y2="55" stroke="#ffffff" stroke-opacity="0.65" stroke-width="0.8" />',
@@ -606,6 +576,16 @@
       return '<video data-gfxc-banner-media class="gfxc-banner-media-el" src="' + escapeHtml(banner.url) + '" autoplay loop muted playsinline preload="auto"></video>';
     }
     return '<img data-gfxc-banner-media class="gfxc-banner-media-el" src="' + escapeHtml(banner.url) + '" alt="Sampul profil" />';
+  }
+
+  function renderWaTopbar(title, backAction, rightHtml) {
+    return [
+      '<div class="gfxc-wa-topbar">',
+      '  <button type="button" class="gfxc-wa-back-btn" data-action="' + escapeHtml(backAction) + '" aria-label="Kembali"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>',
+      '  <h2 class="gfxc-wa-topbar-title">' + escapeHtml(title) + '</h2>',
+      (rightHtml ? '  <div class="gfxc-wa-topbar-actions">' + rightHtml + '</div>' : ''),
+      '</div>'
+    ].join("");
   }
 
   function renderHubMarkup(u, initials, banner) {
@@ -636,14 +616,233 @@
       '    <article class="gfxc-x8-card">',
       '      <div class="gfxc-x8-card-head"><span class="gfxc-x8-dot" aria-hidden="true"></span><span>PENGATURAN &amp; KEAMANAN</span></div>',
       '      <div class="gfxc-x8-list">',
-      '        <button type="button" class="gfxc-wa-hub-row" data-menu="password"><span class="gfxc-wa-hub-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg></span><span class="gfxc-wa-hub-text"><strong>Kata Sandi &amp; Keamanan</strong><small>Notifikasi keamanan, ubah kata sandi</small></span><svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></button>',
-      '        <button type="button" class="gfxc-wa-hub-row" data-menu="2fa"><span class="gfxc-wa-hub-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="M9 12l2 2 4-4"></path></svg></span><span class="gfxc-wa-hub-text"><strong>Autentikasi Dua Faktor (2FA)</strong><small>Perlindungan verifikasi ganda akun</small></span><span class="gfxc-x8-menu-right"><span class="gfxc-x8-pill-accent">' + (u.twoFactor ? "Aktif" : "Nonaktif") + '</span></span></button>',
-      '        <button type="button" class="gfxc-wa-hub-row" data-menu="devices"><span class="gfxc-wa-hub-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg></span><span class="gfxc-wa-hub-text"><strong>Perangkat Tertaut</strong><small>Kelola sesi perangkat aktif</small></span><span class="gfxc-x8-menu-right"><span class="gfxc-x8-pill-muted">1 Perangkat</span></span></button>',
+      '        <button type="button" class="gfxc-wa-hub-row" data-action="open-security"><span class="gfxc-wa-hub-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg></span><span class="gfxc-wa-hub-text"><strong>Akun &amp; Keamanan</strong><small>Passkey, kata sandi, 2FA, notifikasi keamanan</small></span><span class="gfxc-x8-menu-right"><span class="gfxc-x8-pill-accent">' + (u.twoFactor ? "2FA Aktif" : "Atur") + '</span><svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></span></button>',
+      '        <button type="button" class="gfxc-wa-hub-row" data-menu="devices"><span class="gfxc-wa-hub-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg></span><span class="gfxc-wa-hub-text"><strong>Perangkat Tertaut</strong><small>Kelola sesi perangkat aktif</small></span><span class="gfxc-x8-menu-right"><span class="gfxc-x8-pill-muted">' + u.trustedDevices.length + ' Perangkat</span></span></button>',
       '        <button type="button" class="gfxc-wa-hub-row" data-menu="privacy"><span class="gfxc-wa-hub-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span><span class="gfxc-wa-hub-text"><strong>Privasi</strong><small>Visibilitas profil &amp; status aktivitas</small></span><span class="gfxc-x8-menu-right"><span class="gfxc-x8-badge-text">' + (u.privateAccount ? "Privat" : "Standar") + '</span></span></button>',
       '        <button type="button" class="gfxc-wa-hub-row" data-menu="notifications"><span class="gfxc-wa-hub-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></span><span class="gfxc-wa-hub-text"><strong>Notifikasi</strong><small>Peringatan berita makro &amp; sinyal</small></span><span class="gfxc-x8-menu-right"><span class="gfxc-x8-badge-text">' + (u.notifications ? "Aktif" : "Senyap") + '</span></span></button>',
       '      </div>',
       '    </article>',
       '    <button type="button" class="gfxc-x8-logout" data-action="logout"><span class="gfxc-x8-logout-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span>Keluar dari Akun</span></span><svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></button>',
+      '  </div>',
+      '</div>'
+    ].join("");
+  }
+
+  /* ===== SUBPAGE: AKUN & KEAMANAN (GAYA WHATSAPP) ===== */
+  function renderAccountSecurityMarkup(u) {
+    const dotsBtn = '<button type="button" class="gfxc-wa-top-icon" data-action="toggle-sec-more" aria-label="Opsi lainnya"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.9"></circle><circle cx="12" cy="12" r="1.9"></circle><circle cx="12" cy="19" r="1.9"></circle></svg></button>';
+    return [
+      '<div class="gfxc-wa-detail-view gfxc-subview-enter">',
+      renderWaTopbar("Akun & Keamanan", "back-hub", dotsBtn),
+      '  <div class="gfxc-wa-more-popover" id="gfxc-sec-more-menu" hidden>',
+      '    <button type="button" class="gfxc-wa-more-item" data-nav-sec="sec-report">Minta info akun</button>',
+      '    <button type="button" class="gfxc-wa-more-item is-danger" data-action="delete-account-prompt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg><span>Hapus permanen akun</span></button>',
+      '  </div>',
+      '  <div class="gfxc-wa-scroll-body">',
+      '    <div class="gfxc-wa-sec-group">',
+      '      <div class="gfxc-wa-sec-label">Login dan keamanan</div>',
+      '      <button type="button" class="gfxc-wa-sec-row" data-nav-sec="sec-passkey"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><circle cx="19" cy="11" r="2.2"></circle><path d="M19 13.2V18h2"></path></svg></span><span class="gfxc-wa-sec-title">Passkey</span><span class="gfxc-wa-sec-meta">' + u.passkeys.length + ' aktif</span></button>',
+      '      <button type="button" class="gfxc-wa-sec-row" data-nav-sec="sec-password"><span class="gfxc-wa-sec-ico"><span class="gfxc-wa-asterisks">***</span></span><span class="gfxc-wa-sec-title">Kata sandi</span></button>',
+      '      <button type="button" class="gfxc-wa-sec-row" data-nav-sec="sec-email"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="2"></rect><polyline points="22,6 12,13 2,6"></polyline></svg></span><span class="gfxc-wa-sec-title">Alamat email</span><span class="gfxc-wa-sec-meta">Terverifikasi</span></button>',
+      '      <button type="button" class="gfxc-wa-sec-row" data-nav-sec="sec-2fa"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path><circle cx="12" cy="16" r="1"></circle></svg></span><span class="gfxc-wa-sec-title">Verifikasi dua langkah (2FA)</span><span class="gfxc-x8-pill-accent">' + (u.twoFactor ? "Aktif" : "Nonaktif") + '</span></button>',
+      '      <button type="button" class="gfxc-wa-sec-row" data-nav-sec="sec-notif"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg></span><span class="gfxc-wa-sec-title">Notifikasi keamanan</span></button>',
+      '    </div>',
+      '    <div class="gfxc-wa-sec-divider"></div>',
+      '    <div class="gfxc-wa-sec-group">',
+      '      <div class="gfxc-wa-sec-label">Akun Anda</div>',
+      '      <button type="button" class="gfxc-wa-sec-row" data-edit-field="username"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"></circle><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"></path></svg></span><span class="gfxc-wa-sec-title">Nama pengguna</span><span class="gfxc-wa-sec-meta">' + escapeHtml(u.username) + '</span></button>',
+      '      <button type="button" class="gfxc-wa-sec-row" data-edit-field="phone"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></svg></span><span class="gfxc-wa-sec-title">Ganti nomor telepon</span><span class="gfxc-wa-sec-meta">' + escapeHtml(u.phone) + '</span></button>',
+      '      <button type="button" class="gfxc-wa-sec-row" data-nav-sec="sec-report"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></span><span class="gfxc-wa-sec-title">Minta info akun</span></button>',
+      '      <button type="button" class="gfxc-wa-sec-row is-danger" data-action="logout"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg></span><span class="gfxc-wa-sec-title">Logout</span></button>',
+      '    </div>',
+      '  </div>',
+      '</div>'
+    ].join("");
+  }
+
+  /* ===== SUBPAGE: PASSKEY ===== */
+  function renderPasskeyMarkup(u) {
+    const listHtml = u.passkeys.map(function (pk) {
+      return [
+        '<div class="gfxc-wa-pk-item">',
+        '  <span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg></span>',
+        '  <div class="gfxc-wa-pk-info"><strong>' + escapeHtml(pk.label) + '</strong><small>Dibuat pada ' + escapeHtml(pk.createdAt) + '</small></div>',
+        '  <button type="button" class="gfxc-wa-pk-del" data-del-passkey="' + escapeHtml(pk.id) + '" aria-label="Hapus passkey">&bull;&bull;&bull;</button>',
+        '</div>'
+      ].join("");
+    }).join("");
+    return [
+      '<div class="gfxc-wa-detail-view gfxc-subview-enter">',
+      renderWaTopbar("Passkey", "back-security", ""),
+      '  <div class="gfxc-wa-scroll-body">',
+      '    <div class="gfxc-wa-hero-box">',
+      '      <div class="gfxc-wa-hero-emblem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><circle cx="19" cy="11" r="2.2"></circle><path d="M19 13.2V18h2"></path></svg></div>',
+      '      <h3>Kelola passkey Anda</h3>',
+      '      <p>Akses GenZ Forex sebagaimana Anda membuka kunci telepon: memakai sidik jari, wajah, atau kunci layar.</p>',
+      '      <p class="is-sub">Passkey Anda disimpan dengan aman di pengelola kata sandi perangkat. Passkey memungkinkan Anda login lebih cepat saat verifikasi dua langkah aktif.</p>',
+      '    </div>',
+      '    <button type="button" class="gfxc-wa-add-pk-btn" data-action="add-passkey"><span class="gfxc-wa-plus-circle">+</span><span>Tambah passkey</span></button>',
+      '    <div class="gfxc-wa-sec-divider"></div>',
+      '    <div class="gfxc-wa-sec-label">Passkey Anda</div>',
+      listHtml,
+      '  </div>',
+      '</div>'
+    ].join("");
+  }
+
+  /* ===== SUBPAGE: KATA SANDI & UBAH KATA SANDI ===== */
+  function renderPasswordInfoMarkup() {
+    return [
+      '<div class="gfxc-wa-detail-view gfxc-subview-enter">',
+      renderWaTopbar("Kata sandi", "back-security", ""),
+      '  <div class="gfxc-wa-scroll-body">',
+      '    <div class="gfxc-wa-hero-box">',
+      '      <div class="gfxc-wa-pw-pill">* * *</div>',
+      '      <p>Anda bisa memakai kata sandi ini untuk login dan mengamankan perubahan penting pada akun Anda.</p>',
+      '    </div>',
+      '    <div class="gfxc-wa-sec-divider"></div>',
+      '    <button type="button" class="gfxc-wa-sec-row" data-nav-sec="sec-password-edit"><span class="gfxc-wa-sec-ico"><span class="gfxc-wa-asterisks">***</span></span><span class="gfxc-wa-sec-title">Ubah kata sandi</span></button>',
+      '  </div>',
+      '</div>'
+    ].join("");
+  }
+
+  function renderPasswordEditMarkup() {
+    return [
+      '<div class="gfxc-wa-detail-view gfxc-subview-enter">',
+      renderWaTopbar("Ubah kata sandi", "back-password", ""),
+      '  <form class="gfxc-wa-form-page" id="gfxc-wa-pw-form">',
+      '    <div class="gfxc-wa-input-wrap"><input type="password" id="gfxc-pw-new" placeholder="Kata sandi baru" autocomplete="new-password" required /><button type="button" class="gfxc-wa-eye-btn" data-toggle-pw="gfxc-pw-new" aria-label="Tampilkan sandi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></div>',
+      '    <div class="gfxc-wa-input-wrap"><input type="password" id="gfxc-pw-confirm" placeholder="Masukkan ulang kata sandi..." autocomplete="new-password" required /><button type="button" class="gfxc-wa-eye-btn" data-toggle-pw="gfxc-pw-confirm" aria-label="Tampilkan sandi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></div>',
+      '    <ul class="gfxc-wa-pw-rules">',
+      '      <li id="gfxc-rule-len"><span>&#10003;</span> Minimal 8 karakter</li>',
+      '      <li id="gfxc-rule-mix"><span>&#10003;</span> Minimal 1 huruf dan 1 angka</li>',
+      '      <li id="gfxc-rule-match"><span>&#10003;</span> Kata sandi cocok</li>',
+      '    </ul>',
+      '    <div class="gfxc-wa-bottom-submit"><button type="submit" class="gfxc-wa-pill-submit" id="gfxc-pw-submit" disabled>Simpan</button></div>',
+      '  </form>',
+      '</div>'
+    ].join("");
+  }
+
+  /* ===== SUBPAGE: ALAMAT EMAIL & UBAH EMAIL ===== */
+  function renderEmailInfoMarkup(u) {
+    return [
+      '<div class="gfxc-wa-detail-view gfxc-subview-enter">',
+      renderWaTopbar("Alamat email", "back-security", ""),
+      '  <div class="gfxc-wa-scroll-body">',
+      '    <div class="gfxc-wa-hero-box">',
+      '      <div class="gfxc-wa-hero-emblem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"></rect><polyline points="22,6 12,13 2,6"></polyline></svg></div>',
+      '      <p>Email membantu kami menghubungi Anda untuk login, dukungan, atau pembaruan akun. Alamat email tidak bisa dilihat pengguna lain.</p>',
+      '    </div>',
+      '    <div class="gfxc-wa-email-card">',
+      '      <small>Email</small>',
+      '      <div class="gfxc-wa-email-row"><strong>' + escapeHtml(u.email) + '</strong><button type="button" class="gfxc-wa-field-edit" data-nav-sec="sec-email-edit" aria-label="Ubah email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></button></div>',
+      '      <div class="gfxc-wa-verified-tag"><span class="gfxc-wa-check-circle">&#10003;</span><span>Terverifikasi</span></div>',
+      '    </div>',
+      '  </div>',
+      '</div>'
+    ].join("");
+  }
+
+  function renderEmailEditMarkup(u) {
+    return [
+      '<div class="gfxc-wa-detail-view gfxc-subview-enter">',
+      renderWaTopbar("Ubah email Anda", "back-email", ""),
+      '  <form class="gfxc-wa-form-page" id="gfxc-wa-email-form">',
+      '    <p class="gfxc-wa-form-desc">Email membantu kami menghubungi Anda untuk login, dukungan, atau pembaruan akun. Alamat email tidak bisa dilihat pengguna lain.</p>',
+      '    <div class="gfxc-wa-input-wrap is-focused"><input type="email" id="gfxc-email-input" value="' + escapeHtml(u.email) + '" placeholder="nama@gmail.com" required /></div>',
+      '    <div class="gfxc-wa-domain-chips">',
+      '      <button type="button" data-domain="@gmail.com">@gmail.com</button>',
+      '      <button type="button" data-domain="@outlook.com">@outlook.com</button>',
+      '      <button type="button" data-domain="@hotmail.com">@hotmail.com</button>',
+      '    </div>',
+      '    <div class="gfxc-wa-bottom-submit"><button type="submit" class="gfxc-wa-pill-submit">Berikutnya</button></div>',
+      '  </form>',
+      '</div>'
+    ].join("");
+  }
+
+  /* ===== SUBPAGE: VERIFIKASI DUA LANGKAH (2FA) ===== */
+  function render2FAMarkup(u) {
+    const pinMask = u.twoFactorPin ? "••••••••" : "Belum diatur";
+    return [
+      '<div class="gfxc-wa-detail-view gfxc-subview-enter">',
+      renderWaTopbar("Verifikasi dua langkah (2FA)", "back-security", ""),
+      '  <div class="gfxc-wa-scroll-body">',
+      '    <div class="gfxc-wa-hero-box">',
+      '      <div class="gfxc-wa-hero-emblem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="13" height="10" rx="2"></rect><path d="M6 11V7a3.5 3.5 0 0 1 7 0v4"></path><path d="M18 13l3 1.2v3c0 2.2-1.4 3.8-3 4.5-1.6-.7-3-2.3-3-4.5v-3L18 13z"></path></svg></div>',
+      '      <p>Bantu lindungi akun Anda dengan menambahkan lapisan keamanan ekstra (Autentikasi Dua Faktor).</p>',
+      '    </div>',
+      '    <div class="gfxc-wa-switch-row">',
+      '      <span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span>',
+      '      <span class="gfxc-wa-sec-title">Verifikasi dua langkah</span>',
+      '      <label class="gfxc-wa-switch"><input type="checkbox" data-toggle-setting="twoFactor" ' + (u.twoFactor ? "checked" : "") + ' /><span class="gfxc-wa-slider"></span></label>',
+      '    </div>',
+      '    <div class="gfxc-wa-sec-group">',
+      '      <div class="gfxc-wa-sec-label">Metode verifikasi</div>',
+      '      <button type="button" class="gfxc-wa-method-row" data-edit-field="phone"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></svg></span><span class="gfxc-wa-method-body"><strong>Nomor telepon (SMS atau telepon)</strong><small>' + escapeHtml(u.phone) + '</small></span><span class="gfxc-wa-check-circle">&#10003;</span></button>',
+      '      <button type="button" class="gfxc-wa-method-row" data-edit-field="twoFactorPin"><span class="gfxc-wa-sec-ico"><span class="gfxc-wa-asterisks">***</span></span><span class="gfxc-wa-method-body"><strong>PIN / Kata sandi 2FA</strong><small>' + pinMask + '</small></span><span class="gfxc-wa-check-circle">&#10003;</span></button>',
+      '      <button type="button" class="gfxc-wa-method-row" data-nav-sec="sec-email"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="2"></rect><polyline points="22,6 12,13 2,6"></polyline></svg></span><span class="gfxc-wa-method-body"><strong>Email</strong><small>' + escapeHtml(u.email) + '</small></span><span class="gfxc-wa-check-circle">&#10003;</span></button>',
+      '    </div>',
+      '    <div class="gfxc-wa-sec-divider"></div>',
+      '    <button type="button" class="gfxc-wa-trusted-row" data-action="open-trusted-devices"><strong>Perangkat tepercaya</strong><small>Lihat dan kelola daftar perangkat tepercaya (' + u.trustedDevices.length + ' aktif).</small></button>',
+      '  </div>',
+      '</div>'
+    ].join("");
+  }
+
+  /* ===== SUBPAGE: NOTIFIKASI KEAMANAN ===== */
+  function renderSecurityNotifMarkup(u) {
+    return [
+      '<div class="gfxc-wa-detail-view gfxc-subview-enter">',
+      renderWaTopbar("Notifikasi keamanan", "back-security", ""),
+      '  <div class="gfxc-wa-scroll-body">',
+      '    <div class="gfxc-wa-hero-box is-left">',
+      '      <div class="gfxc-wa-hero-emblem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></div>',
+      '      <h3>Akun dan sesi Anda bersifat privat</h3>',
+      '      <p>Perlindungan sesi terenkripsi menjaga data profil, sinyal, dan akses akun tetap terlindungi. Peringatan keamanan memantau aktivitas penting seperti:</p>',
+      '      <ul class="gfxc-wa-sec-bullets">',
+      '        <li>Login dari perangkat atau browser baru</li>',
+      '        <li>Perubahan kata sandi &amp; kunci Passkey</li>',
+      '        <li>Perubahan status Verifikasi Dua Langkah (2FA)</li>',
+      '        <li>Pembaruan alamat email &amp; nomor pemulihan</li>',
+      '      </ul>',
+      '    </div>',
+      '    <div class="gfxc-wa-sec-divider"></div>',
+      '    <div class="gfxc-wa-switch-block">',
+      '      <div class="gfxc-wa-switch-top"><strong>Tampilkan notifikasi keamanan di perangkat ini</strong><label class="gfxc-wa-switch"><input type="checkbox" data-toggle-setting="securityAlerts" ' + (u.securityAlerts ? "checked" : "") + ' /><span class="gfxc-wa-slider"></span></label></div>',
+      '      <p>Dapatkan peringatan instan setiap kali kode keamanan atau status verifikasi akun berubah pada salah satu perangkat tertaut Anda.</p>',
+      '    </div>',
+      '  </div>',
+      '</div>'
+    ].join("");
+  }
+
+  /* ===== SUBPAGE: MINTA INFO AKUN ===== */
+  function renderAccountReportMarkup(u) {
+    return [
+      '<div class="gfxc-wa-detail-view gfxc-subview-enter">',
+      renderWaTopbar("Minta info akun", "back-security", ""),
+      '  <div class="gfxc-wa-scroll-body">',
+      '    <div class="gfxc-wa-sec-label">Informasi akun</div>',
+      '    <button type="button" class="gfxc-wa-sec-row" data-download-report="account"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg></span><span class="gfxc-wa-sec-title">Minta laporan akun</span></button>',
+      '    <p class="gfxc-wa-report-note">Buat laporan informasi dan pengaturan akun GenZ Forex Anda yang dapat diakses atau diekspor kapan saja.</p>',
+      '    <div class="gfxc-wa-switch-row">',
+      '      <span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg></span>',
+      '      <span class="gfxc-wa-sec-title">Buat laporan secara otomatis</span>',
+      '      <label class="gfxc-wa-switch"><input type="checkbox" data-toggle-setting="autoReportAccount" ' + (u.autoReportAccount ? "checked" : "") + ' /><span class="gfxc-wa-slider"></span></label>',
+      '    </div>',
+      '    <p class="gfxc-wa-report-note">Laporan baru akan dibuat setiap bulan secara berkala.</p>',
+      '    <div class="gfxc-wa-sec-divider"></div>',
+      '    <div class="gfxc-wa-sec-label">Aktivitas keamanan &amp; sesi</div>',
+      '    <button type="button" class="gfxc-wa-sec-row" data-download-report="activity"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg></span><span class="gfxc-wa-sec-title">Minta laporan aktivitas</span></button>',
+      '    <p class="gfxc-wa-report-note">Buat ringkasan riwayat login, perangkat tepercaya, dan status verifikasi dua langkah (2FA).</p>',
+      '    <div class="gfxc-wa-switch-row">',
+      '      <span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg></span>',
+      '      <span class="gfxc-wa-sec-title">Buat laporan secara otomatis</span>',
+      '      <label class="gfxc-wa-switch"><input type="checkbox" data-toggle-setting="autoReportActivity" ' + (u.autoReportActivity ? "checked" : "") + ' /><span class="gfxc-wa-slider"></span></label>',
+      '    </div>',
       '  </div>',
       '</div>'
     ].join("");
@@ -656,18 +855,19 @@
     const avatarBigHtml = u.avatarUrl
       ? '<img src="' + escapeHtml(u.avatarUrl) + '" alt="' + escapeHtml(u.name) + '" class="gfxc-wa-avatar-big" />'
       : '<div class="gfxc-wa-avatar-big-fallback">' + escapeHtml(initials) + '</div>';
-
     return [
       '<div class="gfxc-wa-detail-view gfxc-subview-enter">',
-      '  <div class="gfxc-wa-topbar"><button type="button" class="gfxc-wa-back-btn" data-action="back-hub" aria-label="Kembali ke Profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button><h2 class="gfxc-wa-topbar-title">Profil</h2></div>',
-      '  <div class="gfxc-wa-avatar-stage"><div class="gfxc-wa-avatar-wrap"><button type="button" class="gfxc-wa-avatar-tap" data-action="open-photo-viewer" aria-label="Lihat foto profil">' + avatarBigHtml + '</button><button type="button" class="gfxc-wa-cam-fab" data-action="photo-source-sheet" aria-label="Ubah foto profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg></button></div></div>',
-      '  <div class="gfxc-wa-fields">',
-      '    <button type="button" class="gfxc-wa-field-row" data-edit-field="name"><span class="gfxc-wa-field-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span><span class="gfxc-wa-field-body"><small>Nama</small><strong>' + escapeHtml(u.name) + '</strong></span><span class="gfxc-wa-field-edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></span></button>',
-      '    <button type="button" class="gfxc-wa-field-row" data-edit-field="bio"><span class="gfxc-wa-field-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span><span class="gfxc-wa-field-body"><small>Tentang</small><strong class="gfxc-wa-accent-val">' + escapeHtml(u.bio || "Atur isi Tentang") + '</strong></span><span class="gfxc-wa-field-edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></span></button>',
-      '    <button type="button" class="gfxc-wa-field-row" data-edit-field="username"><span class="gfxc-wa-field-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"></circle><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"></path></svg></span><span class="gfxc-wa-field-body"><small>Nama pengguna</small><strong>' + escapeHtml(u.username) + '</strong></span><span class="gfxc-wa-field-edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></span></button>',
-      '    <button type="button" class="gfxc-wa-field-row" data-edit-field="subtitle"><span class="gfxc-wa-field-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></span><span class="gfxc-wa-field-body"><small>Keterangan &amp; Lokasi</small><strong>' + escapeHtml(u.subtitle) + '</strong></span><span class="gfxc-wa-field-edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></span></button>',
-      '    <div class="gfxc-wa-field-row is-readonly"><span class="gfxc-wa-field-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="2"></rect><polyline points="22,6 12,13 2,6"></polyline></svg></span><span class="gfxc-wa-field-body"><small>Email terdaftar</small><strong>' + escapeHtml(u.email) + '</strong></span><span class="gfxc-wa-id-chip">' + escapeHtml(u.accountId) + '</span></div>',
-      '    <button type="button" class="gfxc-wa-field-row" data-action="open-banner-preview"><span class="gfxc-wa-field-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg></span><span class="gfxc-wa-field-body"><small>Sampul Banner (Foto / Video)</small><strong class="gfxc-wa-accent-val">' + escapeHtml(bannerDesc) + '</strong></span><span class="gfxc-wa-field-edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg></span></button>',
+      renderWaTopbar("Profil", "back-hub", ""),
+      '  <div class="gfxc-wa-scroll-body">',
+      '    <div class="gfxc-wa-avatar-stage"><div class="gfxc-wa-avatar-wrap"><button type="button" class="gfxc-wa-avatar-tap" data-action="open-photo-viewer" aria-label="Lihat foto profil">' + avatarBigHtml + '</button><button type="button" class="gfxc-wa-cam-fab" data-action="photo-source-sheet" aria-label="Ubah foto profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg></button></div></div>',
+      '    <div class="gfxc-wa-fields">',
+      '      <button type="button" class="gfxc-wa-field-row" data-edit-field="name"><span class="gfxc-wa-field-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span><span class="gfxc-wa-field-body"><small>Nama</small><strong>' + escapeHtml(u.name) + '</strong></span><span class="gfxc-wa-field-edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></span></button>',
+      '      <button type="button" class="gfxc-wa-field-row" data-edit-field="bio"><span class="gfxc-wa-field-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span><span class="gfxc-wa-field-body"><small>Tentang</small><strong class="gfxc-wa-accent-val">' + escapeHtml(u.bio || "Atur isi Tentang") + '</strong></span><span class="gfxc-wa-field-edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></span></button>',
+      '      <button type="button" class="gfxc-wa-field-row" data-edit-field="username"><span class="gfxc-wa-field-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"></circle><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"></path></svg></span><span class="gfxc-wa-field-body"><small>Nama pengguna</small><strong>' + escapeHtml(u.username) + '</strong></span><span class="gfxc-wa-field-edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></span></button>',
+      '      <button type="button" class="gfxc-wa-field-row" data-edit-field="subtitle"><span class="gfxc-wa-field-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></span><span class="gfxc-wa-field-body"><small>Keterangan &amp; Lokasi</small><strong>' + escapeHtml(u.subtitle) + '</strong></span><span class="gfxc-wa-field-edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></span></button>',
+      '      <div class="gfxc-wa-field-row is-readonly"><span class="gfxc-wa-field-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="2"></rect><polyline points="22,6 12,13 2,6"></polyline></svg></span><span class="gfxc-wa-field-body"><small>Email terdaftar</small><strong>' + escapeHtml(u.email) + '</strong></span><span class="gfxc-wa-id-chip">' + escapeHtml(u.accountId) + '</span></div>',
+      '      <button type="button" class="gfxc-wa-field-row" data-action="open-banner-preview"><span class="gfxc-wa-field-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg></span><span class="gfxc-wa-field-body"><small>Sampul Banner (Foto / Video)</small><strong class="gfxc-wa-accent-val">' + escapeHtml(bannerDesc) + '</strong></span><span class="gfxc-wa-field-edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg></span></button>',
+      '    </div>',
       '  </div>',
       '</div>'
     ].join("");
@@ -677,9 +877,10 @@
     const fullHtml = u.avatarUrl
       ? '<img src="' + escapeHtml(u.avatarUrl) + '" alt="' + escapeHtml(u.name) + '" class="gfxc-wa-photo-full" />'
       : '<div class="gfxc-wa-photo-placeholder">' + escapeHtml(initials) + '</div>';
+    const icons = '<button type="button" class="gfxc-wa-top-icon" data-action="photo-source-sheet" aria-label="Edit foto profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></button><button type="button" class="gfxc-wa-top-icon" data-action="share-profile" aria-label="Bagikan profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg></button>';
     return [
       '<div class="gfxc-wa-photo-viewer gfxc-subview-enter">',
-      '  <div class="gfxc-wa-topbar"><button type="button" class="gfxc-wa-back-btn" data-action="back-detail" aria-label="Kembali"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button><h2 class="gfxc-wa-topbar-title">Foto profil</h2><div class="gfxc-wa-topbar-actions"><button type="button" class="gfxc-wa-top-icon" data-action="photo-source-sheet" aria-label="Edit foto profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></button><button type="button" class="gfxc-wa-top-icon" data-action="share-profile" aria-label="Bagikan profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg></button></div></div>',
+      renderWaTopbar("Foto profil", "back-detail", icons),
       '  <div class="gfxc-wa-photo-canvas">' + fullHtml + '</div>',
       '</div>'
     ].join("");
@@ -692,7 +893,7 @@
     const chip = (banner && banner.type === "video") ? '<span class="gfxc-tt-mode-chip">VIDEO BANNER</span>' : '<span></span>';
     return [
       '<div class="gfxc-tt-fullscreen gfxc-subview-enter">',
-      '  <div class="gfxc-tt-topbar"><button type="button" class="gfxc-tt-close-btn" data-action="back-hub" aria-label="Tutup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>' + chip + '</div>',
+      '  <div class="gfxc-tt-topbar"><button type="button" class="gfxc-tt-close-btn" data-action="back-hub" aria-label="Tutup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>' + chip + '</div>',
       '  <div class="gfxc-tt-preview-center"><div class="gfxc-tt-banner-box" style="aspect-ratio: ' + bannerAspectRatio + ' / 1" data-gfxc-banner-stage data-scale="' + scale + '" data-pan-x="' + panX + '" data-pan-y="' + panY + '">' + renderBannerMediaInner(banner) + '</div></div>',
       '  <div class="gfxc-tt-bottom-bar"><button type="button" class="gfxc-tt-pill-btn is-secondary" data-action="download-banner">Unduh</button><button type="button" class="gfxc-tt-pill-btn is-primary" data-action="open-tt-sheet">Ubah</button></div>',
       '</div>'
@@ -723,98 +924,54 @@
     const zoomSlider = sec.querySelector("#gfxc-crop-zoom");
     const zoomLabel = sec.querySelector("#gfxc-crop-zoom-val");
     if (!workspace || !windowEl || !mediaEl) return;
-
     const refreshLayout = function () {
       applyMediaCoverLayout(mediaEl, windowEl, pendingCropState.scale, pendingCropState.panX, pendingCropState.panY);
       if (zoomLabel) zoomLabel.textContent = Number(pendingCropState.scale).toFixed(1) + "x";
     };
-
     if (mediaEl.tagName === "VIDEO") {
       if (mediaEl.readyState >= 1) refreshLayout();
       mediaEl.addEventListener("loadedmetadata", refreshLayout);
-      mediaEl.muted = true;
-      mediaEl.play().catch(function () {});
+      mediaEl.muted = true; mediaEl.play().catch(function () {});
     } else {
       if (mediaEl.complete) refreshLayout();
       mediaEl.addEventListener("load", refreshLayout);
     }
-
     if (zoomSlider) {
       zoomSlider.addEventListener("input", function () {
         pendingCropState.scale = parseFloat(zoomSlider.value) || 1;
         refreshLayout();
       });
     }
-
-    let isDragging = false;
-    let startX = 0, startY = 0, startPanX = 0, startPanY = 0;
-    let pinchStartDist = 0, pinchStartScale = 1;
-
+    let isDragging = false, startX = 0, startY = 0, startPanX = 0, startPanY = 0, pinchStartDist = 0, pinchStartScale = 1;
     function getMaxOffsets() {
-      const cw = windowEl.clientWidth || 360;
-      const ch = windowEl.clientHeight || 106;
-      const mw = mediaEl.videoWidth || mediaEl.naturalWidth || cw;
-      const mh = mediaEl.videoHeight || mediaEl.naturalHeight || ch;
-      const containerRatio = cw / ch;
-      const mediaRatio = mw / mh;
+      const cw = windowEl.clientWidth || 360, ch = windowEl.clientHeight || 106;
+      const mw = mediaEl.videoWidth || mediaEl.naturalWidth || cw, mh = mediaEl.videoHeight || mediaEl.naturalHeight || ch;
+      const containerRatio = cw / ch, mediaRatio = mw / mh;
       let baseW, baseH;
-      if (mediaRatio > containerRatio) { baseH = ch; baseW = ch * mediaRatio; }
-      else { baseW = cw; baseH = cw / mediaRatio; }
+      if (mediaRatio > containerRatio) { baseH = ch; baseW = ch * mediaRatio; } else { baseW = cw; baseH = cw / mediaRatio; }
       const z = Math.max(1, pendingCropState.scale);
       return { maxX: Math.max(0, (baseW * z - cw) / 2), maxY: Math.max(0, (baseH * z - ch) / 2) };
     }
-
     workspace.addEventListener("touchstart", function (e) {
-      if (e.touches.length === 2) {
-        isDragging = false;
-        const dx = e.touches[0].clientX - e.touches[1].clientX;
-        const dy = e.touches[0].clientY - e.touches[1].clientY;
-        pinchStartDist = Math.hypot(dx, dy) || 1;
-        pinchStartScale = pendingCropState.scale;
-      } else if (e.touches.length === 1) {
-        isDragging = true;
-        startX = e.touches[0].clientX;
-        startY = e.touches[0].clientY;
-        startPanX = pendingCropState.panX;
-        startPanY = pendingCropState.panY;
-      }
+      if (e.touches.length === 2) { isDragging = false; pinchStartDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) || 1; pinchStartScale = pendingCropState.scale; }
+      else if (e.touches.length === 1) { isDragging = true; startX = e.touches[0].clientX; startY = e.touches[0].clientY; startPanX = pendingCropState.panX; startPanY = pendingCropState.panY; }
     }, { passive: true });
-
     workspace.addEventListener("touchmove", function (e) {
       e.preventDefault();
       if (e.touches.length === 2 && pinchStartDist > 0) {
-        const dx = e.touches[0].clientX - e.touches[1].clientX;
-        const dy = e.touches[0].clientY - e.touches[1].clientY;
-        const dist = Math.hypot(dx, dy);
+        const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
         const nextScale = Math.max(1, Math.min(3, pinchStartScale * (dist / pinchStartDist)));
         pendingCropState.scale = nextScale;
         if (zoomSlider) zoomSlider.value = String(nextScale);
         refreshLayout();
       } else if (e.touches.length === 1 && isDragging) {
-        const dx = e.touches[0].clientX - startX;
-        const dy = e.touches[0].clientY - startY;
         const off = getMaxOffsets();
-        if (off.maxX > 0) pendingCropState.panX = Math.max(-1, Math.min(1, startPanX + dx / off.maxX));
-        if (off.maxY > 0) pendingCropState.panY = Math.max(-1, Math.min(1, startPanY + dy / off.maxY));
+        if (off.maxX > 0) pendingCropState.panX = Math.max(-1, Math.min(1, startPanX + (e.touches[0].clientX - startX) / off.maxX));
+        if (off.maxY > 0) pendingCropState.panY = Math.max(-1, Math.min(1, startPanY + (e.touches[0].clientY - startY) / off.maxY));
         refreshLayout();
       }
     }, { passive: false });
-
     workspace.addEventListener("touchend", function () { isDragging = false; pinchStartDist = 0; });
-    workspace.addEventListener("mousedown", function (e) {
-      isDragging = true;
-      startX = e.clientX; startY = e.clientY;
-      startPanX = pendingCropState.panX; startPanY = pendingCropState.panY;
-    });
-    window.addEventListener("mousemove", function (e) {
-      if (!isDragging || currentSubPage !== "banner-crop" || !pendingCropState) return;
-      const dx = e.clientX - startX; const dy = e.clientY - startY;
-      const off = getMaxOffsets();
-      if (off.maxX > 0) pendingCropState.panX = Math.max(-1, Math.min(1, startPanX + dx / off.maxX));
-      if (off.maxY > 0) pendingCropState.panY = Math.max(-1, Math.min(1, startPanY + dy / off.maxY));
-      refreshLayout();
-    });
-    window.addEventListener("mouseup", function () { isDragging = false; });
   }
 
   async function renderProfilView(activateAfterRender) {
@@ -828,7 +985,6 @@
       sec.style.setProperty("display", "none", "important");
       targetParent.appendChild(sec);
     }
-
     const res = await Promise.all([resolveUserData(), ensureActiveBannerLoaded()]);
     const u = res[0];
     const banner = res[1];
@@ -839,6 +995,15 @@
     else if (currentSubPage === "photo") viewHtml = renderPhotoViewerMarkup(u, initials);
     else if (currentSubPage === "banner-preview") viewHtml = renderBannerPreviewMarkup(banner);
     else if (currentSubPage === "banner-crop") viewHtml = renderBannerCropMarkup();
+    else if (currentSubPage === "security") viewHtml = renderAccountSecurityMarkup(u);
+    else if (currentSubPage === "sec-passkey") viewHtml = renderPasskeyMarkup(u);
+    else if (currentSubPage === "sec-password") viewHtml = renderPasswordInfoMarkup();
+    else if (currentSubPage === "sec-password-edit") viewHtml = renderPasswordEditMarkup();
+    else if (currentSubPage === "sec-email") viewHtml = renderEmailInfoMarkup(u);
+    else if (currentSubPage === "sec-email-edit") viewHtml = renderEmailEditMarkup(u);
+    else if (currentSubPage === "sec-2fa") viewHtml = render2FAMarkup(u);
+    else if (currentSubPage === "sec-notif") viewHtml = renderSecurityNotifMarkup(u);
+    else if (currentSubPage === "sec-report") viewHtml = renderAccountReportMarkup(u);
     else viewHtml = renderHubMarkup(u, initials, banner);
 
     sec.innerHTML = viewHtml + '<input type="file" id="gfxc-avatar-input" accept="image/*" hidden /><input type="file" id="gfxc-camera-input" accept="image/*" capture="user" hidden /><input type="file" id="gfxc-banner-media-input" accept="image/*,video/*" hidden />';
@@ -854,7 +1019,6 @@
       hydrateBannerMediaElements(sec);
       if (currentSubPage === "banner-crop") setupInteractiveCropper(sec);
     });
-
     return sec;
   }
 
@@ -862,7 +1026,7 @@
     if (!sec._gfxcTouchLocked) {
       sec.addEventListener("touchmove", function (e) {
         if (document.getElementById("gfxc-profil-modal")) return;
-        if (e.target.closest("#gfxc-crop-workspace") || e.target.closest("#gfxc-crop-zoom")) return;
+        if (e.target.closest(".gfxc-wa-scroll-body") || e.target.closest("#gfxc-crop-workspace") || e.target.closest("#gfxc-crop-zoom")) return;
         e.preventDefault();
       }, { passive: false });
       sec._gfxcTouchLocked = true;
@@ -876,88 +1040,222 @@
     if (cameraInput) cameraInput.addEventListener("change", function () { processAvatarFile(cameraInput.files && cameraInput.files[0], function () { renderProfilView(true); }); });
     if (bannerInput) bannerInput.addEventListener("change", function () { handleBannerFileSelected(bannerInput.files && bannerInput.files[0]); });
 
+    sec.querySelectorAll("[data-nav-sec]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        const target = el.getAttribute("data-nav-sec");
+        if (target) navigateSubPage(target, true);
+      });
+    });
+
+    sec.querySelectorAll('[data-action="open-security"]').forEach(function (el) {
+      el.addEventListener("click", function () { navigateSubPage("security", true); });
+    });
+    sec.querySelectorAll('[data-action="back-security"]').forEach(function (el) {
+      el.addEventListener("click", function () { navigateSubPage("security", false); });
+    });
+    sec.querySelectorAll('[data-action="back-password"]').forEach(function (el) {
+      el.addEventListener("click", function () { navigateSubPage("sec-password", false); });
+    });
+    sec.querySelectorAll('[data-action="back-email"]').forEach(function (el) {
+      el.addEventListener("click", function () { navigateSubPage("sec-email", false); });
+    });
+
+    const moreBtn = sec.querySelector('[data-action="toggle-sec-more"]');
+    const moreMenu = sec.querySelector("#gfxc-sec-more-menu");
+    if (moreBtn && moreMenu) {
+      moreBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        moreMenu.hidden = !moreMenu.hidden;
+      });
+      sec.addEventListener("click", function (e) {
+        if (!moreMenu.hidden && !e.target.closest("#gfxc-sec-more-menu") && !e.target.closest('[data-action="toggle-sec-more"]')) {
+          moreMenu.hidden = true;
+        }
+      });
+    }
+
+    const delAccBtn = sec.querySelector('[data-action="delete-account-prompt"]');
+    if (delAccBtn) {
+      delAccBtn.addEventListener("click", function () {
+        if (moreMenu) moreMenu.hidden = true;
+        const sheet = openSecuritySheet("Hapus permanen akun", '<p class="gfxc-sheet-note">Menghapus akun akan menghapus profil lokal, passkey, dan pengaturan 2FA dari perangkat ini secara permanen.</p><div class="gfxc-profil-form-actions"><button type="button" class="gfxc-btn-ghost" data-close-sheet>Batal</button><button type="button" class="gfxc-btn-danger" id="gfxc-confirm-del-acc">Hapus Akun</button></div>');
+        const cBtn = sheet.querySelector("#gfxc-confirm-del-acc");
+        if (cBtn) {
+          cBtn.addEventListener("click", async function () {
+            localStorage.removeItem(PROFILE_STORAGE_KEY);
+            await deleteBannerFromDB();
+            closeModal();
+            showToast("Data akun lokal telah dihapus");
+            setTimeout(function () { window.location.reload(); }, 500);
+          });
+        }
+      });
+    }
+
+    const addPkBtn = sec.querySelector('[data-action="add-passkey"]');
+    if (addPkBtn) {
+      addPkBtn.addEventListener("click", function () {
+        const nextList = u.passkeys.concat([{ id: "pk-" + Date.now(), label: "Kunci Perangkat (" + (u.passkeys.length + 1) + ")", createdAt: formatTanggalIndo(new Date()) }]);
+        saveLocalProfile({ passkeys: nextList });
+        showToast("Passkey baru berhasil ditambahkan");
+        renderProfilView(true);
+      });
+    }
+
+    sec.querySelectorAll("[data-del-passkey]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const id = btn.getAttribute("data-del-passkey");
+        const nextList = u.passkeys.filter(function (item) { return item.id !== id; });
+        saveLocalProfile({ passkeys: nextList });
+        showToast("Passkey dihapus");
+        renderProfilView(true);
+      });
+    });
+
+    sec.querySelectorAll("[data-toggle-pw]").forEach(function (eyeBtn) {
+      eyeBtn.addEventListener("click", function () {
+        const targetId = eyeBtn.getAttribute("data-toggle-pw");
+        const inp = sec.querySelector("#" + targetId);
+        if (!inp) return;
+        inp.type = inp.type === "password" ? "text" : "password";
+      });
+    });
+
+    const pwForm = sec.querySelector("#gfxc-wa-pw-form");
+    if (pwForm) {
+      const pwNew = sec.querySelector("#gfxc-pw-new");
+      const pwConfirm = sec.querySelector("#gfxc-pw-confirm");
+      const rLen = sec.querySelector("#gfxc-rule-len");
+      const rMix = sec.querySelector("#gfxc-rule-mix");
+      const rMatch = sec.querySelector("#gfxc-rule-match");
+      const submitBtn = sec.querySelector("#gfxc-pw-submit");
+      const checkPw = function () {
+        const v1 = pwNew.value || "";
+        const v2 = pwConfirm.value || "";
+        const okLen = v1.length >= 8;
+        const okMix = /[a-zA-Z]/.test(v1) && /[0-9]/.test(v1);
+        const okMatch = v1.length > 0 && v1 === v2;
+        rLen.classList.toggle("is-valid", okLen);
+        rMix.classList.toggle("is-valid", okMix);
+        rMatch.classList.toggle("is-valid", okMatch);
+        submitBtn.disabled = !(okLen && okMix && okMatch);
+      };
+      pwNew.addEventListener("input", checkPw);
+      pwConfirm.addEventListener("input", checkPw);
+      pwForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        try {
+          const sb = (window.GenzDB && window.GenzDB.sb) || window.supabaseClient;
+          if (sb && sb.auth && typeof sb.auth.updateUser === "function") await sb.auth.updateUser({ password: pwNew.value });
+        } catch (_) {}
+        showToast("Kata sandi berhasil diperbarui");
+        navigateSubPage("security", false);
+      });
+    }
+
+    const emailForm = sec.querySelector("#gfxc-wa-email-form");
+    if (emailForm) {
+      const emailInp = sec.querySelector("#gfxc-email-input");
+      sec.querySelectorAll("[data-domain]").forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          const dom = chip.getAttribute("data-domain") || "";
+          const base = String(emailInp.value || "").split("@")[0] || "trader";
+          emailInp.value = base + dom;
+          emailInp.focus();
+        });
+      });
+      emailForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const nextEmail = String(emailInp.value || "").trim();
+        if (!nextEmail || !nextEmail.includes("@")) return;
+        saveLocalProfile({ email: nextEmail });
+        try {
+          const sb = (window.GenzDB && window.GenzDB.sb) || window.supabaseClient;
+          if (sb && sb.auth && typeof sb.auth.updateUser === "function") await sb.auth.updateUser({ email: nextEmail });
+        } catch (_) {}
+        showToast("Alamat email diperbarui");
+        navigateSubPage("sec-email", false);
+      });
+    }
+
+    sec.querySelectorAll("[data-toggle-setting]").forEach(function (chk) {
+      chk.addEventListener("change", function () {
+        const key = chk.getAttribute("data-toggle-setting");
+        const patch = {};
+        patch[key] = chk.checked;
+        saveLocalProfile(patch);
+        if (key === "twoFactor") showToast(chk.checked ? "Verifikasi dua langkah (2FA) aktif" : "Verifikasi dua langkah (2FA) dinonaktifkan");
+        else if (key === "securityAlerts") showToast(chk.checked ? "Notifikasi keamanan diaktifkan" : "Notifikasi keamanan dimatikan");
+        else showToast("Pengaturan laporan otomatis diperbarui");
+      });
+    });
+
+    sec.querySelectorAll("[data-download-report]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        downloadAccountReport(u, btn.getAttribute("data-download-report"));
+      });
+    });
+
+    const trustedBtn = sec.querySelector('[data-action="open-trusted-devices"]');
+    if (trustedBtn) {
+      trustedBtn.addEventListener("click", function () {
+        const rows = u.trustedDevices.map(function (d) {
+          return '<div class="gfxc-device-item"><div><strong>' + escapeHtml(d.name) + '</strong><p class="gfxc-sheet-note">' + escapeHtml(d.location) + ' &bull; Terverifikasi 2FA</p></div><span class="gfxc-x8-pill-accent">Aktif</span></div>';
+        }).join("");
+        openSecuritySheet("Perangkat tepercaya", rows + '<div class="gfxc-profil-form-actions"><button type="button" class="gfxc-btn-primary" data-close-sheet>Selesai</button></div>');
+      });
+    }
+
     sec.querySelectorAll('[data-action="open-banner-preview"]').forEach(function (el) {
       el.addEventListener("click", function (e) { e.stopPropagation(); navigateSubPage("banner-preview", true); });
     });
-
     sec.querySelectorAll('[data-action="open-tt-sheet"]').forEach(function (el) {
       el.addEventListener("click", function () {
-        openTikTokBannerSheet(
-          Boolean(banner && banner.url),
-          function () { if (bannerInput) bannerInput.click(); },
-          async function () {
-            if (activeBannerState && activeBannerState.url) { try { URL.revokeObjectURL(activeBannerState.url); } catch (_) {} }
-            activeBannerState = null;
-            await deleteBannerFromDB();
-            saveLocalProfile({ coverUrl: "" });
-            showToast("Latar belakang dihapus");
-            navigateSubPage("hub", false);
-          }
-        );
+        openTikTokBannerSheet(Boolean(banner && banner.url), function () { if (bannerInput) bannerInput.click(); }, async function () {
+          if (activeBannerState && activeBannerState.url) { try { URL.revokeObjectURL(activeBannerState.url); } catch (_) {} }
+          activeBannerState = null; await deleteBannerFromDB(); saveLocalProfile({ coverUrl: "" });
+          showToast("Latar belakang dihapus"); navigateSubPage("hub", false);
+        });
       });
     });
-
     sec.querySelectorAll('[data-action="download-banner"]').forEach(function (el) {
       el.addEventListener("click", function () { downloadActiveBanner(); });
     });
-
     sec.querySelectorAll('[data-action="cancel-crop"]').forEach(function (el) {
       el.addEventListener("click", function () {
         if (pendingCropState && pendingCropState.url) { try { URL.revokeObjectURL(pendingCropState.url); } catch (_) {} }
-        pendingCropState = null;
-        navigateSubPage("banner-preview", false);
+        pendingCropState = null; navigateSubPage("banner-preview", false);
       });
     });
-
     sec.querySelectorAll('[data-action="save-crop"]').forEach(function (el) {
       el.addEventListener("click", function () { commitPendingBannerCrop(sec); });
     });
-
     sec.querySelectorAll('[data-action="open-detail"]').forEach(function (el) {
       el.addEventListener("click", function () { navigateSubPage("detail", true); });
     });
-
     sec.querySelectorAll('[data-action="back-hub"]').forEach(function (el) {
       el.addEventListener("click", function () { navigateSubPage("hub", false); });
     });
-
     sec.querySelectorAll('[data-action="open-photo-viewer"]').forEach(function (el) {
       el.addEventListener("click", function () { navigateSubPage("photo", true); });
     });
-
     sec.querySelectorAll('[data-action="back-detail"]').forEach(function (el) {
       el.addEventListener("click", function () { navigateSubPage("detail", false); });
     });
-
     sec.querySelectorAll('[data-action="photo-source-sheet"]').forEach(function (el) {
       el.addEventListener("click", function () {
-        openPhotoSourceSheet(
-          u,
-          function (useCamera) {
-            if (useCamera && cameraInput) cameraInput.click();
-            else if (avatarInput) avatarInput.click();
-          },
-          function () {
-            saveLocalProfile({ avatarUrl: "" });
-            showToast("Foto profil dihapus");
-            renderProfilView(true);
-          }
-        );
+        openPhotoSourceSheet(u, function (useCamera) {
+          if (useCamera && cameraInput) cameraInput.click(); else if (avatarInput) avatarInput.click();
+        }, function () {
+          saveLocalProfile({ avatarUrl: "" }); showToast("Foto profil dihapus"); renderProfilView(true);
+        });
       });
     });
-
     sec.querySelectorAll('[data-action="share-profile"]').forEach(function (el) {
       el.addEventListener("click", async function () {
         const shareText = u.name + " (" + u.username + ") • GenZ Forex Analisis & News";
-        try {
-          if (navigator.share) { await navigator.share({ title: u.name, text: shareText }); return; }
-        } catch (_) {}
-        try {
-          await navigator.clipboard.writeText(shareText);
-          showToast("Info profil disalin");
-        } catch (_) {
-          showToast(shareText);
-        }
+        try { if (navigator.share) { await navigator.share({ title: u.name, text: shareText }); return; } } catch (_) {}
+        try { await navigator.clipboard.writeText(shareText); showToast("Info profil disalin"); } catch (_) { showToast(shareText); }
       });
     });
 
@@ -972,6 +1270,10 @@
           openSingleFieldSheet({ title: "Nama pengguna", label: "Username", value: u.username, maxLength: 32, onSave: function (val) { const clean = val.replace(/\s+/g, ""); if (!clean) return; saveLocalProfile({ username: clean.startsWith("@") ? clean : "@" + clean }); showToast("Username diperbarui"); renderProfilView(true); } });
         } else if (field === "subtitle") {
           openSingleFieldSheet({ title: "Keterangan & Lokasi", label: "Peran & kota", value: u.subtitle, maxLength: 54, onSave: function (val) { if (!val) return; saveLocalProfile({ subtitle: val }); showToast("Keterangan diperbarui"); renderProfilView(true); } });
+        } else if (field === "phone") {
+          openSingleFieldSheet({ title: "Nomor telepon", label: "Nomor aktif untuk pemulihan & 2FA", value: u.phone, inputType: "tel", maxLength: 24, onSave: function (val) { if (!val) return; saveLocalProfile({ phone: val }); showToast("Nomor telepon diperbarui"); renderProfilView(true); } });
+        } else if (field === "twoFactorPin") {
+          openSingleFieldSheet({ title: "PIN Verifikasi 2FA", label: "Masukkan 6 digit PIN keamanan", value: u.twoFactorPin, inputType: "password", maxLength: 6, onSave: function (val) { if (val.length < 4) { showToast("PIN minimal 4 digit"); return; } saveLocalProfile({ twoFactorPin: val, twoFactor: true }); showToast("PIN 2FA diperbarui"); renderProfilView(true); } });
         }
       });
     });
@@ -979,26 +1281,11 @@
     sec.querySelectorAll("[data-menu]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         const key = btn.getAttribute("data-menu");
-        if (key === "password") {
-          const sheet = openSecuritySheet("Kata Sandi & Keamanan", '<p class="gfxc-sheet-note">Kirim tautan pengaturan ulang kata sandi ke email terdaftar <strong>' + escapeHtml(u.email) + '</strong>.</p><div class="gfxc-profil-form-actions"><button type="button" class="gfxc-btn-ghost" data-close-sheet>Tutup</button><button type="button" class="gfxc-btn-primary" id="gfxc-reset-pw-btn">Kirim Tautan Reset</button></div>');
-          const resetBtn = sheet.querySelector("#gfxc-reset-pw-btn");
-          if (resetBtn) {
-            resetBtn.addEventListener("click", async function () {
-              try {
-                const sb = (window.GenzDB && window.GenzDB.sb) || window.supabaseClient;
-                if (sb && sb.auth && typeof sb.auth.resetPasswordForEmail === "function") await sb.auth.resetPasswordForEmail(u.email);
-              } catch (_) {}
-              closeModal();
-              showToast("Tautan reset dikirim ke email");
-            });
-          }
-        } else if (key === "2fa") {
-          const next = !u.twoFactor;
-          saveLocalProfile({ twoFactor: next });
-          showToast(next ? "Autentikasi 2FA diaktifkan" : "Autentikasi 2FA dinonaktifkan");
-          renderProfilView(true);
-        } else if (key === "devices") {
-          openSecuritySheet("Perangkat Tertaut", '<div class="gfxc-device-item"><div><strong>Perangkat Seluler Ini</strong><p class="gfxc-sheet-note">Sesi aktif saat ini • Terverifikasi</p></div><span class="gfxc-x8-pill-accent">Aktif</span></div><div class="gfxc-profil-form-actions"><button type="button" class="gfxc-btn-primary" data-close-sheet>Selesai</button></div>');
+        if (key === "devices") {
+          const rows = u.trustedDevices.map(function (d) {
+            return '<div class="gfxc-device-item"><div><strong>' + escapeHtml(d.name) + '</strong><p class="gfxc-sheet-note">' + escapeHtml(d.location) + ' &bull; Sesi aktif</p></div><span class="gfxc-x8-pill-accent">Aktif</span></div>';
+          }).join("");
+          openSecuritySheet("Perangkat Tertaut", rows + '<div class="gfxc-profil-form-actions"><button type="button" class="gfxc-btn-primary" data-close-sheet>Selesai</button></div>');
         } else if (key === "privacy") {
           const next = !u.privateAccount;
           saveLocalProfile({ privateAccount: next });
@@ -1013,8 +1300,7 @@
       });
     });
 
-    const logoutBtn = sec.querySelector('[data-action="logout"]');
-    if (logoutBtn) {
+    sec.querySelectorAll('[data-action="logout"]').forEach(function (logoutBtn) {
       logoutBtn.addEventListener("click", async function () {
         try {
           const sb = (window.GenzDB && window.GenzDB.sb) || window.supabaseClient;
@@ -1023,7 +1309,7 @@
         showToast("Berhasil keluar dari akun");
         setTimeout(function () { window.location.reload(); }, 450);
       });
-    }
+    });
   }
 
   function installNavigationBridge() {
@@ -1036,7 +1322,11 @@
 
     window.addEventListener("popstate", function () {
       if (!isProfilTabActive) return;
-      if (currentSubPage === "banner-crop") { currentSubPage = "banner-preview"; renderProfilView(true); }
+      if (currentSubPage === "sec-password-edit") { currentSubPage = "sec-password"; renderProfilView(true); }
+      else if (currentSubPage === "sec-email-edit") { currentSubPage = "sec-email"; renderProfilView(true); }
+      else if (currentSubPage.startsWith("sec-")) { currentSubPage = "security"; renderProfilView(true); }
+      else if (currentSubPage === "security") { currentSubPage = "hub"; renderProfilView(true); }
+      else if (currentSubPage === "banner-crop") { currentSubPage = "banner-preview"; renderProfilView(true); }
       else if (currentSubPage === "banner-preview") { currentSubPage = "hub"; renderProfilView(true); }
       else if (currentSubPage === "photo") { currentSubPage = "detail"; renderProfilView(true); }
       else if (currentSubPage === "detail") { currentSubPage = "hub"; renderProfilView(true); }
@@ -1074,7 +1364,7 @@
 
   window.GenZProfil = {
     ready: true,
-    version: "x8-tiktok-video-banner-clean",
+    version: "x9-wa-account-security-2fa",
     ensureView: function () { return renderProfilView(true); },
     refresh: function () { return renderProfilView(isProfilTabActive); },
     show: function () { currentSubPage = "hub"; renderProfilView(true); },
