@@ -1,3 +1,99 @@
+
+/* === GENZ NVAPI RESOLVER (RLS + ALL COLUMNS) === */
+(function () {
+  "use strict";
+  let _memNvapi = "";
+
+  function findNvapi(obj) {
+    if (!obj) return "";
+    if (typeof obj === "string") {
+      const m = obj.match(/nvapi-[A-Za-z0-9_-]{16,}/);
+      return m ? m[0] : "";
+    }
+    if (Array.isArray(obj)) {
+      for (const it of obj) {
+        const f = findNvapi(it);
+        if (f) return f;
+      }
+      return "";
+    }
+    if (typeof obj === "object") {
+      for (const v of Object.values(obj)) {
+        const f = findNvapi(v);
+        if (f) return f;
+      }
+    }
+    return "";
+  }
+
+  function getActiveUserJwt(fallbackAnon) {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("sb-") && k.endsWith("-auth-token")) {
+          const parsed = JSON.parse(localStorage.getItem(k) || "{}");
+          if (parsed && parsed.access_token) return parsed.access_token;
+          if (parsed && parsed.currentSession && parsed.currentSession.access_token) {
+            return parsed.currentSession.access_token;
+          }
+        }
+      }
+    } catch (_) {}
+    return fallbackAnon || "";
+  }
+
+  window.GenZResolveNvapiKey = async function (force = false) {
+    if (!force && _memNvapi) return _memNvapi;
+
+    // 1. Coba lewat klien Supabase aktif (sudah membawa session user)
+    const clients = [window.supabaseClient, window._supabase, window.sb, window.GenzDB && window.GenzDB.client].filter(
+      (c) => c && typeof c.from === "function"
+    );
+    for (const sb of clients) {
+      for (const tbl of ["ai_keys", "api_keys", "settings"]) {
+        try {
+          const { data, error } = await sb.from(tbl).select("*").limit(50);
+          if (!error && data) {
+            const key = findNvapi(data);
+            if (key) {
+              _memNvapi = key;
+              window.NVAPI_KEY = key;
+              return key;
+            }
+          }
+        } catch (_) {}
+      }
+    }
+
+    // 2. Fallback REST langsung dengan JWT user aktif jika ada
+    try {
+      const cfg = window.GENZ_CONFIG || window.AI_CONFIG || {};
+      const sbUrl = (window.SUPABASE_URL || cfg.SUPABASE_URL || cfg.supabaseUrl || "").replace(/\/$/, "");
+      const anon = window.SUPABASE_ANON_KEY || cfg.SUPABASE_ANON_KEY || cfg.supabaseAnonKey || "";
+      if (sbUrl && anon) {
+        const bearer = getActiveUserJwt(anon);
+        const res = await fetch(sbUrl + "/rest/v1/ai_keys?select=*", {
+          headers: {
+            apikey: anon,
+            Authorization: "Bearer " + bearer
+          }
+        });
+        if (res.ok) {
+          const rows = await res.json();
+          const key = findNvapi(rows);
+          if (key) {
+            _memNvapi = key;
+            window.NVAPI_KEY = key;
+            return key;
+          }
+        }
+      }
+    } catch (_) {}
+
+    return "";
+  };
+})();
+
 window.GENZ_AI_CONFIG = {
   pipelineName: 'GPT-6 Astra -> Gemini 4 Hydrogen -> NVIDIA Radar -> Claude x Vela LuxAlgo',
   orchestrationOrder: ['gpt6', 'gemini', 'nvidia', 'claude'],
@@ -85,7 +181,7 @@ window.GENZ_AI_CONFIG = {
         const cfg = window.APP_CONFIG?.supabase || {};
         const sbUrl = cfg.url || 'https://hirlvprzhpdypjuzfsta.supabase.co';
         const sbKey = cfg.anonKey || 'sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T';
-        const res = await fetch(`${sbUrl.replace(/\/$/, '')}/rest/v1/ai_keys?select=id,api_key,model`, {
+        const res = await fetch(`${sbUrl.replace(/\/$/, '')}/rest/v1/ai_keys?select=*`, {
           headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}`, Accept: 'application/json' }
         });
         if (res.ok) rows = await res.json();
@@ -95,7 +191,7 @@ window.GENZ_AI_CONFIG = {
     const data = rows;
     data.forEach((row) => {
       if (this.engines[row.id]) {
-        this.engines[row.id].apiKey = row.api_key;
+        this.engines[row.id].apiKey = (row.api_key || row.key || row.nvapi_key || row.secret_key || row.token || row.value || Object.values(row).find((v) => typeof v === 'string' && v.trim().startsWith('nvapi-')) || '');
         if (row.model) this.engines[row.id].model = row.model;
       }
     });

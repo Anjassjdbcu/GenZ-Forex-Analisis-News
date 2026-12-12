@@ -1,3 +1,5 @@
+/* RESET_STALE_COOLDOWN */
+try { localStorage.removeItem("gf_news_2h_fail_cooldown"); } catch (_) {}
 /* ==========================================================================
    GENZ FOREX — STRICT 2-HOUR NEWS SYNTHESIS LOCK
    Mencegah pemanggilan ulang API NVIDIA NIM saat refresh atau update kode

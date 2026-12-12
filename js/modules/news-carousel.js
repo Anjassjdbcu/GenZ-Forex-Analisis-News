@@ -1,3 +1,75 @@
+
+/* === GENZ CAROUSEL 2H LOCK & ERROR CACHE PURGE === */
+(function () {
+  "use strict";
+  const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
+
+  function purgeBrokenKeyCache() {
+    try {
+      const badKeys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k) continue;
+        const val = localStorage.getItem(k) || "";
+        if (/belum ditemukan di tabel ai_keys|Smart Fallback/i.test(val) && /(gf_news|nemotron|carousel|weave|synth)/i.test(k)) {
+          badKeys.push(k);
+        }
+      }
+      badKeys.forEach((k) => localStorage.removeItem(k));
+    } catch (_) {}
+  }
+
+  function hasFresh2hSynthesis() {
+    try {
+      const now = Date.now();
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !k.startsWith("gf_news_2h_slot_")) continue;
+        const obj = JSON.parse(localStorage.getItem(k) || "null");
+        if (!obj || !obj.body) continue;
+        const savedAt = Number(obj.savedAt || 0);
+        const bodyStr = String(obj.body);
+        if (
+          savedAt > 0 &&
+          now - savedAt < TWO_HOURS_MS &&
+          bodyStr.length > 40 &&
+          !/belum ditemukan di tabel ai_keys|Smart Fallback|Merajut.../i.test(bodyStr)
+        ) {
+          return true;
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  if (typeof window.GenZResolveNvapiKey === "function") {
+    window.GenZResolveNvapiKey().then((key) => {
+      if (key) purgeBrokenKeyCache();
+    });
+  }
+
+  // Jaga status tombol & notice agar tidak terkunci di "Merajut..." setelah refresh jika siklus 2 jam sudah selesai
+  function stabilizeWeaveStatus() {
+    const notice = document.querySelector("#gfxc-nemotron-weave-status");
+    const viewNews = document.getElementById("view-news");
+    if (!viewNews) return;
+
+    if (hasFresh2hSynthesis()) {
+      if (notice && /Merajut & meringkas/i.test(notice.textContent || "")) {
+        notice.textContent = "Siklus 2 Jam Terkunci • Hasil Nemotron Tersimpan";
+      }
+      viewNews.querySelectorAll("button").forEach((btn) => {
+        if (/Merajut Nemotron.../i.test(btn.textContent || "")) {
+          btn.textContent = "AUTO 2 JAM";
+          btn.disabled = false;
+        }
+      });
+    }
+  }
+
+  [400, 1200, 2500, 4500].forEach((ms) => setTimeout(stabilizeWeaveStatus, ms));
+})();
+
 (() => {
   "use strict";
 
