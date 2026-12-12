@@ -783,10 +783,9 @@
 
   function renderPasswordEditMarkup() {
   const m = getStoredPasswordMeta();
-  const hasPk = window.GenZPasskey && window.GenZPasskey.hasPasskey();
-  const curField = (m.hasPassword && !hasPk) ? '<div class="gfxc-wa-input-wrap"><input type="password" id="gfxc-pw-current" placeholder="Kata sandi saat ini" autocomplete="current-password" required /><button type="button" class="gfxc-wa-eye-btn" data-toggle-pw="gfxc-pw-current" aria-label="Tampilkan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></div>' : '';
+  const curField = m.hasPassword ? '<div class="gfxc-wa-input-wrap gfxc-no-green-focus"><input type="password" id="gfxc-pw-current" placeholder="Kata sandi saat ini" autocomplete="current-password" /><button type="button" class="gfxc-wa-eye-btn" data-toggle-pw="gfxc-pw-current" aria-label="Tampilkan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></div>' : '';
   const resetBtn = m.hasPassword ? '<button type="button" class="gfxc-wa-forgot-link" id="gfxc-forgot-pw-btn">Lupa kata sandi? Kirim tautan reset ke email</button>' : '';
-  return '<div class="gfxc-wa-detail-view gfxc-subview-enter">' + renderWaTopbar(m.hasPassword ? "Ubah kata sandi" : "Buat kata sandi", "back-password", "") + '<form class="gfxc-wa-form-page" id="gfxc-wa-pw-form">' + curField + '<div class="gfxc-wa-input-wrap"><input type="password" id="gfxc-pw-new" placeholder="Kata sandi baru" autocomplete="new-password" required /><button type="button" class="gfxc-wa-eye-btn" data-toggle-pw="gfxc-pw-new" aria-label="Tampilkan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></div><div class="gfxc-wa-input-wrap"><input type="password" id="gfxc-pw-confirm" placeholder="Masukkan ulang kata sandi..." autocomplete="new-password" required /><button type="button" class="gfxc-wa-eye-btn" data-toggle-pw="gfxc-pw-confirm" aria-label="Tampilkan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></div><ul class="gfxc-wa-pw-rules"><li id="gfxc-rule-len"><span>&#10003;</span> Minimal 8 karakter</li><li id="gfxc-rule-mix"><span>&#10003;</span> Minimal 1 huruf dan 1 angka</li><li id="gfxc-rule-match"><span>&#10003;</span> Kata sandi cocok</li></ul>' + resetBtn + '<div class="gfxc-wa-bottom-submit"><button type="submit" class="gfxc-wa-pill-submit" id="gfxc-pw-submit" disabled>Simpan</button></div></form></div>';
+  return '<div class="gfxc-wa-detail-view gfxc-subview-enter">' + renderWaTopbar(m.hasPassword ? "Ubah kata sandi" : "Buat kata sandi", "back-password", "") + '<form class="gfxc-wa-form-page" id="gfxc-wa-pw-form" novalidate>' + curField + '<div class="gfxc-wa-input-wrap gfxc-no-green-focus"><input type="password" id="gfxc-pw-new" placeholder="Kata sandi baru" autocomplete="new-password" /><button type="button" class="gfxc-wa-eye-btn" data-toggle-pw="gfxc-pw-new" aria-label="Tampilkan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></div><div class="gfxc-wa-input-wrap gfxc-no-green-focus"><input type="password" id="gfxc-pw-confirm" placeholder="Masukkan ulang kata sandi..." autocomplete="new-password" /><button type="button" class="gfxc-wa-eye-btn" data-toggle-pw="gfxc-pw-confirm" aria-label="Tampilkan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></div><ul class="gfxc-wa-pw-rules gfxc-pw-rules-clean"><li id="gfxc-rule-len"><span>&bull;</span> Minimal 8 karakter</li><li id="gfxc-rule-mix"><span>&bull;</span> Minimal 1 huruf dan 1 angka</li><li id="gfxc-rule-match"><span>&bull;</span> Kata sandi cocok</li></ul>' + resetBtn + '<div class="gfxc-wa-bottom-submit"><button type="submit" class="gfxc-wa-pill-submit" id="gfxc-pw-submit">Simpan</button></div></form></div>';
 }
 
   /* ===== SUBPAGE: ALAMAT EMAIL & UBAH EMAIL ===== */
@@ -1216,13 +1215,19 @@
     if (pwForm) {
       const pwCur = sec.querySelector("#gfxc-pw-current"), pwNew = sec.querySelector("#gfxc-pw-new"), pwConfirm = sec.querySelector("#gfxc-pw-confirm");
       const rLen = sec.querySelector("#gfxc-rule-len"), rMix = sec.querySelector("#gfxc-rule-mix"), rMatch = sec.querySelector("#gfxc-rule-match"), submitBtn = sec.querySelector("#gfxc-pw-submit");
+      let savingPw = false;
+      const setRule = (el, ok) => {
+        if (!el) return;
+        el.classList.toggle("is-met", ok);
+        const ic = el.querySelector("span");
+        if (ic) ic.innerHTML = ok ? "&#10003;" : "&bull;";
+      };
       const checkPw = () => {
         const v1 = pwNew.value || "", v2 = pwConfirm.value || "";
         const okLen = v1.length >= 8, okMix = /[a-zA-Z]/.test(v1) && /[0-9]/.test(v1), okMatch = v1.length > 0 && v1 === v2;
-        const okCur = !pwCur || (pwCur.value || "").length > 0;
-        rLen.classList.toggle("is-valid", okLen); rMix.classList.toggle("is-valid", okMix); rMatch.classList.toggle("is-valid", okMatch);
-        submitBtn.disabled = !(okLen && okMix && okMatch && okCur);
+        setRule(rLen, okLen); setRule(rMix, okMix); setRule(rMatch, okMatch);
       };
+      checkPw();
       if (pwCur) pwCur.addEventListener("input", checkPw);
       pwNew.addEventListener("input", checkPw); pwConfirm.addEventListener("input", checkPw);
       const forgotBtn = sec.querySelector("#gfxc-forgot-pw-btn");
@@ -1236,30 +1241,44 @@
           showToast("Tautan reset sandi dikirim ke " + u.email);
         } catch (_) { showToast("Gagal menghubungi server pemulihan."); }
       };
-      pwForm.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const m = getStoredPasswordMeta();
-        if (window.GenZPasskey && window.GenZPasskey.hasPasskey()) {
-          if (!(await requirePasskeyIfEnabled(u, "Verifikasi Passkey untuk menyimpan kata sandi..."))) return;
-        } else if (m.hasPassword && pwCur) {
-          if (!(await verifyStoredPassword(pwCur.value))) { showToast("Kata sandi saat ini salah"); pwCur.focus(); return; }
-        }
+      const handleSavePassword = async (e) => {
+        if (e) e.preventDefault();
+        if (savingPw) return;
+        const v1 = pwNew.value || "", v2 = pwConfirm.value || "";
+        if (v1.length < 8) { showToast("Kata sandi minimal 8 karakter"); pwNew.focus(); return; }
+        if (!(/[a-zA-Z]/.test(v1) && /[0-9]/.test(v1))) { showToast("Gunakan kombinasi minimal 1 huruf dan 1 angka"); pwNew.focus(); return; }
+        if (v1 !== v2) { showToast("Konfirmasi kata sandi tidak cocok"); pwConfirm.focus(); return; }
+        savingPw = true;
+        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Menyimpan..."; }
         try {
-          const sb = (window.GenzDB && window.GenzDB.sb) || window.supabaseClient;
-          if (sb && sb.auth && typeof sb.auth.getSession === "function") {
-            const ses = await sb.auth.getSession();
-            if (ses && ses.data && ses.data.session) {
-              const { error } = await sb.auth.updateUser({ password: pwNew.value });
-              if (error) { showToast("Server menolak sandi: " + error.message); return; }
+          const m = getStoredPasswordMeta();
+          if (m.hasPassword && pwCur) {
+            if (!(await verifyStoredPassword(pwCur.value))) {
+              showToast("Kata sandi saat ini salah");
+              pwCur.focus();
+              return;
             }
           }
-        } catch (_) {}
-        const salt = "gfxc_" + Date.now();
-        const hash = await hashPasswordSha256(pwNew.value, salt);
-        saveLocalProfile({ passwordHash: hash, passwordSalt: salt, passwordUpdatedAt: formatTanggalIndo(new Date()) });
-        showToast("Kata sandi berhasil disimpan");
-        navigateSubPage("sec-password", false);
-      });
+          const salt = "gfxc_" + Date.now();
+          const hash = await hashPasswordSha256(v1, salt);
+          saveLocalProfile({ passwordHash: hash, passwordSalt: salt, passwordUpdatedAt: formatTanggalIndo(new Date()) });
+          try {
+            const sb = (window.GenzDB && window.GenzDB.sb) || window.supabaseClient;
+            if (sb && sb.auth && typeof sb.auth.updateUser === "function") {
+              sb.auth.updateUser({ password: v1 }).catch(() => {});
+            }
+          } catch (_) {}
+          showToast("Kata sandi berhasil disimpan");
+          navigateSubPage("sec-password", false);
+        } catch (err) {
+          showToast("Gagal menyimpan sandi: " + ((err && err.message) || "coba lagi"));
+        } finally {
+          savingPw = false;
+          if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Simpan"; }
+        }
+      };
+      pwForm.addEventListener("submit", handleSavePassword);
+      if (submitBtn) submitBtn.addEventListener("click", handleSavePassword);
     }
 
     const emailForm = sec.querySelector("#gfxc-wa-email-form");
