@@ -1027,9 +1027,21 @@
     const pushUnique = (arr, val) => {
       if (arr && val && !arr.includes(val)) arr.push(val);
     };
+  if (typeof window.GenZResolveNvapiKey === "function") {
+    try {
+      const resolvedKey = await window.GenZResolveNvapiKey();
+      if (resolvedKey) pushUnique(pools.nvidia, resolvedKey);
+    } catch (_) {}
+  }
 
     const { sbObj, url, anon } = resolveSupabaseCredentials();
-    const userJwt = getActiveUserAccessToken();
+    let userJwt = getActiveUserAccessToken();
+  if (!userJwt && sbObj && sbObj.auth && typeof sbObj.auth.getSession === "function") {
+    try {
+      const sessRes = await sbObj.auth.getSession();
+      userJwt = (sessRes && sessRes.data && sessRes.data.session && sessRes.data.session.access_token) || "";
+    } catch (_) {}
+  }
     let rows = [];
 
     if (sbObj) {
@@ -1612,12 +1624,14 @@
     );
     const candidates = getDomainModelCandidates(domainKey, pools.nvidiaModelsFromDb).slice(0, 2);
 
-    for (const apiKey of pools.nvidia) {
+    const effectiveKeys = (Array.isArray(pools.nvidia) && pools.nvidia.length) ? pools.nvidia : ["PROXY_MANAGED"];
+  for (const apiKey of effectiveKeys) {
       for (const model of candidates) {
         for (const ep of endpoints) {
           try {
+        if (apiKey === "PROXY_MANAGED" && ep.includes("integrate.api.nvidia.com")) continue;
             const headers = {
-              Authorization: `Bearer ${apiKey}`,
+              ...(String(apiKey).startsWith("nvapi-") ? { Authorization: `Bearer ${apiKey}` } : {}),
               "Content-Type": "application/json",
             };
             if (ep.includes(".supabase.co/functions/") && sbAnon) {
@@ -1764,14 +1778,19 @@
 
   async function runHourlyAllNvidiaUpdate(force = false) {
     if (state.loading) return;
-    if (
-      !force &&
-      !hasPendingSummaries() &&
-      state.lastUpdatedTs &&
-      Date.now() - state.lastUpdatedTs < TWO_HOURS_MS
-    ) {
-      return;
-    }
+    const __curSlot2h = (typeof getWib2HoursSlot === "function") ? getWib2HoursSlot().slotKey : "";
+  const __savedSlot2h = (() => { try { return localStorage.getItem("gfxc_last_auto2h_slot") || ""; } catch (_) { return ""; } })();
+  const __slidesClean = Array.isArray(state.aiSlides) && state.aiSlides.length > 0 && !/belum ditemukan|Smart Fallback/i.test(JSON.stringify(state.aiSlides));
+  if (
+    !force &&
+    __slidesClean &&
+    state.lastUpdatedTs &&
+    Date.now() - state.lastUpdatedTs < TWO_HOURS_MS &&
+    (!__curSlot2h || !__savedSlot2h || __savedSlot2h === __curSlot2h)
+  ) {
+    renderCarouselContent();
+    return;
+  }
 
     state.loading = true;
     renderCarouselContent();
@@ -1953,6 +1972,11 @@ ATURAN WAJIB:
     }
 
     state.lastUpdatedTs = Date.now();
+  try {
+    if (typeof getWib2HoursSlot === "function") {
+      localStorage.setItem("gfxc_last_auto2h_slot", getWib2HoursSlot().slotKey);
+    }
+  } catch (_) {}
     state.loading = false;
     saveCache();
     renderCarouselContent();
@@ -2188,9 +2212,7 @@ ATURAN WAJIB:
 
       if (newsPanel.offsetParent !== null) {
         if (
-          hasPendingSummaries() ||
-          !state.lastUpdatedTs ||
-          Date.now() - state.lastUpdatedTs >= TWO_HOURS_MS
+          (!state.lastUpdatedTs || Date.now() - state.lastUpdatedTs >= TWO_HOURS_MS || (hasPendingSummaries() && /belum ditemukan|Smart Fallback/i.test(JSON.stringify(state.aiSlides || []))))
         ) {
           runHourlyAllNvidiaUpdate(false);
         }
