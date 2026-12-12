@@ -2,6 +2,73 @@
 (function () {
   "use strict";
 
+  function isWebAuthnSupported() {
+    return Boolean(window.isSecureContext && window.PublicKeyCredential && navigator.credentials && navigator.credentials.create && navigator.credentials.get);
+  }
+  function bufToB64u(buf) {
+    return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+  }
+  function b64uToBuf(s) {
+    const b = String(s || "").replace(/-/g, "+").replace(/_/g, "/");
+    return Uint8Array.from(atob(b + "=".repeat((4 - b.length % 4) % 4)), c => c.charCodeAt(0)).buffer;
+  }
+  async function syncPkSupabase(list) {
+    try {
+      const sb = (window.GenzDB && window.GenzDB.sb) || window.supabaseClient;
+      if (sb && sb.auth) {
+        const r = await sb.auth.getUser();
+        if (r && r.data && r.data.user) await sb.auth.updateUser({ data: { gfxc_passkeys: list } });
+      }
+    } catch (_) {}
+  }
+  async function registerRealWebAuthnPasskey(u) {
+    if (!isWebAuthnSupported()) throw new Error("Browser belum mendukung WebAuthn HTTPS.");
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    const userId = new Uint8Array(32);
+    userId.set(new TextEncoder().encode((u.accountId || "GZ") + ":" + (u.email || "user")).slice(0, 32));
+    const excludeCredentials = (u.passkeys || []).filter(p => p && p.isReal && p.credentialId).map(p => ({ type: "public-key", id: b64uToBuf(p.credentialId) }));
+    const rpId = location.hostname || "localhost";
+    const cred = await navigator.credentials.create({
+      publicKey: {
+        challenge, rp: { name: "GenZ Forex Analisis & News", id: rpId },
+        user: { id: userId, name: u.email || "akun@zainstore.my.id", displayName: u.name || "Developer" },
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "required", userVerification: "required" },
+        timeout: 60000, attestation: "none", excludeCredentials
+      }
+    });
+    if (!cred || !cred.rawId) throw new Error("Kredensial tidak diterima.");
+    const pub = cred.response && cred.response.getPublicKey && cred.response.getPublicKey() ? bufToB64u(cred.response.getPublicKey()) : "";
+    const now = typeof formatTanggalIndo === "function" ? formatTanggalIndo(new Date()) : new Date().toLocaleString("id-ID");
+    const rec = { id: "pk-" + Date.now(), credentialId: bufToB64u(cred.rawId), publicKey: pub, rpId, alg: "ES256", isReal: true, verifiedCount: 1, label: /Android/i.test(navigator.userAgent) ? "Pengelola Sandi Google (Android)" : "Kunci Biometrik Perangkat", createdAt: now, lastUsedAt: now };
+    const next = (u.passkeys || []).filter(p => p && p.isReal).concat([rec]);
+    saveLocalProfile({ passkeys: next });
+    await syncPkSupabase(next);
+    return rec;
+  }
+  async function verifyRealWebAuthnPasskey(u, targetId) {
+    const keys = (u.passkeys || []).filter(p => p && p.isReal && p.credentialId);
+    if (!keys.length) throw new Error("Belum ada Passkey terdaftar.");
+    const list = (targetId ? keys.filter(p => p.credentialId === targetId) : keys).map(p => ({ type: "public-key", id: b64uToBuf(p.credentialId) }));
+    const res = await navigator.credentials.get({
+      publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), rpId: location.hostname || "localhost", allowCredentials: list, userVerification: "required", timeout: 60000 }
+    });
+    if (!res || !res.rawId) throw new Error("Verifikasi dibatalkan.");
+    const id = bufToB64u(res.rawId);
+    const now = typeof formatTanggalIndo === "function" ? formatTanggalIndo(new Date()) : new Date().toLocaleString("id-ID");
+    const updated = keys.map(p => p.credentialId === id ? Object.assign({}, p, { lastUsedAt: now, verifiedCount: (p.verifiedCount || 1) + 1 }) : p);
+    saveLocalProfile({ passkeys: updated });
+    await syncPkSupabase(updated);
+    const flags = new Uint8Array(res.response.authenticatorData)[32] || 0;
+    return { ok: true, userVerified: (flags & 4) !== 0 };
+  }
+  function fmtPkErr(e) {
+    if (e && e.name === "NotAllowedError") return "Verifikasi biometrik dibatalkan.";
+    if (e && e.name === "InvalidStateError") return "Passkey perangkat ini sudah terdaftar.";
+    return (e && e.message) || "Gagal memproses Passkey.";
+  }
+
+
   const PROFILE_STORAGE_KEY = "gfxc_user_profile_v1";
   const DB_NAME = "gfxc_banner_media_db";
   const DB_STORE = "media";
@@ -297,7 +364,7 @@
       twoFactor: twoFactor, twoFactorPin: twoFactorPin, securityAlerts: securityAlerts,
       notifications: notifications, privateAccount: privateAccount,
       autoReportAccount: autoReportAccount, autoReportActivity: autoReportActivity,
-      passkeys: passkeys, trustedDevices: trustedDevices
+      passkeys: (passkeys || []).filter(p => p && p.isReal && p.credentialId), trustedDevices: trustedDevices
     };
   }
 
@@ -662,33 +729,11 @@
 
   /* ===== SUBPAGE: PASSKEY ===== */
   function renderPasskeyMarkup(u) {
-    const listHtml = u.passkeys.map(function (pk) {
-      return [
-        '<div class="gfxc-wa-pk-item">',
-        '  <span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg></span>',
-        '  <div class="gfxc-wa-pk-info"><strong>' + escapeHtml(pk.label) + '</strong><small>Dibuat pada ' + escapeHtml(pk.createdAt) + '</small></div>',
-        '  <button type="button" class="gfxc-wa-pk-del" data-del-passkey="' + escapeHtml(pk.id) + '" aria-label="Hapus passkey">&bull;&bull;&bull;</button>',
-        '</div>'
-      ].join("");
-    }).join("");
-    return [
-      '<div class="gfxc-wa-detail-view gfxc-subview-enter">',
-      renderWaTopbar("Passkey", "back-security", ""),
-      '  <div class="gfxc-wa-scroll-body">',
-      '    <div class="gfxc-wa-hero-box">',
-      '      <div class="gfxc-wa-hero-emblem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><circle cx="19" cy="11" r="2.2"></circle><path d="M19 13.2V18h2"></path></svg></div>',
-      '      <h3>Kelola passkey Anda</h3>',
-      '      <p>Akses GenZ Forex sebagaimana Anda membuka kunci telepon: memakai sidik jari, wajah, atau kunci layar.</p>',
-      '      <p class="is-sub">Passkey Anda disimpan dengan aman di pengelola kata sandi perangkat. Passkey memungkinkan Anda login lebih cepat saat verifikasi dua langkah aktif.</p>',
-      '    </div>',
-      '    <button type="button" class="gfxc-wa-add-pk-btn" data-action="add-passkey"><span class="gfxc-wa-plus-circle">+</span><span>Tambah passkey</span></button>',
-      '    <div class="gfxc-wa-sec-divider"></div>',
-      '    <div class="gfxc-wa-sec-label">Passkey Anda</div>',
-      listHtml,
-      '  </div>',
-      '</div>'
-    ].join("");
-  }
+  const keys = (u.passkeys || []).filter(p => p && p.isReal && p.credentialId);
+  const badge = isWebAuthnSupported() ? '<div class="gfxc-wa-pk-status is-ok">&#10003; WebAuthn siap di ' + escapeHtml(location.hostname) + '</div>' : '<div class="gfxc-wa-pk-status is-warn">! Wajib HTTPS</div>';
+  const rows = !keys.length ? '<div class="gfxc-wa-pk-empty">Belum ada Passkey. Ketuk <strong>Tambah passkey</strong> di atas.</div>' : keys.map(p => '<div class="gfxc-wa-pk-card"><div class="gfxc-wa-pk-top"><div class="gfxc-wa-pk-info"><strong>' + escapeHtml(p.label) + '</strong><small>Dibuat: ' + escapeHtml(p.createdAt) + ' &bull; Dipakai: ' + (p.verifiedCount || 1) + 'x</small><code class="gfxc-wa-pk-id">ID: ' + escapeHtml(p.credentialId.slice(0, 14)) + '...</code></div></div><div class="gfxc-wa-pk-actions"><button type="button" class="gfxc-wa-pk-test-btn" data-test-passkey="' + escapeHtml(p.credentialId) + '">Uji Biometrik</button><button type="button" class="gfxc-wa-pk-del-btn" data-del-passkey="' + escapeHtml(p.id) + '">Hapus</button></div></div>').join("");
+  return '<div class="gfxc-wa-detail-view gfxc-subview-enter">' + renderWaTopbar("Passkey", "back-security", "") + '<div class="gfxc-wa-scroll-body"><div class="gfxc-wa-hero-box"><h3>Kelola passkey Anda</h3><p>Login &amp; amankan akun memakai sidik jari atau kunci layar HP.</p>' + badge + '</div><button type="button" class="gfxc-wa-add-pk-btn" data-action="add-passkey"><span class="gfxc-wa-plus-circle">+</span><span>Tambah passkey</span></button><div class="gfxc-wa-sec-divider"></div><div class="gfxc-wa-sec-label">Passkey terdaftar (' + keys.length + ')</div>' + rows + '</div></div>';
+}
 
   /* ===== SUBPAGE: KATA SANDI & UBAH KATA SANDI ===== */
   function renderPasswordInfoMarkup() {
@@ -1112,7 +1157,21 @@
       });
     });
 
-    sec.querySelectorAll("[data-toggle-pw]").forEach(function (eyeBtn) {
+    
+  const oldAdd = sec.querySelector('[data-action="add-passkey"]');
+  if (oldAdd) {
+    const btn = oldAdd.cloneNode(true); oldAdd.replaceWith(btn);
+    btn.onclick = async () => { try { await registerRealWebAuthnPasskey(u); showToast("Passkey biometrik terdaftar!"); renderProfilView(true); } catch (err) { showToast(fmtPkErr(err)); } };
+  }
+  sec.querySelectorAll("[data-test-passkey]").forEach(b => {
+    b.onclick = async () => { try { const r = await verifyRealWebAuthnPasskey(u, b.dataset.testPasskey); showToast(r.userVerified ? "Biometrik terverifikasi!" : "Perangkat terverifikasi!"); renderProfilView(true); } catch (err) { showToast(fmtPkErr(err)); } };
+  });
+  sec.querySelectorAll("[data-del-passkey]").forEach(ob => {
+    const b = ob.cloneNode(true); ob.replaceWith(b);
+    b.onclick = async () => { const next = (u.passkeys || []).filter(p => p.id !== b.dataset.delPasskey); saveLocalProfile({ passkeys: next }); await syncPkSupabase(next); showToast("Passkey dihapus"); renderProfilView(true); };
+  });
+
+  sec.querySelectorAll("[data-toggle-pw]").forEach(function (eyeBtn) {
       eyeBtn.addEventListener("click", function () {
         const targetId = eyeBtn.getAttribute("data-toggle-pw");
         const inp = sec.querySelector("#" + targetId);
@@ -1362,6 +1421,7 @@
     }
   }
 
+  window.GenZPasskey = { isSupported: isWebAuthnSupported, hasPasskey: () => ((loadLocalProfile().passkeys || []).some(p => p && p.isReal)), register: async () => registerRealWebAuthnPasskey(await resolveUserData()), authenticate: async (id) => verifyRealWebAuthnPasskey(await resolveUserData(), id) };
   window.GenZProfil = {
     ready: true,
     version: "x9-wa-account-security-2fa",
