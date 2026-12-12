@@ -1,4 +1,3 @@
-
 (() => {
   "use strict";
 
@@ -60,34 +59,40 @@
   }
 
   function scheduleWib2HourCycle() {
-    if (auto2HourTimer) clearTimeout(auto2HourTimer);
-    const slot = getWib2HourSlot();
-    if (!lastAuto2HourSlotKey) {
-      try { lastAuto2HourSlotKey = localStorage.getItem("gfxc_last_auto2h_slot") || slot.slotKey; } catch (_) { lastAuto2HourSlotKey = slot.slotKey; }
-    }
-    if (lastAuto2HourSlotKey !== slot.slotKey) {
-      triggerWib2HourSynthesis(slot.slotKey);
-    }
-    auto2HourTimer = setTimeout(() => {
-      const due = getWib2HourSlot();
-      triggerWib2HourSynthesis(due.slotKey);
-      scheduleWib2HourCycle();
-    }, slot.delayMs);
+  if (auto2HourTimer) clearTimeout(auto2HourTimer);
+  const slot = getWib2HoursSlot();
+  const hasLockedSlot =
+    state.lastUpdatedTs &&
+    Date.now() - state.lastUpdatedTs < TWO_HOURS_MS &&
+    state.slotKey === slot.slotKey &&
+    !/belum ditemukan|Smart Fallback/i.test(JSON.stringify(state.aiSlides || []));
+
+  if (!hasLockedSlot) {
+    triggerWib2HourSynthesis(slot.slotKey);
+  } else {
+    lastAuto2HourSlotKey = slot.slotKey;
   }
+
+  auto2HourTimer = setTimeout(() => {
+    const due = getWib2HoursSlot();
+    triggerWib2HourSynthesis(due.slotKey);
+    scheduleWib2HourCycle();
+  }, slot.delayMs);
+}
 
 
   const STYLE_ID = "gfxc-news-carousel-style";
   const CAROUSEL_ID = "gfxc-news-swiper-root";
   const TICKER_ID = "gfxc-bloomberg-fixed-bar";
-  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v23";
+  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v24";
   try {
-    localStorage.removeItem("gfxc_news_all_nvidia_cache_v21");
-    const prevRaw = localStorage.getItem(CACHE_KEY);
-    if (prevRaw && /belum ditemukan|Smart Fallback/i.test(prevRaw)) {
-      localStorage.removeItem(CACHE_KEY);
-      localStorage.removeItem("gfxc_last_auto2h_slot");
-    }
-  } catch (_) {}
+  ["gfxc_news_all_nvidia_cache_v21", "gfxc_news_all_nvidia_cache_v23", "gf_news_2h_fail_cooldown"].forEach((k) => localStorage.removeItem(k));
+  const prevRaw = localStorage.getItem(CACHE_KEY);
+  if (prevRaw && /belum ditemukan|Smart Fallback/i.test(prevRaw)) {
+    localStorage.removeItem(CACHE_KEY);
+    localStorage.removeItem("gfxc_last_auto2h_slot");
+  }
+} catch (_) {}
   const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
   const TICKER_HEIGHT = 54;
   const CARD_TOP_GAP = 8;
@@ -112,37 +117,12 @@
   ];
 
   const DOMAIN_NVIDIA_MODELS = {
-    macro: [
-      "nvidia/nemotron-3-ultra-550b-a55b",
-      "nvidia/nemotron-3.5-super-vl-120b-a12b",
-      "nvidia/llama-3.3-nemotron-super-49b-v1.5",
-      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
-    ],
-    volatility: [
-      "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
-      "nvidia/nemotron-3.5-bolt-e4b",
-      "nvidia/nemotron-3-ultra-550b-a55b",
-    ],
-    geopolitics: [
-      "nvidia/nemotron-3.5-super-vl-120b-a12b",
-      "nvidia/nemotron-3-super-120b-a12b",
-      "nvidia/llama-3.3-nemotron-super-49b-v1.5",
-      "nvidia/nemotron-3-ultra-550b-a55b",
-    ],
-    filter: [
-      "nvidia/nemotron-3.5-bolt-e4b",
-      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
-      "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "nvidia/nemotron-3-ultra-550b-a55b",
-    ],
-    synthesizer: [
-      "nvidia/llama-3.3-nemotron-super-49b-v1.5",
-      "nvidia/llama-3.3-nemotron-super-49b-v1",
-      "nvidia/nemotron-3-ultra-550b-a55b",
-      "nvidia/nemotron-3.5-super-vl-120b-a12b",
-    ],
-  };
+  macro: ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-v1-120b-a12b"],
+  fx_crypto: ["nvidia/nemotron-3.5-lightning-30b-a3b", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"],
+  geopolitics: ["nvidia/nemotron-3.5-super-v1-120b-a12b", "nvidia/nemotron-3-ultra-550b-a55b"],
+  filter: ["nvidia/nemotron-3.5-bolt-e4b", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"],
+  master: ["nvidia/nemotron-3.5-super-v1-120b-a12b", "nvidia/nemotron-3-ultra-550b-a55b"]
+};
 
   const verifiedSlugCache = new Map();
   const deadSlugCache = new Set();
@@ -864,42 +844,60 @@
   }
 
   function restoreCache() {
-    try {
-      const raw = localStorage.getItem(CACHE_KEY);
-      if (!raw) return false;
-      const parsed = JSON.parse(raw);
-      if (parsed && parsed.lastUpdatedTs) {
-        state.lastUpdatedTs = parsed.lastUpdatedTs;
-        if (parsed.slotKey) state.slotKey = parsed.slotKey;
-        if (Array.isArray(parsed.feedSourcesActive)) state.feedSourcesActive = parsed.feedSourcesActive;
-        if (Array.isArray(parsed.liveQuotes) && parsed.liveQuotes.length) state.liveQuotes = parsed.liveQuotes;
-        if (Array.isArray(parsed.rawMacroNews) && parsed.rawMacroNews.length) state.rawMacroNews = parsed.rawMacroNews;
-        if (Array.isArray(parsed.rawGlobalNews) && parsed.rawGlobalNews.length) state.rawGlobalNews = parsed.rawGlobalNews;
-        if (Array.isArray(parsed.aiSlides) && parsed.aiSlides.length === 4) state.aiSlides = parsed.aiSlides;
-        if (parsed.masterSlide) Object.assign(state.masterSlide, parsed.masterSlide);
-        return true;
-      }
-    } catch (_) {}
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return false;
+    if (/belum ditemukan|Smart Fallback/i.test(raw)) {
+      localStorage.removeItem(CACHE_KEY);
+      return false;
+    }
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.lastUpdatedTs) return false;
+    const currentSlot = getWib2HoursSlot().slotKey;
+    if (parsed.slotKey && parsed.slotKey !== currentSlot) {
+      return false;
+    }
+    if (Date.now() - parsed.lastUpdatedTs >= TWO_HOURS_MS) {
+      return false;
+    }
+    state.lastUpdatedTs = parsed.lastUpdatedTs;
+    state.slotKey = parsed.slotKey || currentSlot;
+    if (Array.isArray(parsed.feedSourcesActive)) state.feedSourcesActive = parsed.feedSourcesActive;
+    if (parsed.liveQuotes) Object.assign(state.liveQuotes, parsed.liveQuotes);
+    if (Array.isArray(parsed.rawMacroNews)) state.rawMacroNews = parsed.rawMacroNews;
+    if (Array.isArray(parsed.rawGlobalNews)) state.rawGlobalNews = parsed.rawGlobalNews;
+    if (Array.isArray(parsed.aiSlides) && parsed.aiSlides.length === 4) state.aiSlides = parsed.aiSlides;
+    if (parsed.masterSlide) Object.assign(state.masterSlide, parsed.masterSlide);
+    lastAuto2HourSlotKey = state.slotKey;
+    return true;
+  } catch (_) {
     return false;
   }
+}
 
   function saveCache() {
-    try {
-      localStorage.setItem(
-        CACHE_KEY,
-        JSON.stringify({
-          lastUpdatedTs: state.lastUpdatedTs,
-        slotKey: (typeof getWib2HoursSlot === "function") ? getWib2HoursSlot().slotKey : (state.slotKey || ""),
-          feedSourcesActive: state.feedSourcesActive,
-          liveQuotes: state.liveQuotes,
-          rawMacroNews: state.rawMacroNews,
-          rawGlobalNews: state.rawGlobalNews,
-          aiSlides: state.aiSlides,
-          masterSlide: state.masterSlide,
-        })
-      );
-    } catch (_) {}
-  }
+  try {
+    const isFallback = /belum ditemukan|Smart Fallback/i.test(JSON.stringify(state.aiSlides || []));
+    if (isFallback) return;
+    const currentSlot = getWib2HoursSlot().slotKey;
+    state.slotKey = currentSlot;
+    lastAuto2HourSlotKey = currentSlot;
+    localStorage.setItem("gfxc_last_auto2h_slot", currentSlot);
+    localStorage.setItem(
+      CACHE_KEY,
+      JSON.stringify({
+        slotKey: currentSlot,
+        lastUpdatedTs: state.lastUpdatedTs,
+        feedSourcesActive: state.feedSourcesActive,
+        liveQuotes: state.liveQuotes,
+        rawMacroNews: state.rawMacroNews,
+        rawGlobalNews: state.rawGlobalNews,
+        aiSlides: state.aiSlides,
+        masterSlide: state.masterSlide
+      })
+    );
+  } catch (_) {}
+}
 
   function findGlobalSupabaseClient() {
     const direct = window.GenzDB?.sb || window.supabaseClient || window.sb;
@@ -948,24 +946,43 @@
 }
 
   async function loadNvidiaOnlyPools() {
-    const pools = {
-      nvidia: [],
-      nvidiaProxies: [DEFAULT_NIM_PROXY],
-      nvidiaModelsFromDb: [],
-      totalRows: 0,
-    };
+  const pools = {
+    nvidia: [],
+    nvidiaProxies: [DEFAULT_NIM_PROXY],
+    nvidiaModelsFromDb: [
+      "nvidia/nemotron-3-ultra-550b-a55b",
+      "nvidia/nemotron-3.5-super-v1-120b-a12b",
+      "nvidia/nemotron-3.5-lightning-30b-a3b",
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+      "nvidia/nemotron-3.5-bolt-e4b"
+    ],
+    totalRows: 0
+  };
 
-    const pushUnique = (arr, val) => {
-      if (arr && val && !arr.includes(val)) arr.push(val);
-    };
-  if (typeof window.GenZResolveNvapiKey === "function") {
-    try {
-      const resolvedKey = await window.GenZResolveNvapiKey();
-      if (resolvedKey) pushUnique(pools.nvidia, resolvedKey);
-    } catch (_) {}
+  const pushUnique = (arr, val) => {
+    if (arr && val && !arr.includes(val)) arr.push(val);
+  };
+
+  // 1. Cek memori/vault lokal jika key nvapi- sudah pernah berhasil diambil
+  try {
+    const v1 = localStorage.getItem("gf_nvapi_vault_v1") || "";
+    const v2 = sessionStorage.getItem("gf_nvapi_key") || "";
+    [window.NVAPI_KEY, v1, v2].forEach((cand) => {
+      const m = String(cand || "").match(/nvapi-[A-Za-z0-9_-]{16,}/);
+      if (m) pushUnique(pools.nvidia, m[0]);
+    });
+  } catch (_) {}
+
+  // 2. Tunggu sebentar jika klien Supabase/auth session masih proses hidrasi awal
+  let { sbObj, url, anon } = resolveSupabaseCredentials();
+  if (!sbObj) {
+    for (let i = 0; i < 12; i++) {
+      await new Promise((r) => setTimeout(r, 150));
+      ({ sbObj, url, anon } = resolveSupabaseCredentials());
+      if (sbObj) break;
+    }
   }
 
-    const { sbObj, url, anon } = resolveSupabaseCredentials();
   let userJwt = getActiveUserAccessToken();
   if (sbObj && sbObj.auth && typeof sbObj.auth.getSession === "function") {
     try {
@@ -974,48 +991,61 @@
       if (tok) userJwt = tok;
     } catch (_) {}
   }
+
   let rows = [];
+  if (sbObj && typeof sbObj.from === "function") {
+    try {
+      const { data, error } = await sbObj.from("ai_keys").select("*").limit(50);
+      if (!error && Array.isArray(data) && data.length) rows = data;
+    } catch (_) {}
+  }
 
-    if (sbObj) {
-      try {
-        const { data, error } = await sbObj.from("ai_keys").select("*");
-        if (!error && Array.isArray(data) && data.length) rows = data;
-      } catch (_) {}
-    }
-
-    if (!rows.length && url && anon) {
+  if (!rows.length && url && anon) {
+    const bearers = [userJwt, anon.startsWith("eyJ") ? anon : ""].filter(Boolean);
+    for (const bearer of bearers.length ? bearers : [""]) {
       try {
         const headers = { apikey: anon, Accept: "application/json" };
-        const bearer = userJwt || (anon.startsWith("eyJ") ? anon : "");
-        if (bearer) headers.Authorization = `Bearer ${bearer}`;
-        const res = await fetch(`${url.replace(/\/$/, "")}/rest/v1/ai_keys?select=*`, { headers });
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data)) rows = data;
+        if (bearer) headers.Authorization = "Bearer " + bearer;
+        const r = await fetch(url.replace(/\/+$/, "") + "/rest/v1/ai_keys?select=*", { headers });
+        if (r.ok) {
+          const data = await r.json();
+          if (Array.isArray(data) && data.length) {
+            rows = data;
+            break;
+          }
         }
       } catch (_) {}
     }
+  }
 
-    pools.totalRows = rows.length;
-
-    for (const row of rows) {
-      for (const [, val] of Object.entries(row)) {
-        const strVal = String(val || "").trim();
-        if (!strVal) continue;
-        if (/^https:\/\/[a-z0-9.-]+(?:workers\.dev|vercel\.app|onrender\.com|supabase\.co\/functions\/v1)\S*$/i.test(strVal)) {
-          pushUnique(pools.nvidiaProxies, strVal.replace(/\/+$/, ""));
-        }
-        if (/^nvidia\/[a-z0-9._-]+$/i.test(strVal) && !/llama-3\.3-70b-instruct/i.test(strVal)) {
-          pushUnique(pools.nvidiaModelsFromDb, strVal);
-        }
-        if (strVal.startsWith("nvapi-") && strVal.length >= 25) {
-          pushUnique(pools.nvidia, strVal);
-        }
+  pools.totalRows = rows.length;
+  for (const row of rows) {
+    for (const [, val] of Object.entries(row || {})) {
+      const strVal = String(val || "").trim();
+      if (!strVal) continue;
+      if (/^https:\/\/[a-z0-9.-]+(?:workers\.dev|vercel\.app|onrender\.com|supabase\.co\/functions\/v1)\S*$/i.test(strVal)) {
+        pushUnique(pools.nvidiaProxies, strVal.replace(/\/+$/, ""));
+      }
+      if (/^nvidia\/[a-z0-9._-]+$/i.test(strVal) && !/(llama-3\.3|super-120b-a12b|nano-30b-a3b$)/i.test(strVal)) {
+        pushUnique(pools.nvidiaModelsFromDb, strVal);
+      }
+      const keyMatch = strVal.match(/nvapi-[A-Za-z0-9_-]{16,}/);
+      if (keyMatch) {
+        pushUnique(pools.nvidia, keyMatch[0]);
       }
     }
-
-    return pools;
   }
+
+  if (pools.nvidia.length > 0) {
+    try {
+      localStorage.setItem("gf_nvapi_vault_v1", pools.nvidia[0]);
+      sessionStorage.setItem("gf_nvapi_key", pools.nvidia[0]);
+      window.NVAPI_KEY = pools.nvidia[0];
+    } catch (_) {}
+  }
+
+  return pools;
+}
 
   function flushQuoteDomPaints() {
     paintTimer = null;
@@ -1547,80 +1577,87 @@
   }
 
   async function runNvidiaDomainTask(domainKey, pools, systemPrompt, userPrompt, maxTokens = 1200) {
-    let lastErr = "Key nvapi- belum ditemukan di tabel ai_keys";
-    const nimTarget = "https://integrate.api.nvidia.com/v1/chat/completions";
-    const { anon: sbAnon } = resolveSupabaseCredentials();
+  let lastErr = "Key nvapi- belum ditemukan di tabel ai_keys";
+  const nimTarget = "https://integrate.api.nvidia.com/v1/chat/completions";
+  const { anon: sbAnon } = resolveSupabaseCredentials();
 
-    const endpoints = Array.from(
-      new Set([...(Array.isArray(pools.nvidiaProxies) ? pools.nvidiaProxies : []), nimTarget])
-    );
-    const candidates = Array.from(new Set([
-    ...getDomainModelCandidates(domainKey, pools.nvidiaModelsFromDb).slice(0, 2),
-    "nvidia/llama-3.3-nemotron-super-49b-v1.5"
-  ]));
+  const endpoints = Array.from(
+    new Set([...(Array.isArray(pools.nvidiaProxies) ? pools.nvidiaProxies : []), nimTarget])
+  );
+  const candidates = Array.from(
+    new Set([
+      ...getDomainModelCandidates(domainKey, pools.nvidiaModelsFromDb).slice(0, 2),
+      "nvidia/nemotron-3.5-super-v1-120b-a12b",
+      "nvidia/nemotron-3-ultra-550b-a55b"
+    ])
+  );
 
-    const hasClientKeys = Array.isArray(pools.nvidia) && pools.nvidia.length > 0;
-  const effectiveKeys = hasClientKeys ? pools.nvidia : ["WORKER_PROXY_ONLY"];
-  for (const apiKey of effectiveKeys) {
-      for (const model of candidates) {
-        for (const ep of endpoints) {
-          try {
-        if (apiKey === "WORKER_PROXY_ONLY" && ep.includes("integrate.api.nvidia.com")) continue;
-            const headers = {
-              ...(String(apiKey).startsWith("nvapi-") ? { Authorization: `Bearer ${apiKey}` } : {}),
-              "Content-Type": "application/json",
-            };
-            if (ep.includes(".supabase.co/functions/") && sbAnon) {
-              headers.apikey = sbAnon;
-            }
+  if (!Array.isArray(pools.nvidia) || !pools.nvidia.length) {
+    return { ok: false, error: lastErr };
+  }
 
-            const nimCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-        const nimTimer = nimCtrl ? setTimeout(() => nimCtrl.abort(), 22000) : null;
-        const res = await fetch(ep, {
-          signal: nimCtrl ? nimCtrl.signal : undefined,
-              method: "POST",
-              headers,
-              body: JSON.stringify({
-                model,
-                messages: [
-                  { role: "system", content: systemPrompt },
-                  { role: "user", content: userPrompt },
-                ],
-                temperature: 0.2,
-                max_tokens: maxTokens,
-              }),
-            });
-
-            if (!res.ok) {
-              lastErr = `HTTP ${res.status}`;
-              if (res.status === 404 || res.status === 410) {
-                deadSlugCache.add(model);
-                break;
-              }
-              continue;
-            }
-
-            const json = await res.json();
-            const rawText = json.choices?.[0]?.message?.content?.trim() || "";
-            const cleanText = stripThinking(rawText);
-            if (cleanText) {
-              verifiedSlugCache.set(domainKey, model);
-              const shortSlug = model.split("/").pop();
-              return {
-                ok: true,
-                text: cleanText,
-                rawModel: shortSlug,
-                engine: `NVIDIA (${shortSlug})`,
-              };
-            }
-          } catch (_) {
-            lastErr = "Worker NIM gagal dihubungi";
+  for (const apiKey of pools.nvidia) {
+    for (const model of candidates) {
+      if (deadSlugCache.has(model)) continue;
+      for (const ep of endpoints) {
+        try {
+          const headers = {
+            Authorization: "Bearer " + apiKey,
+            "Content-Type": "application/json"
+          };
+          if (ep.includes(".supabase.co/functions/") && sbAnon) {
+            headers.apikey = sbAnon;
           }
+
+          const nimCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+          const nimTimer = nimCtrl ? setTimeout(() => nimCtrl.abort(), 24000) : null;
+          const res = await fetch(ep, {
+            signal: nimCtrl ? nimCtrl.signal : undefined,
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              model,
+              messages: [
+                { role: "system", content: systemPrompt },
+                { role: "user", content: userPrompt }
+              ],
+              temperature: 0.2,
+              max_tokens: maxTokens
+            })
+          });
+          if (nimTimer) clearTimeout(nimTimer);
+
+          if (!res.ok) {
+            lastErr = "HTTP " + res.status;
+            if (res.status === 404 || res.status === 410) {
+              deadSlugCache.add(model);
+              break;
+            }
+            continue;
+          }
+
+          const json = await res.json();
+          const rawText = (json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content || "").trim();
+          const cleanText = stripThinking(rawText);
+          if (cleanText) {
+            verifiedSlugCache.set(domainKey, model);
+            const shortSlug = model.split("/").pop();
+            return {
+              ok: true,
+              text: cleanText,
+              rawModel: shortSlug,
+              engine: "NVIDIA (" + shortSlug + ")"
+            };
+          }
+        } catch (_) {
+          lastErr = "Timeout / Koneksi NIM";
         }
       }
     }
-    return { ok: false, error: lastErr };
   }
+
+  return { ok: false, error: lastErr };
+}
 
   function buildSmartOfflineFallback(feeds, domainKey) {
     const topMacro = feeds.macroItems[0];
@@ -1717,13 +1754,15 @@
     const __slotObj = (typeof getWib2HoursSlot === "function") ? getWib2HoursSlot() : { slotKey: "" };
   const __savedSlot = state.slotKey || (() => { try { return localStorage.getItem("gfxc_last_auto2h_slot") || ""; } catch (_) { return ""; } })();
   const __isCleanSlides = Array.isArray(state.aiSlides) && state.aiSlides.length === 4 && !/belum ditemukan|Smart Fallback/i.test(JSON.stringify(state.aiSlides));
-  if (
-    !force &&
-    __isCleanSlides &&
+  const __slotNow = getWib2HoursSlot().slotKey;
+  const __locked2h =
     state.lastUpdatedTs &&
     Date.now() - state.lastUpdatedTs < TWO_HOURS_MS &&
-    (!__slotObj.slotKey || __savedSlot === __slotObj.slotKey)
-  ) {
+    state.slotKey === __slotNow &&
+    Array.isArray(state.aiSlides) &&
+    state.aiSlides.length === 4 &&
+    !/belum ditemukan|Smart Fallback/i.test(JSON.stringify(state.aiSlides));
+  if (!force && __locked2h) {
     renderCarouselContent();
     return;
   }
@@ -2147,11 +2186,15 @@ ATURAN WAJIB:
       scheduleSyncFlushLayout();
 
       if (newsPanel.offsetParent !== null) {
-        const __activeSlotNow = (typeof getWib2HoursSlot === "function") ? getWib2HoursSlot().slotKey : "";
-    const __hasValidSlotCache = state.lastUpdatedTs && (Date.now() - state.lastUpdatedTs < TWO_HOURS_MS) && (!__activeSlotNow || state.slotKey === __activeSlotNow) && !/belum ditemukan|Smart Fallback/i.test(JSON.stringify(state.aiSlides || []));
+        const __activeSlotNow = getWib2HoursSlot().slotKey;
+    const __hasValidSlotCache =
+      state.lastUpdatedTs &&
+      Date.now() - state.lastUpdatedTs < TWO_HOURS_MS &&
+      state.slotKey === __activeSlotNow &&
+      !/belum ditemukan|Smart Fallback/i.test(JSON.stringify(state.aiSlides || []));
     if (!__hasValidSlotCache) {
-          runHourlyAllNvidiaUpdate(false);
-        }
+      runHourlyAllNvidiaUpdate(false);
+    }
       }
     } finally {
       isMounting = false;
