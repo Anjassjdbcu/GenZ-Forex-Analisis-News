@@ -83,18 +83,7 @@ function initLenis() {
   }
 }
 
-function animateSectionCards(sectionEl) {
-  if (!sectionEl) return;
-  const cards = sectionEl.querySelectorAll('.anim-card');
-  if (typeof window.gsap !== 'undefined' && cards.length > 0) {
-    window.gsap.killTweensOf(cards);
-    window.gsap.fromTo(
-      cards,
-      { opacity: 0, y: 18, scale: 0.97 },
-      { opacity: 1, y: 0, scale: 1, duration: 0.11, stagger: 0.055, ease: 'power3.out', clearProps: 'transform' }
-    );
-  }
-}
+
 
 const pillState = { centerX: 44, scaleX: 1, scaleY: 1 };
 
@@ -114,104 +103,187 @@ window.setTheme = function(themeName, silent = false) { if (themeName === 'light
   if (!silent) playWaterDroplet(chosen === 'aurora' ? 150 : chosen === 'light' ? 85 : 30);
 };
 
-function renderFloatingPill() {
-      /* PURGE_PILL_TEXT_AND_ICON */
-      const __pill = document.getElementById('liquidPill');
-      if (__pill) {
-        __pill.querySelectorAll('svg, i, img, span, small, label, button, a, p, div').forEach((__el) => {
-          if (!__el.classList.contains('pill-specular') && !__el.classList.contains('pill-highlight') && !__el.classList.contains('liquid-specular')) {
-            __el.remove();
-          }
-        });
-        Array.from(__pill.childNodes).forEach((__n) => {
-          if (__n.nodeType === 3) __n.remove();
-        });
-      }
-      const dock = document.getElementById('liquidDock');
-      const pill = document.getElementById('liquidPill');
-      if (!dock || !pill) return;
-      if (pill.childNodes.length > 0) {
-        Array.from(pill.childNodes).forEach((n) => {
-          if (n.nodeType === 3 || (n.nodeType === 1 && !n.classList.contains('pill-specular') && !n.classList.contains('pill-highlight'))) {
-            n.remove();
-          }
-        });
-      }
-      const items = Array.from(dock.querySelectorAll('button, a, [data-tab]')).filter((el) => {
-        const style = window.getComputedStyle(el);
-        return style.display !== 'none' && el.offsetParent !== null;
-      });
-      const count = Math.max(items.length, 1);
-      const dockRect = dock.getBoundingClientRect();
-      const innerW = Math.max((dockRect.width || dock.clientWidth || 320) - 8, 54);
-      const slotW = innerW / count;
-      const pillW = Math.max(46, Math.min(slotW - 4, 72));
-      const tx = 4 + (pillState.centerX || 0) - pillW / 2;
-      pill.style.width = pillW.toFixed(1) + 'px';
-      pill.style.transform = 'translate3d(' + tx.toFixed(1) + 'px, 0, 0) scale(' + (pillState.scaleX || 1).toFixed(3) + ', ' + (pillState.scaleY || 1).toFixed(3) + ')';
-    }
 
-function highlightFloatingTab(activeIdx, lifting = false) {
-  TABS.forEach((tab, i) => {
-    const btn = document.getElementById(`nav-${tab}`);
-    if (!btn) return;
-    const active = i === activeIdx;
-    btn.classList.toggle('is-active', active);
-    if (typeof window.gsap !== 'undefined') {
-      window.gsap.to(btn, {
-        y: active ? (lifting ? -4 : -2.5) : 0,
-        scale: active ? (lifting ? 1.11 : 1.06) : 1,
-        duration: 0.28,
-        ease: 'power2.out',
-        overwrite: 'auto'
-      });
-    }
-  });
-}
 
-function animatePillToIndex(index, elastic = true) {
-      const dock = document.getElementById('liquidDock');
-      const pill = document.getElementById('liquidPill');
-      if (!dock) return;
-      const items = Array.from(dock.querySelectorAll('button, a, [data-tab]')).filter((el) => {
-        const style = window.getComputedStyle(el);
-        return style.display !== 'none' && el.offsetParent !== null;
-      });
-      const safeIdx = Math.max(0, Math.min(Number(index) || 0, Math.max(items.length - 1, 0)));
-      const targetBtn = items[safeIdx];
-      let targetX = slotCenterFallback(safeIdx, items.length, dock);
-      if (targetBtn) {
-        const dockRect = dock.getBoundingClientRect();
-        const btnRect = targetBtn.getBoundingClientRect();
-        if (btnRect.width > 0 && dockRect.width > 0) {
-          targetX = (btnRect.left - dockRect.left - 4) + btnRect.width / 2;
-        }
-      }
-      if (typeof window.gsap !== 'undefined' && elastic && pill) {
-        window.gsap.killTweensOf(pillState);
-        window.gsap.to(pillState, {
-          centerX: targetX,
-          duration: 0.42,
-          ease: 'power3.out',
-          onUpdate: renderFloatingPill
-        });
-        window.gsap.fromTo(
-          pillState,
-          { scaleX: 1.08, scaleY: 0.96 },
-          { scaleX: 1, scaleY: 1, duration: 0.36, ease: 'power2.out', onUpdate: renderFloatingPill }
-        );
-      } else {
-        pillState.centerX = targetX;
-        pillState.scaleX = 1;
-        pillState.scaleY = 1;
-        renderFloatingPill();
-      }
-    }
+
+
+
     function slotCenterFallback(idx, count, dock) {
       const w = Math.max(((dock && (dock.getBoundingClientRect().width || dock.clientWidth)) || 320) - 8, 54);
       const slotW = w / Math.max(count || 1, 1);
       return idx * slotW + slotW / 2;
     }
+
+/* === IOS LIQUID GLASS FLUID SPRING ENGINE === */
+const iosLiquid = {
+  currentX: 0,
+  targetX: 0,
+  velocityX: 0,
+  scaleX: 1,
+  scaleY: 1,
+  skewX: 0,
+  pressScale: 1,
+  sheenPct: 50,
+  rafId: null,
+  initialized: false
+};
+
+function getLiquidSlotGeometry(idx) {
+  const dock = document.getElementById('liquidDock');
+  const count = (typeof TABS !== 'undefined' && Array.isArray(TABS)) ? TABS.length : 7;
+  const rectW = (dock && (dock.getBoundingClientRect().width || dock.clientWidth)) || 320;
+  const innerW = Math.max(220, rectW - 10);
+  const slotW = innerW / Math.max(count, 1);
+  const clampedIdx = Math.max(0, Math.min(count - 1, idx));
+  return {
+    dock,
+    rectW,
+    slotW,
+    centerX: 5 + clampedIdx * slotW + slotW / 2
+  };
+}
+
+function paintIosLiquidPill() {
+  const pill = document.getElementById('liquidPill');
+  const dock = document.getElementById('liquidDock');
+  if (!pill || !dock) return;
+  const count = (typeof TABS !== 'undefined' && Array.isArray(TABS)) ? TABS.length : 7;
+  const rectW = dock.getBoundingClientRect().width || dock.clientWidth || 320;
+  const innerW = Math.max(220, rectW - 10);
+  const slotW = innerW / Math.max(count, 1);
+  const pillW = Math.max(40, slotW - 2);
+  const leftPx = iosLiquid.currentX - pillW / 2;
+
+  pill.style.width = pillW.toFixed(2) + 'px';
+  pill.style.left = '0px';
+  pill.style.transform =
+    'translate3d(' + leftPx.toFixed(2) + 'px, 0, 0) ' +
+    'scale(' + (iosLiquid.scaleX * iosLiquid.pressScale).toFixed(4) + ', ' + (iosLiquid.scaleY * iosLiquid.pressScale).toFixed(4) + ') ' +
+    'skewX(' + iosLiquid.skewX.toFixed(2) + 'deg)';
+  pill.style.setProperty('--pill-sheen-x', iosLiquid.sheenPct.toFixed(1) + '%');
+
+  // Efek lensa pembesar real-time pada ikon di bawah tetesan kaca
+  const tabs = dock.querySelectorAll('.liquid-tab');
+  tabs.forEach((btn, i) => {
+    const tabCenter = 5 + i * slotW + slotW / 2;
+    const dist = Math.abs(iosLiquid.currentX - tabCenter);
+    const proximity = Math.max(0, 1 - dist / (slotW * 0.92));
+    const icon = btn.querySelector('svg, i');
+    const label = btn.querySelector('span');
+    if (icon) {
+      const s = 0.96 + proximity * 0.15;
+      const y = -proximity * 1.8;
+      icon.style.transform = 'translate3d(0, ' + y.toFixed(2) + 'px, 0) scale(' + s.toFixed(3) + ')';
+    }
+    if (label) {
+      const ls = 0.98 + proximity * 0.04;
+      label.style.transform = 'scale(' + ls.toFixed(3) + ')';
+    }
+  });
+}
+
+function stepIosLiquidSpring() {
+  const dock = document.getElementById('liquidDock');
+  const rectW = (dock && (dock.getBoundingClientRect().width || dock.clientWidth)) || 320;
+  const dx = iosLiquid.targetX - iosLiquid.currentX;
+
+  // Konstanta viskositas encer khas iOS Liquid Glass
+  const stiffness = iosLiquid.isDragging ? 0.34 : 0.21;
+  const damping = iosLiquid.isDragging ? 0.68 : 0.73;
+
+  iosLiquid.velocityX = (iosLiquid.velocityX + dx * stiffness) * damping;
+  iosLiquid.currentX += iosLiquid.velocityX;
+
+  const speed = Math.abs(iosLiquid.velocityX);
+  const stretch = Math.min(0.36, speed * 0.015);
+  const targetScaleX = 1 + stretch;
+  const targetScaleY = 1 / Math.sqrt(targetScaleX);
+  const targetSkew = Math.max(-7.5, Math.min(7.5, -iosLiquid.velocityX * 0.18));
+
+  iosLiquid.scaleX += (targetScaleX - iosLiquid.scaleX) * 0.38;
+  iosLiquid.scaleY += (targetScaleY - iosLiquid.scaleY) * 0.38;
+  iosLiquid.skewX += (targetSkew - iosLiquid.skewX) * 0.35;
+
+  const baseSheen = Math.max(12, Math.min(88, (iosLiquid.currentX / Math.max(1, rectW)) * 100));
+  const velShift = Math.max(-24, Math.min(24, iosLiquid.velocityX * 1.1));
+  iosLiquid.sheenPct = Math.max(8, Math.min(92, baseSheen + velShift));
+
+  paintIosLiquidPill();
+
+  const settled =
+    !iosLiquid.isDragging &&
+    Math.abs(dx) < 0.12 &&
+    speed < 0.08 &&
+    Math.abs(iosLiquid.scaleX - 1) < 0.004 &&
+    Math.abs(iosLiquid.pressScale - 1) < 0.004;
+
+  if (settled) {
+    iosLiquid.currentX = iosLiquid.targetX;
+    iosLiquid.velocityX = 0;
+    iosLiquid.scaleX = 1;
+    iosLiquid.scaleY = 1;
+    iosLiquid.skewX = 0;
+    iosLiquid.pressScale = 1;
+    paintIosLiquidPill();
+    iosLiquid.rafId = null;
+    return;
+  }
+  iosLiquid.rafId = requestAnimationFrame(stepIosLiquidSpring);
+}
+
+function kickIosLiquidSpring() {
+  if (!iosLiquid.rafId) {
+    iosLiquid.rafId = requestAnimationFrame(stepIosLiquidSpring);
+  }
+}
+
+function renderFloatingPill() {
+  paintIosLiquidPill();
+}
+
+function animatePillToIndex(idx, animate = true) {
+  const geo = getLiquidSlotGeometry(idx);
+  iosLiquid.targetX = geo.centerX;
+  if (!animate || !iosLiquid.initialized) {
+    iosLiquid.currentX = geo.centerX;
+    iosLiquid.velocityX = 0;
+    iosLiquid.scaleX = 1;
+    iosLiquid.scaleY = 1;
+    iosLiquid.skewX = 0;
+    iosLiquid.initialized = true;
+    paintIosLiquidPill();
+    return;
+  }
+  kickIosLiquidSpring();
+}
+
+function highlightFloatingTab(idx, isDragging = false) {
+  const dock = document.getElementById('liquidDock');
+  if (!dock) return;
+  const tabs = dock.querySelectorAll('.liquid-tab');
+  tabs.forEach((btn, i) => {
+    btn.classList.toggle('is-active', i === idx);
+    btn.classList.toggle('is-hover-glass', isDragging && i === idx);
+  });
+}
+
+function animateSectionCards(sectionEl) {
+  if (!sectionEl) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  sectionEl.style.willChange = 'transform, opacity';
+  sectionEl.style.opacity = '0.92';
+  sectionEl.style.transform = 'translate3d(0, 6px, 0) scale(0.995)';
+  requestAnimationFrame(() => {
+    sectionEl.style.transition = 'transform 190ms cubic-bezier(0.22, 1, 0.36, 1), opacity 170ms cubic-bezier(0.22, 1, 0.36, 1)';
+    sectionEl.style.opacity = '1';
+    sectionEl.style.transform = 'translate3d(0, 0, 0) scale(1)';
+    setTimeout(() => {
+      sectionEl.style.willChange = 'auto';
+      sectionEl.style.transition = '';
+      sectionEl.style.transform = '';
+    }, 210);
+  });
+}
 
 window.switchTab = function(selectedTab, animateCards = true, playSound = true) {
     /* CLEAN_PROFIL_SWITCH */
@@ -263,28 +335,32 @@ function initLiquidDock() {
 
   const updateFromPointer = (clientX, velocity = 0, isInitial = false) => {
     const rect = dock.getBoundingClientRect();
-    const slotW = (rect.width - 10) / TABS.length;
+    const count = TABS.length;
+    const slotW = (rect.width - 10) / count;
     const clampedCenter = Math.max(5 + slotW * 0.5, Math.min(rect.width - 5 - slotW * 0.5, clientX - rect.left));
-    const hoverIdx = Math.max(0, Math.min(TABS.length - 1, Math.floor((clampedCenter - 5) / slotW)));
+    const hoverIdx = Math.max(0, Math.min(count - 1, Math.floor((clampedCenter - 5) / slotW)));
+
+    iosLiquid.isDragging = true;
+    iosLiquid.targetX = clampedCenter;
+    iosLiquid.pressScale = 0.955;
+    if (velocity) {
+      iosLiquid.velocityX += velocity * 0.25;
+    }
+    kickIosLiquidSpring();
 
     if (isInitial || hoverIdx !== activeIdx) {
-      playWaterRipple(hoverIdx);
+      if (typeof playWaterRipple === 'function') playWaterRipple(hoverIdx);
       activeIdx = hoverIdx;
       highlightFloatingTab(hoverIdx, true);
     }
-
-    const stretch = Math.min(0.24, Math.abs(velocity) * 0.01);
-    if (typeof window.gsap !== 'undefined') window.gsap.killTweensOf(pillState);
-    pillState.centerX = clampedCenter;
-    pillState.scaleX = 1.1 + stretch;
-    pillState.scaleY = 0.96;
-    renderFloatingPill();
   };
 
   dock.addEventListener('pointerdown', (e) => {
     dragging = true;
     lastX = e.clientX;
-    dock.setPointerCapture(e.pointerId);
+    if (dock.setPointerCapture) {
+      try { dock.setPointerCapture(e.pointerId); } catch (_) {}
+    }
     updateFromPointer(e.clientX, 0, true);
   });
 
@@ -298,6 +374,8 @@ function initLiquidDock() {
   const finishDrag = () => {
     if (!dragging) return;
     dragging = false;
+    iosLiquid.isDragging = false;
+    iosLiquid.pressScale = 1;
     window.switchTab(TABS[activeIdx], true, true);
   };
 

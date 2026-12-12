@@ -328,3 +328,177 @@
 @media (prefers-reduced-motion: reduce) {
   .gf-radar-sweep { animation: none !important; }
 }
+
+/* === IOS LIQUID GLASS DOCK & FLUID UI POLISH === */
+.liquid-dock-wrap {
+  position: fixed;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  left: 12px;
+  right: 12px;
+  z-index: 60;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+}
+
+#liquidDock.liquid-dock {
+  pointer-events: auto;
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  height: 64px;
+  padding: 5px;
+  border-radius: 999px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.06) 45%,
+    rgba(255, 255, 255, 0.10) 100%
+  );
+  backdrop-filter: blur(28px) saturate(210%) brightness(1.08);
+  -webkit-backdrop-filter: blur(28px) saturate(210%) brightness(1.08);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow:
+    0 16px 38px -8px rgba(0, 0, 0, 0.52),
+    0 2px 8px rgba(0, 0, 0, 0.22),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.45),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.12);
+}
+
+[data-theme="sunset"] #liquidDock.liquid-dock {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(255, 248, 242, 0.42) 55%,
+    rgba(255, 255, 255, 0.52) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.78);
+  box-shadow:
+    0 14px 32px -8px rgba(120, 53, 15, 0.22),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.92),
+    inset 0 -1.5px 2px rgba(251, 146, 60, 0.16);
+}
+
+[data-theme="cyberpunk"] #liquidDock.liquid-dock {
+  background: linear-gradient(
+    180deg,
+    rgba(34, 211, 238, 0.14) 0%,
+    rgba(15, 23, 42, 0.62) 55%,
+    rgba(244, 114, 182, 0.12) 100%
+  );
+  border-color: rgba(103, 232, 249, 0.36);
+}
+
+/* Tetesan Kaca Cair iOS (Encer, Mengkilap, Pembiasan Lensa) */
+#liquidPill.liquid-pill {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 1;
+  transform-origin: center center;
+  will-change: transform, width;
+  transition: none !important;
+  background: radial-gradient(
+    130% 115% at var(--pill-sheen-x, 50%) 10%,
+    rgba(255, 255, 255, 0.56) 0%,
+    rgba(255, 255, 255, 0.20) 46%,
+    rgba(255, 255, 255, 0.07) 82%,
+    rgba(255, 255, 255, 0.18) 100%
+  );
+  backdrop-filter: blur(10px) saturate(220%) brightness(1.16);
+  -webkit-backdrop-filter: blur(10px) saturate(220%) brightness(1.16);
+  border: 1px solid rgba(255, 255, 255, 0.52);
+  box-shadow:
+    0 6px 18px -2px rgba(0, 0, 0, 0.28),
+    inset 0 2px 2.5px rgba(255, 255, 255, 0.90),
+    inset 0 -2px 3px rgba(255, 255, 255, 0.22),
+    inset 1.5px 0 2px rgba(255, 255, 255, 0.44),
+    inset -1.5px 0 2px rgba(255, 255, 255, 0.44);
+}
+
+[data-theme="sunset"] #liquidPill.liquid-pill {
+  background: radial-gradient(
+    130% 115% at var(--pill-sheen-x, 50%) 10%,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(255, 255, 255, 0.72) 52%,
+    rgba(255, 247, 237, 0.55) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 6px 16px -2px rgba(180, 83, 9, 0.18),
+    inset 0 2px 3px rgba(255, 255, 255, 1),
+    inset 0 -1.5px 2px rgba(251, 146, 60, 0.22);
+}
+
+/* Item Tab di Dalam Liquid Dock (Bebas Benturan CSS :active) */
+#liquidDock .liquid-tab {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: transparent !important;
+  border: none !important;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease !important;
+}
+
+#liquidDock .liquid-tab:active {
+  transform: none !important;
+}
+
+#liquidDock .liquid-tab svg,
+#liquidDock .liquid-tab i {
+  width: 19px;
+  height: 19px;
+  will-change: transform;
+  transition: stroke-width 150ms ease, filter 160ms ease;
+}
+
+#liquidDock .liquid-tab span {
+  font-size: 9.5px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  will-change: transform;
+  transition: font-weight 140ms ease, opacity 160ms ease;
+}
+
+#liquidDock .liquid-tab.is-active svg,
+#liquidDock .liquid-tab.is-hover-glass svg {
+  filter: drop-shadow(0 2px 6px rgba(255, 255, 255, 0.32));
+}
+
+/* Penghalusan Kartu & Kontrol UI Umum (GPU Composite Only) */
+.card,
+.glass-card,
+[class*="rounded-2xl"],
+[class*="rounded-xl"] {
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #liquidPill.liquid-pill,
+  #liquidDock .liquid-tab svg,
+  #liquidDock .liquid-tab span,
+  section[id^="view-"] {
+    transition: none !important;
+    animation: none !important;
+  }
+}
