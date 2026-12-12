@@ -673,9 +673,9 @@ body.theme-glitch #view-profil {
 .gfxc-x8-banner {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
-  min-height: 170px;
-  max-height: 304px;
+  aspect-ratio: 3.4 / 1;
+  min-height: 88px;
+  max-height: 112px;
   border-radius: 0;
   overflow: hidden;
   background: var(--pf-banner-bg);
@@ -864,8 +864,8 @@ body.theme-glitch #view-profil {
 
 .gfxc-wa-hub-row {
   width: 100%;
-  min-height: 40px;
-  padding: 5px 0;
+  min-height: 44px;
+  padding: 6px 0;
   display: flex;
   align-items: center;
   gap: 12px;
