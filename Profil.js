@@ -40,7 +40,7 @@
     if (!cred || !cred.rawId) throw new Error("Kredensial tidak diterima.");
     const pub = cred.response && cred.response.getPublicKey && cred.response.getPublicKey() ? bufToB64u(cred.response.getPublicKey()) : "";
     const now = typeof formatTanggalIndo === "function" ? formatTanggalIndo(new Date()) : new Date().toLocaleString("id-ID");
-    const rec = { id: "pk-" + Date.now(), credentialId: bufToB64u(cred.rawId), publicKey: pub, rpId, alg: "ES256", isReal: true, verifiedCount: 1, label: /Android/i.test(navigator.userAgent) ? "Pengelola Sandi Google (Android)" : "Kunci Biometrik Perangkat", createdAt: now, lastUsedAt: now };
+    const rec = { id: "pk-" + Date.now(), credentialId: bufToB64u(cred.rawId), publicKey: pub, rpId, alg: "ES256", isReal: true, verifiedCount: 1, label: "Google Password Manager", createdAt: now, lastUsedAt: now };
     const next = (u.passkeys || []).filter(p => p && p.isReal).concat([rec]);
     saveLocalProfile({ passkeys: next });
     await syncPkSupabase(next);
@@ -730,9 +730,12 @@
   /* ===== SUBPAGE: PASSKEY ===== */
   function renderPasskeyMarkup(u) {
   const keys = (u.passkeys || []).filter(p => p && p.isReal && p.credentialId);
-  const badge = isWebAuthnSupported() ? '<div class="gfxc-wa-pk-status is-ok">&#10003; WebAuthn siap di ' + escapeHtml(location.hostname) + '</div>' : '<div class="gfxc-wa-pk-status is-warn">! Wajib HTTPS</div>';
-  const rows = !keys.length ? '<div class="gfxc-wa-pk-empty">Belum ada Passkey. Ketuk <strong>Tambah passkey</strong> di atas.</div>' : keys.map(p => '<div class="gfxc-wa-pk-card"><div class="gfxc-wa-pk-top"><div class="gfxc-wa-pk-info"><strong>' + escapeHtml(p.label) + '</strong><small>Dibuat: ' + escapeHtml(p.createdAt) + ' &bull; Dipakai: ' + (p.verifiedCount || 1) + 'x</small><code class="gfxc-wa-pk-id">ID: ' + escapeHtml(p.credentialId.slice(0, 14)) + '...</code></div></div><div class="gfxc-wa-pk-actions"><button type="button" class="gfxc-wa-pk-test-btn" data-test-passkey="' + escapeHtml(p.credentialId) + '">Uji Biometrik</button><button type="button" class="gfxc-wa-pk-del-btn" data-del-passkey="' + escapeHtml(p.id) + '">Hapus</button></div></div>').join("");
-  return '<div class="gfxc-wa-detail-view gfxc-subview-enter">' + renderWaTopbar("Passkey", "back-security", "") + '<div class="gfxc-wa-scroll-body"><div class="gfxc-wa-hero-box"><h3>Kelola passkey Anda</h3><p>Login &amp; amankan akun memakai sidik jari atau kunci layar HP.</p>' + badge + '</div><button type="button" class="gfxc-wa-add-pk-btn" data-action="add-passkey"><span class="gfxc-wa-plus-circle">+</span><span>Tambah passkey</span></button><div class="gfxc-wa-sec-divider"></div><div class="gfxc-wa-sec-label">Passkey terdaftar (' + keys.length + ')</div>' + rows + '</div></div>';
+  const rows = !keys.length ? "" : '<div class="gfxc-wa-sec-divider"></div><div class="gfxc-wa-sec-label">Passkey Anda</div>' + keys.map(p => {
+    const label = (!p.label || p.label.includes("Pengelola Sandi")) ? "Google Password Manager" : p.label;
+    const rawDate = String(p.createdAt || "").split("•")[0].trim();
+    return '<div class="gfxc-wa-pk-row"><span class="gfxc-wa-pk-keyico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"></circle><path d="M10.85 12.15L19 4"></path><path d="M18 5l2 2"></path><path d="M15 8l2 2"></path></svg></span><div class="gfxc-wa-pk-body"><strong>' + escapeHtml(label) + '</strong><small>Dibuat pada ' + escapeHtml(rawDate) + '</small></div><div class="gfxc-wa-pk-morewrap"><button type="button" class="gfxc-wa-pk-dots" data-pk-menu="' + escapeHtml(p.id) + '" aria-label="Opsi passkey"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle></svg></button><div class="gfxc-wa-pk-pop" id="pk-pop-' + escapeHtml(p.id) + '" hidden><button type="button" class="gfxc-wa-more-item is-danger" data-del-passkey="' + escapeHtml(p.id) + '">Hapus</button></div></div></div>';
+  }).join("");
+  return '<div class="gfxc-wa-detail-view gfxc-subview-enter">' + renderWaTopbar("Passkey", "back-security", "") + '<div class="gfxc-wa-scroll-body"><div class="gfxc-wa-hero-box"><div class="gfxc-wa-hero-emblem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><circle cx="19" cy="11" r="2.2"></circle><path d="M19 13.2V18h2"></path></svg></div><h3>Kelola passkey Anda</h3><p>Akses GenZ Forex sebagaimana Anda membuka kunci telepon: memakai sidik jari, wajah, atau kunci layar.</p><p class="is-sub">Passkey Anda disimpan dengan aman di pengelola kata sandi. Passkey memungkinkan Anda login lebih cepat saat verifikasi dua langkah aktif.</p></div><button type="button" class="gfxc-wa-add-pk-btn" data-action="add-passkey"><span class="gfxc-wa-plus-circle">+</span><span>Tambah passkey</span></button>' + rows + '</div></div>';
 }
 
   /* ===== SUBPAGE: KATA SANDI & UBAH KATA SANDI ===== */
@@ -1147,7 +1150,20 @@
       });
     }
 
-    sec.querySelectorAll("[data-del-passkey]").forEach(function (btn) {
+    
+  sec.querySelectorAll("[data-pk-menu]").forEach(btn => {
+    btn.onclick = (ev) => {
+      ev.stopPropagation();
+      const target = sec.querySelector("#pk-pop-" + btn.dataset.pkMenu);
+      sec.querySelectorAll(".gfxc-wa-pk-pop").forEach(p => { if (p !== target) p.hidden = true; });
+      if (target) target.hidden = !target.hidden;
+    };
+  });
+  sec.addEventListener("click", (ev) => {
+    if (!ev.target.closest(".gfxc-wa-pk-morewrap")) sec.querySelectorAll(".gfxc-wa-pk-pop").forEach(p => p.hidden = true);
+  });
+
+  sec.querySelectorAll("[data-del-passkey]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         const id = btn.getAttribute("data-del-passkey");
         const nextList = u.passkeys.filter(function (item) { return item.id !== id; });
