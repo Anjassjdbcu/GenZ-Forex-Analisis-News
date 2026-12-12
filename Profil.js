@@ -1,8 +1,9 @@
-/* GenZ Forex Analisis & News — Profil Gaya #8 X-Mobile Cyber-Grid Neon Rim (Full-Bleed 1 Layar) */
+/* GenZ Forex Analisis & News — Profil Gaya #8 X-Mobile Cyber-Grid Neon Rim (Isolated Single-Screen View) */
 (function () {
   "use strict";
 
   const PROFILE_STORAGE_KEY = "gfxc_user_profile_v1";
+  let isProfilTabActive = false;
 
   function escapeHtml(str) {
     return String(str == null ? "" : str)
@@ -32,15 +33,110 @@
     }
   }
 
-  function syncFullBleedState() {
+  function isProtectedChrome(el) {
+    if (!el || el.nodeType !== 1) return true;
+    const id = (el.id || "").toLowerCase();
+    const tag = el.tagName;
+    if (id === "view-profil" || id === "liquiddock" || id === "gfxc-profil-modal" || id === "gfxc-profil-toast") {
+      return true;
+    }
+    if (tag === "HEADER" || tag === "NAV" || tag === "SCRIPT" || tag === "STYLE") {
+      return true;
+    }
+    if (el.closest("#liquidDock") || el.querySelector("#liquidDock")) {
+      return true;
+    }
+    return false;
+  }
+
+  function setProfilActive(active) {
     const sec = document.getElementById("view-profil");
     if (!sec) return;
-    const isVisible = !sec.classList.contains("hidden") && sec.style.display !== "none";
-    document.body.classList.toggle("gfxc-profil-fullbleed", isVisible);
-    let el = sec.parentElement;
-    while (el && el !== document.body && el !== document.documentElement) {
-      el.classList.toggle("gfxc-profil-parent-flush", isVisible);
-      el = el.parentElement;
+
+    isProfilTabActive = Boolean(active);
+    document.body.classList.toggle("gfxc-profil-active", isProfilTabActive);
+    document.body.classList.toggle("gfxc-profil-fullbleed", isProfilTabActive);
+
+    const parent = sec.parentElement;
+    if (parent && parent !== document.body && parent !== document.documentElement) {
+      parent.classList.toggle("gfxc-profil-parent-flush", isProfilTabActive);
+    }
+
+    if (isProfilTabActive) {
+      sec.hidden = false;
+      sec.classList.remove("hidden");
+      sec.classList.add("is-profil-active");
+      sec.style.setProperty("display", "block", "important");
+
+      // Sembunyikan semua tampilan tab lain di kontainer yang sama agar tidak menumpuk
+      if (parent) {
+        Array.from(parent.children).forEach((child) => {
+          if (child === sec || isProtectedChrome(child)) return;
+          if (!child.hasAttribute("data-gfxc-hidden-by-profil")) {
+            child.setAttribute("data-gfxc-prev-display", child.style.display || "");
+            child.setAttribute("data-gfxc-hidden-by-profil", "1");
+          }
+          child.style.setProperty("display", "none", "important");
+        });
+      }
+
+      // Reset scroll ke paling atas agar banner menempel tepat di bawah header GenZ Forex
+      window.scrollTo(0, 0);
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      if (parent) parent.scrollTop = 0;
+    } else {
+      sec.hidden = true;
+      sec.classList.add("hidden");
+      sec.classList.remove("is-profil-active");
+      sec.style.setProperty("display", "none", "important");
+
+      // Kembalikan tampilan tab sebelumnya saat user pindah ke Beranda / Chart / News / dll
+      if (parent) {
+        Array.from(parent.children).forEach((child) => {
+          if (child.hasAttribute("data-gfxc-hidden-by-profil")) {
+            const prev = child.getAttribute("data-gfxc-prev-display");
+            child.removeAttribute("data-gfxc-hidden-by-profil");
+            child.removeAttribute("data-gfxc-prev-display");
+            if (prev) {
+              child.style.display = prev;
+            } else {
+              child.style.removeProperty("display");
+            }
+          }
+        });
+      }
+    }
+  }
+
+  function detectDockTabName(target) {
+    if (!target) return "";
+    const item = target.closest(
+      '#liquidDock [data-tab], #liquidDock [data-view], #liquidDock [data-target], #liquidDock button, #liquidDock a, nav [data-tab], nav [data-view]'
+    );
+    if (!item) return "";
+    const raw =
+      item.getAttribute("data-tab") ||
+      item.getAttribute("data-view") ||
+      item.getAttribute("data-target") ||
+      item.id ||
+      item.textContent ||
+      "";
+    return String(raw).trim().toLowerCase();
+  }
+
+  function syncWithDockState() {
+    const dock = document.getElementById("liquidDock") || document.querySelector("nav");
+    if (!dock) return;
+    const activeItem = dock.querySelector(
+      '.active, [aria-selected="true"], [aria-current="page"], .is-active'
+    );
+    if (!activeItem) return;
+    const label = detectDockTabName(activeItem);
+    if (!label) return;
+    const shouldBeProfil = label.includes("profil");
+    if (shouldBeProfil !== isProfilTabActive) {
+      setProfilActive(shouldBeProfil);
     }
   }
 
@@ -221,17 +317,20 @@
     return overlay;
   }
 
-  async function renderProfilView() {
+  async function renderProfilView(activateAfterRender) {
     let sec = document.getElementById("view-profil");
     if (!sec) {
-      const main = document.querySelector("main") || document.body;
+      const targetParent =
+        (document.getElementById("view-beranda") && document.getElementById("view-beranda").parentElement) ||
+        document.querySelector("main") ||
+        document.body;
       sec = document.createElement("section");
       sec.id = "view-profil";
       sec.className = "hidden";
-      main.appendChild(sec);
+      sec.hidden = true;
+      sec.style.setProperty("display", "none", "important");
+      targetParent.appendChild(sec);
     }
-
-    syncFullBleedState();
 
     const u = await resolveUserData();
     const initials = u.name
@@ -243,7 +342,6 @@
 
     sec.innerHTML = `
       <div class="gfxc-x8-shell">
-        <!-- 1. BANNER FULL-BLEED EDGE-TO-EDGE (#8) -->
         <header class="gfxc-x8-header">
           <div class="gfxc-x8-banner" ${u.coverUrl ? `style="background-image:url('${escapeHtml(u.coverUrl)}')"` : ""}>
             ${
@@ -327,7 +425,6 @@
           </div>
         </header>
 
-        <!-- 2. KARTU-KARTU FULL-WIDTH -->
         <div class="gfxc-x8-cards">
           <article class="gfxc-x8-card">
             <div class="gfxc-x8-card-head">
@@ -458,7 +555,7 @@
     `;
 
     bindProfilEvents(sec, u);
-    syncFullBleedState();
+    setProfilActive(activateAfterRender === true ? true : isProfilTabActive);
     return sec;
   }
 
@@ -485,7 +582,7 @@
             ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
             saveLocalProfile({ avatarUrl: canvas.toDataURL("image/jpeg", 0.85) });
             showToast("Foto profil diperbarui");
-            renderProfilView();
+            renderProfilView(true);
           };
           img.src = String(reader.result || "");
         };
@@ -521,7 +618,7 @@
             ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 720, 240);
             saveLocalProfile({ coverUrl: canvas.toDataURL("image/jpeg", 0.82) });
             showToast("Sampul profil diperbarui");
-            renderProfilView();
+            renderProfilView(true);
           };
           img.src = String(reader.result || "");
         };
@@ -531,7 +628,7 @@
 
     const editBtn = sec.querySelector('[data-action="edit-profile"]');
     if (editBtn) {
-      editBtn.addEventListener("click", () => openEditModal(u, () => renderProfilView()));
+      editBtn.addEventListener("click", () => openEditModal(u, () => renderProfilView(true)));
     }
 
     sec.querySelectorAll("[data-menu]").forEach((btn) => {
@@ -563,7 +660,7 @@
           const next = !u.twoFactor;
           saveLocalProfile({ twoFactor: next });
           showToast(next ? "Autentikasi 2FA diaktifkan" : "Autentikasi 2FA dinonaktifkan");
-          renderProfilView();
+          renderProfilView(true);
         } else if (key === "devices") {
           openSecuritySheet(
             "Perangkat Aktif",
@@ -582,12 +679,12 @@
           const next = !u.privateAccount;
           saveLocalProfile({ privateAccount: next });
           showToast(next ? "Privasi akun diatur ke Privat" : "Privasi akun diatur ke Standar");
-          renderProfilView();
+          renderProfilView(true);
         } else if (key === "notifications") {
           const next = !u.notifications;
           saveLocalProfile({ notifications: next });
           showToast(next ? "Notifikasi diaktifkan" : "Notifikasi disenapkan");
-          renderProfilView();
+          renderProfilView(true);
         }
       });
     });
@@ -607,31 +704,60 @@
     }
   }
 
-  function watchViewVisibility() {
-    const sec = document.getElementById("view-profil");
-    if (!sec || sec._gfxcObserver) return;
-    const obs = new MutationObserver(() => syncFullBleedState());
-    obs.observe(sec, { attributes: true, attributeFilter: ["class", "style"] });
-    sec._gfxcObserver = obs;
-    syncFullBleedState();
+  function installNavigationBridge() {
+    document.addEventListener(
+      "click",
+      (e) => {
+        const label = detectDockTabName(e.target);
+        if (!label) return;
+        if (label.includes("profil")) {
+          setProfilActive(true);
+        } else {
+          setProfilActive(false);
+        }
+      },
+      true
+    );
+
+    const dock = document.getElementById("liquidDock");
+    if (dock && !dock._gfxcDockObs) {
+      const obs = new MutationObserver(() => syncWithDockState());
+      obs.observe(dock, { subtree: true, attributes: true, attributeFilter: ["class", "aria-selected", "aria-current"] });
+      dock._gfxcDockObs = obs;
+    }
   }
 
   function bootProfil() {
-    renderProfilView().then(() => watchViewVisibility());
-    document.addEventListener("click", () => setTimeout(syncFullBleedState, 0), true);
+    const startActive =
+      window.location.hash.toLowerCase().includes("profil") ||
+      Boolean(
+        document.querySelector(
+          '#liquidDock [data-tab="profil"].active, #liquidDock [data-view="profil"].active'
+        )
+      );
+
+    renderProfilView(startActive).then(() => {
+      installNavigationBridge();
+      syncWithDockState();
+    });
+
     if (window.GenZHub && typeof window.GenZHub.register === "function") {
       window.GenZHub.register("profil", {
-        ensureView: renderProfilView,
-        refresh: renderProfilView
+        ensureView: () => renderProfilView(true),
+        refresh: () => renderProfilView(isProfilTabActive),
+        show: () => setProfilActive(true),
+        hide: () => setProfilActive(false)
       });
     }
   }
 
   window.GenZProfil = {
     ready: true,
-    version: "x8-fullbleed-1screen",
-    ensureView: renderProfilView,
-    refresh: renderProfilView
+    version: "x8-isolated-1screen",
+    ensureView: () => renderProfilView(true),
+    refresh: () => renderProfilView(isProfilTabActive),
+    show: () => setProfilActive(true),
+    hide: () => setProfilActive(false)
   };
 
   if (document.readyState === "loading") {
