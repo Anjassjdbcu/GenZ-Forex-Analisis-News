@@ -1,4 +1,4 @@
-/* GenZ Forex Analisis & News — Profil Gaya #8 X-Mobile Cyber-Grid Neon Rim */
+/* GenZ Forex Analisis & News — Profil Gaya #8 X-Mobile Cyber-Grid Neon Rim (Full-Bleed 1 Layar) */
 (function () {
   "use strict";
 
@@ -29,6 +29,18 @@
       return next;
     } catch (_) {
       return patch;
+    }
+  }
+
+  function syncFullBleedState() {
+    const sec = document.getElementById("view-profil");
+    if (!sec) return;
+    const isVisible = !sec.classList.contains("hidden") && sec.style.display !== "none";
+    document.body.classList.toggle("gfxc-profil-fullbleed", isVisible);
+    let el = sec.parentElement;
+    while (el && el !== document.body && el !== document.documentElement) {
+      el.classList.toggle("gfxc-profil-parent-flush", isVisible);
+      el = el.parentElement;
     }
   }
 
@@ -219,6 +231,8 @@
       main.appendChild(sec);
     }
 
+    syncFullBleedState();
+
     const u = await resolveUserData();
     const initials = u.name
       .split(/\s+/)
@@ -229,7 +243,7 @@
 
     sec.innerHTML = `
       <div class="gfxc-x8-shell">
-        <!-- 1. HEADER X-MOBILE CYBER-GRID NEON RIM (#8) -->
+        <!-- 1. BANNER FULL-BLEED EDGE-TO-EDGE (#8) -->
         <header class="gfxc-x8-header">
           <div class="gfxc-x8-banner" ${u.coverUrl ? `style="background-image:url('${escapeHtml(u.coverUrl)}')"` : ""}>
             ${
@@ -251,7 +265,6 @@
                       </radialGradient>
                     </defs>
                     <rect width="400" height="120" fill="url(#gfxcCoreFlare)" />
-                    <!-- Garis Perspektif Grid Lantai -->
                     <g stroke="var(--pf-grid-line)" stroke-width="0.85" opacity="0.55">
                       <line x1="200" y1="55" x2="-40" y2="120" />
                       <line x1="200" y1="55" x2="35" y2="120" />
@@ -266,7 +279,6 @@
                       <line x1="0" y1="89" x2="400" y2="89" />
                       <line x1="0" y1="106" x2="400" y2="106" />
                     </g>
-                    <!-- Garis Cakrawala Menyala -->
                     <rect x="0" y="53.5" width="400" height="3" fill="url(#gfxcHorizonGlow)" />
                     <line x1="0" y1="55" x2="400" y2="55" stroke="#ffffff" stroke-opacity="0.65" stroke-width="0.8" />
                   </svg>`
@@ -306,144 +318,147 @@
           </div>
 
           <div class="gfxc-x8-identity">
-            <h2 class="gfxc-x8-name">${escapeHtml(u.name)}</h2>
-            <p class="gfxc-x8-handle">${escapeHtml(u.username)}</p>
+            <div class="gfxc-x8-name-line">
+              <h2 class="gfxc-x8-name">${escapeHtml(u.name)}</h2>
+              <span class="gfxc-x8-handle">${escapeHtml(u.username)}</span>
+            </div>
             <p class="gfxc-x8-sub">${escapeHtml(u.subtitle)}</p>
             <p class="gfxc-x8-meta">Bergabung: ${escapeHtml(u.joined)} &bull; ID: ${escapeHtml(u.accountId)}</p>
           </div>
         </header>
 
-        <!-- 2. KARTU INFORMASI AKUN -->
-        <article class="gfxc-x8-card">
-          <div class="gfxc-x8-card-head">
-            <span class="gfxc-x8-dot" aria-hidden="true"></span>
-            <span>INFORMASI AKUN</span>
-          </div>
-          <div class="gfxc-x8-list">
-            <div class="gfxc-x8-info-row">
-              <span class="gfxc-x8-key">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                <span>Nama</span>
-              </span>
-              <span class="gfxc-x8-val">${escapeHtml(u.name)}</span>
+        <!-- 2. KARTU-KARTU FULL-WIDTH -->
+        <div class="gfxc-x8-cards">
+          <article class="gfxc-x8-card">
+            <div class="gfxc-x8-card-head">
+              <span class="gfxc-x8-dot" aria-hidden="true"></span>
+              <span>INFORMASI AKUN</span>
             </div>
-            <div class="gfxc-x8-info-row">
-              <span class="gfxc-x8-key">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"></circle><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"></path></svg>
-                <span>Username</span>
-              </span>
-              <span class="gfxc-x8-val">${escapeHtml(u.username)}</span>
+            <div class="gfxc-x8-list">
+              <div class="gfxc-x8-info-row">
+                <span class="gfxc-x8-key">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                  <span>Nama</span>
+                </span>
+                <span class="gfxc-x8-val">${escapeHtml(u.name)}</span>
+              </div>
+              <div class="gfxc-x8-info-row">
+                <span class="gfxc-x8-key">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"></circle><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"></path></svg>
+                  <span>Username</span>
+                </span>
+                <span class="gfxc-x8-val">${escapeHtml(u.username)}</span>
+              </div>
+              <div class="gfxc-x8-info-row">
+                <span class="gfxc-x8-key">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="2"></rect><polyline points="22,6 12,13 2,6"></polyline></svg>
+                  <span>Email</span>
+                </span>
+                <span class="gfxc-x8-val">${escapeHtml(u.email)}</span>
+              </div>
+              <div class="gfxc-x8-info-row">
+                <span class="gfxc-x8-key">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                  <span>Bio</span>
+                </span>
+                <span class="gfxc-x8-val">${escapeHtml(u.bio)}</span>
+              </div>
             </div>
-            <div class="gfxc-x8-info-row">
-              <span class="gfxc-x8-key">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="2"></rect><polyline points="22,6 12,13 2,6"></polyline></svg>
-                <span>Email</span>
-              </span>
-              <span class="gfxc-x8-val">${escapeHtml(u.email)}</span>
+          </article>
+
+          <article class="gfxc-x8-card">
+            <div class="gfxc-x8-card-head">
+              <span class="gfxc-x8-dot" aria-hidden="true"></span>
+              <span>PENGATURAN &amp; KEAMANAN</span>
             </div>
-            <div class="gfxc-x8-info-row">
-              <span class="gfxc-x8-key">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-                <span>Bio</span>
-              </span>
-              <span class="gfxc-x8-val">${escapeHtml(u.bio)}</span>
+            <div class="gfxc-x8-list">
+              <button type="button" class="gfxc-x8-menu-row" data-menu="password">
+                <span class="gfxc-x8-menu-left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+                  </svg>
+                  <span>Kata Sandi &amp; Keamanan</span>
+                </span>
+                <span class="gfxc-x8-menu-right">
+                  <svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </span>
+              </button>
+
+              <button type="button" class="gfxc-x8-menu-row" data-menu="2fa">
+                <span class="gfxc-x8-menu-left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    <path d="M9 12l2 2 4-4"></path>
+                  </svg>
+                  <span>Autentikasi Dua Faktor (2FA)</span>
+                </span>
+                <span class="gfxc-x8-menu-right">
+                  <span class="gfxc-x8-pill-accent">${u.twoFactor ? "Aktif" : "Nonaktif"}</span>
+                  <svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </span>
+              </button>
+
+              <button type="button" class="gfxc-x8-menu-row" data-menu="devices">
+                <span class="gfxc-x8-menu-left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="6" y="2" width="12" height="20" rx="2" ry="2"></rect>
+                    <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                  </svg>
+                  <span>Perangkat Aktif</span>
+                </span>
+                <span class="gfxc-x8-menu-right">
+                  <span class="gfxc-x8-pill-muted">1 Perangkat</span>
+                  <svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </span>
+              </button>
+
+              <button type="button" class="gfxc-x8-menu-row" data-menu="privacy">
+                <span class="gfxc-x8-menu-left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  <span>Privasi Akun</span>
+                </span>
+                <span class="gfxc-x8-menu-right">
+                  <span class="gfxc-x8-badge-text">${u.privateAccount ? "Privat" : "Standar"}</span>
+                  <svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </span>
+              </button>
+
+              <button type="button" class="gfxc-x8-menu-row" data-menu="notifications">
+                <span class="gfxc-x8-menu-left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                  </svg>
+                  <span>Notifikasi</span>
+                </span>
+                <span class="gfxc-x8-menu-right">
+                  <span class="gfxc-x8-badge-text">${u.notifications ? "Aktif" : "Senyap"}</span>
+                  <svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </span>
+              </button>
             </div>
-          </div>
-        </article>
+          </article>
 
-        <!-- 3. KARTU PENGATURAN & KEAMANAN -->
-        <article class="gfxc-x8-card">
-          <div class="gfxc-x8-card-head">
-            <span class="gfxc-x8-dot" aria-hidden="true"></span>
-            <span>PENGATURAN &amp; KEAMANAN</span>
-          </div>
-          <div class="gfxc-x8-list">
-            <button type="button" class="gfxc-x8-menu-row" data-menu="password">
-              <span class="gfxc-x8-menu-left">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
-                </svg>
-                <span>Kata Sandi &amp; Keamanan</span>
-              </span>
-              <span class="gfxc-x8-menu-right">
-                <svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-              </span>
-            </button>
-
-            <button type="button" class="gfxc-x8-menu-row" data-menu="2fa">
-              <span class="gfxc-x8-menu-left">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                  <path d="M9 12l2 2 4-4"></path>
-                </svg>
-                <span>Autentikasi Dua Faktor (2FA)</span>
-              </span>
-              <span class="gfxc-x8-menu-right">
-                <span class="gfxc-x8-pill-accent">${u.twoFactor ? "Aktif" : "Nonaktif"}</span>
-                <svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-              </span>
-            </button>
-
-            <button type="button" class="gfxc-x8-menu-row" data-menu="devices">
-              <span class="gfxc-x8-menu-left">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="6" y="2" width="12" height="20" rx="2" ry="2"></rect>
-                  <line x1="12" y1="18" x2="12.01" y2="18"></line>
-                </svg>
-                <span>Perangkat Aktif</span>
-              </span>
-              <span class="gfxc-x8-menu-right">
-                <span class="gfxc-x8-pill-muted">1 Perangkat</span>
-                <svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-              </span>
-            </button>
-
-            <button type="button" class="gfxc-x8-menu-row" data-menu="privacy">
-              <span class="gfxc-x8-menu-left">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                  <circle cx="12" cy="12" r="3"></circle>
-                </svg>
-                <span>Privasi Akun</span>
-              </span>
-              <span class="gfxc-x8-menu-right">
-                <span class="gfxc-x8-badge-text">${u.privateAccount ? "Privat" : "Standar"}</span>
-                <svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-              </span>
-            </button>
-
-            <button type="button" class="gfxc-x8-menu-row" data-menu="notifications">
-              <span class="gfxc-x8-menu-left">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                  <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                </svg>
-                <span>Notifikasi</span>
-              </span>
-              <span class="gfxc-x8-menu-right">
-                <span class="gfxc-x8-badge-text">${u.notifications ? "Aktif" : "Senyap"}</span>
-                <svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-              </span>
-            </button>
-          </div>
-        </article>
-
-        <!-- 4. TOMBOL KELUAR DARI AKUN -->
-        <button type="button" class="gfxc-x8-logout" data-action="logout">
-          <span class="gfxc-x8-logout-left">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-              <polyline points="16 17 21 12 16 7"></polyline>
-              <line x1="21" y1="12" x2="9" y2="12"></line>
-            </svg>
-            <span>Keluar dari Akun</span>
-          </span>
-          <svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-        </button>
+          <button type="button" class="gfxc-x8-logout" data-action="logout">
+            <span class="gfxc-x8-logout-left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
+              <span>Keluar dari Akun</span>
+            </span>
+            <svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </button>
+        </div>
       </div>
     `;
 
     bindProfilEvents(sec, u);
+    syncFullBleedState();
     return sec;
   }
 
@@ -592,8 +607,18 @@
     }
   }
 
+  function watchViewVisibility() {
+    const sec = document.getElementById("view-profil");
+    if (!sec || sec._gfxcObserver) return;
+    const obs = new MutationObserver(() => syncFullBleedState());
+    obs.observe(sec, { attributes: true, attributeFilter: ["class", "style"] });
+    sec._gfxcObserver = obs;
+    syncFullBleedState();
+  }
+
   function bootProfil() {
-    renderProfilView();
+    renderProfilView().then(() => watchViewVisibility());
+    document.addEventListener("click", () => setTimeout(syncFullBleedState, 0), true);
     if (window.GenZHub && typeof window.GenZHub.register === "function") {
       window.GenZHub.register("profil", {
         ensureView: renderProfilView,
@@ -604,7 +629,7 @@
 
   window.GenZProfil = {
     ready: true,
-    version: "x8-cyber-grid-neon-rim",
+    version: "x8-fullbleed-1screen",
     ensureView: renderProfilView,
     refresh: renderProfilView
   };

@@ -501,13 +501,27 @@
 }
 
 /* === GENZ FOREX PROFIL VIEW (DARK, SUNSET, CYBERPUNK GLITCH) === */
+.gfxc-profil-parent-flush,
+main:has(#view-profil:not(.hidden)) {
+  padding-top: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  margin-top: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+}
+
 #view-profil {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
   --pf-banner-bg: linear-gradient(180deg, #0b1120 0%, #162238 52%, #0a101d 100%);
   --pf-horizon-core: #e2e8f0;
   --pf-horizon-edge: #64748b;
   --pf-grid-line: rgba(148, 163, 184, 0.34);
   --pf-ring-grad: linear-gradient(135deg, #f8fafc 0%, #64748b 55%, #cbd5e1 100%);
-  --pf-card-bg: linear-gradient(180deg, rgba(18, 25, 39, 0.88) 0%, rgba(11, 16, 27, 0.94) 100%);
+  --pf-card-bg: linear-gradient(180deg, rgba(18, 25, 39, 0.90) 0%, rgba(11, 16, 27, 0.95) 100%);
   --pf-border: rgba(255, 255, 255, 0.14);
   --pf-top-rim: rgba(226, 232, 240, 0.42);
   --pf-bottom-rim: rgba(148, 163, 184, 0.24);
@@ -529,7 +543,7 @@ body.theme-sunset #view-profil {
   --pf-horizon-edge: #fb923c;
   --pf-grid-line: rgba(251, 146, 60, 0.38);
   --pf-ring-grad: linear-gradient(135deg, #fde047 0%, #fb7185 55%, #fb923c 100%);
-  --pf-card-bg: linear-gradient(180deg, rgba(46, 23, 27, 0.88) 0%, rgba(28, 14, 18, 0.94) 100%);
+  --pf-card-bg: linear-gradient(180deg, rgba(46, 23, 27, 0.90) 0%, rgba(28, 14, 18, 0.95) 100%);
   --pf-border: rgba(251, 146, 60, 0.28);
   --pf-top-rim: rgba(253, 186, 116, 0.52);
   --pf-bottom-rim: rgba(251, 113, 133, 0.30);
@@ -553,7 +567,7 @@ body.theme-glitch #view-profil {
   --pf-horizon-edge: #e879f9;
   --pf-grid-line: rgba(34, 211, 238, 0.44);
   --pf-ring-grad: linear-gradient(135deg, #22d3ee 0%, #e879f9 55%, #38bdf8 100%);
-  --pf-card-bg: linear-gradient(180deg, rgba(12, 20, 35, 0.90) 0%, rgba(8, 13, 24, 0.95) 100%);
+  --pf-card-bg: linear-gradient(180deg, rgba(12, 20, 35, 0.92) 0%, rgba(8, 13, 24, 0.96) 100%);
   --pf-border: rgba(34, 211, 238, 0.30);
   --pf-top-rim: rgba(34, 211, 238, 0.62);
   --pf-bottom-rim: rgba(232, 121, 249, 0.38);
@@ -570,32 +584,39 @@ body.theme-glitch #view-profil {
 
 .gfxc-x8-shell {
   width: 100%;
-  max-width: 460px;
-  margin: 0 auto;
-  padding: 10px 14px calc(108px + env(safe-area-inset-bottom, 0px));
+  max-width: 100%;
+  margin: 0;
+  padding: 0 0 calc(96px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
-  gap: 14px;
+}
+
+@media (min-width: 640px) {
+  .gfxc-x8-shell {
+    max-width: 540px;
+    margin: 0 auto;
+  }
 }
 
 .gfxc-x8-header {
+  width: 100%;
   display: flex;
   flex-direction: column;
 }
 
+/* Banner menempel penuh atas, kiri, dan kanan layar */
 .gfxc-x8-banner {
   position: relative;
   width: 100%;
-  height: 114px;
-  border-radius: 18px;
+  height: 102px;
+  border-radius: 0;
   overflow: hidden;
   background: var(--pf-banner-bg);
   background-size: cover;
   background-position: center;
-  border: 1px solid var(--pf-border);
+  border-bottom: 1px solid var(--pf-border);
   box-shadow:
-    0 10px 26px -10px rgba(0, 0, 0, 0.6),
-    inset 0 1px 0 var(--pf-top-rim),
+    0 8px 22px -10px rgba(0, 0, 0, 0.65),
     inset 0 -1px 0 var(--pf-bottom-rim);
 }
 
@@ -609,14 +630,14 @@ body.theme-glitch #view-profil {
 
 .gfxc-x8-cover-cam {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: 10px;
+  right: 10px;
   z-index: 2;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  background: rgba(9, 14, 26, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(9, 14, 26, 0.62);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: #f8fafc;
@@ -628,30 +649,30 @@ body.theme-glitch #view-profil {
 }
 
 .gfxc-x8-cover-cam svg {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
 }
 
 .gfxc-x8-action-row {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  padding: 0 4px 0 10px;
-  margin-top: -42px;
+  padding: 0 10px;
+  margin-top: -38px;
   position: relative;
   z-index: 3;
 }
 
 .gfxc-x8-avatar-ring {
   position: relative;
-  width: 84px;
-  height: 84px;
+  width: 76px;
+  height: 76px;
   border-radius: 999px;
   padding: 2.5px;
   background: var(--pf-ring-grad);
   box-shadow:
-    0 10px 22px rgba(0, 0, 0, 0.55),
-    0 0 18px -4px var(--pf-glow);
+    0 8px 20px rgba(0, 0, 0, 0.58),
+    0 0 16px -4px var(--pf-glow);
   flex-shrink: 0;
 }
 
@@ -669,7 +690,7 @@ body.theme-glitch #view-profil {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 25px;
+  font-size: 22px;
   font-weight: 700;
   color: var(--pf-text);
 }
@@ -678,8 +699,8 @@ body.theme-glitch #view-profil {
   position: absolute;
   right: -2px;
   bottom: -2px;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border-radius: 999px;
   border: 1px solid var(--pf-top-rim);
   background: rgba(10, 16, 28, 0.94);
@@ -692,78 +713,93 @@ body.theme-glitch #view-profil {
 }
 
 .gfxc-x8-avatar-cam svg {
-  width: 13px;
-  height: 13px;
+  width: 12px;
+  height: 12px;
 }
 
 .gfxc-x8-edit-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 36px;
-  padding: 6px 16px;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 14px;
   margin-bottom: 2px;
   border-radius: 999px;
   border: 1px solid var(--pf-top-rim);
   background: var(--pf-card-bg);
   color: var(--pf-text);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 4px 16px -4px var(--pf-glow);
+  box-shadow: 0 4px 14px -4px var(--pf-glow);
 }
 
 .gfxc-x8-edit-btn svg {
-  width: 13.5px;
-  height: 13.5px;
+  width: 13px;
+  height: 13px;
   color: var(--pf-accent);
 }
 
 .gfxc-x8-identity {
-  padding: 10px 4px 2px;
+  padding: 6px 10px 4px;
   text-align: left;
+}
+
+.gfxc-x8-name-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .gfxc-x8-name {
   margin: 0;
-  font-size: 19px;
+  font-size: 17.5px;
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.2;
   color: var(--pf-text);
 }
 
 .gfxc-x8-handle {
-  margin: 2px 0 0;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--pf-accent);
 }
 
 .gfxc-x8-sub {
-  margin: 5px 0 0;
-  font-size: 12.5px;
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.35;
   color: var(--pf-muted);
 }
 
 .gfxc-x8-meta {
-  margin: 3px 0 0;
-  font-size: 11.5px;
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.3;
   color: var(--pf-muted);
   opacity: 0.88;
 }
 
+.gfxc-x8-cards {
+  padding: 6px 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
 .gfxc-x8-card {
   position: relative;
-  border-radius: 18px;
-  padding: 14px 16px;
+  border-radius: 15px;
+  padding: 10px 13px;
   background: var(--pf-card-bg);
   border: 1px solid var(--pf-border);
   backdrop-filter: blur(20px) saturate(165%);
   -webkit-backdrop-filter: blur(20px) saturate(165%);
   box-shadow:
-    0 14px 30px -10px rgba(0, 0, 0, 0.6),
-    0 0 22px -12px var(--pf-glow),
+    0 12px 26px -10px rgba(0, 0, 0, 0.6),
+    0 0 20px -12px var(--pf-glow),
     inset 0 1px 0 var(--pf-top-rim),
     inset 0 -1px 0 var(--pf-bottom-rim);
 }
@@ -771,17 +807,17 @@ body.theme-glitch #view-profil {
 .gfxc-x8-card-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 11px;
+  gap: 7px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--pf-accent);
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .gfxc-x8-dot {
-  width: 7px;
-  height: 7px;
+  width: 6.5px;
+  height: 6.5px;
   border-radius: 999px;
   background: var(--pf-accent);
   box-shadow: 0 0 8px var(--pf-accent);
@@ -797,30 +833,30 @@ body.theme-glitch #view-profil {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  min-height: 41px;
-  padding: 8px 0;
+  gap: 12px;
+  min-height: 34px;
+  padding: 5px 0;
   border-bottom: 1px solid var(--pf-divider);
-  font-size: 13px;
+  font-size: 12.5px;
 }
 
 .gfxc-x8-info-row:last-child,
 .gfxc-x8-menu-row:last-child {
   border-bottom: none;
-  padding-bottom: 2px;
+  padding-bottom: 1px;
 }
 
 .gfxc-x8-key {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   color: var(--pf-muted);
   flex-shrink: 0;
 }
 
 .gfxc-x8-key svg {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   color: var(--pf-muted);
 }
 
@@ -835,17 +871,17 @@ body.theme-glitch #view-profil {
 
 .gfxc-x8-menu-row {
   width: 100%;
-  min-height: 45px;
-  padding: 9px 0;
+  min-height: 38px;
+  padding: 6px 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   background: transparent;
   border: none;
   border-bottom: 1px solid var(--pf-divider);
   color: var(--pf-text);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 500;
   text-align: left;
   cursor: pointer;
@@ -859,13 +895,13 @@ body.theme-glitch #view-profil {
 .gfxc-x8-menu-left {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 9px;
   min-width: 0;
 }
 
 .gfxc-x8-menu-left svg {
-  width: 16.5px;
-  height: 16.5px;
+  width: 15.5px;
+  height: 15.5px;
   color: var(--pf-muted);
   flex-shrink: 0;
 }
@@ -873,14 +909,14 @@ body.theme-glitch #view-profil {
 .gfxc-x8-menu-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   flex-shrink: 0;
 }
 
 .gfxc-x8-pill-accent {
-  padding: 2px 10px;
+  padding: 2px 9px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--pf-accent);
   background: var(--pf-pill-bg);
@@ -888,40 +924,40 @@ body.theme-glitch #view-profil {
 }
 
 .gfxc-x8-pill-muted {
-  padding: 2px 10px;
+  padding: 2px 9px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--pf-muted);
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--pf-divider);
 }
 
 .gfxc-x8-badge-text {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--pf-muted);
 }
 
 .gfxc-x8-chev {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   color: var(--pf-muted);
 }
 
 .gfxc-x8-logout {
   width: 100%;
-  min-height: 48px;
-  padding: 12px 16px;
-  border-radius: 16px;
+  min-height: 42px;
+  padding: 10px 13px;
+  border-radius: 14px;
   background: var(--pf-card-bg);
   border: 1px solid var(--pf-danger-border);
   box-shadow:
-    0 10px 24px -10px rgba(0, 0, 0, 0.55),
-    0 0 18px -6px var(--pf-danger-glow);
+    0 8px 20px -10px rgba(0, 0, 0, 0.55),
+    0 0 16px -6px var(--pf-danger-glow);
   display: flex;
   align-items: center;
   justify-content: space-between;
   color: var(--pf-danger);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -929,12 +965,12 @@ body.theme-glitch #view-profil {
 .gfxc-x8-logout-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
 }
 
 .gfxc-x8-logout-left svg {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
 }
 
 /* Modal Bottom Sheet Edit Profil & Keamanan */
@@ -957,9 +993,9 @@ body.theme-glitch #view-profil {
 
 .gfxc-profil-modal-sheet {
   width: 100%;
-  max-width: 460px;
-  border-radius: 24px 24px 0 0;
-  padding: 12px 18px calc(24px + env(safe-area-inset-bottom, 0px));
+  max-width: 540px;
+  border-radius: 22px 22px 0 0;
+  padding: 12px 16px calc(22px + env(safe-area-inset-bottom, 0px));
   background: #101624;
   border-top: 1px solid rgba(255, 255, 255, 0.18);
   color: #f8fafc;
