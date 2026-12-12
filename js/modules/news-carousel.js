@@ -1,75 +1,4 @@
 
-/* === GENZ CAROUSEL 2H LOCK & ERROR CACHE PURGE === */
-(function () {
-  "use strict";
-  const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
-
-  function purgeBrokenKeyCache() {
-    try {
-      const badKeys = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (!k) continue;
-        const val = localStorage.getItem(k) || "";
-        if (/belum ditemukan di tabel ai_keys|Smart Fallback/i.test(val) && /(gf_news|nemotron|carousel|weave|synth)/i.test(k)) {
-          badKeys.push(k);
-        }
-      }
-      badKeys.forEach((k) => localStorage.removeItem(k));
-    } catch (_) {}
-  }
-
-  function hasFresh2hSynthesis() {
-    try {
-      const now = Date.now();
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (!k || !k.startsWith("gf_news_2h_slot_")) continue;
-        const obj = JSON.parse(localStorage.getItem(k) || "null");
-        if (!obj || !obj.body) continue;
-        const savedAt = Number(obj.savedAt || 0);
-        const bodyStr = String(obj.body);
-        if (
-          savedAt > 0 &&
-          now - savedAt < TWO_HOURS_MS &&
-          bodyStr.length > 40 &&
-          !/belum ditemukan di tabel ai_keys|Smart Fallback|Merajut.../i.test(bodyStr)
-        ) {
-          return true;
-        }
-      }
-    } catch (_) {}
-    return false;
-  }
-
-  if (typeof window.GenZResolveNvapiKey === "function") {
-    window.GenZResolveNvapiKey().then((key) => {
-      if (key) purgeBrokenKeyCache();
-    });
-  }
-
-  // Jaga status tombol & notice agar tidak terkunci di "Merajut..." setelah refresh jika siklus 2 jam sudah selesai
-  function stabilizeWeaveStatus() {
-    const notice = document.querySelector("#gfxc-nemotron-weave-status");
-    const viewNews = document.getElementById("view-news");
-    if (!viewNews) return;
-
-    if (hasFresh2hSynthesis()) {
-      if (notice && /Merajut & meringkas/i.test(notice.textContent || "")) {
-        notice.textContent = "Siklus 2 Jam Terkunci • Hasil Nemotron Tersimpan";
-      }
-      viewNews.querySelectorAll("button").forEach((btn) => {
-        if (/Merajut Nemotron.../i.test(btn.textContent || "")) {
-          btn.textContent = "AUTO 2 JAM";
-          btn.disabled = false;
-        }
-      });
-    }
-  }
-
-  [400, 1200, 2500, 4500].forEach((ms) => setTimeout(stabilizeWeaveStatus, ms));
-})();
-
 (() => {
   "use strict";
 
@@ -941,6 +870,7 @@
       const parsed = JSON.parse(raw);
       if (parsed && parsed.lastUpdatedTs) {
         state.lastUpdatedTs = parsed.lastUpdatedTs;
+        if (parsed.slotKey) state.slotKey = parsed.slotKey;
         if (Array.isArray(parsed.feedSourcesActive)) state.feedSourcesActive = parsed.feedSourcesActive;
         if (Array.isArray(parsed.liveQuotes) && parsed.liveQuotes.length) state.liveQuotes = parsed.liveQuotes;
         if (Array.isArray(parsed.rawMacroNews) && parsed.rawMacroNews.length) state.rawMacroNews = parsed.rawMacroNews;
@@ -959,6 +889,7 @@
         CACHE_KEY,
         JSON.stringify({
           lastUpdatedTs: state.lastUpdatedTs,
+        slotKey: (typeof getWib2HoursSlot === "function") ? getWib2HoursSlot().slotKey : (state.slotKey || ""),
           feedSourcesActive: state.feedSourcesActive,
           liveQuotes: state.liveQuotes,
           rawMacroNews: state.rawMacroNews,
@@ -1035,14 +966,15 @@
   }
 
     const { sbObj, url, anon } = resolveSupabaseCredentials();
-    let userJwt = getActiveUserAccessToken();
-  if (!userJwt && sbObj && sbObj.auth && typeof sbObj.auth.getSession === "function") {
+  let userJwt = getActiveUserAccessToken();
+  if (sbObj && sbObj.auth && typeof sbObj.auth.getSession === "function") {
     try {
       const sessRes = await sbObj.auth.getSession();
-      userJwt = (sessRes && sessRes.data && sessRes.data.session && sessRes.data.session.access_token) || "";
+      const tok = sessRes && sessRes.data && sessRes.data.session && sessRes.data.session.access_token;
+      if (tok) userJwt = tok;
     } catch (_) {}
   }
-    let rows = [];
+  let rows = [];
 
     if (sbObj) {
       try {
@@ -1622,14 +1554,18 @@
     const endpoints = Array.from(
       new Set([...(Array.isArray(pools.nvidiaProxies) ? pools.nvidiaProxies : []), nimTarget])
     );
-    const candidates = getDomainModelCandidates(domainKey, pools.nvidiaModelsFromDb).slice(0, 2);
+    const candidates = Array.from(new Set([
+    ...getDomainModelCandidates(domainKey, pools.nvidiaModelsFromDb).slice(0, 2),
+    "nvidia/llama-3.3-nemotron-super-49b-v1.5"
+  ]));
 
-    const effectiveKeys = (Array.isArray(pools.nvidia) && pools.nvidia.length) ? pools.nvidia : ["PROXY_MANAGED"];
+    const hasClientKeys = Array.isArray(pools.nvidia) && pools.nvidia.length > 0;
+  const effectiveKeys = hasClientKeys ? pools.nvidia : ["WORKER_PROXY_ONLY"];
   for (const apiKey of effectiveKeys) {
       for (const model of candidates) {
         for (const ep of endpoints) {
           try {
-        if (apiKey === "PROXY_MANAGED" && ep.includes("integrate.api.nvidia.com")) continue;
+        if (apiKey === "WORKER_PROXY_ONLY" && ep.includes("integrate.api.nvidia.com")) continue;
             const headers = {
               ...(String(apiKey).startsWith("nvapi-") ? { Authorization: `Bearer ${apiKey}` } : {}),
               "Content-Type": "application/json",
@@ -1639,7 +1575,7 @@
             }
 
             const nimCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-        const nimTimer = nimCtrl ? setTimeout(() => nimCtrl.abort(), 8500) : null;
+        const nimTimer = nimCtrl ? setTimeout(() => nimCtrl.abort(), 22000) : null;
         const res = await fetch(ep, {
           signal: nimCtrl ? nimCtrl.signal : undefined,
               method: "POST",
@@ -1778,15 +1714,15 @@
 
   async function runHourlyAllNvidiaUpdate(force = false) {
     if (state.loading) return;
-    const __curSlot2h = (typeof getWib2HoursSlot === "function") ? getWib2HoursSlot().slotKey : "";
-  const __savedSlot2h = (() => { try { return localStorage.getItem("gfxc_last_auto2h_slot") || ""; } catch (_) { return ""; } })();
-  const __slidesClean = Array.isArray(state.aiSlides) && state.aiSlides.length > 0 && !/belum ditemukan|Smart Fallback/i.test(JSON.stringify(state.aiSlides));
+    const __slotObj = (typeof getWib2HoursSlot === "function") ? getWib2HoursSlot() : { slotKey: "" };
+  const __savedSlot = state.slotKey || (() => { try { return localStorage.getItem("gfxc_last_auto2h_slot") || ""; } catch (_) { return ""; } })();
+  const __isCleanSlides = Array.isArray(state.aiSlides) && state.aiSlides.length === 4 && !/belum ditemukan|Smart Fallback/i.test(JSON.stringify(state.aiSlides));
   if (
     !force &&
-    __slidesClean &&
+    __isCleanSlides &&
     state.lastUpdatedTs &&
     Date.now() - state.lastUpdatedTs < TWO_HOURS_MS &&
-    (!__curSlot2h || !__savedSlot2h || __savedSlot2h === __curSlot2h)
+    (!__slotObj.slotKey || __savedSlot === __slotObj.slotKey)
   ) {
     renderCarouselContent();
     return;
@@ -2211,9 +2147,9 @@ ATURAN WAJIB:
       scheduleSyncFlushLayout();
 
       if (newsPanel.offsetParent !== null) {
-        if (
-          (!state.lastUpdatedTs || Date.now() - state.lastUpdatedTs >= TWO_HOURS_MS || (hasPendingSummaries() && /belum ditemukan|Smart Fallback/i.test(JSON.stringify(state.aiSlides || []))))
-        ) {
+        const __activeSlotNow = (typeof getWib2HoursSlot === "function") ? getWib2HoursSlot().slotKey : "";
+    const __hasValidSlotCache = state.lastUpdatedTs && (Date.now() - state.lastUpdatedTs < TWO_HOURS_MS) && (!__activeSlotNow || state.slotKey === __activeSlotNow) && !/belum ditemukan|Smart Fallback/i.test(JSON.stringify(state.aiSlides || []));
+    if (!__hasValidSlotCache) {
           runHourlyAllNvidiaUpdate(false);
         }
       }

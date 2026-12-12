@@ -131,7 +131,7 @@ window.GENZ_AI_CONFIG = {
       step: 3,
       id: 'nvidia',
       name: 'NVIDIA Nemotron Radar',
-      model: 'nvidia/nemotron-4-super',
+      model: 'nvidia/llama-3.3-nemotron-super-49b-v1.5',
       apiKey: '',
       role: 'Tahap 3: Cross-Verification & Real-Time News Radar',
       sources: [

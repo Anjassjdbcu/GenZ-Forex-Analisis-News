@@ -1,3 +1,15 @@
+/* PURGE_ERROR_SLOTS_V2 */
+try {
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const k = localStorage.key(i);
+    if (k && (k.startsWith("gf_news_2h_slot_") || k === "gf_news_2h_fail_cooldown")) {
+      const v = localStorage.getItem(k) || "";
+      if (k === "gf_news_2h_fail_cooldown" || /belum ditemukan|Smart Fallback|Worker NIM gagal/i.test(v)) {
+        localStorage.removeItem(k);
+      }
+    }
+  }
+} catch (_) {}
 /* RESET_STALE_COOLDOWN */
 try { localStorage.removeItem("gf_news_2h_fail_cooldown"); } catch (_) {}
 /* ==========================================================================
