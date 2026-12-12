@@ -1,4 +1,4 @@
-/* GenZ Forex Analisis & News — Profil Gaya #8 + Alur Sub-Halaman Profil ala WhatsApp */
+/* GenZ Forex Analisis & News — Profil Fokus Layar Penuh & Terkunci ala WhatsApp */
 (function () {
   "use strict";
 
@@ -55,13 +55,35 @@
     return false;
   }
 
+  function syncFullscreenFlags() {
+    const isFullscreenSubpage =
+      isProfilTabActive && (currentSubPage === "detail" || currentSubPage === "photo");
+    document.documentElement.classList.toggle("gfxc-profil-active", isProfilTabActive);
+    document.body.classList.toggle("gfxc-profil-active", isProfilTabActive);
+    document.body.classList.toggle("gfxc-profil-fullbleed", isProfilTabActive);
+    document.documentElement.classList.toggle("gfxc-wa-fullscreen", isFullscreenSubpage);
+    document.body.classList.toggle("gfxc-wa-fullscreen", isFullscreenSubpage);
+  }
+
+  function navigateSubPage(nextPage, pushHistory) {
+    currentSubPage = nextPage;
+    if (pushHistory && (nextPage === "detail" || nextPage === "photo")) {
+      try {
+        window.history.pushState({ gfxcProfilSub: nextPage }, "");
+      } catch (_) {}
+    }
+    renderProfilView(true);
+  }
+
   function setProfilActive(active) {
     const sec = document.getElementById("view-profil");
     if (!sec) return;
 
     isProfilTabActive = Boolean(active);
-    document.body.classList.toggle("gfxc-profil-active", isProfilTabActive);
-    document.body.classList.toggle("gfxc-profil-fullbleed", isProfilTabActive);
+    if (!isProfilTabActive) {
+      currentSubPage = "hub";
+    }
+    syncFullscreenFlags();
 
     const parent = sec.parentElement;
     if (parent && parent !== document.body && parent !== document.documentElement) {
@@ -74,42 +96,39 @@
       sec.classList.add("is-profil-active");
       sec.style.setProperty("display", "block", "important");
 
-      if (parent) {
-        Array.from(parent.children).forEach((child) => {
-          if (child === sec || isProtectedChrome(child)) return;
+      // Sembunyikan semua panel/view lain agar fokus hitam penuh tanpa bocor layar belakang
+      [parent, document.querySelector("main"), document.body].forEach((container) => {
+        if (!container) return;
+        Array.from(container.children).forEach((child) => {
+          if (child === sec || child.contains(sec) || isProtectedChrome(child)) return;
           if (!child.hasAttribute("data-gfxc-hidden-by-profil")) {
             child.setAttribute("data-gfxc-prev-display", child.style.display || "");
             child.setAttribute("data-gfxc-hidden-by-profil", "1");
           }
           child.style.setProperty("display", "none", "important");
         });
-      }
+      });
 
       window.scrollTo(0, 0);
       document.documentElement.scrollTop = 0;
       document.body.scrollTop = 0;
       if (parent) parent.scrollTop = 0;
     } else {
-      currentSubPage = "hub";
       sec.hidden = true;
       sec.classList.add("hidden");
       sec.classList.remove("is-profil-active");
       sec.style.setProperty("display", "none", "important");
 
-      if (parent) {
-        Array.from(parent.children).forEach((child) => {
-          if (child.hasAttribute("data-gfxc-hidden-by-profil")) {
-            const prev = child.getAttribute("data-gfxc-prev-display");
-            child.removeAttribute("data-gfxc-hidden-by-profil");
-            child.removeAttribute("data-gfxc-prev-display");
-            if (prev) {
-              child.style.display = prev;
-            } else {
-              child.style.removeProperty("display");
-            }
-          }
-        });
-      }
+      document.querySelectorAll("[data-gfxc-hidden-by-profil]").forEach((child) => {
+        const prev = child.getAttribute("data-gfxc-prev-display");
+        child.removeAttribute("data-gfxc-hidden-by-profil");
+        child.removeAttribute("data-gfxc-prev-display");
+        if (prev) {
+          child.style.display = prev;
+        } else {
+          child.style.removeProperty("display");
+        }
+      });
     }
   }
 
@@ -420,7 +439,6 @@
   function renderHubMarkup(u, initials) {
     return `
       <div class="gfxc-x8-shell gfxc-subview-enter">
-        <!-- 1. HEADER #8 X-MOBILE CYBER-GRID NEON RIM -->
         <header class="gfxc-x8-header">
           <div class="gfxc-x8-banner" ${u.coverUrl ? `style="background-image:url('${escapeHtml(u.coverUrl)}')"` : ""}>
             ${
@@ -483,7 +501,6 @@
               </button>
             </div>
 
-            <!-- TOMBOL IKON PENSIL ALA WHATSAPP -> OTOMATIS KE HALAMAN DETAIL PROFIL -->
             <button type="button" class="gfxc-x8-pencil-btn" data-action="open-detail" aria-label="Edit Detail Profil">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
@@ -501,7 +518,6 @@
           </div>
         </header>
 
-        <!-- 2. DAFTAR PENGATURAN RINGKAS ALA WHATSAPP (MUAT 1 LAYAR PENUH DI ATAS DOCK) -->
         <div class="gfxc-x8-cards">
           <article class="gfxc-x8-card">
             <div class="gfxc-x8-card-head">
@@ -606,8 +622,7 @@
 
   function renderDetailMarkup(u, initials) {
     return `
-      <div class="gfxc-x8-shell gfxc-wa-detail-view gfxc-subview-enter">
-        <!-- TOP BAR ALA WHATSAPP: <- Profil -->
+      <div class="gfxc-wa-detail-view gfxc-subview-enter">
         <div class="gfxc-wa-topbar">
           <button type="button" class="gfxc-wa-back-btn" data-action="back-hub" aria-label="Kembali ke Profil">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -618,7 +633,6 @@
           <h2 class="gfxc-wa-topbar-title">Profil</h2>
         </div>
 
-        <!-- AVATAR BESAR DI TENGAH + TOMBOL KAMERA DI KANAN BAWAH -->
         <div class="gfxc-wa-avatar-stage">
           <div class="gfxc-wa-avatar-wrap">
             <button type="button" class="gfxc-wa-avatar-tap" data-action="open-photo-viewer" aria-label="Lihat foto profil">
@@ -637,7 +651,6 @@
           </div>
         </div>
 
-        <!-- DAFTAR FIELD PROFIL YANG BISA DIKETUK UNTUK DIEDIT -->
         <div class="gfxc-wa-fields">
           <button type="button" class="gfxc-wa-field-row" data-edit-field="name">
             <span class="gfxc-wa-field-icon">
@@ -804,6 +817,19 @@
   }
 
   function bindProfilEvents(sec, u) {
+    // Kunci gestur geser ke bawah (anti scroll / anti pull-to-refresh) di seluruh tampilan Profil
+    if (!sec._gfxcTouchLocked) {
+      sec.addEventListener(
+        "touchmove",
+        (e) => {
+          if (document.getElementById("gfxc-profil-modal")) return;
+          e.preventDefault();
+        },
+        { passive: false }
+      );
+      sec._gfxcTouchLocked = true;
+    }
+
     const avatarInput = sec.querySelector("#gfxc-avatar-input");
     const cameraInput = sec.querySelector("#gfxc-camera-input");
     const coverInput = sec.querySelector("#gfxc-cover-input");
@@ -829,44 +855,35 @@
       });
     }
 
-    // Buka halaman Detail Profil (<- Profil) saat tanda Pensil diklik
+    // Klik ikon Pensil -> Fokus penuh halaman <- Profil ala WhatsApp
     sec.querySelectorAll('[data-action="open-detail"]').forEach((el) => {
       el.addEventListener("click", (e) => {
         if (e.target.closest('[data-action="change-photo"]')) return;
-        currentSubPage = "detail";
-        renderProfilView(true);
-        window.scrollTo(0, 0);
+        navigateSubPage("detail", true);
       });
     });
 
     // Kembali ke Hub Profil
     sec.querySelectorAll('[data-action="back-hub"]').forEach((el) => {
       el.addEventListener("click", () => {
-        currentSubPage = "hub";
-        renderProfilView(true);
-        window.scrollTo(0, 0);
+        navigateSubPage("hub", false);
       });
     });
 
-    // Buka viewer Foto Profil penuh
+    // Buka viewer Foto Profil hitam penuh
     sec.querySelectorAll('[data-action="open-photo-viewer"]').forEach((el) => {
       el.addEventListener("click", () => {
-        currentSubPage = "photo";
-        renderProfilView(true);
-        window.scrollTo(0, 0);
+        navigateSubPage("photo", true);
       });
     });
 
-    // Kembali dari viewer Foto Profil ke Detail Profil
+    // Kembali dari Foto Profil ke <- Profil
     sec.querySelectorAll('[data-action="back-detail"]').forEach((el) => {
       el.addEventListener("click", () => {
-        currentSubPage = "detail";
-        renderProfilView(true);
-        window.scrollTo(0, 0);
+        navigateSubPage("detail", false);
       });
     });
 
-    // Bottom sheet sumber foto ala WhatsApp (Kamera / Galeri / Hapus)
     sec.querySelectorAll('[data-action="photo-source-sheet"]').forEach((el) => {
       el.addEventListener("click", () => {
         openPhotoSourceSheet(
@@ -884,7 +901,6 @@
       });
     });
 
-    // Tombol kamera langsung di avatar hub
     sec.querySelectorAll('[data-action="change-photo"]').forEach((el) => {
       el.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -892,7 +908,6 @@
       });
     });
 
-    // Tombol kamera ganti sampul banner
     sec.querySelectorAll('[data-action="change-cover"]').forEach((el) => {
       el.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -900,7 +915,6 @@
       });
     });
 
-    // Bagikan profil
     sec.querySelectorAll('[data-action="share-profile"]').forEach((el) => {
       el.addEventListener("click", async () => {
         const shareText = `${u.name} (${u.username}) • GenZ Forex Analisis & News`;
@@ -919,7 +933,6 @@
       });
     });
 
-    // Edit tiap baris di sub-halaman <- Profil
     sec.querySelectorAll("[data-edit-field]").forEach((row) => {
       row.addEventListener("click", () => {
         const field = row.getAttribute("data-edit-field");
@@ -980,7 +993,6 @@
       });
     });
 
-    // Menu Pengaturan & Keamanan di Hub
     sec.querySelectorAll("[data-menu]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const key = btn.getAttribute("data-menu");
@@ -1070,6 +1082,17 @@
       true
     );
 
+    window.addEventListener("popstate", () => {
+      if (!isProfilTabActive) return;
+      if (currentSubPage === "photo") {
+        currentSubPage = "detail";
+        renderProfilView(true);
+      } else if (currentSubPage === "detail") {
+        currentSubPage = "hub";
+        renderProfilView(true);
+      }
+    });
+
     const dock = document.getElementById("liquidDock");
     if (dock && !dock._gfxcDockObs) {
       const obs = new MutationObserver(() => syncWithDockState());
@@ -1107,7 +1130,7 @@
 
   window.GenZProfil = {
     ready: true,
-    version: "x8-whatsapp-subpage-flow",
+    version: "x8-whatsapp-fullscreen-locked",
     ensureView: () => renderProfilView(true),
     refresh: () => renderProfilView(isProfilTabActive),
     show: () => {

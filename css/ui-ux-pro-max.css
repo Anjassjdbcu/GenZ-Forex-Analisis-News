@@ -501,6 +501,29 @@
 }
 
 /* === GENZ FOREX PROFIL VIEW (DARK, SUNSET, CYBERPUNK GLITCH) === */
+html.gfxc-profil-active,
+body.gfxc-profil-active {
+  overflow: hidden !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  overscroll-behavior: none !important;
+  overscroll-behavior-y: none !important;
+  background: #06090e !important;
+}
+
+/* Saat masuk ke <- Profil (klik pensil) atau <- Foto profil: sembunyikan dock & header atas */
+body.gfxc-wa-fullscreen #liquidDock,
+body.gfxc-wa-fullscreen nav,
+body.gfxc-wa-fullscreen header:not(.gfxc-x8-header),
+body.gfxc-wa-fullscreen .top-header,
+body.gfxc-wa-fullscreen #topHeader,
+body.gfxc-wa-fullscreen #appHeader {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 #view-profil.hidden,
 #view-profil[hidden],
 body:not(.gfxc-profil-active) #view-profil {
@@ -519,19 +542,27 @@ body.gfxc-profil-active #view-profil,
   margin-top: 0 !important;
   max-width: 100% !important;
   width: 100% !important;
+  overflow: hidden !important;
 }
 
 #view-profil {
   width: 100% !important;
   max-width: 100% !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+  touch-action: manipulation !important;
   margin: 0 !important;
   padding: 0 !important;
+  background: #06090e;
+  --pf-focus-bg: #06090e;
   --pf-banner-bg: linear-gradient(180deg, #0b1120 0%, #162238 52%, #0a101d 100%);
   --pf-horizon-core: #e2e8f0;
   --pf-horizon-edge: #64748b;
   --pf-grid-line: rgba(148, 163, 184, 0.34);
   --pf-ring-grad: linear-gradient(135deg, #f8fafc 0%, #64748b 55%, #cbd5e1 100%);
-  --pf-card-bg: linear-gradient(180deg, rgba(18, 25, 39, 0.90) 0%, rgba(11, 16, 27, 0.95) 100%);
+  --pf-card-bg: linear-gradient(180deg, rgba(16, 22, 34, 0.94) 0%, rgba(9, 13, 21, 0.98) 100%);
   --pf-border: rgba(255, 255, 255, 0.14);
   --pf-top-rim: rgba(226, 232, 240, 0.42);
   --pf-bottom-rim: rgba(148, 163, 184, 0.24);
@@ -550,12 +581,13 @@ body.gfxc-profil-active #view-profil,
 
 [data-theme="sunset"] #view-profil,
 body.theme-sunset #view-profil {
+  --pf-focus-bg: #0c0608;
   --pf-banner-bg: linear-gradient(180deg, #270e15 0%, #5c2214 52%, #1e0c11 100%);
   --pf-horizon-core: #fef08a;
   --pf-horizon-edge: #fb923c;
   --pf-grid-line: rgba(251, 146, 60, 0.38);
   --pf-ring-grad: linear-gradient(135deg, #fde047 0%, #fb7185 55%, #fb923c 100%);
-  --pf-card-bg: linear-gradient(180deg, rgba(46, 23, 27, 0.90) 0%, rgba(28, 14, 18, 0.95) 100%);
+  --pf-card-bg: linear-gradient(180deg, rgba(38, 18, 22, 0.94) 0%, rgba(20, 10, 13, 0.98) 100%);
   --pf-border: rgba(251, 146, 60, 0.28);
   --pf-top-rim: rgba(253, 186, 116, 0.52);
   --pf-bottom-rim: rgba(251, 113, 133, 0.30);
@@ -576,12 +608,13 @@ body.theme-sunset #view-profil {
 [data-theme="glitch"] #view-profil,
 body.theme-cyberpunk #view-profil,
 body.theme-glitch #view-profil {
+  --pf-focus-bg: #050811;
   --pf-banner-bg: linear-gradient(180deg, #0b1024 0%, #241338 50%, #091324 100%);
   --pf-horizon-core: #67e8f9;
   --pf-horizon-edge: #e879f9;
   --pf-grid-line: rgba(34, 211, 238, 0.44);
   --pf-ring-grad: linear-gradient(135deg, #22d3ee 0%, #e879f9 55%, #38bdf8 100%);
-  --pf-card-bg: linear-gradient(180deg, rgba(12, 20, 35, 0.92) 0%, rgba(8, 13, 24, 0.96) 100%);
+  --pf-card-bg: linear-gradient(180deg, rgba(12, 20, 35, 0.94) 0%, rgba(7, 11, 20, 0.98) 100%);
   --pf-border: rgba(34, 211, 238, 0.30);
   --pf-top-rim: rgba(34, 211, 238, 0.62);
   --pf-bottom-rim: rgba(232, 121, 249, 0.38);
@@ -601,25 +634,27 @@ body.theme-glitch #view-profil {
 @keyframes gfxcSubviewSlide {
   from {
     opacity: 0;
-    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
 .gfxc-subview-enter {
-  animation: gfxcSubviewSlide 160ms ease-out;
+  animation: gfxcSubviewSlide 140ms ease-out;
 }
 
 .gfxc-x8-shell {
   width: 100%;
   max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
   margin: 0;
-  padding: 0 0 calc(92px + env(safe-area-inset-bottom, 0px));
+  padding: 0 0 calc(84px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
+  background: var(--pf-focus-bg);
 }
 
 @media (min-width: 640px) {
@@ -633,12 +668,13 @@ body.theme-glitch #view-profil {
   width: 100%;
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
 }
 
 .gfxc-x8-banner {
   position: relative;
   width: 100%;
-  height: 98px;
+  height: 86px;
   border-radius: 0;
   overflow: hidden;
   background: var(--pf-banner-bg);
@@ -660,11 +696,11 @@ body.theme-glitch #view-profil {
 
 .gfxc-x8-cover-cam {
   position: absolute;
-  top: 10px;
+  top: 8px;
   right: 10px;
   z-index: 2;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.28);
   background: rgba(9, 14, 26, 0.62);
@@ -679,8 +715,8 @@ body.theme-glitch #view-profil {
 }
 
 .gfxc-x8-cover-cam svg {
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
 }
 
 .gfxc-x8-action-row {
@@ -688,15 +724,15 @@ body.theme-glitch #view-profil {
   align-items: flex-end;
   justify-content: space-between;
   padding: 0 12px 0 10px;
-  margin-top: -36px;
+  margin-top: -32px;
   position: relative;
   z-index: 3;
 }
 
 .gfxc-x8-avatar-ring {
   position: relative;
-  width: 74px;
-  height: 74px;
+  width: 68px;
+  height: 68px;
   border-radius: 999px;
   padding: 2.5px;
   background: var(--pf-ring-grad);
@@ -721,7 +757,7 @@ body.theme-glitch #view-profil {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 700;
   color: var(--pf-text);
 }
@@ -730,8 +766,8 @@ body.theme-glitch #view-profil {
   position: absolute;
   right: -2px;
   bottom: -2px;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border-radius: 999px;
   border: 1px solid var(--pf-top-rim);
   background: rgba(10, 16, 28, 0.94);
@@ -744,14 +780,13 @@ body.theme-glitch #view-profil {
 }
 
 .gfxc-x8-avatar-cam svg {
-  width: 12px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
 }
 
-/* Tombol Ikon Pensil Ringkas ala WhatsApp */
 .gfxc-x8-pencil-btn {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   margin-bottom: 1px;
   border-radius: 999px;
   border: 1px solid var(--pf-top-rim);
@@ -771,12 +806,12 @@ body.theme-glitch #view-profil {
 }
 
 .gfxc-x8-pencil-btn svg {
-  width: 16.5px;
-  height: 16.5px;
+  width: 16px;
+  height: 16px;
 }
 
 .gfxc-x8-identity {
-  padding: 6px 12px 4px;
+  padding: 5px 12px 2px;
   text-align: left;
   cursor: pointer;
 }
@@ -790,48 +825,46 @@ body.theme-glitch #view-profil {
 
 .gfxc-x8-name {
   margin: 0;
-  font-size: 17.5px;
+  font-size: 16.5px;
   font-weight: 700;
   line-height: 1.2;
   color: var(--pf-text);
 }
 
 .gfxc-x8-handle {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--pf-accent);
 }
 
 .gfxc-x8-sub {
-  margin: 3px 0 0;
-  font-size: 12px;
-  line-height: 1.35;
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  line-height: 1.3;
   color: var(--pf-muted);
 }
 
 .gfxc-x8-meta {
-  margin: 2px 0 0;
-  font-size: 11px;
-  line-height: 1.3;
+  margin: 1px 0 0;
+  font-size: 10.5px;
+  line-height: 1.25;
   color: var(--pf-muted);
   opacity: 0.88;
 }
 
 .gfxc-x8-cards {
-  padding: 6px 8px 0;
+  padding: 5px 8px 0;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 8px;
 }
 
 .gfxc-x8-card {
   position: relative;
   border-radius: 15px;
-  padding: 10px 13px;
+  padding: 9px 13px;
   background: var(--pf-card-bg);
   border: 1px solid var(--pf-border);
-  backdrop-filter: blur(20px) saturate(165%);
-  -webkit-backdrop-filter: blur(20px) saturate(165%);
   box-shadow:
     0 12px 26px -10px rgba(0, 0, 0, 0.6),
     0 0 20px -12px var(--pf-glow),
@@ -843,16 +876,16 @@ body.theme-glitch #view-profil {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--pf-accent);
-  margin-bottom: 4px;
+  margin-bottom: 3px;
 }
 
 .gfxc-x8-dot {
-  width: 6.5px;
-  height: 6.5px;
+  width: 6px;
+  height: 6px;
   border-radius: 999px;
   background: var(--pf-accent);
   box-shadow: 0 0 8px var(--pf-accent);
@@ -864,11 +897,10 @@ body.theme-glitch #view-profil {
   flex-direction: column;
 }
 
-/* Baris Pengaturan Bergaya WhatsApp (Judul + Subjudul) */
 .gfxc-wa-hub-row {
   width: 100%;
-  min-height: 48px;
-  padding: 7px 0;
+  min-height: 44px;
+  padding: 6px 0;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -883,7 +915,7 @@ body.theme-glitch #view-profil {
 
 .gfxc-wa-hub-row:last-child {
   border-bottom: none;
-  padding-bottom: 2px;
+  padding-bottom: 1px;
 }
 
 .gfxc-wa-hub-row:active {
@@ -901,8 +933,8 @@ body.theme-glitch #view-profil {
 }
 
 .gfxc-wa-hub-icon svg {
-  width: 17px;
-  height: 17px;
+  width: 16.5px;
+  height: 16.5px;
 }
 
 .gfxc-wa-hub-text {
@@ -914,16 +946,16 @@ body.theme-glitch #view-profil {
 }
 
 .gfxc-wa-hub-text strong {
-  font-size: 13px;
+  font-size: 12.8px;
   font-weight: 600;
   color: var(--pf-text);
-  line-height: 1.25;
+  line-height: 1.22;
 }
 
 .gfxc-wa-hub-text small {
-  font-size: 11px;
+  font-size: 10.8px;
   color: var(--pf-muted);
-  line-height: 1.25;
+  line-height: 1.22;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -939,7 +971,7 @@ body.theme-glitch #view-profil {
 .gfxc-x8-pill-accent {
   padding: 2px 9px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 10.8px;
   font-weight: 600;
   color: var(--pf-accent);
   background: var(--pf-pill-bg);
@@ -949,14 +981,14 @@ body.theme-glitch #view-profil {
 .gfxc-x8-pill-muted {
   padding: 2px 9px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 10.8px;
   color: var(--pf-muted);
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--pf-divider);
 }
 
 .gfxc-x8-badge-text {
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--pf-muted);
 }
 
@@ -969,8 +1001,8 @@ body.theme-glitch #view-profil {
 
 .gfxc-x8-logout {
   width: 100%;
-  min-height: 42px;
-  padding: 9px 13px;
+  min-height: 40px;
+  padding: 8px 13px;
   border-radius: 14px;
   background: var(--pf-card-bg);
   border: 1px solid var(--pf-danger-border);
@@ -981,7 +1013,7 @@ body.theme-glitch #view-profil {
   align-items: center;
   justify-content: space-between;
   color: var(--pf-danger);
-  font-size: 13px;
+  font-size: 12.8px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -993,24 +1025,41 @@ body.theme-glitch #view-profil {
 }
 
 .gfxc-x8-logout-left svg {
-  width: 16px;
-  height: 16px;
+  width: 15.5px;
+  height: 15.5px;
 }
 
-/* === SUB-HALAMAN <- PROFIL ALA WHATSAPP === */
+/* === SUB-HALAMAN <- PROFIL FOKUS LAYAR PENUH HITAM & TERKUNCI ALA WHATSAPP === */
+.gfxc-wa-detail-view {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483000 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+  touch-action: manipulation !important;
+  background: var(--pf-focus-bg) !important;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 .gfxc-wa-topbar {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 48px;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--pf-divider);
+  min-height: 52px;
+  padding: 6px 12px;
+  flex-shrink: 0;
 }
 
 .gfxc-wa-back-btn,
 .gfxc-wa-top-icon {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 999px;
   border: none;
   background: transparent;
@@ -1029,14 +1078,14 @@ body.theme-glitch #view-profil {
 
 .gfxc-wa-back-btn svg,
 .gfxc-wa-top-icon svg {
-  width: 19px;
-  height: 19px;
+  width: 20px;
+  height: 20px;
 }
 
 .gfxc-wa-topbar-title {
   margin: 0;
   flex: 1;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 700;
   color: var(--pf-text);
 }
@@ -1050,18 +1099,19 @@ body.theme-glitch #view-profil {
 .gfxc-wa-avatar-stage {
   display: flex;
   justify-content: center;
-  padding: 18px 16px 14px;
+  padding: 10px 16px 12px;
+  flex-shrink: 0;
 }
 
 .gfxc-wa-avatar-wrap {
   position: relative;
-  width: 112px;
-  height: 112px;
+  width: 108px;
+  height: 108px;
 }
 
 .gfxc-wa-avatar-tap {
-  width: 112px;
-  height: 112px;
+  width: 108px;
+  height: 108px;
   padding: 2.5px;
   border-radius: 999px;
   border: none;
@@ -1069,7 +1119,7 @@ body.theme-glitch #view-profil {
   display: block;
   cursor: pointer;
   box-shadow:
-    0 12px 26px rgba(0, 0, 0, 0.58),
+    0 12px 26px rgba(0, 0, 0, 0.65),
     0 0 22px -6px var(--pf-glow);
 }
 
@@ -1087,7 +1137,7 @@ body.theme-glitch #view-profil {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 34px;
+  font-size: 32px;
   font-weight: 700;
   color: var(--pf-text);
 }
@@ -1096,10 +1146,10 @@ body.theme-glitch #view-profil {
   position: absolute;
   right: 0;
   bottom: 0;
-  width: 36px;
-  height: 36px;
+  width: 35px;
+  height: 35px;
   border-radius: 999px;
-  border: 2px solid #09111e;
+  border: 2px solid var(--pf-focus-bg);
   background: var(--pf-fab-bg);
   color: var(--pf-fab-fg);
   display: flex;
@@ -1107,24 +1157,27 @@ body.theme-glitch #view-profil {
   justify-content: center;
   padding: 0;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
 }
 
 .gfxc-wa-cam-fab svg {
-  width: 16px;
-  height: 16px;
+  width: 15.5px;
+  height: 15.5px;
 }
 
 .gfxc-wa-fields {
-  padding: 4px 10px 0;
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+  padding: 2px 14px 0;
   display: flex;
   flex-direction: column;
 }
 
 .gfxc-wa-field-row {
   width: 100%;
-  min-height: 54px;
-  padding: 10px 8px;
+  min-height: 52px;
+  padding: 8px 6px;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -1135,6 +1188,10 @@ body.theme-glitch #view-profil {
   text-align: left;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+}
+
+.gfxc-wa-field-row:last-child {
+  border-bottom: none;
 }
 
 .gfxc-wa-field-row.is-readonly {
@@ -1175,10 +1232,10 @@ body.theme-glitch #view-profil {
 }
 
 .gfxc-wa-field-body strong {
-  font-size: 14px;
+  font-size: 13.8px;
   font-weight: 500;
   color: var(--pf-text);
-  line-height: 1.3;
+  line-height: 1.28;
   word-break: break-word;
 }
 
@@ -1208,13 +1265,22 @@ body.theme-glitch #view-profil {
   flex-shrink: 0;
 }
 
-/* === VIEWER FOTO PROFIL PENUH === */
+/* === VIEWER FOTO PROFIL HITAM PENUH ALA WHATSAPP === */
 .gfxc-wa-photo-viewer {
-  width: 100%;
-  min-height: calc(100vh - 130px);
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483000 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+  touch-action: manipulation !important;
   display: flex;
   flex-direction: column;
-  background: #050811;
+  background: #000000 !important;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .gfxc-wa-photo-canvas {
@@ -1222,12 +1288,12 @@ body.theme-glitch #view-profil {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px 0 88px;
+  padding: 0 0 36px;
 }
 
 .gfxc-wa-photo-full {
   width: 100%;
-  max-width: 440px;
+  max-width: 480px;
   aspect-ratio: 1 / 1;
   object-fit: cover;
   display: block;
@@ -1237,22 +1303,22 @@ body.theme-glitch #view-profil {
   width: 240px;
   height: 240px;
   border-radius: 999px;
-  background: var(--pf-card-bg);
-  border: 1px solid var(--pf-border);
+  background: #111827;
+  border: 1px solid rgba(255, 255, 255, 0.16);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 64px;
   font-weight: 700;
-  color: var(--pf-text);
+  color: #f8fafc;
 }
 
 /* === BOTTOM SHEET EDIT FIELD & SUMBER FOTO === */
 .gfxc-profil-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 95;
-  background: rgba(4, 7, 15, 0.74);
+  z-index: 2147483500;
+  background: rgba(0, 0, 0, 0.78);
   backdrop-filter: blur(8px);
   display: flex;
   align-items: flex-end;
@@ -1270,14 +1336,14 @@ body.theme-glitch #view-profil {
   max-width: 540px;
   border-radius: 22px 22px 0 0;
   padding: 12px 16px calc(22px + env(safe-area-inset-bottom, 0px));
-  background: #101624;
+  background: #0d121d;
   border-top: 1px solid rgba(255, 255, 255, 0.18);
   color: #f8fafc;
 }
 
 [data-theme="sunset"] .gfxc-profil-modal-sheet,
 body.theme-sunset .gfxc-profil-modal-sheet {
-  background: #241216;
+  background: #1c0e11;
   border-top-color: rgba(253, 186, 116, 0.28);
 }
 
@@ -1450,10 +1516,10 @@ body.theme-glitch .gfxc-btn-primary {
   left: 50%;
   bottom: calc(88px + env(safe-area-inset-bottom, 0px));
   transform: translate(-50%, 10px);
-  z-index: 99;
+  z-index: 2147483600;
   padding: 9px 16px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.92);
+  background: rgba(10, 15, 26, 0.94);
   border: 1px solid rgba(255, 255, 255, 0.20);
   color: #f8fafc;
   font-size: 12.5px;
