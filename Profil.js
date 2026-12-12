@@ -1,10 +1,17 @@
-/* GenZ Forex Analisis & News — Profil Fokus Layar Penuh & Terkunci ala WhatsApp */
+/* GenZ Forex Analisis & News — Profil ala WhatsApp + Banner Foto/Video & Pangkas ala TikTok */
 (function () {
   "use strict";
 
   const PROFILE_STORAGE_KEY = "gfxc_user_profile_v1";
+  const DB_NAME = "gfxc_banner_media_db";
+  const DB_STORE = "media";
+  const BANNER_KEY = "active_banner";
+
   let isProfilTabActive = false;
-  let currentSubPage = "hub"; // "hub" | "detail" | "photo"
+  let currentSubPage = "hub"; // "hub" | "detail" | "photo" | "banner-preview" | "banner-crop"
+  let activeBannerState = null; // { type: "image"|"video", url: string, blob: Blob, scale: number, panX: number, panY: number }
+  let pendingCropState = null;  // { type: "image"|"video", url: string, file: File|Blob, scale: number, panX: number, panY: number, aspect: number }
+  let bannerAspectRatio = 3.4;
 
   function escapeHtml(str) {
     return String(str == null ? "" : str)
@@ -34,6 +41,159 @@
     }
   }
 
+  // --- IndexedDB Storage untuk Video & Foto Banner Resolusi Tinggi ---
+  function openBannerDB() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) {
+        reject(new Error("IndexedDB tidak didukung"));
+        return;
+      }
+      const req = window.indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(DB_STORE)) {
+          db.createObjectStore(DB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function saveBannerToDB(record) {
+    const db = await openBannerDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(DB_STORE, "readwrite");
+      tx.objectStore(DB_STORE).put(record, BANNER_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function loadBannerFromDB() {
+    try {
+      const db = await openBannerDB();
+      return await new Promise((resolve) => {
+        const tx = db.transaction(DB_STORE, "readonly");
+        const req = tx.objectStore(DB_STORE).get(BANNER_KEY);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function deleteBannerFromDB() {
+    try {
+      const db = await openBannerDB();
+      return await new Promise((resolve) => {
+        const tx = db.transaction(DB_STORE, "readwrite");
+        tx.objectStore(DB_STORE).delete(BANNER_KEY);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    } catch (_) {}
+  }
+
+  async function ensureActiveBannerLoaded() {
+    if (activeBannerState) return activeBannerState;
+    const rec = await loadBannerFromDB();
+    if (rec && rec.blob) {
+      const url = URL.createObjectURL(rec.blob);
+      activeBannerState = {
+        type: rec.type || "image",
+        url,
+        blob: rec.blob,
+        scale: Number(rec.scale) || 1,
+        panX: Number(rec.panX) || 0,
+        panY: Number(rec.panY) || 0
+      };
+      return activeBannerState;
+    }
+    // Migrasi jika sebelumnya pernah simpan coverUrl base64 di localStorage
+    const saved = loadLocalProfile();
+    if (saved.coverUrl) {
+      try {
+        const res = await fetch(saved.coverUrl);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        activeBannerState = {
+          type: "image",
+          url,
+          blob,
+          scale: 1,
+          panX: 0,
+          panY: 0
+        };
+        await saveBannerToDB({ type: "image", blob, scale: 1, panX: 0, panY: 0 });
+        saveLocalProfile({ coverUrl: "" });
+        return activeBannerState;
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  function applyMediaCoverLayout(mediaEl, containerEl, scale, panX, panY) {
+    if (!mediaEl || !containerEl) return;
+    const cw = containerEl.clientWidth || 360;
+    const ch = containerEl.clientHeight || 106;
+    const mw = mediaEl.videoWidth || mediaEl.naturalWidth || cw;
+    const mh = mediaEl.videoHeight || mediaEl.naturalHeight || ch;
+    if (!mw || !mh || !cw || !ch) return;
+
+    const containerRatio = cw / ch;
+    const mediaRatio = mw / mh;
+    let baseW, baseH;
+    if (mediaRatio > containerRatio) {
+      baseH = ch;
+      baseW = ch * mediaRatio;
+    } else {
+      baseW = cw;
+      baseH = cw / mediaRatio;
+    }
+
+    const z = Math.max(1, Number(scale) || 1);
+    const renderW = baseW * z;
+    const renderH = baseH * z;
+    const maxOffsetX = Math.max(0, (renderW - cw) / 2);
+    const maxOffsetY = Math.max(0, (renderH - ch) / 2);
+
+    const cx = Math.max(-1, Math.min(1, Number(panX) || 0));
+    const cy = Math.max(-1, Math.min(1, Number(panY) || 0));
+    const tx = cx * maxOffsetX;
+    const ty = cy * maxOffsetY;
+
+    mediaEl.style.width = renderW + "px";
+    mediaEl.style.height = renderH + "px";
+    mediaEl.style.maxWidth = "none";
+    mediaEl.style.maxHeight = "none";
+    mediaEl.style.left = "50%";
+    mediaEl.style.top = "50%";
+    mediaEl.style.transform = `translate(calc(-50% + ${tx.toFixed(2)}px), calc(-50% + ${ty.toFixed(2)}px))`;
+  }
+
+  function hydrateBannerMediaElements(root) {
+    root.querySelectorAll("[data-gfxc-banner-stage]").forEach((stage) => {
+      const media = stage.querySelector("[data-gfxc-banner-media]");
+      if (!media) return;
+      const scale = parseFloat(stage.getAttribute("data-scale") || "1");
+      const panX = parseFloat(stage.getAttribute("data-pan-x") || "0");
+      const panY = parseFloat(stage.getAttribute("data-pan-y") || "0");
+
+      const update = () => applyMediaCoverLayout(media, stage, scale, panX, panY);
+      if (media.tagName === "VIDEO") {
+        if (media.readyState >= 1) update();
+        media.addEventListener("loadedmetadata", update, { once: true });
+        media.muted = true;
+        media.play().catch(() => {});
+      } else {
+        if (media.complete) update();
+        media.addEventListener("load", update, { once: true });
+      }
+    });
+  }
+
   function isProtectedChrome(el) {
     if (!el || el.nodeType !== 1) return true;
     const id = (el.id || "").toLowerCase();
@@ -57,7 +217,11 @@
 
   function syncFullscreenFlags() {
     const isFullscreenSubpage =
-      isProfilTabActive && (currentSubPage === "detail" || currentSubPage === "photo");
+      isProfilTabActive &&
+      (currentSubPage === "detail" ||
+        currentSubPage === "photo" ||
+        currentSubPage === "banner-preview" ||
+        currentSubPage === "banner-crop");
     document.documentElement.classList.toggle("gfxc-profil-active", isProfilTabActive);
     document.body.classList.toggle("gfxc-profil-active", isProfilTabActive);
     document.body.classList.toggle("gfxc-profil-fullbleed", isProfilTabActive);
@@ -67,7 +231,7 @@
 
   function navigateSubPage(nextPage, pushHistory) {
     currentSubPage = nextPage;
-    if (pushHistory && (nextPage === "detail" || nextPage === "photo")) {
+    if (pushHistory && nextPage !== "hub") {
       try {
         window.history.pushState({ gfxcProfilSub: nextPage }, "");
       } catch (_) {}
@@ -96,7 +260,6 @@
       sec.classList.add("is-profil-active");
       sec.style.setProperty("display", "block", "important");
 
-      // Sembunyikan semua panel/view lain agar fokus hitam penuh tanpa bocor layar belakang
       [parent, document.querySelector("main"), document.body].forEach((container) => {
         if (!container) return;
         Array.from(container.children).forEach((child) => {
@@ -173,7 +336,6 @@
     let joined = saved.joined || "Des 2026";
     let accountId = saved.accountId || "GZ-48CD6";
     let avatarUrl = saved.avatarUrl || "";
-    let coverUrl = saved.coverUrl || "";
     let twoFactor = saved.twoFactor !== false;
     let notifications = saved.notifications !== false;
     let privateAccount = Boolean(saved.privateAccount);
@@ -214,7 +376,6 @@
       joined,
       accountId,
       avatarUrl,
-      coverUrl,
       twoFactor,
       notifications,
       privateAccount
@@ -355,6 +516,50 @@
     });
   }
 
+  // Bottom sheet "Ubah latar belakang" persis seperti di video TikTok
+  function openTikTokBannerSheet(hasCustomBanner, onUploadMedia, onRemoveBanner) {
+    const existing = document.getElementById("gfxc-profil-modal");
+    if (existing) existing.remove();
+
+    const overlay = document.createElement("div");
+    overlay.id = "gfxc-profil-modal";
+    overlay.className = "gfxc-profil-modal-backdrop";
+    overlay.innerHTML = `
+      <div class="gfxc-tt-sheet" role="dialog" aria-modal="true" aria-label="Ubah latar belakang">
+        <div class="gfxc-tt-sheet-title">Ubah latar belakang</div>
+        <button type="button" class="gfxc-tt-sheet-item" data-tt-upload>
+          Unggah foto / video
+        </button>
+        ${
+          hasCustomBanner
+            ? `<button type="button" class="gfxc-tt-sheet-item is-danger" data-tt-remove>
+                Hapus
+              </button>`
+            : ""
+        }
+        <div class="gfxc-tt-sheet-gap"></div>
+        <button type="button" class="gfxc-tt-sheet-item is-cancel" data-cancel>
+          Batal
+        </button>
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+    requestAnimationFrame(() => overlay.classList.add("is-open"));
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay || e.target.closest("[data-cancel]")) {
+        closeModal();
+      } else if (e.target.closest("[data-tt-upload]")) {
+        closeModal();
+        onUploadMedia();
+      } else if (e.target.closest("[data-tt-remove]")) {
+        closeModal();
+        onRemoveBanner();
+      }
+    });
+  }
+
   function openSecuritySheet(title, rowsHtml) {
     const existing = document.getElementById("gfxc-profil-modal");
     if (existing) existing.remove();
@@ -406,79 +611,167 @@
     reader.readAsDataURL(file);
   }
 
-  function processCoverFile(file, done) {
+  function handleBannerFileSelected(file) {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        canvas.width = 720;
-        canvas.height = 240;
-        const ctx = canvas.getContext("2d");
-        const targetRatio = 3;
-        const srcRatio = img.width / img.height;
-        let sw = img.width, sh = img.height, sx = 0, sy = 0;
-        if (srcRatio > targetRatio) {
-          sw = img.height * targetRatio;
-          sx = (img.width - sw) / 2;
-        } else {
-          sh = img.width / targetRatio;
-          sy = (img.height - sh) / 2;
-        }
-        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 720, 240);
-        saveLocalProfile({ coverUrl: canvas.toDataURL("image/jpeg", 0.84) });
-        showToast("Sampul profil diperbarui");
-        if (typeof done === "function") done();
-      };
-      img.src = String(reader.result || "");
+    const isVideo = String(file.type || "").startsWith("video/");
+    const isImage = String(file.type || "").startsWith("image/");
+    if (!isVideo && !isImage) {
+      showToast("Pilih file foto atau video yang didukung");
+      return;
+    }
+    if (pendingCropState && pendingCropState.url) {
+      try {
+        URL.revokeObjectURL(pendingCropState.url);
+      } catch (_) {}
+    }
+    const url = URL.createObjectURL(file);
+    pendingCropState = {
+      type: isVideo ? "video" : "image",
+      url,
+      file,
+      scale: 1,
+      panX: 0,
+      panY: 0,
+      aspect: bannerAspectRatio || 3.4
     };
-    reader.readAsDataURL(file);
+    navigateSubPage("banner-crop", true);
   }
 
-  function renderHubMarkup(u, initials) {
+  async function commitPendingBannerCrop(sec) {
+    if (!pendingCropState) return;
+    const overlay = document.createElement("div");
+    overlay.className = "gfxc-tt-uploading-pill";
+    overlay.innerHTML = `<span class="gfxc-tt-dots"><i></i><i></i></span><span>Mengunggah...</span>`;
+    sec.appendChild(overlay);
+
+    const { type, url, file, scale, panX, panY } = pendingCropState;
+
+    try {
+      if (activeBannerState && activeBannerState.url && activeBannerState.url !== url) {
+        try {
+          URL.revokeObjectURL(activeBannerState.url);
+        } catch (_) {}
+      }
+      await saveBannerToDB({
+        type,
+        blob: file,
+        scale,
+        panX,
+        panY
+      });
+      activeBannerState = {
+        type,
+        url,
+        blob: file,
+        scale,
+        panX,
+        panY
+      };
+      pendingCropState = null;
+
+      await new Promise((r) => setTimeout(r, 380));
+      overlay.remove();
+      showToast(type === "video" ? "Banner video diterapkan" : "Sampul profil diperbarui");
+      navigateSubPage("hub", false);
+    } catch (_) {
+      overlay.remove();
+      showToast("Gagal menyimpan sampul profil");
+    }
+  }
+
+  function downloadActiveBanner() {
+    if (activeBannerState && activeBannerState.blob) {
+      const ext = activeBannerState.type === "video" ? "mp4" : "jpg";
+      const a = document.createElement("a");
+      a.href = activeBannerState.url;
+      a.download = `genz-forex-banner.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast("Mengunduh latar belakang...");
+      return;
+    }
+    const svg = document.querySelector(".gfxc-x8-grid-svg");
+    if (svg) {
+      const xml = new XMLSerializer().serializeToString(svg);
+      const blob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "genz-forex-banner.svg";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast("Mengunduh latar belakang...");
+    }
+  }
+
+  function renderDefaultGridSvg() {
+    return `<svg class="gfxc-x8-grid-svg" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="gfxcHorizonGlow" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="var(--pf-horizon-edge)" stop-opacity="0.15" />
+          <stop offset="25%" stop-color="var(--pf-horizon-edge)" stop-opacity="0.75" />
+          <stop offset="50%" stop-color="var(--pf-horizon-core)" stop-opacity="1" />
+          <stop offset="75%" stop-color="var(--pf-horizon-edge)" stop-opacity="0.75" />
+          <stop offset="100%" stop-color="var(--pf-horizon-edge)" stop-opacity="0.15" />
+        </linearGradient>
+        <radialGradient id="gfxcCoreFlare" cx="50%" cy="46%" r="48%">
+          <stop offset="0%" stop-color="var(--pf-horizon-core)" stop-opacity="0.52" />
+          <stop offset="45%" stop-color="var(--pf-horizon-edge)" stop-opacity="0.22" />
+          <stop offset="100%" stop-color="transparent" stop-opacity="0" />
+        </radialGradient>
+      </defs>
+      <rect width="400" height="120" fill="url(#gfxcCoreFlare)" />
+      <g stroke="var(--pf-grid-line)" stroke-width="0.85" opacity="0.55">
+        <line x1="200" y1="55" x2="-40" y2="120" />
+        <line x1="200" y1="55" x2="35" y2="120" />
+        <line x1="200" y1="55" x2="105" y2="120" />
+        <line x1="200" y1="55" x2="165" y2="120" />
+        <line x1="200" y1="55" x2="235" y2="120" />
+        <line x1="200" y1="55" x2="295" y2="120" />
+        <line x1="200" y1="55" x2="365" y2="120" />
+        <line x1="200" y1="55" x2="440" y2="120" />
+        <line x1="0" y1="64" x2="400" y2="64" />
+        <line x1="0" y1="75" x2="400" y2="75" />
+        <line x1="0" y1="89" x2="400" y2="89" />
+        <line x1="0" y1="106" x2="400" y2="106" />
+      </g>
+      <rect x="0" y="53.5" width="400" height="3" fill="url(#gfxcHorizonGlow)" />
+      <line x1="0" y1="55" x2="400" y2="55" stroke="#ffffff" stroke-opacity="0.65" stroke-width="0.8" />
+    </svg>`;
+  }
+
+  function renderBannerMediaInner(banner) {
+    if (!banner || !banner.url) {
+      return renderDefaultGridSvg();
+    }
+    if (banner.type === "video") {
+      return `<video data-gfxc-banner-media class="gfxc-banner-media-el" src="${escapeHtml(banner.url)}" autoplay loop muted playsinline preload="auto"></video>`;
+    }
+    return `<img data-gfxc-banner-media class="gfxc-banner-media-el" src="${escapeHtml(banner.url)}" alt="Sampul profil" />`;
+  }
+
+  function renderHubMarkup(u, initials, banner) {
+    const scale = banner ? banner.scale : 1;
+    const panX = banner ? banner.panX : 0;
+    const panY = banner ? banner.panY : 0;
+
     return `
       <div class="gfxc-x8-shell gfxc-subview-enter">
         <header class="gfxc-x8-header">
-          <div class="gfxc-x8-banner" ${u.coverUrl ? `style="background-image:url('${escapeHtml(u.coverUrl)}')"` : ""}>
+          <div class="gfxc-x8-banner" data-action="open-banner-preview" data-gfxc-banner-stage data-scale="${scale}" data-pan-x="${panX}" data-pan-y="${panY}" role="button" tabindex="0" aria-label="Lihat atau ubah latar belakang profil">
+            ${renderBannerMediaInner(banner)}
             ${
-              u.coverUrl
-                ? ""
-                : `<svg class="gfxc-x8-grid-svg" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
-                    <defs>
-                      <linearGradient id="gfxcHorizonGlow" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stop-color="var(--pf-horizon-edge)" stop-opacity="0.15" />
-                        <stop offset="25%" stop-color="var(--pf-horizon-edge)" stop-opacity="0.75" />
-                        <stop offset="50%" stop-color="var(--pf-horizon-core)" stop-opacity="1" />
-                        <stop offset="75%" stop-color="var(--pf-horizon-edge)" stop-opacity="0.75" />
-                        <stop offset="100%" stop-color="var(--pf-horizon-edge)" stop-opacity="0.15" />
-                      </linearGradient>
-                      <radialGradient id="gfxcCoreFlare" cx="50%" cy="46%" r="48%">
-                        <stop offset="0%" stop-color="var(--pf-horizon-core)" stop-opacity="0.52" />
-                        <stop offset="45%" stop-color="var(--pf-horizon-edge)" stop-opacity="0.22" />
-                        <stop offset="100%" stop-color="transparent" stop-opacity="0" />
-                      </radialGradient>
-                    </defs>
-                    <rect width="400" height="120" fill="url(#gfxcCoreFlare)" />
-                    <g stroke="var(--pf-grid-line)" stroke-width="0.85" opacity="0.55">
-                      <line x1="200" y1="55" x2="-40" y2="120" />
-                      <line x1="200" y1="55" x2="35" y2="120" />
-                      <line x1="200" y1="55" x2="105" y2="120" />
-                      <line x1="200" y1="55" x2="165" y2="120" />
-                      <line x1="200" y1="55" x2="235" y2="120" />
-                      <line x1="200" y1="55" x2="295" y2="120" />
-                      <line x1="200" y1="55" x2="365" y2="120" />
-                      <line x1="200" y1="55" x2="440" y2="120" />
-                      <line x1="0" y1="64" x2="400" y2="64" />
-                      <line x1="0" y1="75" x2="400" y2="75" />
-                      <line x1="0" y1="89" x2="400" y2="89" />
-                      <line x1="0" y1="106" x2="400" y2="106" />
-                    </g>
-                    <rect x="0" y="53.5" width="400" height="3" fill="url(#gfxcHorizonGlow)" />
-                    <line x1="0" y1="55" x2="400" y2="55" stroke="#ffffff" stroke-opacity="0.65" stroke-width="0.8" />
-                  </svg>`
+              banner && banner.type === "video"
+                ? `<span class="gfxc-banner-video-badge" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                    <span>VIDEO</span>
+                  </span>`
+                : ""
             }
-            <button type="button" class="gfxc-x8-cover-cam" data-action="change-cover" aria-label="Ubah Sampul Profil">
+            <button type="button" class="gfxc-x8-cover-cam" data-action="open-banner-preview" aria-label="Ubah Sampul Profil">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
                 <circle cx="12" cy="13" r="4"></circle>
@@ -614,7 +907,13 @@
     `;
   }
 
-  function renderDetailMarkup(u, initials) {
+  function renderDetailMarkup(u, initials, banner) {
+    const bannerDesc = banner
+      ? banner.type === "video"
+        ? "Video sampul aktif • Ketuk untuk ubah"
+        : "Foto sampul aktif • Ketuk untuk ubah"
+      : "Tambah gambar atau video sampul";
+
     return `
       <div class="gfxc-wa-detail-view gfxc-subview-enter">
         <div class="gfxc-wa-topbar">
@@ -709,13 +1008,13 @@
             <span class="gfxc-wa-id-chip">${escapeHtml(u.accountId)}</span>
           </div>
 
-          <button type="button" class="gfxc-wa-field-row" data-action="change-cover">
+          <button type="button" class="gfxc-wa-field-row" data-action="open-banner-preview">
             <span class="gfxc-wa-field-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
             </span>
             <span class="gfxc-wa-field-body">
-              <small>Sampul Banner</small>
-              <strong class="gfxc-wa-accent-val">${u.coverUrl ? "Ubah gambar sampul" : "Tambah gambar sampul"}</strong>
+              <small>Sampul Banner (Foto / Video)</small>
+              <strong class="gfxc-wa-accent-val">${escapeHtml(bannerDesc)}</strong>
             </span>
             <span class="gfxc-wa-field-edit">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
@@ -765,6 +1064,230 @@
     `;
   }
 
+  // Layar Pratinjau Latar Belakang Ala TikTok (X di kiri atas + Unduh & Ubah di bawah)
+  function renderBannerPreviewMarkup(banner) {
+    const scale = banner ? banner.scale : 1;
+    const panX = banner ? banner.panX : 0;
+    const panY = banner ? banner.panY : 0;
+
+    return `
+      <div class="gfxc-tt-fullscreen gfxc-subview-enter">
+        <div class="gfxc-tt-topbar">
+          <button type="button" class="gfxc-tt-close-btn" data-action="back-hub" aria-label="Tutup">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+          ${
+            banner && banner.type === "video"
+              ? `<span class="gfxc-tt-mode-chip">VIDEO BANNER</span>`
+              : `<span></span>`
+          }
+        </div>
+
+        <div class="gfxc-tt-preview-center">
+          <div class="gfxc-tt-banner-box" style="aspect-ratio: ${bannerAspectRatio} / 1" data-gfxc-banner-stage data-scale="${scale}" data-pan-x="${panX}" data-pan-y="${panY}">
+            ${renderBannerMediaInner(banner)}
+          </div>
+        </div>
+
+        <div class="gfxc-tt-bottom-bar">
+          <button type="button" class="gfxc-tt-pill-btn is-secondary" data-action="download-banner">
+            Unduh
+          </button>
+          <button type="button" class="gfxc-tt-pill-btn is-primary" data-action="open-tt-sheet">
+            Ubah
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  // Layar Pangkas Interaktif Ala TikTok (Geser & Zoom Foto atau Video di Dalam Bingkai Banner)
+  function renderBannerCropMarkup() {
+    if (!pendingCropState) return "";
+    const isVideo = pendingCropState.type === "video";
+    return `
+      <div class="gfxc-tt-fullscreen gfxc-subview-enter">
+        <div class="gfxc-tt-crop-header">
+          <h2>Pangkas</h2>
+          <p>Geser atau perbesar untuk memilih bagian yang pas</p>
+        </div>
+
+        <div class="gfxc-tt-crop-workspace" id="gfxc-crop-workspace">
+          <div class="gfxc-tt-crop-window" id="gfxc-crop-window" style="aspect-ratio: ${pendingCropState.aspect} / 1">
+            ${
+              isVideo
+                ? `<video id="gfxc-crop-media" class="gfxc-tt-crop-media" src="${escapeHtml(pendingCropState.url)}" autoplay loop muted playsinline preload="auto"></video>`
+                : `<img id="gfxc-crop-media" class="gfxc-tt-crop-media" src="${escapeHtml(pendingCropState.url)}" alt="Pratinjau pangkas" draggable="false" />`
+            }
+            <div class="gfxc-tt-crop-frame-lines" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <div class="gfxc-tt-zoom-bar">
+          <span class="gfxc-tt-zoom-label">Zoom</span>
+          <input type="range" id="gfxc-crop-zoom" min="1" max="3" step="0.02" value="${pendingCropState.scale || 1}" aria-label="Perbesar tampilan" />
+          <span class="gfxc-tt-zoom-val" id="gfxc-crop-zoom-val">${Number(pendingCropState.scale || 1).toFixed(1)}x</span>
+        </div>
+
+        <div class="gfxc-tt-bottom-bar">
+          <button type="button" class="gfxc-tt-pill-btn is-secondary" data-action="cancel-crop">
+            Batal
+          </button>
+          <button type="button" class="gfxc-tt-pill-btn is-primary" data-action="save-crop">
+            Simpan
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  function setupInteractiveCropper(sec) {
+    if (!pendingCropState) return;
+    const workspace = sec.querySelector("#gfxc-crop-workspace");
+    const windowEl = sec.querySelector("#gfxc-crop-window");
+    const mediaEl = sec.querySelector("#gfxc-crop-media");
+    const zoomSlider = sec.querySelector("#gfxc-crop-zoom");
+    const zoomLabel = sec.querySelector("#gfxc-crop-zoom-val");
+    if (!workspace || !windowEl || !mediaEl) return;
+
+    const refreshLayout = () => {
+      applyMediaCoverLayout(
+        mediaEl,
+        windowEl,
+        pendingCropState.scale,
+        pendingCropState.panX,
+        pendingCropState.panY
+      );
+      if (zoomLabel) zoomLabel.textContent = Number(pendingCropState.scale).toFixed(1) + "x";
+    };
+
+    if (mediaEl.tagName === "VIDEO") {
+      if (mediaEl.readyState >= 1) refreshLayout();
+      mediaEl.addEventListener("loadedmetadata", refreshLayout);
+      mediaEl.muted = true;
+      mediaEl.play().catch(() => {});
+    } else {
+      if (mediaEl.complete) refreshLayout();
+      mediaEl.addEventListener("load", refreshLayout);
+    }
+
+    if (zoomSlider) {
+      zoomSlider.addEventListener("input", () => {
+        pendingCropState.scale = parseFloat(zoomSlider.value) || 1;
+        refreshLayout();
+      });
+    }
+
+    let isDragging = false;
+    let startX = 0;
+    let startY = 0;
+    let startPanX = 0;
+    let startPanY = 0;
+    let pinchStartDist = 0;
+    let pinchStartScale = 1;
+
+    function getMaxOffsets() {
+      const cw = windowEl.clientWidth || 360;
+      const ch = windowEl.clientHeight || 106;
+      const mw = mediaEl.videoWidth || mediaEl.naturalWidth || cw;
+      const mh = mediaEl.videoHeight || mediaEl.naturalHeight || ch;
+      const containerRatio = cw / ch;
+      const mediaRatio = mw / mh;
+      let baseW, baseH;
+      if (mediaRatio > containerRatio) {
+        baseH = ch;
+        baseW = ch * mediaRatio;
+      } else {
+        baseW = cw;
+        baseH = cw / mediaRatio;
+      }
+      const z = Math.max(1, pendingCropState.scale);
+      return {
+        maxX: Math.max(0, (baseW * z - cw) / 2),
+        maxY: Math.max(0, (baseH * z - ch) / 2)
+      };
+    }
+
+    workspace.addEventListener(
+      "touchstart",
+      (e) => {
+        if (e.touches.length === 2) {
+          isDragging = false;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          pinchStartDist = Math.hypot(dx, dy) || 1;
+          pinchStartScale = pendingCropState.scale;
+        } else if (e.touches.length === 1) {
+          isDragging = true;
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+          startPanX = pendingCropState.panX;
+          startPanY = pendingCropState.panY;
+        }
+      },
+      { passive: true }
+    );
+
+    workspace.addEventListener(
+      "touchmove",
+      (e) => {
+        e.preventDefault();
+        if (e.touches.length === 2 && pinchStartDist > 0) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          const nextScale = Math.max(1, Math.min(3, pinchStartScale * (dist / pinchStartDist)));
+          pendingCropState.scale = nextScale;
+          if (zoomSlider) zoomSlider.value = String(nextScale);
+          refreshLayout();
+        } else if (e.touches.length === 1 && isDragging) {
+          const dx = e.touches[0].clientX - startX;
+          const dy = e.touches[0].clientY - startY;
+          const { maxX, maxY } = getMaxOffsets();
+          if (maxX > 0) {
+            pendingCropState.panX = Math.max(-1, Math.min(1, startPanX + dx / maxX));
+          }
+          if (maxY > 0) {
+            pendingCropState.panY = Math.max(-1, Math.min(1, startPanY + dy / maxY));
+          }
+          refreshLayout();
+        }
+      },
+      { passive: false }
+    );
+
+    workspace.addEventListener("touchend", () => {
+      isDragging = false;
+      pinchStartDist = 0;
+    });
+
+    // Dukungan drag mouse untuk desktop
+    workspace.addEventListener("mousedown", (e) => {
+      isDragging = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      startPanX = pendingCropState.panX;
+      startPanY = pendingCropState.panY;
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!isDragging || currentSubPage !== "banner-crop" || !pendingCropState) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      const { maxX, maxY } = getMaxOffsets();
+      if (maxX > 0) pendingCropState.panX = Math.max(-1, Math.min(1, startPanX + dx / maxX));
+      if (maxY > 0) pendingCropState.panY = Math.max(-1, Math.min(1, startPanY + dy / maxY));
+      refreshLayout();
+    });
+
+    window.addEventListener("mouseup", () => {
+      isDragging = false;
+    });
+  }
+
   async function renderProfilView(activateAfterRender) {
     let sec = document.getElementById("view-profil");
     if (!sec) {
@@ -780,7 +1303,7 @@
       targetParent.appendChild(sec);
     }
 
-    const u = await resolveUserData();
+    const [u, banner] = await Promise.all([resolveUserData(), ensureActiveBannerLoaded()]);
     const initials = u.name
       .split(/\s+/)
       .filter(Boolean)
@@ -790,11 +1313,15 @@
 
     let viewHtml = "";
     if (currentSubPage === "detail") {
-      viewHtml = renderDetailMarkup(u, initials);
+      viewHtml = renderDetailMarkup(u, initials, banner);
     } else if (currentSubPage === "photo") {
       viewHtml = renderPhotoViewerMarkup(u, initials);
+    } else if (currentSubPage === "banner-preview") {
+      viewHtml = renderBannerPreviewMarkup(banner);
+    } else if (currentSubPage === "banner-crop") {
+      viewHtml = renderBannerCropMarkup();
     } else {
-      viewHtml = renderHubMarkup(u, initials);
+      viewHtml = renderHubMarkup(u, initials, banner);
     }
 
     sec.innerHTML =
@@ -802,21 +1329,33 @@
       `
       <input type="file" id="gfxc-avatar-input" accept="image/*" hidden />
       <input type="file" id="gfxc-camera-input" accept="image/*" capture="user" hidden />
-      <input type="file" id="gfxc-cover-input" accept="image/*" hidden />
+      <input type="file" id="gfxc-banner-media-input" accept="image/*,video/*" hidden />
       `;
 
-    bindProfilEvents(sec, u);
+    bindProfilEvents(sec, u, banner);
     setProfilActive(activateAfterRender === true ? true : isProfilTabActive);
+
+    requestAnimationFrame(() => {
+      const bannerEl = sec.querySelector(".gfxc-x8-banner");
+      if (bannerEl && bannerEl.clientWidth > 0 && bannerEl.clientHeight > 0) {
+        bannerAspectRatio = Number((bannerEl.clientWidth / bannerEl.clientHeight).toFixed(3));
+      }
+      hydrateBannerMediaElements(sec);
+      if (currentSubPage === "banner-crop") {
+        setupInteractiveCropper(sec);
+      }
+    });
+
     return sec;
   }
 
-  function bindProfilEvents(sec, u) {
-    // Kunci gestur geser ke bawah (anti scroll / anti pull-to-refresh) di seluruh tampilan Profil
+  function bindProfilEvents(sec, u, banner) {
     if (!sec._gfxcTouchLocked) {
       sec.addEventListener(
         "touchmove",
         (e) => {
           if (document.getElementById("gfxc-profil-modal")) return;
+          if (e.target.closest("#gfxc-crop-workspace") || e.target.closest("#gfxc-crop-zoom")) return;
           e.preventDefault();
         },
         { passive: false }
@@ -826,7 +1365,7 @@
 
     const avatarInput = sec.querySelector("#gfxc-avatar-input");
     const cameraInput = sec.querySelector("#gfxc-camera-input");
-    const coverInput = sec.querySelector("#gfxc-cover-input");
+    const bannerInput = sec.querySelector("#gfxc-banner-media-input");
 
     if (avatarInput) {
       avatarInput.addEventListener("change", () => {
@@ -842,36 +1381,90 @@
       });
     }
 
-    if (coverInput) {
-      coverInput.addEventListener("change", () => {
-        const f = coverInput.files && coverInput.files[0];
-        processCoverFile(f, () => renderProfilView(true));
+    if (bannerInput) {
+      bannerInput.addEventListener("change", () => {
+        const f = bannerInput.files && bannerInput.files[0];
+        handleBannerFileSelected(f);
       });
     }
 
+    // Ketuk banner belakang atau ikon kamera banner -> Buka Pratinjau Banner ala TikTok
+    sec.querySelectorAll('[data-action="open-banner-preview"]').forEach((el) => {
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        navigateSubPage("banner-preview", true);
+      });
+    });
+
+    // Tombol Ubah di Pratinjau Banner -> Buka Sheet "Ubah latar belakang" ala TikTok
+    sec.querySelectorAll('[data-action="open-tt-sheet"]').forEach((el) => {
+      el.addEventListener("click", () => {
+        openTikTokBannerSheet(
+          Boolean(banner && banner.url),
+          () => {
+            if (bannerInput) bannerInput.click();
+          },
+          async () => {
+            if (activeBannerState && activeBannerState.url) {
+              try {
+                URL.revokeObjectURL(activeBannerState.url);
+              } catch (_) {}
+            }
+            activeBannerState = null;
+            await deleteBannerFromDB();
+            saveLocalProfile({ coverUrl: "" });
+            showToast("Latar belakang dihapus");
+            navigateSubPage("hub", false);
+          }
+        );
+      });
+    });
+
+    // Tombol Unduh di Pratinjau Banner
+    sec.querySelectorAll('[data-action="download-banner"]').forEach((el) => {
+      el.addEventListener("click", () => {
+        downloadActiveBanner();
+      });
+    });
+
+    // Batal / Simpan di layar Pangkas
+    sec.querySelectorAll('[data-action="cancel-crop"]').forEach((el) => {
+      el.addEventListener("click", () => {
+        if (pendingCropState && pendingCropState.url) {
+          try {
+            URL.revokeObjectURL(pendingCropState.url);
+          } catch (_) {}
+        }
+        pendingCropState = null;
+        navigateSubPage("banner-preview", false);
+      });
+    });
+
+    sec.querySelectorAll('[data-action="save-crop"]').forEach((el) => {
+      el.addEventListener("click", () => {
+        commitPendingBannerCrop(sec);
+      });
+    });
+
     // Klik ikon Pensil -> Fokus penuh halaman <- Profil ala WhatsApp
     sec.querySelectorAll('[data-action="open-detail"]').forEach((el) => {
-      el.addEventListener("click", (e) => {
-        if (e.target.closest('[data-action="change-photo"]')) return;
+      el.addEventListener("click", () => {
         navigateSubPage("detail", true);
       });
     });
 
-    // Kembali ke Hub Profil
     sec.querySelectorAll('[data-action="back-hub"]').forEach((el) => {
       el.addEventListener("click", () => {
         navigateSubPage("hub", false);
       });
     });
 
-    // Buka viewer Foto Profil hitam penuh
     sec.querySelectorAll('[data-action="open-photo-viewer"]').forEach((el) => {
       el.addEventListener("click", () => {
         navigateSubPage("photo", true);
       });
     });
 
-    // Kembali dari Foto Profil ke <- Profil
     sec.querySelectorAll('[data-action="back-detail"]').forEach((el) => {
       el.addEventListener("click", () => {
         navigateSubPage("detail", false);
@@ -892,20 +1485,6 @@
             renderProfilView(true);
           }
         );
-      });
-    });
-
-    sec.querySelectorAll('[data-action="change-photo"]').forEach((el) => {
-      el.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (avatarInput) avatarInput.click();
-      });
-    });
-
-    sec.querySelectorAll('[data-action="change-cover"]').forEach((el) => {
-      el.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (coverInput) coverInput.click();
       });
     });
 
@@ -1078,13 +1657,25 @@
 
     window.addEventListener("popstate", () => {
       if (!isProfilTabActive) return;
-      if (currentSubPage === "photo") {
+      if (currentSubPage === "banner-crop") {
+        currentSubPage = "banner-preview";
+        renderProfilView(true);
+      } else if (currentSubPage === "banner-preview") {
+        currentSubPage = "hub";
+        renderProfilView(true);
+      } else if (currentSubPage === "photo") {
         currentSubPage = "detail";
         renderProfilView(true);
       } else if (currentSubPage === "detail") {
         currentSubPage = "hub";
         renderProfilView(true);
       }
+    });
+
+    window.addEventListener("resize", () => {
+      if (!isProfilTabActive) return;
+      const sec = document.getElementById("view-profil");
+      if (sec) hydrateBannerMediaElements(sec);
     });
 
     const dock = document.getElementById("liquidDock");
@@ -1124,7 +1715,7 @@
 
   window.GenZProfil = {
     ready: true,
-    version: "x8-whatsapp-fullscreen-locked",
+    version: "x8-tiktok-video-banner-crop",
     ensureView: () => renderProfilView(true),
     refresh: () => renderProfilView(isProfilTabActive),
     show: () => {

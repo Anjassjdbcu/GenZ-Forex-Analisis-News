@@ -511,7 +511,6 @@ body.gfxc-profil-active {
   background: #06090e !important;
 }
 
-/* Saat masuk ke <- Profil (klik pensil) atau <- Foto profil: sembunyikan dock & header atas */
 body.gfxc-wa-fullscreen #liquidDock,
 body.gfxc-wa-fullscreen nav,
 body.gfxc-wa-fullscreen header:not(.gfxc-x8-header),
@@ -674,16 +673,55 @@ body.theme-glitch #view-profil {
 .gfxc-x8-banner {
   position: relative;
   width: 100%;
-  height: 86px;
+  aspect-ratio: 3.4 / 1;
+  min-height: 88px;
+  max-height: 112px;
   border-radius: 0;
   overflow: hidden;
   background: var(--pf-banner-bg);
-  background-size: cover;
-  background-position: center;
   border-bottom: 1px solid var(--pf-border);
   box-shadow:
     0 8px 22px -10px rgba(0, 0, 0, 0.65),
     inset 0 -1px 0 var(--pf-bottom-rim);
+  cursor: pointer;
+}
+
+.gfxc-banner-media-el {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}
+
+.gfxc-banner-video-badge {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(6, 9, 14, 0.64);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #f8fafc;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  pointer-events: none;
+}
+
+.gfxc-banner-video-badge svg {
+  width: 9px;
+  height: 9px;
 }
 
 .gfxc-x8-grid-svg {
@@ -1289,6 +1327,316 @@ body.theme-glitch #view-profil {
   font-size: 64px;
   font-weight: 700;
   color: #f8fafc;
+}
+
+/* === FITUR BANNER ALA TIKTOK (PRATINJAU PENUH, SHEET UBAH LATAR & PANGKAS) === */
+.gfxc-tt-fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483100 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+  background: #000000 !important;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+.gfxc-tt-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 54px;
+  padding: 8px 14px;
+  flex-shrink: 0;
+}
+
+.gfxc-tt-close-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+.gfxc-tt-close-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.gfxc-tt-mode-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--pf-accent);
+  background: var(--pf-pill-bg);
+  border: 1px solid var(--pf-border);
+}
+
+.gfxc-tt-preview-center {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.gfxc-tt-banner-box {
+  position: relative;
+  width: 100%;
+  max-width: 540px;
+  overflow: hidden;
+  background: var(--pf-banner-bg);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.gfxc-tt-bottom-bar {
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+  padding: 12px 14px 4px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.gfxc-tt-pill-btn {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gfxc-tt-pill-btn:active {
+  transform: scale(0.97);
+}
+
+.gfxc-tt-pill-btn.is-secondary {
+  background: #23262f;
+  color: #f8fafc;
+}
+
+.gfxc-tt-pill-btn.is-primary {
+  background: var(--pf-fab-bg);
+  color: var(--pf-fab-fg);
+}
+
+/* Bottom sheet "Ubah latar belakang" ala TikTok */
+.gfxc-tt-sheet {
+  width: 100%;
+  max-width: 540px;
+  border-radius: 18px 18px 0 0;
+  overflow: hidden;
+  background: #171920;
+  color: #f8fafc;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.gfxc-tt-sheet-title {
+  padding: 13px 16px;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #94a3b8;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.gfxc-tt-sheet-item {
+  width: 100%;
+  min-height: 50px;
+  padding: 13px 16px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+
+.gfxc-tt-sheet-item:active {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.gfxc-tt-sheet-item.is-danger {
+  color: #fb7185;
+}
+
+.gfxc-tt-sheet-item.is-cancel {
+  border-bottom: none;
+  color: #cbd5e1;
+  font-weight: 500;
+}
+
+.gfxc-tt-sheet-gap {
+  height: 7px;
+  background: #0b0d12;
+}
+
+/* Layar Pangkas Interaktif Ala TikTok */
+.gfxc-tt-crop-header {
+  text-align: center;
+  padding: 12px 16px 6px;
+  flex-shrink: 0;
+}
+
+.gfxc-tt-crop-header h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.gfxc-tt-crop-header p {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+
+.gfxc-tt-crop-workspace {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+  touch-action: none;
+  cursor: grab;
+}
+
+.gfxc-tt-crop-workspace:active {
+  cursor: grabbing;
+}
+
+.gfxc-tt-crop-window {
+  position: relative;
+  width: 100%;
+  max-width: 540px;
+  overflow: visible;
+  z-index: 2;
+}
+
+.gfxc-tt-crop-media {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  user-select: none;
+  pointer-events: none;
+}
+
+.gfxc-tt-crop-frame-lines {
+  position: absolute;
+  inset: 0;
+  border-top: 1.5px solid rgba(255, 255, 255, 0.85);
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.72);
+  pointer-events: none;
+}
+
+.gfxc-tt-zoom-bar {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+  padding: 8px 18px 2px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.gfxc-tt-zoom-label,
+.gfxc-tt-zoom-val {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #cbd5e1;
+  min-width: 34px;
+}
+
+.gfxc-tt-zoom-val {
+  text-align: right;
+  color: var(--pf-accent);
+}
+
+.gfxc-tt-zoom-bar input[type="range"] {
+  flex: 1;
+  accent-color: var(--pf-fab-bg);
+  height: 4px;
+}
+
+.gfxc-tt-uploading-pill {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2147483650;
+  padding: 16px 22px;
+  border-radius: 16px;
+  background: rgba(24, 26, 34, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.gfxc-tt-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gfxc-tt-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #22d3ee;
+  display: inline-block;
+  animation: gfxcDotPulse 0.7s infinite alternate;
+}
+
+.gfxc-tt-dots i:last-child {
+  background: #fb7185;
+  animation-delay: 0.35s;
+}
+
+@keyframes gfxcDotPulse {
+  from {
+    transform: scale(0.8);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(1.25);
+    opacity: 1;
+  }
 }
 
 /* === BOTTOM SHEET EDIT FIELD & SUMBER FOTO === */
