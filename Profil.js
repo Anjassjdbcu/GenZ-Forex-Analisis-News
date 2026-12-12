@@ -1,9 +1,10 @@
-/* GenZ Forex Analisis & News — Profil Gaya #8 X-Mobile Cyber-Grid Neon Rim (Isolated Single-Screen View) */
+/* GenZ Forex Analisis & News — Profil Gaya #8 + Alur Sub-Halaman Profil ala WhatsApp */
 (function () {
   "use strict";
 
   const PROFILE_STORAGE_KEY = "gfxc_user_profile_v1";
   let isProfilTabActive = false;
+  let currentSubPage = "hub"; // "hub" | "detail" | "photo"
 
   function escapeHtml(str) {
     return String(str == null ? "" : str)
@@ -37,7 +38,12 @@
     if (!el || el.nodeType !== 1) return true;
     const id = (el.id || "").toLowerCase();
     const tag = el.tagName;
-    if (id === "view-profil" || id === "liquiddock" || id === "gfxc-profil-modal" || id === "gfxc-profil-toast") {
+    if (
+      id === "view-profil" ||
+      id === "liquiddock" ||
+      id === "gfxc-profil-modal" ||
+      id === "gfxc-profil-toast"
+    ) {
       return true;
     }
     if (tag === "HEADER" || tag === "NAV" || tag === "SCRIPT" || tag === "STYLE") {
@@ -68,7 +74,6 @@
       sec.classList.add("is-profil-active");
       sec.style.setProperty("display", "block", "important");
 
-      // Sembunyikan semua tampilan tab lain di kontainer yang sama agar tidak menumpuk
       if (parent) {
         Array.from(parent.children).forEach((child) => {
           if (child === sec || isProtectedChrome(child)) return;
@@ -80,18 +85,17 @@
         });
       }
 
-      // Reset scroll ke paling atas agar banner menempel tepat di bawah header GenZ Forex
       window.scrollTo(0, 0);
       document.documentElement.scrollTop = 0;
       document.body.scrollTop = 0;
       if (parent) parent.scrollTop = 0;
     } else {
+      currentSubPage = "hub";
       sec.hidden = true;
       sec.classList.add("hidden");
       sec.classList.remove("is-profil-active");
       sec.style.setProperty("display", "none", "important");
 
-      // Kembalikan tampilan tab sebelumnya saat user pindah ke Beranda / Chart / News / dll
       if (parent) {
         Array.from(parent.children).forEach((child) => {
           if (child.hasAttribute("data-gfxc-hidden-by-profil")) {
@@ -146,7 +150,7 @@
     let fullName = saved.name || "";
     let username = saved.username || "";
     let bio = saved.bio || "Analisis pasar & pengembangan sistem";
-    let subtitle = saved.subtitle || "Forex Analyst & Developer • Tangerang, ID";
+    let subtitle = saved.subtitle || "Developer GFX • Tangerang ID";
     let joined = saved.joined || "Des 2026";
     let accountId = saved.accountId || "GZ-48CD6";
     let avatarUrl = saved.avatarUrl || "";
@@ -177,8 +181,8 @@
       }
     } catch (_) {}
 
-    if (!fullName) fullName = "Trader GenZ";
-    if (!username) username = "@tradergenz";
+    if (!fullName) fullName = "Developer";
+    if (!username) username = "@Developer";
     if (!username.startsWith("@")) username = "@" + username;
     if (!email) email = "akun@zainstore.my.id";
 
@@ -213,10 +217,73 @@
     el.textContent = msg;
     el.classList.add("is-visible");
     clearTimeout(el._t);
-    el._t = setTimeout(() => el.classList.remove("is-visible"), 2400);
+    el._t = setTimeout(() => el.classList.remove("is-visible"), 2300);
   }
 
-  function openEditModal(currentData, onSaved) {
+  function closeModal() {
+    const existing = document.getElementById("gfxc-profil-modal");
+    if (!existing) return;
+    existing.classList.remove("is-open");
+    setTimeout(() => existing.remove(), 170);
+  }
+
+  function openSingleFieldSheet(opts) {
+    const existing = document.getElementById("gfxc-profil-modal");
+    if (existing) existing.remove();
+
+    const overlay = document.createElement("div");
+    overlay.id = "gfxc-profil-modal";
+    overlay.className = "gfxc-profil-modal-backdrop";
+    const fieldHtml = opts.multiline
+      ? `<textarea name="fieldVal" rows="3" maxlength="${opts.maxLength || 120}" placeholder="${escapeHtml(opts.placeholder || "")}">${escapeHtml(opts.value)}</textarea>`
+      : `<input type="text" name="fieldVal" maxlength="${opts.maxLength || 54}" placeholder="${escapeHtml(opts.placeholder || "")}" value="${escapeHtml(opts.value)}" required />`;
+
+    overlay.innerHTML = `
+      <div class="gfxc-profil-modal-sheet" role="dialog" aria-modal="true" aria-label="${escapeHtml(opts.title)}">
+        <div class="gfxc-profil-modal-handle"></div>
+        <div class="gfxc-profil-modal-head">
+          <h3>${escapeHtml(opts.title)}</h3>
+          <button type="button" class="gfxc-profil-modal-close" aria-label="Tutup">&times;</button>
+        </div>
+        <form id="gfxc-single-field-form" class="gfxc-profil-form">
+          <label>
+            <span>${escapeHtml(opts.label)}</span>
+            ${fieldHtml}
+          </label>
+          <div class="gfxc-profil-form-actions">
+            <button type="button" class="gfxc-btn-ghost" data-cancel>Batal</button>
+            <button type="submit" class="gfxc-btn-primary">Simpan</button>
+          </div>
+        </form>
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+    requestAnimationFrame(() => {
+      overlay.classList.add("is-open");
+      const inp = overlay.querySelector("input, textarea");
+      if (inp) {
+        inp.focus();
+        inp.setSelectionRange(inp.value.length, inp.value.length);
+      }
+    });
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay || e.target.closest(".gfxc-profil-modal-close") || e.target.closest("[data-cancel]")) {
+        closeModal();
+      }
+    });
+
+    const form = overlay.querySelector("#gfxc-single-field-form");
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = String(new FormData(form).get("fieldVal") || "").trim();
+      closeModal();
+      if (typeof opts.onSave === "function") opts.onSave(val);
+    });
+  }
+
+  function openPhotoSourceSheet(u, onPickGallery, onRemovePhoto) {
     const existing = document.getElementById("gfxc-profil-modal");
     if (existing) existing.remove();
 
@@ -224,65 +291,48 @@
     overlay.id = "gfxc-profil-modal";
     overlay.className = "gfxc-profil-modal-backdrop";
     overlay.innerHTML = `
-      <div class="gfxc-profil-modal-sheet" role="dialog" aria-modal="true" aria-label="Edit Profil">
+      <div class="gfxc-profil-modal-sheet" role="dialog" aria-modal="true" aria-label="Foto profil">
         <div class="gfxc-profil-modal-handle"></div>
-        <div class="gfxc-profil-modal-head">
-          <h3>Edit Profil</h3>
-          <button type="button" class="gfxc-profil-modal-close" aria-label="Tutup">&times;</button>
+        <div class="gfxc-wa-sheet-top">
+          <button type="button" class="gfxc-wa-icon-btn" data-cancel aria-label="Tutup">&times;</button>
+          <h3>Foto profil</h3>
+          ${
+            u.avatarUrl
+              ? `<button type="button" class="gfxc-wa-icon-btn gfxc-wa-trash" data-remove-photo aria-label="Hapus foto">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
+                </button>`
+              : `<span style="width:32px"></span>`
+          }
         </div>
-        <form id="gfxc-profil-edit-form" class="gfxc-profil-form">
-          <label>
-            <span>Nama Lengkap</span>
-            <input type="text" name="name" maxlength="48" required value="${escapeHtml(currentData.name)}" />
-          </label>
-          <label>
-            <span>Username</span>
-            <input type="text" name="username" maxlength="32" required value="${escapeHtml(currentData.username)}" />
-          </label>
-          <label>
-            <span>Keterangan &amp; Lokasi</span>
-            <input type="text" name="subtitle" maxlength="54" value="${escapeHtml(currentData.subtitle)}" />
-          </label>
-          <label>
-            <span>Bio</span>
-            <textarea name="bio" rows="2" maxlength="110">${escapeHtml(currentData.bio)}</textarea>
-          </label>
-          <div class="gfxc-profil-form-actions">
-            <button type="button" class="gfxc-btn-ghost" data-cancel>Batal</button>
-            <button type="submit" class="gfxc-btn-primary">Simpan Perubahan</button>
-          </div>
-        </form>
+        <div class="gfxc-wa-source-list">
+          <button type="button" class="gfxc-wa-source-row" data-pick-camera>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+            <span>Kamera</span>
+          </button>
+          <button type="button" class="gfxc-wa-source-row" data-pick-gallery>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            <span>Galeri</span>
+          </button>
+        </div>
       </div>
     `;
 
     document.body.appendChild(overlay);
     requestAnimationFrame(() => overlay.classList.add("is-open"));
 
-    const close = () => {
-      overlay.classList.remove("is-open");
-      setTimeout(() => overlay.remove(), 180);
-    };
-
     overlay.addEventListener("click", (e) => {
-      if (e.target === overlay || e.target.closest(".gfxc-profil-modal-close") || e.target.closest("[data-cancel]")) {
-        close();
+      if (e.target === overlay || e.target.closest("[data-cancel]")) {
+        closeModal();
+      } else if (e.target.closest("[data-pick-camera]")) {
+        closeModal();
+        onPickGallery(true);
+      } else if (e.target.closest("[data-pick-gallery]")) {
+        closeModal();
+        onPickGallery(false);
+      } else if (e.target.closest("[data-remove-photo]")) {
+        closeModal();
+        onRemovePhoto();
       }
-    });
-
-    const form = overlay.querySelector("#gfxc-profil-edit-form");
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const fd = new FormData(form);
-      const rawUser = String(fd.get("username") || "").trim().replace(/\s+/g, "");
-      const updated = saveLocalProfile({
-        name: String(fd.get("name") || "").trim() || currentData.name,
-        username: rawUser ? (rawUser.startsWith("@") ? rawUser : "@" + rawUser) : currentData.username,
-        subtitle: String(fd.get("subtitle") || "").trim() || currentData.subtitle,
-        bio: String(fd.get("bio") || "").trim()
-      });
-      close();
-      showToast("Profil diperbarui");
-      if (typeof onSaved === "function") onSaved(updated);
     });
   }
 
@@ -305,43 +355,72 @@
     `;
     document.body.appendChild(overlay);
     requestAnimationFrame(() => overlay.classList.add("is-open"));
-    const close = () => {
-      overlay.classList.remove("is-open");
-      setTimeout(() => overlay.remove(), 180);
-    };
     overlay.addEventListener("click", (e) => {
       if (e.target === overlay || e.target.closest(".gfxc-profil-modal-close") || e.target.closest("[data-close-sheet]")) {
-        close();
+        closeModal();
       }
     });
     return overlay;
   }
 
-  async function renderProfilView(activateAfterRender) {
-    let sec = document.getElementById("view-profil");
-    if (!sec) {
-      const targetParent =
-        (document.getElementById("view-beranda") && document.getElementById("view-beranda").parentElement) ||
-        document.querySelector("main") ||
-        document.body;
-      sec = document.createElement("section");
-      sec.id = "view-profil";
-      sec.className = "hidden";
-      sec.hidden = true;
-      sec.style.setProperty("display", "none", "important");
-      targetParent.appendChild(sec);
-    }
+  function processAvatarFile(file, done) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const size = 320;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        saveLocalProfile({ avatarUrl: canvas.toDataURL("image/jpeg", 0.88) });
+        showToast("Foto profil diperbarui");
+        if (typeof done === "function") done();
+      };
+      img.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+  }
 
-    const u = await resolveUserData();
-    const initials = u.name
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((w) => w[0].toUpperCase())
-      .join("") || "GZ";
+  function processCoverFile(file, done) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 720;
+        canvas.height = 240;
+        const ctx = canvas.getContext("2d");
+        const targetRatio = 3;
+        const srcRatio = img.width / img.height;
+        let sw = img.width, sh = img.height, sx = 0, sy = 0;
+        if (srcRatio > targetRatio) {
+          sw = img.height * targetRatio;
+          sx = (img.width - sw) / 2;
+        } else {
+          sh = img.width / targetRatio;
+          sy = (img.height - sh) / 2;
+        }
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 720, 240);
+        saveLocalProfile({ coverUrl: canvas.toDataURL("image/jpeg", 0.84) });
+        showToast("Sampul profil diperbarui");
+        if (typeof done === "function") done();
+      };
+      img.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+  }
 
-    sec.innerHTML = `
-      <div class="gfxc-x8-shell">
+  function renderHubMarkup(u, initials) {
+    return `
+      <div class="gfxc-x8-shell gfxc-subview-enter">
+        <!-- 1. HEADER #8 X-MOBILE CYBER-GRID NEON RIM -->
         <header class="gfxc-x8-header">
           <div class="gfxc-x8-banner" ${u.coverUrl ? `style="background-image:url('${escapeHtml(u.coverUrl)}')"` : ""}>
             ${
@@ -387,11 +466,10 @@
                 <circle cx="12" cy="13" r="4"></circle>
               </svg>
             </button>
-            <input type="file" id="gfxc-cover-input" accept="image/*" hidden />
           </div>
 
           <div class="gfxc-x8-action-row">
-            <div class="gfxc-x8-avatar-ring">
+            <div class="gfxc-x8-avatar-ring" data-action="open-detail" role="button" tabindex="0" aria-label="Buka detail profil">
               ${
                 u.avatarUrl
                   ? `<img src="${escapeHtml(u.avatarUrl)}" alt="${escapeHtml(u.name)}" class="gfxc-x8-avatar-img" />`
@@ -403,19 +481,17 @@
                   <circle cx="12" cy="13" r="4"></circle>
                 </svg>
               </button>
-              <input type="file" id="gfxc-avatar-input" accept="image/*" hidden />
             </div>
 
-            <button type="button" class="gfxc-x8-edit-btn" data-action="edit-profile">
+            <!-- TOMBOL IKON PENSIL ALA WHATSAPP -> OTOMATIS KE HALAMAN DETAIL PROFIL -->
+            <button type="button" class="gfxc-x8-pencil-btn" data-action="open-detail" aria-label="Edit Detail Profil">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 20h9"></path>
-                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
               </svg>
-              <span>Edit Profil</span>
             </button>
           </div>
 
-          <div class="gfxc-x8-identity">
+          <div class="gfxc-x8-identity" data-action="open-detail" role="button" tabindex="0">
             <div class="gfxc-x8-name-line">
               <h2 class="gfxc-x8-name">${escapeHtml(u.name)}</h2>
               <span class="gfxc-x8-handle">${escapeHtml(u.username)}</span>
@@ -425,115 +501,88 @@
           </div>
         </header>
 
+        <!-- 2. DAFTAR PENGATURAN RINGKAS ALA WHATSAPP (MUAT 1 LAYAR PENUH DI ATAS DOCK) -->
         <div class="gfxc-x8-cards">
-          <article class="gfxc-x8-card">
-            <div class="gfxc-x8-card-head">
-              <span class="gfxc-x8-dot" aria-hidden="true"></span>
-              <span>INFORMASI AKUN</span>
-            </div>
-            <div class="gfxc-x8-list">
-              <div class="gfxc-x8-info-row">
-                <span class="gfxc-x8-key">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                  <span>Nama</span>
-                </span>
-                <span class="gfxc-x8-val">${escapeHtml(u.name)}</span>
-              </div>
-              <div class="gfxc-x8-info-row">
-                <span class="gfxc-x8-key">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"></circle><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"></path></svg>
-                  <span>Username</span>
-                </span>
-                <span class="gfxc-x8-val">${escapeHtml(u.username)}</span>
-              </div>
-              <div class="gfxc-x8-info-row">
-                <span class="gfxc-x8-key">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="2"></rect><polyline points="22,6 12,13 2,6"></polyline></svg>
-                  <span>Email</span>
-                </span>
-                <span class="gfxc-x8-val">${escapeHtml(u.email)}</span>
-              </div>
-              <div class="gfxc-x8-info-row">
-                <span class="gfxc-x8-key">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-                  <span>Bio</span>
-                </span>
-                <span class="gfxc-x8-val">${escapeHtml(u.bio)}</span>
-              </div>
-            </div>
-          </article>
-
           <article class="gfxc-x8-card">
             <div class="gfxc-x8-card-head">
               <span class="gfxc-x8-dot" aria-hidden="true"></span>
               <span>PENGATURAN &amp; KEAMANAN</span>
             </div>
             <div class="gfxc-x8-list">
-              <button type="button" class="gfxc-x8-menu-row" data-menu="password">
-                <span class="gfxc-x8-menu-left">
+              <button type="button" class="gfxc-wa-hub-row" data-menu="password">
+                <span class="gfxc-wa-hub-icon">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
                   </svg>
-                  <span>Kata Sandi &amp; Keamanan</span>
                 </span>
-                <span class="gfxc-x8-menu-right">
-                  <svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                <span class="gfxc-wa-hub-text">
+                  <strong>Kata Sandi &amp; Keamanan</strong>
+                  <small>Notifikasi keamanan, ubah kata sandi</small>
                 </span>
+                <svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
               </button>
 
-              <button type="button" class="gfxc-x8-menu-row" data-menu="2fa">
-                <span class="gfxc-x8-menu-left">
+              <button type="button" class="gfxc-wa-hub-row" data-menu="2fa">
+                <span class="gfxc-wa-hub-icon">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                     <path d="M9 12l2 2 4-4"></path>
                   </svg>
-                  <span>Autentikasi Dua Faktor (2FA)</span>
+                </span>
+                <span class="gfxc-wa-hub-text">
+                  <strong>Autentikasi Dua Faktor (2FA)</strong>
+                  <small>Perlindungan verifikasi ganda akun</small>
                 </span>
                 <span class="gfxc-x8-menu-right">
                   <span class="gfxc-x8-pill-accent">${u.twoFactor ? "Aktif" : "Nonaktif"}</span>
-                  <svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
                 </span>
               </button>
 
-              <button type="button" class="gfxc-x8-menu-row" data-menu="devices">
-                <span class="gfxc-x8-menu-left">
+              <button type="button" class="gfxc-wa-hub-row" data-menu="devices">
+                <span class="gfxc-wa-hub-icon">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="6" y="2" width="12" height="20" rx="2" ry="2"></rect>
                     <line x1="12" y1="18" x2="12.01" y2="18"></line>
                   </svg>
-                  <span>Perangkat Aktif</span>
+                </span>
+                <span class="gfxc-wa-hub-text">
+                  <strong>Perangkat Tertaut</strong>
+                  <small>Kelola sesi perangkat aktif</small>
                 </span>
                 <span class="gfxc-x8-menu-right">
                   <span class="gfxc-x8-pill-muted">1 Perangkat</span>
-                  <svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
                 </span>
               </button>
 
-              <button type="button" class="gfxc-x8-menu-row" data-menu="privacy">
-                <span class="gfxc-x8-menu-left">
+              <button type="button" class="gfxc-wa-hub-row" data-menu="privacy">
+                <span class="gfxc-wa-hub-icon">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                    <circle cx="12" cy="12" r="3"></circle>
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                   </svg>
-                  <span>Privasi Akun</span>
+                </span>
+                <span class="gfxc-wa-hub-text">
+                  <strong>Privasi</strong>
+                  <small>Visibilitas profil &amp; status aktivitas</small>
                 </span>
                 <span class="gfxc-x8-menu-right">
                   <span class="gfxc-x8-badge-text">${u.privateAccount ? "Privat" : "Standar"}</span>
-                  <svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
                 </span>
               </button>
 
-              <button type="button" class="gfxc-x8-menu-row" data-menu="notifications">
-                <span class="gfxc-x8-menu-left">
+              <button type="button" class="gfxc-wa-hub-row" data-menu="notifications">
+                <span class="gfxc-wa-hub-icon">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
                     <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
                   </svg>
-                  <span>Notifikasi</span>
+                </span>
+                <span class="gfxc-wa-hub-text">
+                  <strong>Notifikasi</strong>
+                  <small>Peringatan berita makro &amp; sinyal</small>
                 </span>
                 <span class="gfxc-x8-menu-right">
                   <span class="gfxc-x8-badge-text">${u.notifications ? "Aktif" : "Senyap"}</span>
-                  <svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
                 </span>
               </button>
             </div>
@@ -553,6 +602,201 @@
         </div>
       </div>
     `;
+  }
+
+  function renderDetailMarkup(u, initials) {
+    return `
+      <div class="gfxc-x8-shell gfxc-wa-detail-view gfxc-subview-enter">
+        <!-- TOP BAR ALA WHATSAPP: <- Profil -->
+        <div class="gfxc-wa-topbar">
+          <button type="button" class="gfxc-wa-back-btn" data-action="back-hub" aria-label="Kembali ke Profil">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+          </button>
+          <h2 class="gfxc-wa-topbar-title">Profil</h2>
+        </div>
+
+        <!-- AVATAR BESAR DI TENGAH + TOMBOL KAMERA DI KANAN BAWAH -->
+        <div class="gfxc-wa-avatar-stage">
+          <div class="gfxc-wa-avatar-wrap">
+            <button type="button" class="gfxc-wa-avatar-tap" data-action="open-photo-viewer" aria-label="Lihat foto profil">
+              ${
+                u.avatarUrl
+                  ? `<img src="${escapeHtml(u.avatarUrl)}" alt="${escapeHtml(u.name)}" class="gfxc-wa-avatar-big" />`
+                  : `<div class="gfxc-wa-avatar-big-fallback">${escapeHtml(initials)}</div>`
+              }
+            </button>
+            <button type="button" class="gfxc-wa-cam-fab" data-action="photo-source-sheet" aria-label="Ubah foto profil">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- DAFTAR FIELD PROFIL YANG BISA DIKETUK UNTUK DIEDIT -->
+        <div class="gfxc-wa-fields">
+          <button type="button" class="gfxc-wa-field-row" data-edit-field="name">
+            <span class="gfxc-wa-field-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            </span>
+            <span class="gfxc-wa-field-body">
+              <small>Nama</small>
+              <strong>${escapeHtml(u.name)}</strong>
+            </span>
+            <span class="gfxc-wa-field-edit">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>
+            </span>
+          </button>
+
+          <button type="button" class="gfxc-wa-field-row" data-edit-field="bio">
+            <span class="gfxc-wa-field-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+            </span>
+            <span class="gfxc-wa-field-body">
+              <small>Tentang</small>
+              <strong class="gfxc-wa-accent-val">${escapeHtml(u.bio || "Atur isi Tentang")}</strong>
+            </span>
+            <span class="gfxc-wa-field-edit">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>
+            </span>
+          </button>
+
+          <button type="button" class="gfxc-wa-field-row" data-edit-field="username">
+            <span class="gfxc-wa-field-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"></circle><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"></path></svg>
+            </span>
+            <span class="gfxc-wa-field-body">
+              <small>Nama pengguna</small>
+              <strong>${escapeHtml(u.username)}</strong>
+            </span>
+            <span class="gfxc-wa-field-edit">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>
+            </span>
+          </button>
+
+          <button type="button" class="gfxc-wa-field-row" data-edit-field="subtitle">
+            <span class="gfxc-wa-field-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+            </span>
+            <span class="gfxc-wa-field-body">
+              <small>Keterangan &amp; Lokasi</small>
+              <strong>${escapeHtml(u.subtitle)}</strong>
+            </span>
+            <span class="gfxc-wa-field-edit">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>
+            </span>
+          </button>
+
+          <div class="gfxc-wa-field-row is-readonly">
+            <span class="gfxc-wa-field-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="2"></rect><polyline points="22,6 12,13 2,6"></polyline></svg>
+            </span>
+            <span class="gfxc-wa-field-body">
+              <small>Email terdaftar</small>
+              <strong>${escapeHtml(u.email)}</strong>
+            </span>
+            <span class="gfxc-wa-id-chip">${escapeHtml(u.accountId)}</span>
+          </div>
+
+          <button type="button" class="gfxc-wa-field-row" data-action="change-cover">
+            <span class="gfxc-wa-field-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            </span>
+            <span class="gfxc-wa-field-body">
+              <small>Sampul Banner</small>
+              <strong class="gfxc-wa-accent-val">${u.coverUrl ? "Ubah gambar sampul" : "Tambah gambar sampul"}</strong>
+            </span>
+            <span class="gfxc-wa-field-edit">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+            </span>
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderPhotoViewerMarkup(u, initials) {
+    return `
+      <div class="gfxc-wa-photo-viewer gfxc-subview-enter">
+        <div class="gfxc-wa-topbar">
+          <button type="button" class="gfxc-wa-back-btn" data-action="back-detail" aria-label="Kembali">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+          </button>
+          <h2 class="gfxc-wa-topbar-title">Foto profil</h2>
+          <div class="gfxc-wa-topbar-actions">
+            <button type="button" class="gfxc-wa-top-icon" data-action="photo-source-sheet" aria-label="Edit foto profil">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+              </svg>
+            </button>
+            <button type="button" class="gfxc-wa-top-icon" data-action="share-profile" aria-label="Bagikan profil">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="18" cy="5" r="3"></circle>
+                <circle cx="6" cy="12" r="3"></circle>
+                <circle cx="18" cy="19" r="3"></circle>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="gfxc-wa-photo-canvas">
+          ${
+            u.avatarUrl
+              ? `<img src="${escapeHtml(u.avatarUrl)}" alt="${escapeHtml(u.name)}" class="gfxc-wa-photo-full" />`
+              : `<div class="gfxc-wa-photo-placeholder">${escapeHtml(initials)}</div>`
+          }
+        </div>
+      </div>
+    `;
+  }
+
+  async function renderProfilView(activateAfterRender) {
+    let sec = document.getElementById("view-profil");
+    if (!sec) {
+      const targetParent =
+        (document.getElementById("view-beranda") && document.getElementById("view-beranda").parentElement) ||
+        document.querySelector("main") ||
+        document.body;
+      sec = document.createElement("section");
+      sec.id = "view-profil";
+      sec.className = "hidden";
+      sec.hidden = true;
+      sec.style.setProperty("display", "none", "important");
+      targetParent.appendChild(sec);
+    }
+
+    const u = await resolveUserData();
+    const initials = u.name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0].toUpperCase())
+      .join("") || "GZ";
+
+    let viewHtml = "";
+    if (currentSubPage === "detail") {
+      viewHtml = renderDetailMarkup(u, initials);
+    } else if (currentSubPage === "photo") {
+      viewHtml = renderPhotoViewerMarkup(u, initials);
+    } else {
+      viewHtml = renderHubMarkup(u, initials);
+    }
+
+    sec.innerHTML =
+      viewHtml +
+      `
+      <input type="file" id="gfxc-avatar-input" accept="image/*" hidden />
+      <input type="file" id="gfxc-camera-input" accept="image/*" capture="user" hidden />
+      <input type="file" id="gfxc-cover-input" accept="image/*" hidden />
+      `;
 
     bindProfilEvents(sec, u);
     setProfilActive(activateAfterRender === true ? true : isProfilTabActive);
@@ -560,77 +804,183 @@
   }
 
   function bindProfilEvents(sec, u) {
-    const fileInput = sec.querySelector("#gfxc-avatar-input");
-    const camBtn = sec.querySelector('[data-action="change-photo"]');
-    if (camBtn && fileInput) {
-      camBtn.addEventListener("click", () => fileInput.click());
-      fileInput.addEventListener("change", () => {
-        const file = fileInput.files && fileInput.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          const img = new Image();
-          img.onload = () => {
-            const canvas = document.createElement("canvas");
-            const size = 240;
-            canvas.width = size;
-            canvas.height = size;
-            const ctx = canvas.getContext("2d");
-            const minSide = Math.min(img.width, img.height);
-            const sx = (img.width - minSide) / 2;
-            const sy = (img.height - minSide) / 2;
-            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-            saveLocalProfile({ avatarUrl: canvas.toDataURL("image/jpeg", 0.85) });
-            showToast("Foto profil diperbarui");
-            renderProfilView(true);
-          };
-          img.src = String(reader.result || "");
-        };
-        reader.readAsDataURL(file);
-      });
-    }
-
+    const avatarInput = sec.querySelector("#gfxc-avatar-input");
+    const cameraInput = sec.querySelector("#gfxc-camera-input");
     const coverInput = sec.querySelector("#gfxc-cover-input");
-    const coverBtn = sec.querySelector('[data-action="change-cover"]');
-    if (coverBtn && coverInput) {
-      coverBtn.addEventListener("click", () => coverInput.click());
-      coverInput.addEventListener("change", () => {
-        const file = coverInput.files && coverInput.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          const img = new Image();
-          img.onload = () => {
-            const canvas = document.createElement("canvas");
-            canvas.width = 720;
-            canvas.height = 240;
-            const ctx = canvas.getContext("2d");
-            const targetRatio = 3;
-            const srcRatio = img.width / img.height;
-            let sw = img.width, sh = img.height, sx = 0, sy = 0;
-            if (srcRatio > targetRatio) {
-              sw = img.height * targetRatio;
-              sx = (img.width - sw) / 2;
-            } else {
-              sh = img.width / targetRatio;
-              sy = (img.height - sh) / 2;
-            }
-            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 720, 240);
-            saveLocalProfile({ coverUrl: canvas.toDataURL("image/jpeg", 0.82) });
-            showToast("Sampul profil diperbarui");
-            renderProfilView(true);
-          };
-          img.src = String(reader.result || "");
-        };
-        reader.readAsDataURL(file);
+
+    if (avatarInput) {
+      avatarInput.addEventListener("change", () => {
+        const f = avatarInput.files && avatarInput.files[0];
+        processAvatarFile(f, () => renderProfilView(true));
       });
     }
 
-    const editBtn = sec.querySelector('[data-action="edit-profile"]');
-    if (editBtn) {
-      editBtn.addEventListener("click", () => openEditModal(u, () => renderProfilView(true)));
+    if (cameraInput) {
+      cameraInput.addEventListener("change", () => {
+        const f = cameraInput.files && cameraInput.files[0];
+        processAvatarFile(f, () => renderProfilView(true));
+      });
     }
 
+    if (coverInput) {
+      coverInput.addEventListener("change", () => {
+        const f = coverInput.files && coverInput.files[0];
+        processCoverFile(f, () => renderProfilView(true));
+      });
+    }
+
+    // Buka halaman Detail Profil (<- Profil) saat tanda Pensil diklik
+    sec.querySelectorAll('[data-action="open-detail"]').forEach((el) => {
+      el.addEventListener("click", (e) => {
+        if (e.target.closest('[data-action="change-photo"]')) return;
+        currentSubPage = "detail";
+        renderProfilView(true);
+        window.scrollTo(0, 0);
+      });
+    });
+
+    // Kembali ke Hub Profil
+    sec.querySelectorAll('[data-action="back-hub"]').forEach((el) => {
+      el.addEventListener("click", () => {
+        currentSubPage = "hub";
+        renderProfilView(true);
+        window.scrollTo(0, 0);
+      });
+    });
+
+    // Buka viewer Foto Profil penuh
+    sec.querySelectorAll('[data-action="open-photo-viewer"]').forEach((el) => {
+      el.addEventListener("click", () => {
+        currentSubPage = "photo";
+        renderProfilView(true);
+        window.scrollTo(0, 0);
+      });
+    });
+
+    // Kembali dari viewer Foto Profil ke Detail Profil
+    sec.querySelectorAll('[data-action="back-detail"]').forEach((el) => {
+      el.addEventListener("click", () => {
+        currentSubPage = "detail";
+        renderProfilView(true);
+        window.scrollTo(0, 0);
+      });
+    });
+
+    // Bottom sheet sumber foto ala WhatsApp (Kamera / Galeri / Hapus)
+    sec.querySelectorAll('[data-action="photo-source-sheet"]').forEach((el) => {
+      el.addEventListener("click", () => {
+        openPhotoSourceSheet(
+          u,
+          (useCamera) => {
+            if (useCamera && cameraInput) cameraInput.click();
+            else if (avatarInput) avatarInput.click();
+          },
+          () => {
+            saveLocalProfile({ avatarUrl: "" });
+            showToast("Foto profil dihapus");
+            renderProfilView(true);
+          }
+        );
+      });
+    });
+
+    // Tombol kamera langsung di avatar hub
+    sec.querySelectorAll('[data-action="change-photo"]').forEach((el) => {
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (avatarInput) avatarInput.click();
+      });
+    });
+
+    // Tombol kamera ganti sampul banner
+    sec.querySelectorAll('[data-action="change-cover"]').forEach((el) => {
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (coverInput) coverInput.click();
+      });
+    });
+
+    // Bagikan profil
+    sec.querySelectorAll('[data-action="share-profile"]').forEach((el) => {
+      el.addEventListener("click", async () => {
+        const shareText = `${u.name} (${u.username}) • GenZ Forex Analisis & News`;
+        try {
+          if (navigator.share) {
+            await navigator.share({ title: u.name, text: shareText });
+            return;
+          }
+        } catch (_) {}
+        try {
+          await navigator.clipboard.writeText(shareText);
+          showToast("Info profil disalin");
+        } catch (_) {
+          showToast(shareText);
+        }
+      });
+    });
+
+    // Edit tiap baris di sub-halaman <- Profil
+    sec.querySelectorAll("[data-edit-field]").forEach((row) => {
+      row.addEventListener("click", () => {
+        const field = row.getAttribute("data-edit-field");
+        if (field === "name") {
+          openSingleFieldSheet({
+            title: "Masukkan nama Anda",
+            label: "Nama tampilan",
+            value: u.name,
+            maxLength: 48,
+            onSave: (val) => {
+              if (!val) return;
+              saveLocalProfile({ name: val });
+              showToast("Nama diperbarui");
+              renderProfilView(true);
+            }
+          });
+        } else if (field === "bio") {
+          openSingleFieldSheet({
+            title: "Tentang",
+            label: "Bio atau status singkat",
+            value: u.bio,
+            multiline: true,
+            maxLength: 120,
+            onSave: (val) => {
+              saveLocalProfile({ bio: val });
+              showToast("Tentang diperbarui");
+              renderProfilView(true);
+            }
+          });
+        } else if (field === "username") {
+          openSingleFieldSheet({
+            title: "Nama pengguna",
+            label: "Username",
+            value: u.username,
+            maxLength: 32,
+            onSave: (val) => {
+              const clean = val.replace(/\s+/g, "");
+              if (!clean) return;
+              saveLocalProfile({ username: clean.startsWith("@") ? clean : "@" + clean });
+              showToast("Username diperbarui");
+              renderProfilView(true);
+            }
+          });
+        } else if (field === "subtitle") {
+          openSingleFieldSheet({
+            title: "Keterangan & Lokasi",
+            label: "Peran & kota",
+            value: u.subtitle,
+            maxLength: 54,
+            onSave: (val) => {
+              if (!val) return;
+              saveLocalProfile({ subtitle: val });
+              showToast("Keterangan diperbarui");
+              renderProfilView(true);
+            }
+          });
+        }
+      });
+    });
+
+    // Menu Pengaturan & Keamanan di Hub
     sec.querySelectorAll("[data-menu]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const key = btn.getAttribute("data-menu");
@@ -652,7 +1002,7 @@
                   await sb.auth.resetPasswordForEmail(u.email);
                 }
               } catch (_) {}
-              sheet.remove();
+              closeModal();
               showToast("Tautan reset dikirim ke email");
             });
           }
@@ -663,7 +1013,7 @@
           renderProfilView(true);
         } else if (key === "devices") {
           openSecuritySheet(
-            "Perangkat Aktif",
+            "Perangkat Tertaut",
             `<div class="gfxc-device-item">
                <div>
                  <strong>Perangkat Seluler Ini</strong>
@@ -711,7 +1061,8 @@
         const label = detectDockTabName(e.target);
         if (!label) return;
         if (label.includes("profil")) {
-          setProfilActive(true);
+          currentSubPage = "hub";
+          renderProfilView(true);
         } else {
           setProfilActive(false);
         }
@@ -745,7 +1096,10 @@
       window.GenZHub.register("profil", {
         ensureView: () => renderProfilView(true),
         refresh: () => renderProfilView(isProfilTabActive),
-        show: () => setProfilActive(true),
+        show: () => {
+          currentSubPage = "hub";
+          renderProfilView(true);
+        },
         hide: () => setProfilActive(false)
       });
     }
@@ -753,10 +1107,13 @@
 
   window.GenZProfil = {
     ready: true,
-    version: "x8-isolated-1screen",
+    version: "x8-whatsapp-subpage-flow",
     ensureView: () => renderProfilView(true),
     refresh: () => renderProfilView(isProfilTabActive),
-    show: () => setProfilActive(true),
+    show: () => {
+      currentSubPage = "hub";
+      renderProfilView(true);
+    },
     hide: () => setProfilActive(false)
   };
 

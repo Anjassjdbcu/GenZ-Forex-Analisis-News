@@ -539,6 +539,8 @@ body.gfxc-profil-active #view-profil,
   --pf-text: #f8fafc;
   --pf-muted: #94a3b8;
   --pf-accent: #cbd5e1;
+  --pf-fab-bg: #e2e8f0;
+  --pf-fab-fg: #0b1120;
   --pf-pill-bg: rgba(255, 255, 255, 0.08);
   --pf-divider: rgba(255, 255, 255, 0.08);
   --pf-danger: #f87171;
@@ -561,6 +563,8 @@ body.theme-sunset #view-profil {
   --pf-text: #fff7ed;
   --pf-muted: #d6b8a2;
   --pf-accent: #fdba74;
+  --pf-fab-bg: #fb923c;
+  --pf-fab-fg: #1f0c11;
   --pf-pill-bg: rgba(251, 146, 60, 0.16);
   --pf-divider: rgba(253, 186, 116, 0.10);
   --pf-danger: #fb7185;
@@ -585,11 +589,28 @@ body.theme-glitch #view-profil {
   --pf-text: #f0f9ff;
   --pf-muted: #8ca3ba;
   --pf-accent: #22d3ee;
+  --pf-fab-bg: #22d3ee;
+  --pf-fab-fg: #07101d;
   --pf-pill-bg: rgba(34, 211, 238, 0.15);
   --pf-divider: rgba(34, 211, 238, 0.11);
   --pf-danger: #fb7185;
   --pf-danger-border: rgba(244, 63, 94, 0.44);
   --pf-danger-glow: rgba(244, 63, 94, 0.22);
+}
+
+@keyframes gfxcSubviewSlide {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.gfxc-subview-enter {
+  animation: gfxcSubviewSlide 160ms ease-out;
 }
 
 .gfxc-x8-shell {
@@ -666,7 +687,7 @@ body.theme-glitch #view-profil {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  padding: 0 10px;
+  padding: 0 12px 0 10px;
   margin-top: -36px;
   position: relative;
   z-index: 3;
@@ -683,6 +704,7 @@ body.theme-glitch #view-profil {
     0 8px 20px rgba(0, 0, 0, 0.58),
     0 0 16px -4px var(--pf-glow);
   flex-shrink: 0;
+  cursor: pointer;
 }
 
 .gfxc-x8-avatar-img,
@@ -726,33 +748,37 @@ body.theme-glitch #view-profil {
   height: 12px;
 }
 
-.gfxc-x8-edit-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 5px 14px;
-  margin-bottom: 2px;
+/* Tombol Ikon Pensil Ringkas ala WhatsApp */
+.gfxc-x8-pencil-btn {
+  width: 38px;
+  height: 38px;
+  margin-bottom: 1px;
   border-radius: 999px;
   border: 1px solid var(--pf-top-rim);
   background: var(--pf-card-bg);
-  color: var(--pf-text);
-  font-size: 12.5px;
-  font-weight: 600;
+  color: var(--pf-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   cursor: pointer;
   box-shadow: 0 4px 14px -4px var(--pf-glow);
+  -webkit-tap-highlight-color: transparent;
 }
 
-.gfxc-x8-edit-btn svg {
-  width: 13px;
-  height: 13px;
-  color: var(--pf-accent);
+.gfxc-x8-pencil-btn:active {
+  transform: scale(0.94);
+}
+
+.gfxc-x8-pencil-btn svg {
+  width: 16.5px;
+  height: 16.5px;
 }
 
 .gfxc-x8-identity {
-  padding: 6px 10px 4px;
+  padding: 6px 12px 4px;
   text-align: left;
+  cursor: pointer;
 }
 
 .gfxc-x8-name-line {
@@ -795,7 +821,7 @@ body.theme-glitch #view-profil {
   padding: 6px 8px 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 9px;
 }
 
 .gfxc-x8-card {
@@ -838,87 +864,75 @@ body.theme-glitch #view-profil {
   flex-direction: column;
 }
 
-.gfxc-x8-info-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 33px;
-  padding: 5px 0;
-  border-bottom: 1px solid var(--pf-divider);
-  font-size: 12.5px;
-}
-
-.gfxc-x8-info-row:last-child,
-.gfxc-x8-menu-row:last-child {
-  border-bottom: none;
-  padding-bottom: 1px;
-}
-
-.gfxc-x8-key {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--pf-muted);
-  flex-shrink: 0;
-}
-
-.gfxc-x8-key svg {
-  width: 14px;
-  height: 14px;
-  color: var(--pf-muted);
-}
-
-.gfxc-x8-val {
-  color: var(--pf-text);
-  font-weight: 500;
-  text-align: right;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.gfxc-x8-menu-row {
+/* Baris Pengaturan Bergaya WhatsApp (Judul + Subjudul) */
+.gfxc-wa-hub-row {
   width: 100%;
-  min-height: 37px;
-  padding: 6px 0;
+  min-height: 48px;
+  padding: 7px 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
   background: transparent;
   border: none;
   border-bottom: 1px solid var(--pf-divider);
   color: var(--pf-text);
-  font-size: 13px;
-  font-weight: 500;
   text-align: left;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 
-.gfxc-x8-menu-row:active {
+.gfxc-wa-hub-row:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+.gfxc-wa-hub-row:active {
   opacity: 0.78;
 }
 
-.gfxc-x8-menu-left {
+.gfxc-wa-hub-icon {
+  width: 22px;
+  height: 22px;
   display: flex;
   align-items: center;
-  gap: 9px;
-  min-width: 0;
-}
-
-.gfxc-x8-menu-left svg {
-  width: 15.5px;
-  height: 15.5px;
+  justify-content: center;
   color: var(--pf-muted);
   flex-shrink: 0;
+}
+
+.gfxc-wa-hub-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.gfxc-wa-hub-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.gfxc-wa-hub-text strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pf-text);
+  line-height: 1.25;
+}
+
+.gfxc-wa-hub-text small {
+  font-size: 11px;
+  color: var(--pf-muted);
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .gfxc-x8-menu-right {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
@@ -950,11 +964,12 @@ body.theme-glitch #view-profil {
   width: 14px;
   height: 14px;
   color: var(--pf-muted);
+  flex-shrink: 0;
 }
 
 .gfxc-x8-logout {
   width: 100%;
-  min-height: 41px;
+  min-height: 42px;
   padding: 9px 13px;
   border-radius: 14px;
   background: var(--pf-card-bg);
@@ -982,6 +997,257 @@ body.theme-glitch #view-profil {
   height: 16px;
 }
 
+/* === SUB-HALAMAN <- PROFIL ALA WHATSAPP === */
+.gfxc-wa-topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--pf-divider);
+}
+
+.gfxc-wa-back-btn,
+.gfxc-wa-top-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--pf-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+.gfxc-wa-back-btn:active,
+.gfxc-wa-top-icon:active {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.gfxc-wa-back-btn svg,
+.gfxc-wa-top-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.gfxc-wa-topbar-title {
+  margin: 0;
+  flex: 1;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--pf-text);
+}
+
+.gfxc-wa-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.gfxc-wa-avatar-stage {
+  display: flex;
+  justify-content: center;
+  padding: 18px 16px 14px;
+}
+
+.gfxc-wa-avatar-wrap {
+  position: relative;
+  width: 112px;
+  height: 112px;
+}
+
+.gfxc-wa-avatar-tap {
+  width: 112px;
+  height: 112px;
+  padding: 2.5px;
+  border-radius: 999px;
+  border: none;
+  background: var(--pf-ring-grad);
+  display: block;
+  cursor: pointer;
+  box-shadow:
+    0 12px 26px rgba(0, 0, 0, 0.58),
+    0 0 22px -6px var(--pf-glow);
+}
+
+.gfxc-wa-avatar-big,
+.gfxc-wa-avatar-big-fallback {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  object-fit: cover;
+  display: block;
+  background: #0f172a;
+}
+
+.gfxc-wa-avatar-big-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--pf-text);
+}
+
+.gfxc-wa-cam-fab {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 2px solid #09111e;
+  background: var(--pf-fab-bg);
+  color: var(--pf-fab-fg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.gfxc-wa-cam-fab svg {
+  width: 16px;
+  height: 16px;
+}
+
+.gfxc-wa-fields {
+  padding: 4px 10px 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.gfxc-wa-field-row {
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 8px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--pf-divider);
+  color: var(--pf-text);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gfxc-wa-field-row.is-readonly {
+  cursor: default;
+}
+
+.gfxc-wa-field-row:not(.is-readonly):active {
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 12px;
+}
+
+.gfxc-wa-field-icon {
+  width: 22px;
+  height: 22px;
+  color: var(--pf-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.gfxc-wa-field-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.gfxc-wa-field-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gfxc-wa-field-body small {
+  font-size: 11.5px;
+  color: var(--pf-muted);
+}
+
+.gfxc-wa-field-body strong {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--pf-text);
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.gfxc-wa-accent-val {
+  color: var(--pf-accent) !important;
+}
+
+.gfxc-wa-field-edit {
+  color: var(--pf-accent);
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+
+.gfxc-wa-field-edit svg {
+  width: 15px;
+  height: 15px;
+}
+
+.gfxc-wa-id-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--pf-accent);
+  background: var(--pf-pill-bg);
+  border: 1px solid var(--pf-border);
+  flex-shrink: 0;
+}
+
+/* === VIEWER FOTO PROFIL PENUH === */
+.gfxc-wa-photo-viewer {
+  width: 100%;
+  min-height: calc(100vh - 130px);
+  display: flex;
+  flex-direction: column;
+  background: #050811;
+}
+
+.gfxc-wa-photo-canvas {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 0 88px;
+}
+
+.gfxc-wa-photo-full {
+  width: 100%;
+  max-width: 440px;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  display: block;
+}
+
+.gfxc-wa-photo-placeholder {
+  width: 240px;
+  height: 240px;
+  border-radius: 999px;
+  background: var(--pf-card-bg);
+  border: 1px solid var(--pf-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 64px;
+  font-weight: 700;
+  color: var(--pf-text);
+}
+
+/* === BOTTOM SHEET EDIT FIELD & SUMBER FOTO === */
 .gfxc-profil-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1023,20 +1289,23 @@ body.theme-sunset .gfxc-profil-modal-sheet {
   margin: 0 auto 12px;
 }
 
-.gfxc-profil-modal-head {
+.gfxc-profil-modal-head,
+.gfxc-wa-sheet-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 12px;
 }
 
-.gfxc-profil-modal-head h3 {
+.gfxc-profil-modal-head h3,
+.gfxc-wa-sheet-top h3 {
   margin: 0;
   font-size: 16px;
   font-weight: 700;
 }
 
-.gfxc-profil-modal-close {
+.gfxc-profil-modal-close,
+.gfxc-wa-icon-btn {
   width: 32px;
   height: 32px;
   border-radius: 999px;
@@ -1044,7 +1313,48 @@ body.theme-sunset .gfxc-profil-modal-sheet {
   background: rgba(255, 255, 255, 0.06);
   color: inherit;
   font-size: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+}
+
+.gfxc-wa-trash {
+  color: #fb7185;
+  border-color: rgba(251, 113, 133, 0.32);
+}
+
+.gfxc-wa-trash svg {
+  width: 15px;
+  height: 15px;
+}
+
+.gfxc-wa-source-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gfxc-wa-source-row {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 8px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: transparent;
+  border: none;
+  color: #f8fafc;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gfxc-wa-source-row svg {
+  width: 19px;
+  height: 19px;
+  color: #94a3b8;
 }
 
 .gfxc-profil-form {
