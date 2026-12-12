@@ -493,12 +493,6 @@
                   ? `<img src="${escapeHtml(u.avatarUrl)}" alt="${escapeHtml(u.name)}" class="gfxc-x8-avatar-img" />`
                   : `<div class="gfxc-x8-avatar-fallback" aria-hidden="true">${escapeHtml(initials)}</div>`
               }
-              <button type="button" class="gfxc-x8-avatar-cam" data-action="change-photo" aria-label="Ubah Foto Profil">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                  <circle cx="12" cy="13" r="4"></circle>
-                </svg>
-              </button>
             </div>
 
             <button type="button" class="gfxc-x8-pencil-btn" data-action="open-detail" aria-label="Edit Detail Profil">
