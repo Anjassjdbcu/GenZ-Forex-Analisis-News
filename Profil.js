@@ -11,7 +11,7 @@
   let currentSubPage = "hub";
   let activeBannerState = null;
   let pendingCropState = null;
-  let bannerAspectRatio = 3.4;
+  let bannerAspectRatio = 16 / 9;
 
   function escapeHtml(str) {
     return String(str == null ? "" : str)
@@ -128,7 +128,7 @@
   function applyMediaCoverLayout(mediaEl, containerEl, scale, panX, panY) {
     if (!mediaEl || !containerEl) return;
     const cw = containerEl.clientWidth || 360;
-    const ch = containerEl.clientHeight || 106;
+    const ch = containerEl.clientHeight || 202;
     const mw = mediaEl.videoWidth || mediaEl.naturalWidth || cw;
     const mh = mediaEl.videoHeight || mediaEl.naturalHeight || ch;
     if (!mw || !mh || !cw || !ch) return;
@@ -501,7 +501,7 @@
       try { URL.revokeObjectURL(pendingCropState.url); } catch (_) {}
     }
     const url = URL.createObjectURL(file);
-    pendingCropState = { type: isVideo ? "video" : "image", url: url, file: file, scale: 1, panX: 0, panY: 0, aspect: bannerAspectRatio || 3.4 };
+    pendingCropState = { type: isVideo ? "video" : "image", url: url, file: file, scale: 1, panX: 0, panY: 0, aspect: bannerAspectRatio || (16 / 9) };
     navigateSubPage("banner-crop", true);
   }
 
@@ -752,7 +752,7 @@
 
     function getMaxOffsets() {
       const cw = windowEl.clientWidth || 360;
-      const ch = windowEl.clientHeight || 106;
+      const ch = windowEl.clientHeight || 202;
       const mw = mediaEl.videoWidth || mediaEl.naturalWidth || cw;
       const mh = mediaEl.videoHeight || mediaEl.naturalHeight || ch;
       const containerRatio = cw / ch;
