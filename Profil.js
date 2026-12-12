@@ -2,6 +2,95 @@
 (function () {
   "use strict";
 
+  function requestOtpVerification(u, subtitleText) {
+    return new Promise((resolve) => {
+      const old = document.getElementById("gfxc-profil-modal"); if (old) old.remove();
+      const ov = document.createElement("div");
+      ov.id = "gfxc-profil-modal"; ov.className = "gfxc-profil-modal-backdrop";
+      ov.innerHTML = '<div class="gfxc-profil-modal-sheet" role="dialog" aria-modal="true"><div class="gfxc-profil-modal-handle"></div><div class="gfxc-profil-modal-head"><h3 id="gfxc-otp-title">Pilih Metode OTP</h3><button type="button" class="gfxc-profil-modal-close">&times;</button></div><div id="gfxc-otp-stage" class="gfxc-profil-sheet-body"><p class="gfxc-sheet-note">' + escapeHtml(subtitleText || "Pilih tujuan pengiriman kode verifikasi 6-digit:") + '</p><button type="button" class="gfxc-wa-source-row" data-otp-ch="email"><span>&#9993;</span><span>Kirim via Email (' + escapeHtml(u.email) + ')</span></button><button type="button" class="gfxc-wa-source-row" data-otp-ch="whatsapp"><span>&#128172;</span><span>Kirim via WhatsApp (' + escapeHtml(u.phone) + ')</span></button><button type="button" class="gfxc-wa-source-row" data-otp-ch="sms"><span>&#128241;</span><span>Kirim via SMS (' + escapeHtml(u.phone) + ')</span></button></div></div>';
+      document.body.appendChild(ov);
+      requestAnimationFrame(() => ov.classList.add("is-open"));
+      let done = false, timer = null, currentToken = "", activeCh = "email", activeTarget = u.email;
+      const end = (ok) => { if (!done) { done = true; clearInterval(timer); closeModal(); resolve(ok); } };
+      ov.addEventListener("click", (ev) => { if (ev.target === ov || ev.target.closest(".gfxc-profil-modal-close") || ev.target.closest("[data-cancel]")) end(false); });
+
+      const dispatchCode = async (ch) => {
+        activeCh = ch;
+        activeTarget = ch === "email" ? u.email : u.phone;
+        const stage = ov.querySelector("#gfxc-otp-stage");
+        stage.innerHTML = '<p class="gfxc-sheet-note">Mengirim kode OTP ke ' + escapeHtml(activeTarget) + '...</p>';
+        const sb = (window.GenzDB && window.GenzDB.sb) || window.supabaseClient;
+        try {
+          if (!sb) throw new Error("Koneksi Supabase belum aktif.");
+          if (ch === "email") {
+            let { error } = await sb.auth.signInWithOtp({ email: activeTarget, options: { shouldCreateUser: false } });
+            if (error && /signups not allowed|user not found/i.test(error.message || "")) {
+              const retry = await sb.auth.signInWithOtp({ email: activeTarget, options: { shouldCreateUser: true } });
+              error = retry.error;
+            }
+            if (error) throw new Error(error.message || "Gagal mengirim OTP email.");
+            showToast("Kode OTP terkirim ke " + activeTarget);
+          } else {
+            const { data, error } = await sb.functions.invoke("send-otp", {
+              body: { action: "send", channel: ch, target: activeTarget }
+            });
+            if (error) {
+              let msg = error.message || "Edge Function send-otp belum aktif.";
+              try { const j = await error.context.json(); if (j && j.error) msg = j.error; } catch (_) {}
+              throw new Error(msg);
+            }
+            if (!data || !data.ok) throw new Error((data && data.error) || "Gagal mengirim OTP.");
+            currentToken = data.otpToken;
+            if (data.demoCode) showToast("Kode OTP (Mode Uji): " + data.demoCode);
+            else showToast("Kode OTP terkirim ke " + ch.toUpperCase());
+          }
+
+          ov.querySelector("#gfxc-otp-title").textContent = "Masukkan Kode OTP";
+          stage.innerHTML = '<form id="gfxc-otp-verify-form" class="gfxc-profil-form"><p class="gfxc-sheet-note">Kode 6-digit dikirim ke <strong>' + escapeHtml(activeTarget) + '</strong></p><label><span>Kode OTP</span><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" name="otpCode" placeholder="______" style="letter-spacing:6px;text-align:center;font-size:20px;font-weight:700" required /></label><div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:#94a3b8"><span id="gfxc-otp-cd">Kirim ulang dalam 60d</span><button type="button" id="gfxc-otp-resend" class="gfxc-wa-forgot-link" disabled>Kirim ulang kode</button></div><div class="gfxc-profil-form-actions"><button type="button" class="gfxc-btn-ghost" data-cancel>Batal</button><button type="submit" class="gfxc-btn-primary">Verifikasi</button></div></form>';
+          const inp = stage.querySelector("input"); if (inp) inp.focus();
+          let secLeft = 60;
+          clearInterval(timer);
+          timer = setInterval(() => {
+            secLeft--;
+            const cdEl = ov.querySelector("#gfxc-otp-cd"), rsBtn = ov.querySelector("#gfxc-otp-resend");
+            if (!cdEl || !rsBtn) { clearInterval(timer); return; }
+            if (secLeft > 0) cdEl.textContent = "Kirim ulang dalam " + secLeft + "d";
+            else { clearInterval(timer); cdEl.textContent = "Belum terima kode?"; rsBtn.disabled = false; }
+          }, 1000);
+          ov.querySelector("#gfxc-otp-resend").onclick = () => dispatchCode(activeCh);
+          ov.querySelector("#gfxc-otp-verify-form").onsubmit = async (ev) => {
+            ev.preventDefault();
+            const val = String(new FormData(ev.target).get("otpCode") || "").trim();
+            if (activeCh === "email") {
+              const { error } = await sb.auth.verifyOtp({ email: activeTarget, token: val, type: "email" });
+              if (error) { showToast("Kode OTP email salah atau kedaluwarsa."); return; }
+            } else {
+              const { data, error } = await sb.functions.invoke("send-otp", {
+                body: { action: "verify", otpToken: currentToken, code: val }
+              });
+              if (error) {
+                let msg = "Kode OTP salah.";
+                try { const j = await error.context.json(); if (j && j.error) msg = j.error; } catch (_) {}
+                showToast(msg); return;
+              }
+              if (!data || !data.ok) { showToast((data && data.error) || "Kode OTP salah."); return; }
+            }
+            showToast("Verifikasi OTP berhasil!");
+            end(true);
+          };
+        } catch (err) {
+          showToast((err && err.message) || "Gagal memproses OTP.");
+          end(false);
+        }
+      };
+
+      ov.querySelectorAll("[data-otp-ch]").forEach(btn => {
+        btn.onclick = () => dispatchCode(btn.getAttribute("data-otp-ch"));
+      });
+    });
+  }
+
+
   async function hashPasswordSha256(plain, salt) {
     const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode((salt || "gfxc_v1") + ":" + String(plain || "")));
     return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
@@ -849,7 +938,7 @@
       '      <button type="button" class="gfxc-wa-method-row" data-nav-sec="sec-email"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="2"></rect><polyline points="22,6 12,13 2,6"></polyline></svg></span><span class="gfxc-wa-method-body"><strong>Email</strong><small>' + escapeHtml(u.email) + '</small></span><span class="gfxc-wa-check-circle">&#10003;</span></button>',
       '    </div>',
       '    <div class="gfxc-wa-sec-divider"></div>',
-      '    <button type="button" class="gfxc-wa-trusted-row" data-action="open-trusted-devices"><strong>Perangkat tepercaya</strong><small>Lihat dan kelola daftar perangkat tepercaya (' + u.trustedDevices.length + ' aktif).</small></button>',
+      '    <button type="button" class="gfxc-wa-method-row" data-action="test-otp-2fa"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 2L11 13"></path><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg></span><span class="gfxc-wa-method-body"><strong>Kirim Kode OTP (Email / WhatsApp / SMS)</strong><small>Verifikasi 6-digit lewat kanal pilihan Anda</small></span><span class="gfxc-x8-pill-accent">Kirim</span></button><button type="button" class="gfxc-wa-trusted-row" data-action="open-trusted-devices"><strong>Perangkat tepercaya</strong><small>Lihat dan kelola daftar perangkat tepercaya (' + u.trustedDevices.length + ' aktif).</small></button>',
       '  </div>',
       '</div>'
     ].join("");
@@ -1301,7 +1390,7 @@
         e.preventDefault();
         const nextEmail = String(emailInp.value || "").trim();
         if (!nextEmail || !nextEmail.includes("@")) return;
-        const ok = await promptPasswordVerifySheet("Verifikasi Kata Sandi", "Masukkan kata sandi Anda sebelum mengubah alamat email.");
+        const okPw = await promptPasswordVerifySheet("Verifikasi Kata Sandi", "Masukkan kata sandi Anda sebelum mengubah alamat email."); if (!okPw) return; const ok = await requestOtpVerification(u, "Pilih metode pengiriman kode OTP untuk konfirmasi perubahan email.");
         if (!ok) return;
         saveLocalProfile({ email: nextEmail });
         try {
@@ -1331,6 +1420,7 @@
       });
     });
 
+    const otp2faBtn = sec.querySelector('[data-action="test-otp-2fa"]'); if (otp2faBtn) otp2faBtn.onclick = () => requestOtpVerification(u, "Pilih kanal pengiriman kode OTP 6-digit:");
     const trustedBtn = sec.querySelector('[data-action="open-trusted-devices"]');
     if (trustedBtn) {
       trustedBtn.addEventListener("click", function () {
@@ -1406,7 +1496,7 @@
         } else if (field === "subtitle") {
           openSingleFieldSheet({ title: "Keterangan & Lokasi", label: "Peran & kota", value: u.subtitle, maxLength: 54, onSave: function (val) { if (!val) return; saveLocalProfile({ subtitle: val }); showToast("Keterangan diperbarui"); renderProfilView(true); } });
         } else if (field === "phone") {
-          openSingleFieldSheet({ title: "Nomor telepon", label: "Nomor aktif untuk pemulihan & 2FA", value: u.phone, inputType: "tel", maxLength: 24, onSave: function (val) { if (!val) return; saveLocalProfile({ phone: val }); showToast("Nomor telepon diperbarui"); renderProfilView(true); } });
+          openSingleFieldSheet({ title: "Nomor telepon", label: "Nomor aktif untuk pemulihan & 2FA", value: u.phone, inputType: "tel", maxLength: 24, onSave: async function (val) { if (!val) return; if (!(await requestOtpVerification(u, "Pilih metode OTP untuk mengonfirmasi penggantian nomor telepon."))) return; saveLocalProfile({ phone: val }); showToast("Nomor telepon diperbarui"); renderProfilView(true); } });
         } else if (field === "twoFactorPin") {
           openSingleFieldSheet({ title: "PIN Verifikasi 2FA", label: "Masukkan 6 digit PIN keamanan", value: u.twoFactorPin, inputType: "password", maxLength: 6, onSave: function (val) { if (val.length < 4) { showToast("PIN minimal 4 digit"); return; } saveLocalProfile({ twoFactorPin: val, twoFactor: true }); showToast("PIN 2FA diperbarui"); renderProfilView(true); } });
         }
