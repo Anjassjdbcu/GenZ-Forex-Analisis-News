@@ -385,6 +385,12 @@ function initLiquidDock() {
 }
 
 window.switchTab = function(selectedTab, animateCards = true, playSound = true) {
+  // [GZ-TOPNAV]
+  const _isBerandaTab = (selectedTab === 'beranda' || selectedTab === 'home');
+  const _gzTopEl = document.getElementById('gzTopHeader');
+  if (_gzTopEl) _gzTopEl.classList.toggle('gz-hidden', !_isBerandaTab);
+  document.body.classList.toggle('gz-no-top-header', !_isBerandaTab);
+  // [/GZ-TOPNAV]
     /* CLEAN_PROFIL_SWITCH */
     if (typeof arguments[0] === "string") {
       const __t = arguments[0];

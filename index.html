@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#090A0D" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <link rel="stylesheet" href="css/style.css?v=1796993616570" />
+  <link rel="stylesheet" href="css/style.css?v=1797165334431" />
   <link rel="stylesheet" href="css/ui-ux-pro-max.css?v=1797083824000" />
   <link rel="stylesheet" href="css/splash.css?v=1796993616570" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round">
@@ -22,6 +22,20 @@
   <link rel="stylesheet" href="css/welcome-banner-3d.css?v=1796993616570">
   <link rel="stylesheet" href="css/anti-slop.css?v=1796993616570">
   <link rel="stylesheet" href="css/profil.css?v=1796998506656">
+<style id="gz-topnav-beranda-only">
+  #gzTopHeader.gz-hidden {
+    display: none !important;
+  }
+  body.gz-no-top-header,
+  body.gz-no-top-header main,
+  body.gz-no-top-header #app,
+  body.gz-no-top-header .app-shell,
+  body.gz-no-top-header .main-content,
+  body.gz-no-top-header section[id^="view-"] {
+    padding-top: 0 !important;
+    margin-top: 0 !important;
+  }
+</style>
 </head>
 <body class="min-h-screen relative">
 <div class="aurora-layer" aria-hidden="true">
@@ -31,7 +45,7 @@
   </div>
 
   <header class="app-header sticky top-0 z-30 px-4 h-14 flex items-center justify-between">
-    <div class="font-extrabold text-sm tracking-tight">GenZ Forex</div>
+    <div id="gzTopHeader" class="font-extrabold text-sm tracking-tight">GenZ Forex</div>
     <div class="theme-segmented" role="group" aria-label="Pilih Tema">
       <button type="button" data-theme-btn="dark" onclick="setTheme('dark')" class="theme-pill-btn theme-icon-btn" title="Dark Mode" aria-label="Dark Mode">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
@@ -217,7 +231,7 @@
   <script src="js/splash.js?v=1796993616570"></script>
   <script src="https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/motion.js?v=1796993616570"></script>
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js?v=1796993616570"></script>
-  <script src="js/main.js?v=1797049889556"></script>
+  <script src="js/main.js?v=1797165334431"></script>
   <script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});}if('caches' in window){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))).catch(()=>{});}</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js?v=1796993616570"></script>
@@ -364,6 +378,5 @@
   <script src="js/impeccable-polish.js?v=1796993616570" defer></script>
   <script src="js/welcome-banner-3d.js?v=1796993616570" defer></script>
   <script src="Profil.js?v=1797158870992" defer></script>
-  <script src="js/header-beranda.js?v=3"></script>
 </body>
 </html>
