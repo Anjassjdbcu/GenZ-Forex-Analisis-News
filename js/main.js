@@ -402,11 +402,30 @@ function __getGzTopBar() {
   return null;
 }
 
-function __findFixedTopBars() {
-  const found = new Set();
+function __syncBloombergLayout(showTopBar) {
+  const newsView = document.getElementById('view-news');
 
-  // 1. Telusuri naik dari teks BLOOMBERG / PEPPERSTONE sampai menemukan pembungkus fixed/sticky terluar
+  if (showTopBar) {
+    document.querySelectorAll('[data-gz-fixed-top="1"]').forEach((b) => {
+      b.style.removeProperty('top');
+      b.style.removeProperty('margin-top');
+      b.removeAttribute('data-gz-fixed-top');
+    });
+    document.querySelectorAll('[data-gz-inner-wrap="1"]').forEach((w) => {
+      w.style.removeProperty('padding-top');
+      w.style.removeProperty('margin-top');
+      w.removeAttribute('data-gz-inner-wrap');
+    });
+    if (newsView) {
+      newsView.style.removeProperty('padding-top');
+      newsView.style.removeProperty('margin-top');
+    }
+    return;
+  }
+
+  let fixedHeight = 0;
   const nodes = document.querySelectorAll('div, section, header, nav, aside, span');
+
   for (const el of nodes) {
     if (el.id === 'liquidDock' || el.closest('#liquidDock')) continue;
     const txt = (el.textContent || '').toUpperCase();
@@ -417,13 +436,21 @@ function __findFixedTopBars() {
       if (cur.id === 'liquidDock' || /^view-/i.test(cur.id || '') || cur.tagName === 'MAIN') break;
       const st = window.getComputedStyle(cur);
       if (st.position === 'fixed' || st.position === 'sticky') {
-        found.add(cur);
+        cur.setAttribute('data-gz-fixed-top', '1');
+        cur.style.setProperty('top', '0px', 'important');
+        cur.style.setProperty('margin-top', '0px', 'important');
+        const h = Math.ceil(cur.getBoundingClientRect().height || cur.offsetHeight || 44);
+        if (st.position === 'fixed') fixedHeight = Math.max(fixedHeight, h);
+      } else if (newsView && newsView.contains(cur)) {
+        cur.setAttribute('data-gz-inner-wrap', '1');
+        cur.style.setProperty('padding-top', '0px', 'important');
+        cur.style.setProperty('margin-top', '0px', 'important');
       }
       cur = cur.parentElement;
     }
   }
 
-  // 2. Tangkap semua elemen fixed/sticky lain di bagian atas layar (selain header GenZ Forex & liquidDock)
+  // Tangkap elemen fixed/sticky lain di atas layar jika teks ticker dimuat dinamis
   for (const el of nodes) {
     if (el.id === 'liquidDock' || el.id === 'splash' || el.closest('#liquidDock')) continue;
     if (el.hasAttribute('data-gz-full-topbar')) continue;
@@ -431,49 +458,16 @@ function __findFixedTopBars() {
     if ((st.position === 'fixed' || st.position === 'sticky') && st.display !== 'none' && st.visibility !== 'hidden') {
       const r = el.getBoundingClientRect();
       if (r.top >= 0 && r.top <= 115 && r.height >= 16 && r.height <= 110 && r.width >= window.innerWidth * 0.5) {
-        found.add(el);
+        el.setAttribute('data-gz-fixed-top', '1');
+        el.style.setProperty('top', '0px', 'important');
+        el.style.setProperty('margin-top', '0px', 'important');
+        if (st.position === 'fixed') fixedHeight = Math.max(fixedHeight, Math.ceil(r.height || 44));
       }
     }
   }
 
-  return [...found];
-}
-
-function __syncBloombergLayout(showTopBar) {
-  const newsView = document.getElementById('view-news');
-  const bars = __findFixedTopBars();
-
-  if (showTopBar) {
-    document.querySelectorAll('[data-gz-fixed-top="1"]').forEach((b) => {
-      b.style.removeProperty('top');
-      b.style.removeProperty('margin-top');
-      b.removeAttribute('data-gz-fixed-top');
-    });
-    if (newsView) {
-      newsView.style.removeProperty('padding-top');
-      newsView.style.removeProperty('margin-top');
-    }
-    return;
-  }
-
-  let topBarBottom = 0;
-  for (const b of bars) {
-    b.setAttribute('data-gz-fixed-top', '1');
-    b.style.setProperty('top', '0px', 'important');
-    b.style.setProperty('margin-top', '0px', 'important');
-    const r = b.getBoundingClientRect();
-    const pos = window.getComputedStyle(b).position;
-    if (pos === 'fixed' || pos === 'absolute') {
-      topBarBottom = Math.max(topBarBottom, Math.ceil(r.height || b.offsetHeight || 44));
-    }
-  }
-
   if (newsView) {
-    if (topBarBottom > 0) {
-      newsView.style.setProperty('padding-top', (topBarBottom + 8) + 'px', 'important');
-    } else {
-      newsView.style.setProperty('padding-top', '0px', 'important');
-    }
+    newsView.style.setProperty('padding-top', (fixedHeight > 0 ? fixedHeight + 8 : 0) + 'px', 'important');
   }
 }
 
@@ -489,8 +483,7 @@ function __applyGzTopBarState(tabName) {
   document.body.classList.toggle('gz-no-top-header', !show);
   __syncBloombergLayout(show);
   requestAnimationFrame(() => __syncBloombergLayout(show));
-  setTimeout(() => __syncBloombergLayout(show), 80);
-  setTimeout(() => __syncBloombergLayout(show), 250);
+  setTimeout(() => __syncBloombergLayout(show), 100);
 
   if (!__gzNavObserver && document.body) {
     __gzNavObserver = new MutationObserver(() => {
