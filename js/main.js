@@ -383,38 +383,29 @@ function initLiquidDock() {
   }
   setTimeout(realignNow, 120);
 }
-
 // [GZ-TOPNAV]
 function __getGzTopBar() {
-  let cached = document.querySelector('[data-gz-full-topbar="1"]');
-  if (cached) return cached;
-  const all = document.querySelectorAll('header, nav, div, span, h1, a');
-  let brandEl = null;
-  for (const el of all) {
-    if (el.closest('#liquidDock, section[id^="view-"]')) continue;
-    if ((el.textContent || '').trim() === 'GenZ Forex') {
-      brandEl = el;
-      break;
+  const marked = document.querySelector('[data-gz-full-topbar="1"]');
+  if (marked && !marked.querySelector('#liquidDock, section[id^="view-"], main')) return marked;
+
+  const candidates = document.querySelectorAll('body > header, body > nav, body > div, #app > header, #app > nav, #app > div, .app-shell > header, .app-shell > nav, .app-shell > div');
+  for (const el of candidates) {
+    if (el.id === 'liquidDock' || el.id === 'splash' || el.closest('#liquidDock')) continue;
+    if (el.querySelector('#liquidDock, section[id^="view-"], main')) continue;
+    const txt = (el.textContent || '').trim();
+    const rect = el.getBoundingClientRect();
+    if (txt.includes('GenZ Forex') && rect.height > 24 && rect.height < 110) {
+      el.setAttribute('data-gz-full-topbar', '1');
+      return el;
     }
   }
-  if (!brandEl) return null;
-  let cur = brandEl.parentElement;
-  while (cur && cur !== document.body && !cur.querySelector('#liquidDock, section[id^="view-"]')) {
-    if (cur.querySelector('button')) {
-      cur.setAttribute('data-gz-full-topbar', '1');
-      return cur;
-    }
-    cur = cur.parentElement;
-  }
-  const fallback = brandEl.parentElement || brandEl;
-  fallback.setAttribute('data-gz-full-topbar', '1');
-  return fallback;
+  return null;
 }
 function __applyGzTopBarState(tabName) {
   const key = String(tabName || '').toLowerCase();
   const show = (key === 'beranda' || key === 'home');
   const bar = __getGzTopBar();
-  if (bar) {
+  if (bar && bar !== document.body && !bar.querySelector('#liquidDock, section[id^="view-"], main')) {
     bar.classList.toggle('gz-topbar-hidden', !show);
     bar.style.display = show ? '' : 'none';
   }
@@ -423,7 +414,7 @@ function __applyGzTopBarState(tabName) {
 // [/GZ-TOPNAV]
 window.switchTab = function(selectedTab, animateCards = true, playSound = true) {
   __applyGzTopBarState(selectedTab);
-    /* CLEAN_PROFIL_SWITCH */
+/* CLEAN_PROFIL_SWITCH */
     if (typeof arguments[0] === "string") {
       const __t = arguments[0];
       const __pv = document.getElementById("view-profil");
