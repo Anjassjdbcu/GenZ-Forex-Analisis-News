@@ -46,23 +46,6 @@ async function sendWhatsApp(phone: string, code: string): Promise<boolean> {
   return true;
 }
 
-async function sendSms(phone: string, code: string): Promise<boolean> {
-  const userkey = Deno.env.get("ZENZIVA_USERKEY");
-  const passkey = Deno.env.get("ZENZIVA_PASSKEY");
-  if (!userkey || !passkey) return false;
-  const r = await fetch("https://console.zenziva.net/reguler/api/sendsms/", {
-    method: "POST",
-    body: new URLSearchParams({
-      userkey,
-      passkey,
-      to: normPhone(phone),
-      message: `GenZ Forex: Kode OTP Anda ${code} (berlaku 5 menit).`,
-    }),
-  });
-  if (!r.ok) throw new Error("Zenziva HTTP " + r.status);
-  return true;
-}
-
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
@@ -77,20 +60,15 @@ serve(async (req) => {
       return new Response(JSON.stringify({ ok: true, channel: payload.channel }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    const channel = String(body.channel || "whatsapp").toLowerCase();
     const target = String(body.target || "").trim();
-    if (!target) return new Response(JSON.stringify({ ok: false, error: "Nomor tujuan kosong." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    if (!target) return new Response(JSON.stringify({ ok: false, error: "Nomor WhatsApp kosong." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     const arr = new Uint32Array(1);
     crypto.getRandomValues(arr);
     const code = String(100000 + (arr[0] % 900000));
+    const live = await sendWhatsApp(target, code);
 
-    let live = false;
-    if (channel === "whatsapp") live = await sendWhatsApp(target, code);
-    else if (channel === "sms") live = await sendSms(target, code);
-    else return new Response(JSON.stringify({ ok: false, error: "Kanal tidak didukung." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-
-    const dataB64 = b64uEncode(new TextEncoder().encode(JSON.stringify({ channel, target, code, exp: Date.now() + 300000 })));
+    const dataB64 = b64uEncode(new TextEncoder().encode(JSON.stringify({ channel: "whatsapp", target, code, exp: Date.now() + 300000 })));
     const otpToken = dataB64 + "." + (await hmacSign(dataB64));
     return new Response(JSON.stringify({ ok: true, mode: live ? "live" : "sandbox", demoCode: live ? undefined : code, otpToken }), {
       status: 200,
