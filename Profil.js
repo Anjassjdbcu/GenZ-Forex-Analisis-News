@@ -1611,7 +1611,8 @@
     }
 
         
-    // gfxc-gauth-scoped-v2
+    
+    // gfxc-gauth-full-v3
     const generateBase32Secret = (len) => {
       const alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
       const rnd = crypto.getRandomValues(new Uint8Array(len || 16));
@@ -1632,7 +1633,7 @@
       return new Uint8Array(out);
     };
     const verifyTotpCode = async (secret, codeInput) => {
-      const clean = String(codeInput || "").replace(/\D/g, "");
+      const clean = String(codeInput || "").replace(/[^0-9]/g, "");
       if (clean.length !== 6 || !secret) return false;
       const keyBytes = base32Decode(secret);
       const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
@@ -1649,7 +1650,11 @@
       return false;
     };
     const renderQrSvg = (text) => {
-      const bytes = new TextEncoder().encode(String(text || ""));
+      let bytes = new TextEncoder().encode(String(text || ""));
+      if (bytes.length > 106) {
+        const fallback = String(text || "").replace(/GenZForex:[^?]+/, "GenZForex:User");
+        bytes = new TextEncoder().encode(fallback);
+      }
       const size = 37, mod = Array.from({ length: size }, () => Array(size).fill(null));
       const setFinder = (r0, c0) => {
         for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
@@ -1708,11 +1713,32 @@
       }
       let rects = "";
       for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (mod[r][c] === 1) rects += '<rect x="' + c + '" y="' + r + '" width="1" height="1"/>';
-      return '<svg viewBox="-4 -4 45 45" width="188" height="188" shape-rendering="crispEdges" style="background:#fff;border-radius:12px;display:block;margin:0 auto"><g fill="#0f172a">' + rects + '</g></svg>';
+      return '<svg viewBox="-4 -4 45 45" width="184" height="184" shape-rendering="crispEdges" style="background:#fff;border-radius:12px;display:block;margin:0 auto"><g fill="#0f172a">' + rects + '</g></svg>';
     };
     const getTotpMeta = () => {
       const s = loadLocalProfile();
       return { enabled: Boolean(s.totpEnabled && s.totpSecret), secret: s.totpSecret || "", createdAt: s.totpCreatedAt || "" };
+    };
+    const promptTotpChallenge = (titleText, descText) => {
+      return new Promise((resolve) => {
+        const m = getTotpMeta();
+        if (!m.enabled) { resolve(true); return; }
+        const old = document.getElementById("gfxc-profil-modal"); if (old) old.remove();
+        const ov = document.createElement("div");
+        ov.id = "gfxc-profil-modal"; ov.className = "gfxc-profil-modal-backdrop";
+        ov.innerHTML = '<div class="gfxc-profil-modal-sheet" role="dialog" aria-modal="true"><div class="gfxc-profil-modal-handle"></div><div class="gfxc-profil-modal-head"><h3>' + escapeHtml(titleText) + '</h3><button type="button" class="gfxc-profil-modal-close">&times;</button></div><form class="gfxc-profil-form"><p class="gfxc-sheet-note">' + escapeHtml(descText) + '</p><label><span>Kode Google Authenticator (6-digit)</span><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" name="totpCode" placeholder="000000" style="letter-spacing:6px;text-align:center;font-size:20px;font-weight:700" required /></label><div class="gfxc-profil-form-actions"><button type="button" class="gfxc-btn-ghost" data-cancel>Batal</button><button type="submit" class="gfxc-btn-primary">Verifikasi</button></div></form></div>';
+        document.body.appendChild(ov);
+        requestAnimationFrame(() => { ov.classList.add("is-open"); const i = ov.querySelector("input"); if (i) i.focus(); });
+        let done = false;
+        const end = (ok) => { if (!done) { done = true; closeModal(); resolve(ok); } };
+        ov.addEventListener("click", (e) => { if (e.target === ov || e.target.closest(".gfxc-profil-modal-close") || e.target.closest("[data-cancel]")) end(false); });
+        ov.querySelector("form").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const codeVal = String(new FormData(e.target).get("totpCode") || "").trim();
+          if (!(await verifyTotpCode(m.secret, codeVal))) { showToast("Kode Google Authenticator salah atau kedaluwarsa."); return; }
+          end(true);
+        });
+      });
     };
     const renderGoogleAuthPage = () => {
       const m = getTotpMeta();
@@ -1724,16 +1750,16 @@
       const formattedKey = draftSecret.replace(/(.{4})/g, "$1 ").trim();
       if (m.enabled) {
         return '<div class="gfxc-wa-detail-view gfxc-subview-enter">' +
-          renderWaTopbar("Google Authenticator (2FA)", "back-security", "") +
+          '<div class="gfxc-wa-topbar"><button type="button" class="gfxc-wa-back-btn" id="gfxc-gauth-back" aria-label="Kembali">&#8592;</button><h2>Google Authenticator (2FA)</h2></div>' +
           '<div class="gfxc-wa-scroll-body">' +
             '<div class="gfxc-wa-hero-box">' +
               '<h3>Google Authenticator Aktif</h3>' +
-              '<p>Aplikasi Google Authenticator terhubung dan menghasilkan kode unik 6-digit setiap 30 detik.</p>' +
+              '<p>Aplikasi autentikator terhubung dan melindungi penonaktifan 2FA serta perubahan keamanan akun Anda.</p>' +
               '<div class="gfxc-wa-pk-status is-ok">&#10003; Aktif sejak ' + escapeHtml(m.createdAt || "Hari ini") + '</div>' +
             '</div>' +
             '<form id="gfxc-totp-test-form" class="gfxc-wa-form-page" style="padding-top:8px">' +
               '<div class="gfxc-wa-input-wrap gfxc-no-green-focus">' +
-                '<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" id="gfxc-totp-test-code" placeholder="Uji kode 6-digit dari aplikasi" style="letter-spacing:4px;text-align:center;font-weight:700" required />' +
+                '<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" id="gfxc-totp-test-code" placeholder="Masukkan kode 6-digit dari aplikasi" style="letter-spacing:4px;text-align:center;font-weight:700" required />' +
               '</div>' +
               '<div class="gfxc-wa-bottom-submit"><button type="submit" class="gfxc-wa-pill-submit">Verifikasi Kode Unik</button></div>' +
             '</form>' +
@@ -1746,7 +1772,7 @@
         '</div>';
       }
       return '<div class="gfxc-wa-detail-view gfxc-subview-enter">' +
-        renderWaTopbar("Google Authenticator (2FA)", "back-security", "") +
+        '<div class="gfxc-wa-topbar"><button type="button" class="gfxc-wa-back-btn" id="gfxc-gauth-back" aria-label="Kembali">&#8592;</button><h2>Google Authenticator (2FA)</h2></div>' +
         '<div class="gfxc-wa-scroll-body">' +
           '<div class="gfxc-wa-hero-box">' +
             '<h3 style="margin-bottom:6px">Pindai QR atau Salin Kunci</h3>' +
@@ -1768,6 +1794,60 @@
       '</div>';
     };
 
+    const bindGoogleAuthHandlers = () => {
+      const backBtn = sec.querySelector("#gfxc-gauth-back");
+      if (backBtn) backBtn.onclick = (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        navigateSubPage("sec-security", false);
+      };
+      const cBtn = sec.querySelector("#gfxc-copy-totp-key");
+      if (cBtn) cBtn.onclick = async () => {
+        try { await navigator.clipboard.writeText(cBtn.dataset.key || ""); showToast("Kunci penyiapan disalin!"); }
+        catch (_) { showToast("Kunci: " + (cBtn.dataset.key || "")); }
+      };
+      const aForm = sec.querySelector("#gfxc-totp-activate-form");
+      if (aForm) aForm.onsubmit = async (ev) => {
+        ev.preventDefault();
+        const s = loadLocalProfile();
+        const secret = s.totpDraftSecret || "";
+        const val = String((sec.querySelector("#gfxc-totp-setup-code") || {}).value || "").trim();
+        if (!(await verifyTotpCode(secret, val))) {
+          showToast("Kode 6-digit tidak cocok. Periksa jam HP & coba lagi.");
+          return;
+        }
+        const tgl = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+        saveLocalProfile({ totpEnabled: true, totpSecret: secret, totpCreatedAt: tgl, totpDraftSecret: "" });
+        showToast("Google Authenticator (2FA) berhasil diaktifkan!");
+        navigateSubPage("sec-security", false);
+      };
+      const tForm = sec.querySelector("#gfxc-totp-test-form");
+      if (tForm) tForm.onsubmit = async (ev) => {
+        ev.preventDefault();
+        const m = getTotpMeta();
+        const val = String((sec.querySelector("#gfxc-totp-test-code") || {}).value || "").trim();
+        if (await verifyTotpCode(m.secret, val)) {
+          showToast("Kode Google Authenticator valid!");
+          tForm.reset();
+        } else {
+          showToast("Kode salah atau sudah kedaluwarsa.");
+        }
+      };
+      const dBtn = sec.querySelector("#gfxc-totp-disable-btn");
+      if (dBtn) dBtn.onclick = async () => {
+        const ok = await promptTotpChallenge("Nonaktifkan Google Authenticator", "Masukkan kode 6-digit dari Google Authenticator untuk konfirmasi.");
+        if (!ok) return;
+        saveLocalProfile({ totpEnabled: false, totpSecret: "", totpCreatedAt: "" });
+        showToast("Google Authenticator (2FA) dinonaktifkan");
+        navigateSubPage("sec-security", false);
+      };
+    };
+
+    const openGoogleAuthScreen = () => {
+      sec.innerHTML = renderGoogleAuthPage();
+      bindGoogleAuthHandlers();
+    };
+
     try {
       const tfaRow = sec.querySelector('[data-nav-sec="sec-2fa"]');
       if (tfaRow && !sec.querySelector('[data-nav-sec="sec-authenticator"]')) {
@@ -1779,67 +1859,47 @@
         gRow.innerHTML =
           '<span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h3"></path></svg></span>' +
           '<span class="gfxc-wa-sec-title">Google Authenticator (2FA)</span>' +
-          '<span class="gfxc-wa-sec-meta">' + (isOn ? "Aktif" : "Siapkan") + '</span>';
+          '<span class="gfxc-wa-sec-meta" style="' + (isOn ? "color:#34d399;font-weight:600" : "") + '">' + (isOn ? "Aktif" : "Siapkan") + '</span>';
+        gRow.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          ev.stopImmediatePropagation();
+          openGoogleAuthScreen();
+        }, true);
         tfaRow.insertAdjacentElement("afterend", gRow);
       }
 
       if (subPage === "sec-authenticator") {
-        sec.innerHTML = renderGoogleAuthPage();
-        const cBtn = sec.querySelector("#gfxc-copy-totp-key");
-        if (cBtn) cBtn.onclick = async () => {
-          try { await navigator.clipboard.writeText(cBtn.dataset.key || ""); showToast("Kunci penyiapan disalin!"); }
-          catch (_) { showToast("Kunci: " + (cBtn.dataset.key || "")); }
-        };
-        const aForm = sec.querySelector("#gfxc-totp-activate-form");
-        if (aForm) aForm.onsubmit = async (ev) => {
+        openGoogleAuthScreen();
+      }
+
+      // Proteksi nyata: jika Google Authenticator Aktif, wajibkan kode TOTP saat mematikan 2FA
+      if (subPage === "sec-2fa" && getTotpMeta().enabled) {
+        let busyTfa = false;
+        sec.addEventListener("change", async (ev) => {
+          const cb = ev.target;
+          if (!cb || cb.type !== "checkbox" || cb.checked) return;
           ev.preventDefault();
-          const s = loadLocalProfile();
-          const secret = s.totpDraftSecret || "";
-          const val = String((sec.querySelector("#gfxc-totp-setup-code") || {}).value || "").trim();
-          if (!(await verifyTotpCode(secret, val))) {
-            showToast("Kode 6-digit tidak cocok. Periksa jam HP & coba lagi.");
-            return;
+          ev.stopImmediatePropagation();
+          cb.checked = true;
+          if (busyTfa) return;
+          busyTfa = true;
+          try {
+            const ok = await promptTotpChallenge("Verifikasi Google Authenticator", "Masukkan 6-digit kode unik dari aplikasi Google Authenticator untuk mematikan 2FA.");
+            if (!ok) return;
+            cb.checked = false;
+            saveLocalProfile({ twoFactorEnabled: false });
+            showToast("Verifikasi dua langkah (2FA) dinonaktifkan");
+            renderProfilView(true);
+          } finally {
+            busyTfa = false;
           }
-          const tgl = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
-          saveLocalProfile({ totpEnabled: true, totpSecret: secret, totpCreatedAt: tgl, totpDraftSecret: "" });
-          showToast("Google Authenticator (2FA) berhasil diaktifkan!");
-          navigateSubPage("sec-security", false);
-        };
-        const tForm = sec.querySelector("#gfxc-totp-test-form");
-        if (tForm) tForm.onsubmit = async (ev) => {
-          ev.preventDefault();
-          const m = getTotpMeta();
-          const val = String((sec.querySelector("#gfxc-totp-test-code") || {}).value || "").trim();
-          if (await verifyTotpCode(m.secret, val)) {
-            showToast("Kode Google Authenticator valid!");
-            tForm.reset();
-          } else {
-            showToast("Kode salah atau sudah kedaluwarsa.");
-          }
-        };
-        const dBtn = sec.querySelector("#gfxc-totp-disable-btn");
-        if (dBtn) dBtn.onclick = async () => {
-          const m = getTotpMeta();
-          const val = String((sec.querySelector("#gfxc-totp-test-code") || {}).value || "").trim();
-          if (!val) {
-            showToast("Masukkan kode 6-digit dari Google Authenticator di atas untuk menonaktifkan.");
-            const inp = sec.querySelector("#gfxc-totp-test-code");
-            if (inp) inp.focus();
-            return;
-          }
-          if (!(await verifyTotpCode(m.secret, val))) {
-            showToast("Kode 6-digit tidak cocok.");
-            return;
-          }
-          saveLocalProfile({ totpEnabled: false, totpSecret: "", totpCreatedAt: "" });
-          showToast("Google Authenticator (2FA) dinonaktifkan");
-          navigateSubPage("sec-security", false);
-        };
+        }, true);
       }
     } catch (gAuthErr) {
       console.error("[GAuth]", gAuthErr);
     }
-  
+
     const trustedBtn = sec.querySelector('[data-action="open-trusted-devices"]');
     if (trustedBtn) {
       trustedBtn.addEventListener("click", function () {
