@@ -1916,9 +1916,10 @@
         const nav = row.getAttribute("data-nav-sec") || "";
         const titleEl = row.querySelector(".gfxc-wa-sec-title, strong");
         const label = titleEl ? titleEl.textContent.trim() : "";
-        if (nav === "sec-username" || label === "Nama pengguna") {
-          row.remove();
-        }
+        const editField = row.getAttribute("data-edit-field") || "";
+      if (nav === "sec-username" || editField === "username" || label === "Nama pengguna") {
+        row.remove();
+      }
       });
 
       if (subPage === "sec-authenticator") {
@@ -2472,4 +2473,34 @@
       requestAnimationFrame(syncBannerVideo);
     }
   }, { passive: true });
+})();
+
+;(function enforceCleanSecurityRows() {
+  const cleanRows = () => {
+    const sec = document.getElementById("view-profil");
+    if (!sec) return;
+    sec.querySelectorAll("button, .gfxc-wa-sec-row, .gfxc-wa-field-row").forEach((el) => {
+      const nav = el.getAttribute("data-nav-sec") || "";
+      const field = el.getAttribute("data-edit-field") || "";
+      const txt = (el.textContent || "").trim();
+      if (
+        nav === "sec-username" ||
+        field === "username" ||
+        /^Nama pengguna\b/i.test(txt) ||
+        (nav === "sec-2fa" && !/Google Authenticator/i.test(txt))
+      ) {
+        el.remove();
+      }
+    });
+  };
+  const mo = new MutationObserver(cleanRows);
+  if (document.body) {
+    mo.observe(document.body, { childList: true, subtree: true });
+    cleanRows();
+  } else {
+    document.addEventListener("DOMContentLoaded", () => {
+      mo.observe(document.body, { childList: true, subtree: true });
+      cleanRows();
+    }, { once: true });
+  }
 })();
