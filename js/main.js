@@ -402,55 +402,53 @@ function __getGzTopBar() {
   return null;
 }
 
-function __findBloombergBar() {
-  const marked = document.querySelector('[data-gz-bloomberg-bar="1"]');
-  if (marked && document.body.contains(marked)) return marked;
+function __findFixedTopBars() {
+  const found = new Set();
 
-  // Cek elemen dengan teks BLOOMBERG / PEPPERSTONE lalu naik ke pembungkus fixed/sticky/lebar penuh
-  const all = document.querySelectorAll('div, section, header, nav, aside, span');
-  for (const el of all) {
+  // 1. Telusuri naik dari teks BLOOMBERG / PEPPERSTONE sampai menemukan pembungkus fixed/sticky terluar
+  const nodes = document.querySelectorAll('div, section, header, nav, aside, span');
+  for (const el of nodes) {
     if (el.id === 'liquidDock' || el.closest('#liquidDock')) continue;
-    if (el.children.length > 4) continue;
     const txt = (el.textContent || '').toUpperCase();
     if (!txt.includes('BLOOMBERG') && !txt.includes('PEPPERSTONE')) continue;
 
     let cur = el;
-    while (cur && cur !== document.body && !/^view-/i.test(cur.id || '')) {
+    while (cur && cur !== document.body && cur !== document.documentElement) {
+      if (cur.id === 'liquidDock' || /^view-/i.test(cur.id || '') || cur.tagName === 'MAIN') break;
       const st = window.getComputedStyle(cur);
-      const r = cur.getBoundingClientRect();
-      if ((st.position === 'fixed' || st.position === 'sticky' || r.width >= window.innerWidth * 0.7) && r.height > 15 && r.height < 110) {
-        cur.setAttribute('data-gz-bloomberg-bar', '1');
-        return cur;
+      if (st.position === 'fixed' || st.position === 'sticky') {
+        found.add(cur);
       }
       cur = cur.parentElement;
     }
   }
 
-  // Fallback: cari elemen fixed/sticky mana pun di bagian atas layar selain header utama & dock
-  for (const el of all) {
+  // 2. Tangkap semua elemen fixed/sticky lain di bagian atas layar (selain header GenZ Forex & liquidDock)
+  for (const el of nodes) {
     if (el.id === 'liquidDock' || el.id === 'splash' || el.closest('#liquidDock')) continue;
     if (el.hasAttribute('data-gz-full-topbar')) continue;
     const st = window.getComputedStyle(el);
-    if ((st.position === 'fixed' || st.position === 'sticky') && st.display !== 'none') {
+    if ((st.position === 'fixed' || st.position === 'sticky') && st.display !== 'none' && st.visibility !== 'hidden') {
       const r = el.getBoundingClientRect();
-      if (r.top >= 0 && r.top <= 95 && r.bottom <= 150 && r.width >= window.innerWidth * 0.6) {
-        el.setAttribute('data-gz-bloomberg-bar', '1');
-        return el;
+      if (r.top >= 0 && r.top <= 115 && r.height >= 16 && r.height <= 110 && r.width >= window.innerWidth * 0.5) {
+        found.add(el);
       }
     }
   }
-  return null;
+
+  return [...found];
 }
 
 function __syncBloombergLayout(showTopBar) {
   const newsView = document.getElementById('view-news');
-  const bBar = __findBloombergBar();
+  const bars = __findFixedTopBars();
 
   if (showTopBar) {
-    if (bBar) {
-      bBar.style.removeProperty('top');
-      bBar.style.removeProperty('margin-top');
-    }
+    document.querySelectorAll('[data-gz-fixed-top="1"]').forEach((b) => {
+      b.style.removeProperty('top');
+      b.style.removeProperty('margin-top');
+      b.removeAttribute('data-gz-fixed-top');
+    });
     if (newsView) {
       newsView.style.removeProperty('padding-top');
       newsView.style.removeProperty('margin-top');
@@ -458,24 +456,24 @@ function __syncBloombergLayout(showTopBar) {
     return;
   }
 
-  if (!bBar) return;
-
-  bBar.style.setProperty('top', '0px', 'important');
-  bBar.style.setProperty('margin-top', '0px', 'important');
-
-  if (newsView && newsView.contains(bBar)) {
-    let p = bBar.parentElement;
-    while (p && p !== newsView) {
-      p.style.setProperty('padding-top', '0px', 'important');
-      p.style.setProperty('margin-top', '0px', 'important');
-      p = p.parentElement;
+  let topBarBottom = 0;
+  for (const b of bars) {
+    b.setAttribute('data-gz-fixed-top', '1');
+    b.style.setProperty('top', '0px', 'important');
+    b.style.setProperty('margin-top', '0px', 'important');
+    const r = b.getBoundingClientRect();
+    const pos = window.getComputedStyle(b).position;
+    if (pos === 'fixed' || pos === 'absolute') {
+      topBarBottom = Math.max(topBarBottom, Math.ceil(r.height || b.offsetHeight || 44));
     }
   }
 
-  const pos = window.getComputedStyle(bBar).position;
-  if (newsView && (pos === 'fixed' || pos === 'absolute')) {
-    const h = Math.ceil(bBar.getBoundingClientRect().height || bBar.offsetHeight || 44);
-    newsView.style.setProperty('padding-top', (h + 8) + 'px', 'important');
+  if (newsView) {
+    if (topBarBottom > 0) {
+      newsView.style.setProperty('padding-top', (topBarBottom + 8) + 'px', 'important');
+    } else {
+      newsView.style.setProperty('padding-top', '0px', 'important');
+    }
   }
 }
 
@@ -491,7 +489,8 @@ function __applyGzTopBarState(tabName) {
   document.body.classList.toggle('gz-no-top-header', !show);
   __syncBloombergLayout(show);
   requestAnimationFrame(() => __syncBloombergLayout(show));
-  setTimeout(() => __syncBloombergLayout(show), 120);
+  setTimeout(() => __syncBloombergLayout(show), 80);
+  setTimeout(() => __syncBloombergLayout(show), 250);
 
   if (!__gzNavObserver && document.body) {
     __gzNavObserver = new MutationObserver(() => {
