@@ -401,6 +401,54 @@ function __getGzTopBar() {
   }
   return null;
 }
+
+function __adjustFixedSubBars(showTopBar) {
+  document.querySelectorAll('[data-gz-subfixed="1"]').forEach((el) => {
+    if (showTopBar) {
+      el.style.top = el.dataset.gzOrigTop || '';
+      el.removeAttribute('data-gz-subfixed');
+    }
+  });
+
+  const views = document.querySelectorAll('section[id^="view-"], div[id^="view-"]');
+  views.forEach((v) => {
+    v.style.removeProperty('padding-top');
+  });
+
+  if (showTopBar) return;
+
+  let activeView = null;
+  for (const v of views) {
+    const st = window.getComputedStyle(v);
+    if (st.display !== 'none' && st.visibility !== 'hidden' && !v.classList.contains('hidden')) {
+      activeView = v;
+      break;
+    }
+  }
+
+  let fixedTopHeight = 0;
+  const allEls = document.querySelectorAll('header, nav, div, section');
+  for (const el of allEls) {
+    if (el.id === 'liquidDock' || el.id === 'splash' || el.closest('#liquidDock')) continue;
+    if (el.hasAttribute('data-gz-full-topbar')) continue;
+    const st = window.getComputedStyle(el);
+    if (st.position !== 'fixed' || st.display === 'none' || st.visibility === 'hidden') continue;
+    const r = el.getBoundingClientRect();
+    if (r.height > 16 && r.height < 90 && r.width > window.innerWidth * 0.5 && r.top >= 0 && r.top < 95) {
+      if (!el.hasAttribute('data-gz-subfixed')) {
+        el.dataset.gzOrigTop = el.style.top || '';
+        el.setAttribute('data-gz-subfixed', '1');
+      }
+      el.style.setProperty('top', '0px', 'important');
+      fixedTopHeight = Math.max(fixedTopHeight, Math.ceil(r.height));
+    }
+  }
+
+  if (activeView) {
+    activeView.style.setProperty('padding-top', fixedTopHeight + 'px', 'important');
+  }
+}
+
 function __applyGzTopBarState(tabName) {
   const key = String(tabName || '').toLowerCase();
   const show = (key === 'beranda' || key === 'home');
@@ -410,6 +458,7 @@ function __applyGzTopBarState(tabName) {
     bar.style.display = show ? '' : 'none';
   }
   document.body.classList.toggle('gz-no-top-header', !show);
+  requestAnimationFrame(() => __adjustFixedSubBars(show));
 }
 // [/GZ-TOPNAV]
 window.switchTab = function(selectedTab, animateCards = true, playSound = true) {
