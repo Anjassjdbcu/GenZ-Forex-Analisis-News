@@ -5,7 +5,7 @@
   const SCANNER_BAR_ID = "gfxc-ai-pattern-scanner-fixed";
   const ROOT_ID = "gfxc-chart-workspace-root";
   const SCANNER_HEIGHT = 64;
-  const TOP_GAP = 8;
+  const TOP_GAP = 0;
 
   const SLIDE_CATEGORIES = [
   {
@@ -597,19 +597,25 @@
       p = p.parentElement;
     }
 
-    const targetRootTop = headerBottom + SCANNER_HEIGHT + TOP_GAP;
-    const currentMarginTop = parseFloat(root.style.marginTop || "0") || 0;
-    const currentRectTop = root.getBoundingClientRect().top;
-    const delta = Math.round(targetRootTop - currentRectTop);
+    const actualScannerHeight = Math.ceil(scannerBar.getBoundingClientRect().height || SCANNER_HEIGHT);
+  const targetRootTop = headerBottom + actualScannerHeight;
+  root.style.setProperty("padding-top", "0px", "important");
+  if (root.firstElementChild) {
+    root.firstElementChild.style.setProperty("margin-top", "0px", "important");
+    root.firstElementChild.style.setProperty("padding-top", "4px", "important");
+  }
+  const currentMarginTop = parseFloat(root.style.marginTop || "0") || 0;
+  const currentRectTop = root.getBoundingClientRect().top;
+  const delta = Math.round(targetRootTop - currentRectTop);
 
-    if (Math.abs(delta) > 1) {
-      root.style.marginTop = `${currentMarginTop + delta}px`;
-    }
+  if (Math.abs(delta) > 1) {
+    root.style.setProperty("margin-top", `${currentMarginTop + delta}px`, "important");
+  }
 
-    const fullHeight = `${Math.max(440, Math.floor(window.innerHeight - targetRootTop))}px`;
-    if (root.style.height !== fullHeight) {
-      root.style.height = fullHeight;
-    }
+  const fullHeight = `${Math.max(440, Math.floor(window.innerHeight - targetRootTop))}px`;
+  if (root.style.height !== fullHeight) {
+    root.style.height = fullHeight;
+  }
   }
 
   function updateScannerInfoBar() {
