@@ -384,13 +384,45 @@ function initLiquidDock() {
   setTimeout(realignNow, 120);
 }
 
+// [GZ-TOPNAV]
+function __getGzTopBar() {
+  let cached = document.querySelector('[data-gz-full-topbar="1"]');
+  if (cached) return cached;
+  const all = document.querySelectorAll('header, nav, div, span, h1, a');
+  let brandEl = null;
+  for (const el of all) {
+    if (el.closest('#liquidDock, section[id^="view-"]')) continue;
+    if ((el.textContent || '').trim() === 'GenZ Forex') {
+      brandEl = el;
+      break;
+    }
+  }
+  if (!brandEl) return null;
+  let cur = brandEl.parentElement;
+  while (cur && cur !== document.body && !cur.querySelector('#liquidDock, section[id^="view-"]')) {
+    if (cur.querySelector('button')) {
+      cur.setAttribute('data-gz-full-topbar', '1');
+      return cur;
+    }
+    cur = cur.parentElement;
+  }
+  const fallback = brandEl.parentElement || brandEl;
+  fallback.setAttribute('data-gz-full-topbar', '1');
+  return fallback;
+}
+function __applyGzTopBarState(tabName) {
+  const key = String(tabName || '').toLowerCase();
+  const show = (key === 'beranda' || key === 'home');
+  const bar = __getGzTopBar();
+  if (bar) {
+    bar.classList.toggle('gz-topbar-hidden', !show);
+    bar.style.display = show ? '' : 'none';
+  }
+  document.body.classList.toggle('gz-no-top-header', !show);
+}
+// [/GZ-TOPNAV]
 window.switchTab = function(selectedTab, animateCards = true, playSound = true) {
-  // [GZ-TOPNAV]
-  const _isBerandaTab = (selectedTab === 'beranda' || selectedTab === 'home');
-  const _gzTopEl = document.getElementById('gzTopHeader');
-  if (_gzTopEl) _gzTopEl.classList.toggle('gz-hidden', !_isBerandaTab);
-  document.body.classList.toggle('gz-no-top-header', !_isBerandaTab);
-  // [/GZ-TOPNAV]
+  __applyGzTopBarState(selectedTab);
     /* CLEAN_PROFIL_SWITCH */
     if (typeof arguments[0] === "string") {
       const __t = arguments[0];
