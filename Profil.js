@@ -49,6 +49,163 @@
       }
     };
     setFinder(0, 0); setFinder(0, size - 7); setFinder(size - 7, 0);
+    for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++)
+      mod[30 + r][30 + c] = (Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0)) ? 1 : 0;
+    for (let i = 8; i < size - 8; i++) { mod[6][i] = i % 2 === 0 ? 1 : 0; mod[i][6] = i % 2 === 0 ? 1 : 0; }
+    mod[29][8] = 1;
+    const fmt = 0x77C4;
+    for (let i = 0; i < 15; i++) {
+      const bit = (fmt >>> i) & 1;
+      mod[i < 6 ? i : i < 8 ? i + 1 : size - 15 + i][8] = bit;
+      mod[8][i < 8 ? size - 1 - i : i < 9 ? 15 - i : 14 - i] = bit;
+    }
+    const bits = [0, 1, 0, 0];
+    for (let i = 7; i >= 0; i--) bits.push((bytes.length >>> i) & 1);
+    bytes.forEach(b => { for (let i = 7; i >= 0; i--) bits.push((b >>> i) & 1); });
+    for (let i = 0; i < 4 && bits.length < 864; i++) bits.push(0);
+    while (bits.length % 8) bits.push(0);
+    const data = [];
+    for (let i = 0; i < bits.length; i += 8) { let v = 0; for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j]; data.push(v); }
+    for (let p = 0; data.length < 108; p++) data.push(p % 2 === 0 ? 0xEC : 0x11);
+    const exp = new Uint8Array(512), log = new Uint8Array(256);
+    for (let i = 0, x = 1; i < 255; i++) { exp[i] = x; log[x] = i; x = (x << 1) ^ (x & 128 ? 0x11D : 0); }
+    for (let i = 255; i < 512; i++) exp[i] = exp[i - 255];
+    const mul = (a, b) => (a && b) ? exp[log[a] + log[b]] : 0;
+    let gen = [1];
+    for (let i = 0; i < 26; i++) {
+      const next = Array(gen.length + 1).fill(0);
+      for (let j = 0; j < gen.length; j++) { next[j] ^= gen[j]; next[j + 1] ^= mul(gen[j], exp[i]); }
+      gen = next;
+    }
+    const rem = Array(26).fill(0);
+    data.forEach(d => { const f = d ^ rem.shift(); rem.push(0); for (let j = 0; j < 26; j++) rem[j] ^= mul(gen[j + 1], f); });
+    const stream = [];
+    data.concat(rem).forEach(cw => { for (let i = 7; i >= 0; i--) stream.push((cw >>> i) & 1); });
+    let bi = 0, dir = -1;
+    for (let col = size - 1; col > 0; col -= 2) {
+      if (col === 6) col--;
+      for (let step = 0; step < size; step++) {
+        const row = dir === -1 ? size - 1 - step : step;
+        for (let dc = 0; dc < 2; dc++) {
+          const c = col - dc;
+          if (mod[row][c] === null) {
+            const b = bi < stream.length ? stream[bi++] : 0;
+            mod[row][c] = b ^ ((row + c) % 2 === 0 ? 1 : 0);
+          }
+        }
+      }
+      dir = -dir;
+    }
+    let rects = "";
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (mod[r][c] === 1) rects += '<rect x="' + c + '" y="' + r + '" width="1" height="1"/>';
+    return '<svg viewBox="-4 -4 45 45" width="188" height="188" shape-rendering="crispEdges" style="background:#fff;border-radius:12px;display:block;margin:0 auto"><g fill="#0f172a">' + rects + '</g></svg>';
+  }
+  function getTotpMeta() {
+    const s = loadLocalProfile();
+    return { enabled: Boolean(s.totpEnabled && s.totpSecret), secret: s.totpSecret || "", createdAt: s.totpCreatedAt || "" };
+  }
+  function renderGoogleAuthPage(u) {
+    const m = getTotpMeta();
+    const s = loadLocalProfile();
+    const draftSecret = m.enabled ? m.secret : (s.totpDraftSecret || generateBase32Secret(16));
+    if (!m.enabled && !s.totpDraftSecret) saveLocalProfile({ totpDraftSecret: draftSecret });
+    const label = encodeURIComponent("GenZForex:" + (u.email || "user"));
+    const uri = "otpauth://totp/" + label + "?secret=" + draftSecret + "&issuer=GenZForex";
+    const formattedKey = draftSecret.replace(/(.{4})/g, "$1 ").trim();
+    if (m.enabled) {
+      return '<div class="gfxc-wa-detail-view gfxc-subview-enter">' +
+        renderWaTopbar("Google Authenticator (2FA)", "back-security", "") +
+        '<div class="gfxc-wa-scroll-body">' +
+          '<div class="gfxc-wa-hero-box">' +
+            '<h3>Google Authenticator Aktif</h3>' +
+            '<p>Aplikasi Google Authenticator terhubung dan menghasilkan kode unik 6-digit setiap 30 detik.</p>' +
+            '<div class="gfxc-wa-pk-status is-ok">&#10003; Aktif sejak ' + escapeHtml(m.createdAt || "Hari ini") + '</div>' +
+          '</div>' +
+          '<form id="gfxc-totp-test-form" class="gfxc-wa-form-page" style="padding-top:8px">' +
+            '<div class="gfxc-wa-input-wrap gfxc-no-green-focus">' +
+              '<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" id="gfxc-totp-test-code" placeholder="Uji kode 6-digit dari aplikasi" style="letter-spacing:4px;text-align:center;font-weight:700" required />' +
+            '</div>' +
+            '<div class="gfxc-wa-bottom-submit"><button type="submit" class="gfxc-wa-pill-submit">Verifikasi Kode Unik</button></div>' +
+          '</form>' +
+          '<div class="gfxc-wa-sec-divider"></div>' +
+          '<button type="button" class="gfxc-wa-sec-row" id="gfxc-totp-disable-btn">' +
+            '<span class="gfxc-wa-sec-ico" style="color:#f87171">&#128275;</span>' +
+            '<span class="gfxc-wa-sec-title" style="color:#f87171">Nonaktifkan Google Authenticator</span>' +
+          '</button>' +
+        '</div>' +
+      '</div>';
+    }
+    return '<div class="gfxc-wa-detail-view gfxc-subview-enter">' +
+      renderWaTopbar("Google Authenticator (2FA)", "back-security", "") +
+      '<div class="gfxc-wa-scroll-body">' +
+        '<div class="gfxc-wa-hero-box">' +
+          '<h3 style="margin-bottom:6px">Pindai QR atau Salin Kunci</h3>' +
+          '<p style="margin-bottom:12px">Buka aplikasi <strong>Google Authenticator</strong>, ketuk <strong>+</strong>, lalu pindai kode QR di bawah atau pilih <em>Masukkan kunci penyiapan</em>.</p>' +
+          renderQrSvg(uri) +
+          '<div style="margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)">' +
+            '<div style="font-size:11.5px;color:#94a3b8;margin-bottom:4px">Kunci Penyiapan (Setup Key)</div>' +
+            '<div style="font-family:monospace;font-size:14px;font-weight:700;letter-spacing:1.5px;color:#38bdf8;word-break:break-all">' + escapeHtml(formattedKey) + '</div>' +
+            '<button type="button" id="gfxc-copy-totp-key" data-key="' + escapeHtml(draftSecret) + '" class="gfxc-wa-forgot-link" style="margin-top:6px">&#128203; Salin kunci penyiapan</button>' +
+          '</div>' +
+        '</div>' +
+        '<form id="gfxc-totp-activate-form" class="gfxc-wa-form-page" style="padding-top:8px">' +
+          '<div class="gfxc-wa-input-wrap gfxc-no-green-focus">' +
+            '<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" id="gfxc-totp-setup-code" placeholder="Masukkan 6-digit kode dari aplikasi" style="letter-spacing:4px;text-align:center;font-weight:700" required />' +
+          '</div>' +
+          '<div class="gfxc-wa-bottom-submit"><button type="submit" class="gfxc-wa-pill-submit">Aktifkan Google Authenticator</button></div>' +
+        '</form>' +
+      '</div>' +
+    '</div>';
+  }
+
+
+  function generateBase32Secret(len) {
+    const alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+    const rnd = crypto.getRandomValues(new Uint8Array(len || 16));
+    let out = "";
+    for (let i = 0; i < rnd.length; i++) out += alpha[rnd[i] % 32];
+    return out;
+  }
+  function base32Decode(str) {
+    const alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+    const clean = String(str || "").toUpperCase().replace(/[^A-Z2-7]/g, "");
+    let bits = 0, val = 0, out = [];
+    for (let i = 0; i < clean.length; i++) {
+      const idx = alpha.indexOf(clean[i]);
+      if (idx === -1) continue;
+      val = (val << 5) | idx; bits += 5;
+      if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; }
+    }
+    return new Uint8Array(out);
+  }
+  async function verifyTotpCode(secret, codeInput) {
+    const clean = String(codeInput || "").replace(/\D/g, "");
+    if (clean.length !== 6 || !secret) return false;
+    const keyBytes = base32Decode(secret);
+    const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+    const step = Math.floor(Date.now() / 30000);
+    for (let d = -1; d <= 1; d++) {
+      const msg = new Uint8Array(8);
+      let c = step + d;
+      for (let i = 7; i >= 0; i--) { msg[i] = c & 255; c = Math.floor(c / 256); }
+      const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, msg));
+      const off = sig[sig.length - 1] & 15;
+      const bin = ((sig[off] & 127) << 24) | ((sig[off + 1] & 255) << 16) | ((sig[off + 2] & 255) << 8) | (sig[off + 3] & 255);
+      if (String(bin % 1000000).padStart(6, "0") === clean) return true;
+    }
+    return false;
+  }
+  function renderQrSvg(text) {
+    const bytes = new TextEncoder().encode(String(text || ""));
+    const size = 37, mod = Array.from({ length: size }, () => Array(size).fill(null));
+    const setFinder = (r0, c0) => {
+      for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
+        const rr = r0 + r, cc = c0 + c;
+        if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+        mod[rr][cc] = (r >= 0 && r <= 6 && c >= 0 && c <= 6 && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4))) ? 1 : 0;
+      }
+    };
+    setFinder(0, 0); setFinder(0, size - 7); setFinder(size - 7, 0);
     [[6, 30], [30, 6], [30, 30]].forEach(([ar, ac]) => {
       for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++)
         mod[ar + r][ac + c] = (Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0)) ? 1 : 0;
@@ -1610,7 +1767,80 @@
       }, true);
     }
 
-        const trustedBtn = sec.querySelector('[data-action="open-trusted-devices"]');
+        
+    // gfxc-gauth-menu-inject
+    (function () {
+      const tfaRow = sec.querySelector('[data-nav-sec="sec-2fa"]');
+      if (tfaRow && !sec.querySelector('[data-nav-sec="sec-authenticator"]')) {
+        const gRow = document.createElement("button");
+        gRow.type = "button";
+        gRow.className = tfaRow.className || "gfxc-wa-sec-row";
+        gRow.setAttribute("data-nav-sec", "sec-authenticator");
+        const isOn = getTotpMeta().enabled;
+        gRow.innerHTML =
+          '<span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h3"></path></svg></span>' +
+          '<span class="gfxc-wa-sec-title">Google Authenticator (2FA)</span>' +
+          '<span class="gfxc-wa-sec-meta">' + (isOn ? "Aktif" : "Siapkan") + '</span>';
+        tfaRow.insertAdjacentElement("afterend", gRow);
+      }
+
+      if (subPage === "sec-authenticator") {
+        if (!sec.querySelector("#gfxc-totp-activate-form, #gfxc-totp-test-form")) {
+          sec.innerHTML = renderGoogleAuthPage(u);
+        }
+        const cBtn = sec.querySelector("#gfxc-copy-totp-key");
+        if (cBtn) cBtn.onclick = async () => {
+          try { await navigator.clipboard.writeText(cBtn.dataset.key || ""); showToast("Kunci penyiapan disalin!"); }
+          catch (_) { showToast("Kunci: " + (cBtn.dataset.key || "")); }
+        };
+        const aForm = sec.querySelector("#gfxc-totp-activate-form");
+        if (aForm) aForm.onsubmit = async (ev) => {
+          ev.preventDefault();
+          const s = loadLocalProfile();
+          const secret = s.totpDraftSecret || "";
+          const val = String((sec.querySelector("#gfxc-totp-setup-code") || {}).value || "").trim();
+          if (!(await verifyTotpCode(secret, val))) {
+            showToast("Kode 6-digit tidak cocok. Periksa jam HP & coba lagi.");
+            return;
+          }
+          saveLocalProfile({ totpEnabled: true, totpSecret: secret, totpCreatedAt: formatTanggalIndo(new Date()), totpDraftSecret: "" });
+          showToast("Google Authenticator (2FA) berhasil diaktifkan!");
+          navigateSubPage("sec-security", false);
+        };
+        const tForm = sec.querySelector("#gfxc-totp-test-form");
+        if (tForm) tForm.onsubmit = async (ev) => {
+          ev.preventDefault();
+          const m = getTotpMeta();
+          const val = String((sec.querySelector("#gfxc-totp-test-code") || {}).value || "").trim();
+          if (await verifyTotpCode(m.secret, val)) {
+            showToast("Kode Google Authenticator valid!");
+            tForm.reset();
+          } else {
+            showToast("Kode salah atau sudah kedaluwarsa.");
+          }
+        };
+        const dBtn = sec.querySelector("#gfxc-totp-disable-btn");
+        if (dBtn) dBtn.onclick = async () => {
+          const m = getTotpMeta();
+          const val = String((sec.querySelector("#gfxc-totp-test-code") || {}).value || "").trim();
+          if (!val) {
+            showToast("Masukkan kode 6-digit dari Google Authenticator di atas untuk menonaktifkan.");
+            const inp = sec.querySelector("#gfxc-totp-test-code");
+            if (inp) inp.focus();
+            return;
+          }
+          if (!(await verifyTotpCode(m.secret, val))) {
+            showToast("Kode 6-digit tidak cocok.");
+            return;
+          }
+          saveLocalProfile({ totpEnabled: false, totpSecret: "", totpCreatedAt: "" });
+          showToast("Google Authenticator (2FA) dinonaktifkan");
+          navigateSubPage("sec-security", false);
+        };
+      }
+    })();
+  
+    const trustedBtn = sec.querySelector('[data-action="open-trusted-devices"]');
     if (trustedBtn) {
       trustedBtn.addEventListener("click", function () {
         const rows = u.trustedDevices.map(function (d) {
