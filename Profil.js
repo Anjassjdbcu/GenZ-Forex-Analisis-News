@@ -1075,10 +1075,10 @@
       '      <div class="gfxc-wa-sec-label">Metode verifikasi</div>',
       '      <button type="button" class="gfxc-wa-method-row" data-edit-field="phone"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></svg></span><span class="gfxc-wa-method-body"><strong>Nomor telepon (SMS atau telepon)</strong><small>' + escapeHtml(u.phone) + '</small></span><span class="gfxc-wa-check-circle">&#10003;</span></button>',
       '      <button type="button" class="gfxc-wa-method-row" data-edit-field="twoFactorPin"><span class="gfxc-wa-sec-ico"><span class="gfxc-wa-asterisks">***</span></span><span class="gfxc-wa-method-body"><strong>PIN / Kata sandi 2FA</strong><small>' + pinMask + '</small></span><span class="gfxc-wa-check-circle">&#10003;</span></button>',
-      '      <button type="button" class="gfxc-wa-method-row" data-nav-sec="sec-email"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="2"></rect><polyline points="22,6 12,13 2,6"></polyline></svg></span><span class="gfxc-wa-method-body"><strong>Email</strong><small>' + escapeHtml(u.email) + '</small></span><span class="gfxc-wa-check-circle">&#10003;</span></button>',
+      '      ',
       '    </div>',
       '    <div class="gfxc-wa-sec-divider"></div>',
-      '    <button type="button" class="gfxc-wa-method-row" data-action="test-otp-2fa"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 2L11 13"></path><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg></span><span class="gfxc-wa-method-body"><strong>Kirim Kode OTP (Email / WhatsApp)</strong><small>Verifikasi 6-digit lewat kanal pilihan Anda</small></span><span class="gfxc-x8-pill-accent">Kirim</span></button><button type="button" class="gfxc-wa-trusted-row" data-action="open-trusted-devices"><strong>Perangkat tepercaya</strong><small>Lihat dan kelola daftar perangkat tepercaya (' + u.trustedDevices.length + ' aktif).</small></button>',
+      '    <button type="button" class="gfxc-wa-trusted-row" data-action="open-trusted-devices"><strong>Perangkat tepercaya</strong><small>Lihat dan kelola daftar perangkat tepercaya (' + u.trustedDevices.length + ' aktif).</small></button>',
       '  </div>',
       '</div>'
     ].join("");
@@ -1610,8 +1610,7 @@
       }, true);
     }
 
-    const otp2faBtn = sec.querySelector('[data-action="test-otp-2fa"]'); if (otp2faBtn) otp2faBtn.onclick = () => requestOtpVerification(u, "Pilih kanal pengiriman kode OTP 6-digit:");
-    const trustedBtn = sec.querySelector('[data-action="open-trusted-devices"]');
+        const trustedBtn = sec.querySelector('[data-action="open-trusted-devices"]');
     if (trustedBtn) {
       trustedBtn.addEventListener("click", function () {
         const rows = u.trustedDevices.map(function (d) {
