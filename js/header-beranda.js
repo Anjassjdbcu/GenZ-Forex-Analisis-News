@@ -1,23 +1,18 @@
 /* === TOP-HEADER-BERANDA-ONLY START === */
 (function () {
-  function findTopHeader() {
-    const direct = document.querySelector('header, .top-header, .app-header, .navbar-top, [data-top-header="true"]');
-    if (direct) return direct;
-    const minW = window.innerWidth * 0.75;
-    const nodes = document.querySelectorAll('div, nav, section');
-    for (const el of nodes) {
+  function findAppTopBar() {
+    const marked = document.querySelector('[data-gz-app-topbar="true"]');
+    if (marked) return marked;
+
+    const candidates = document.querySelectorAll('body > header, body > nav, body > div, .app-shell > header, .app-shell > nav, .app-shell > div, header, nav, div');
+    for (const el of candidates) {
       if (el.id === 'liquidDock' || el.closest('#liquidDock')) continue;
+      if (el.closest('section[id^="view-"], main, article')) continue;
       const txt = (el.textContent || '').trim();
+      if (!txt.includes('GenZ Forex')) continue;
       const rect = el.getBoundingClientRect();
-      if (
-        txt.includes('GenZ Forex') &&
-        rect.top >= 0 &&
-        rect.top < 80 &&
-        rect.height >= 36 &&
-        rect.height <= 96 &&
-        rect.width >= minW
-      ) {
-        el.setAttribute('data-top-header', 'true');
+      if (rect.height >= 36 && rect.height <= 96 && rect.width >= window.innerWidth * 0.7) {
+        el.setAttribute('data-gz-app-topbar', 'true');
         return el;
       }
     }
@@ -51,11 +46,11 @@
   }
 
   function syncTopHeaderVisibility() {
-    const header = findTopHeader();
+    const topBar = findAppTopBar();
     const show = isBerandaActive();
     document.body.classList.toggle('gz-hide-top-header', !show);
-    if (header) {
-      header.style.display = show ? '' : 'none';
+    if (topBar) {
+      topBar.style.display = show ? '' : 'none';
     }
   }
 
@@ -68,13 +63,11 @@
   document.addEventListener('click', function (e) {
     if (e.target.closest('#liquidDock, [data-view], [data-tab]')) {
       requestAnimationFrame(syncTopHeaderVisibility);
-      setTimeout(syncTopHeaderVisibility, 50);
+      setTimeout(syncTopHeaderVisibility, 40);
     }
   }, true);
 
-  const observer = new MutationObserver(function () {
-    syncTopHeaderVisibility();
-  });
+  const observer = new MutationObserver(syncTopHeaderVisibility);
   observer.observe(document.documentElement, {
     subtree: true,
     attributes: true,
