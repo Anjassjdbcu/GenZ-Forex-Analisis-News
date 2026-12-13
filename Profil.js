@@ -362,6 +362,35 @@
   }
 
   function saveLocalProfile(patch) {
+    // gfxc-save-notif-hook
+    try {
+      const __prevP = JSON.parse(localStorage.getItem("gfxc_profil_v1") || "{}") || {};
+      if (window.GenZSecurityNotif && patch && typeof patch === "object") {
+        if (typeof patch.totpEnabled === "boolean" && patch.totpEnabled !== Boolean(__prevP.totpEnabled)) {
+          window.GenZSecurityNotif.notify(
+            patch.totpEnabled ? "Google Authenticator (2FA) Diaktifkan" : "Google Authenticator (2FA) Dinonaktifkan",
+            patch.totpEnabled
+              ? "Autentikator 6-digit sekarang melindungi akun GenZ Forex Anda."
+              : "Perlindungan Google Authenticator (2FA) telah dinonaktifkan.",
+            "gfxc-sec-totp"
+          );
+        }
+        if (patch.email && __prevP.email && patch.email !== __prevP.email) {
+          window.GenZSecurityNotif.notify(
+            "Alamat Email Diperbarui",
+            "Email akun diubah menjadi " + patch.email + ".",
+            "gfxc-sec-email"
+          );
+        }
+        if (patch.phone && __prevP.phone && patch.phone !== __prevP.phone) {
+          window.GenZSecurityNotif.notify(
+            "Nomor Pemulihan Diperbarui",
+            "Nomor telepon akun diubah menjadi " + patch.phone + ".",
+            "gfxc-sec-phone"
+          );
+        }
+      }
+    } catch (_) {}
     try {
       const next = Object.assign({}, loadLocalProfile(), patch);
       localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(next));
@@ -1075,10 +1104,10 @@
       '      <div class="gfxc-wa-sec-label">Metode verifikasi</div>',
       '      <button type="button" class="gfxc-wa-method-row" data-edit-field="phone"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></svg></span><span class="gfxc-wa-method-body"><strong>Nomor telepon (SMS atau telepon)</strong><small>' + escapeHtml(u.phone) + '</small></span><span class="gfxc-wa-check-circle">&#10003;</span></button>',
       '      <button type="button" class="gfxc-wa-method-row" data-edit-field="twoFactorPin"><span class="gfxc-wa-sec-ico"><span class="gfxc-wa-asterisks">***</span></span><span class="gfxc-wa-method-body"><strong>PIN / Kata sandi 2FA</strong><small>' + pinMask + '</small></span><span class="gfxc-wa-check-circle">&#10003;</span></button>',
-      '      <button type="button" class="gfxc-wa-method-row" data-nav-sec="sec-email"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="2"></rect><polyline points="22,6 12,13 2,6"></polyline></svg></span><span class="gfxc-wa-method-body"><strong>Email</strong><small>' + escapeHtml(u.email) + '</small></span><span class="gfxc-wa-check-circle">&#10003;</span></button>',
+      '      ',
       '    </div>',
       '    <div class="gfxc-wa-sec-divider"></div>',
-      '    <button type="button" class="gfxc-wa-method-row" data-action="test-otp-2fa"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 2L11 13"></path><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg></span><span class="gfxc-wa-method-body"><strong>Kirim Kode OTP (Email / WhatsApp)</strong><small>Verifikasi 6-digit lewat kanal pilihan Anda</small></span><span class="gfxc-x8-pill-accent">Kirim</span></button><button type="button" class="gfxc-wa-trusted-row" data-action="open-trusted-devices"><strong>Perangkat tepercaya</strong><small>Lihat dan kelola daftar perangkat tepercaya (' + u.trustedDevices.length + ' aktif).</small></button>',
+      '    <button type="button" class="gfxc-wa-trusted-row" data-action="open-trusted-devices"><strong>Perangkat tepercaya</strong><small>Lihat dan kelola daftar perangkat tepercaya (' + u.trustedDevices.length + ' aktif).</small></button>',
       '  </div>',
       '</div>'
     ].join("");
@@ -1610,7 +1639,419 @@
       }, true);
     }
 
-    const otp2faBtn = sec.querySelector('[data-action="test-otp-2fa"]'); if (otp2faBtn) otp2faBtn.onclick = () => requestOtpVerification(u, "Pilih kanal pengiriman kode OTP 6-digit:");
+        
+    
+    // gfxc-gauth-full-v3
+    const generateBase32Secret = (len) => {
+      const alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+      const rnd = crypto.getRandomValues(new Uint8Array(len || 16));
+      let out = "";
+      for (let i = 0; i < rnd.length; i++) out += alpha[rnd[i] % 32];
+      return out;
+    };
+    const base32Decode = (str) => {
+      const alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+      const clean = String(str || "").toUpperCase().replace(/[^A-Z2-7]/g, "");
+      let bits = 0, val = 0, out = [];
+      for (let i = 0; i < clean.length; i++) {
+        const idx = alpha.indexOf(clean[i]);
+        if (idx === -1) continue;
+        val = (val << 5) | idx; bits += 5;
+        if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; }
+      }
+      return new Uint8Array(out);
+    };
+    const verifyTotpCode = async (secret, codeInput) => {
+      const clean = String(codeInput || "").replace(/[^0-9]/g, "");
+      if (clean.length !== 6 || !secret) return false;
+      const keyBytes = base32Decode(secret);
+      const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+      const step = Math.floor(Date.now() / 30000);
+      for (let d = -1; d <= 1; d++) {
+        const msg = new Uint8Array(8);
+        let c = step + d;
+        for (let i = 7; i >= 0; i--) { msg[i] = c & 255; c = Math.floor(c / 256); }
+        const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, msg));
+        const off = sig[sig.length - 1] & 15;
+        const bin = ((sig[off] & 127) << 24) | ((sig[off + 1] & 255) << 16) | ((sig[off + 2] & 255) << 8) | (sig[off + 3] & 255);
+        if (String(bin % 1000000).padStart(6, "0") === clean) return true;
+      }
+      return false;
+    };
+    const renderQrSvg = (text) => {
+      let bytes = new TextEncoder().encode(String(text || ""));
+      if (bytes.length > 106) {
+        const fallback = String(text || "").replace(/GenZForex:[^?]+/, "GenZForex:User");
+        bytes = new TextEncoder().encode(fallback);
+      }
+      const size = 37, mod = Array.from({ length: size }, () => Array(size).fill(null));
+      const setFinder = (r0, c0) => {
+        for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
+          const rr = r0 + r, cc = c0 + c;
+          if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+          mod[rr][cc] = (r >= 0 && r <= 6 && c >= 0 && c <= 6 && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4))) ? 1 : 0;
+        }
+      };
+      setFinder(0, 0); setFinder(0, size - 7); setFinder(size - 7, 0);
+      for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++)
+        mod[30 + r][30 + c] = (Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0)) ? 1 : 0;
+      for (let i = 8; i < size - 8; i++) { mod[6][i] = i % 2 === 0 ? 1 : 0; mod[i][6] = i % 2 === 0 ? 1 : 0; }
+      mod[29][8] = 1;
+      const fmt = 0x77C4;
+      for (let i = 0; i < 15; i++) {
+        const bit = (fmt >>> i) & 1;
+        mod[i < 6 ? i : i < 8 ? i + 1 : size - 15 + i][8] = bit;
+        mod[8][i < 8 ? size - 1 - i : i < 9 ? 15 - i : 14 - i] = bit;
+      }
+      const bits = [0, 1, 0, 0];
+      for (let i = 7; i >= 0; i--) bits.push((bytes.length >>> i) & 1);
+      bytes.forEach(b => { for (let i = 7; i >= 0; i--) bits.push((b >>> i) & 1); });
+      for (let i = 0; i < 4 && bits.length < 864; i++) bits.push(0);
+      while (bits.length % 8) bits.push(0);
+      const data = [];
+      for (let i = 0; i < bits.length; i += 8) { let v = 0; for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j]; data.push(v); }
+      for (let p = 0; data.length < 108; p++) data.push(p % 2 === 0 ? 0xEC : 0x11);
+      const exp = new Uint8Array(512), log = new Uint8Array(256);
+      for (let i = 0, x = 1; i < 255; i++) { exp[i] = x; log[x] = i; x = (x << 1) ^ (x & 128 ? 0x11D : 0); }
+      for (let i = 255; i < 512; i++) exp[i] = exp[i - 255];
+      const mul = (a, b) => (a && b) ? exp[log[a] + log[b]] : 0;
+      let gen = [1];
+      for (let i = 0; i < 26; i++) {
+        const next = Array(gen.length + 1).fill(0);
+        for (let j = 0; j < gen.length; j++) { next[j] ^= gen[j]; next[j + 1] ^= mul(gen[j], exp[i]); }
+        gen = next;
+      }
+      const rem = Array(26).fill(0);
+      data.forEach(d => { const f = d ^ rem.shift(); rem.push(0); for (let j = 0; j < 26; j++) rem[j] ^= mul(gen[j + 1], f); });
+      const stream = [];
+      data.concat(rem).forEach(cw => { for (let i = 7; i >= 0; i--) stream.push((cw >>> i) & 1); });
+      let bi = 0, dir = -1;
+      for (let col = size - 1; col > 0; col -= 2) {
+        if (col === 6) col--;
+        for (let step = 0; step < size; step++) {
+          const row = dir === -1 ? size - 1 - step : step;
+          for (let dc = 0; dc < 2; dc++) {
+            const c = col - dc;
+            if (mod[row][c] === null) {
+              const b = bi < stream.length ? stream[bi++] : 0;
+              mod[row][c] = b ^ ((row + c) % 2 === 0 ? 1 : 0);
+            }
+          }
+        }
+        dir = -dir;
+      }
+      let rects = "";
+      for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (mod[r][c] === 1) rects += '<rect x="' + c + '" y="' + r + '" width="1" height="1"/>';
+      return '<svg viewBox="-4 -4 45 45" width="184" height="184" shape-rendering="crispEdges" style="background:#fff;border-radius:12px;display:block;margin:0 auto"><g fill="#0f172a">' + rects + '</g></svg>';
+    };
+    const getTotpMeta = () => {
+      const s = loadLocalProfile();
+      return { enabled: Boolean(s.totpEnabled && s.totpSecret), secret: s.totpSecret || "", createdAt: s.totpCreatedAt || "" };
+    };
+    const promptTotpChallenge = (titleText, descText) => {
+      return new Promise((resolve) => {
+        const m = getTotpMeta();
+        if (!m.enabled) { resolve(true); return; }
+        const old = document.getElementById("gfxc-profil-modal"); if (old) old.remove();
+        const ov = document.createElement("div");
+        ov.id = "gfxc-profil-modal"; ov.className = "gfxc-profil-modal-backdrop";
+        ov.innerHTML = '<div class="gfxc-profil-modal-sheet" role="dialog" aria-modal="true"><div class="gfxc-profil-modal-handle"></div><div class="gfxc-profil-modal-head"><h3>' + escapeHtml(titleText) + '</h3><button type="button" class="gfxc-profil-modal-close">&times;</button></div><form class="gfxc-profil-form"><p class="gfxc-sheet-note">' + escapeHtml(descText) + '</p><label><span>Kode Google Authenticator (6-digit)</span><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" name="totpCode" placeholder="000000" style="letter-spacing:6px;text-align:center;font-size:20px;font-weight:700" required /></label><div class="gfxc-profil-form-actions"><button type="button" class="gfxc-btn-ghost" data-cancel>Batal</button><button type="submit" class="gfxc-btn-primary">Verifikasi</button></div></form></div>';
+        document.body.appendChild(ov);
+        requestAnimationFrame(() => { ov.classList.add("is-open"); const i = ov.querySelector("input"); if (i) i.focus(); });
+        let done = false;
+        const end = (ok) => { if (!done) { done = true; closeModal(); resolve(ok); } };
+        ov.addEventListener("click", (e) => { if (e.target === ov || e.target.closest(".gfxc-profil-modal-close") || e.target.closest("[data-cancel]")) end(false); });
+        ov.querySelector("form").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const codeVal = String(new FormData(e.target).get("totpCode") || "").trim();
+          if (!(await verifyTotpCode(m.secret, codeVal))) { showToast("Kode Google Authenticator salah atau kedaluwarsa."); return; }
+          end(true);
+        });
+      });
+    };
+    const renderGoogleAuthPage = () => {
+      const m = getTotpMeta();
+      const s = loadLocalProfile();
+      const draftSecret = m.enabled ? m.secret : (s.totpDraftSecret || generateBase32Secret(16));
+      if (!m.enabled && !s.totpDraftSecret) saveLocalProfile({ totpDraftSecret: draftSecret });
+      const label = encodeURIComponent("GenZForex:" + ((u && u.email) || "user"));
+      const uri = "otpauth://totp/" + label + "?secret=" + draftSecret + "&issuer=GenZForex";
+      const formattedKey = draftSecret.replace(/(.{4})/g, "$1 ").trim();
+      if (m.enabled) {
+        return '<div class="gfxc-wa-detail-view gfxc-subview-enter">' +
+          '<div class="gfxc-wa-topbar"><button type="button" class="gfxc-wa-back-btn" id="gfxc-gauth-back" aria-label="Kembali">&#8592;</button><h2>Google Authenticator (2FA)</h2></div>' +
+          '<div class="gfxc-wa-scroll-body">' +
+            '<div class="gfxc-wa-hero-box">' +
+              '<h3>Google Authenticator Aktif</h3>' +
+              '<p>Aplikasi autentikator terhubung dan melindungi penonaktifan 2FA serta perubahan keamanan akun Anda.</p>' +
+              '<div class="gfxc-wa-pk-status is-ok">&#10003; Aktif sejak ' + escapeHtml(m.createdAt || "Hari ini") + '</div>' +
+            '</div>' +
+            '<form id="gfxc-totp-test-form" class="gfxc-wa-form-page" style="padding-top:8px">' +
+              '<div class="gfxc-wa-input-wrap gfxc-no-green-focus">' +
+                '<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" id="gfxc-totp-test-code" placeholder="Masukkan kode 6-digit dari aplikasi" style="letter-spacing:4px;text-align:center;font-weight:700" required />' +
+              '</div>' +
+              '<div class="gfxc-wa-bottom-submit"><button type="submit" class="gfxc-wa-pill-submit">Verifikasi Kode Unik</button></div>' +
+            '</form>' +
+            '<div class="gfxc-wa-sec-divider"></div>' +
+            '<button type="button" class="gfxc-wa-sec-row" id="gfxc-totp-disable-btn">' +
+              '<span class="gfxc-wa-sec-ico" style="color:#f87171">&#128275;</span>' +
+              '<span class="gfxc-wa-sec-title" style="color:#f87171">Nonaktifkan Google Authenticator</span>' +
+            '</button>' +
+          '</div>' +
+        '</div>';
+      }
+      return '<div class="gfxc-wa-detail-view gfxc-subview-enter">' +
+        '<div class="gfxc-wa-topbar"><button type="button" class="gfxc-wa-back-btn" id="gfxc-gauth-back" aria-label="Kembali">&#8592;</button><h2>Google Authenticator (2FA)</h2></div>' +
+        '<div class="gfxc-wa-scroll-body">' +
+          '<div class="gfxc-wa-hero-box">' +
+            '<h3 style="margin-bottom:6px">Pindai QR atau Salin Kunci</h3>' +
+            '<p style="margin-bottom:12px">Buka aplikasi <strong>Google Authenticator</strong>, ketuk <strong>+</strong>, lalu pindai kode QR di bawah atau pilih <em>Masukkan kunci penyiapan</em>.</p>' +
+            renderQrSvg(uri) +
+            '<div style="margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)">' +
+              '<div style="font-size:11.5px;color:#94a3b8;margin-bottom:4px">Kunci Penyiapan (Setup Key)</div>' +
+              '<div style="font-family:monospace;font-size:14px;font-weight:700;letter-spacing:1.5px;color:#38bdf8;word-break:break-all">' + escapeHtml(formattedKey) + '</div>' +
+              '<button type="button" id="gfxc-copy-totp-key" data-key="' + escapeHtml(draftSecret) + '" class="gfxc-wa-forgot-link" style="margin-top:6px">&#128203; Salin kunci penyiapan</button>' +
+            '</div>' +
+          '</div>' +
+          '<form id="gfxc-totp-activate-form" class="gfxc-wa-form-page" style="padding-top:8px">' +
+            '<div class="gfxc-wa-input-wrap gfxc-no-green-focus">' +
+              '<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" id="gfxc-totp-setup-code" placeholder="Masukkan 6-digit kode dari aplikasi" style="letter-spacing:4px;text-align:center;font-weight:700" required />' +
+            '</div>' +
+            '<div class="gfxc-wa-bottom-submit"><button type="submit" class="gfxc-wa-pill-submit">Aktifkan Google Authenticator</button></div>' +
+          '</form>' +
+        '</div>' +
+      '</div>';
+    };
+
+    const bindGoogleAuthHandlers = () => {
+      const backBtn = sec.querySelector("#gfxc-gauth-back");
+      if (backBtn) backBtn.onclick = (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        navigateSubPage("sec-security", false);
+      };
+      const cBtn = sec.querySelector("#gfxc-copy-totp-key");
+      if (cBtn) cBtn.onclick = async () => {
+        try { await navigator.clipboard.writeText(cBtn.dataset.key || ""); showToast("Kunci penyiapan disalin!"); }
+        catch (_) { showToast("Kunci: " + (cBtn.dataset.key || "")); }
+      };
+      const aForm = sec.querySelector("#gfxc-totp-activate-form");
+      if (aForm) aForm.onsubmit = async (ev) => {
+        ev.preventDefault();
+        const s = loadLocalProfile();
+        const secret = s.totpDraftSecret || "";
+        const val = String((sec.querySelector("#gfxc-totp-setup-code") || {}).value || "").trim();
+        if (!(await verifyTotpCode(secret, val))) {
+          showToast("Kode 6-digit tidak cocok. Periksa jam HP & coba lagi.");
+          return;
+        }
+        const tgl = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+        saveLocalProfile({ totpEnabled: true, totpSecret: secret, totpCreatedAt: tgl, totpDraftSecret: "" });
+        showToast("Google Authenticator (2FA) berhasil diaktifkan!");
+        navigateSubPage("sec-security", false);
+      };
+      const tForm = sec.querySelector("#gfxc-totp-test-form");
+      if (tForm) tForm.onsubmit = async (ev) => {
+        ev.preventDefault();
+        const m = getTotpMeta();
+        const val = String((sec.querySelector("#gfxc-totp-test-code") || {}).value || "").trim();
+        if (await verifyTotpCode(m.secret, val)) {
+          showToast("Kode Google Authenticator valid!");
+          tForm.reset();
+        } else {
+          showToast("Kode salah atau sudah kedaluwarsa.");
+        }
+      };
+      const dBtn = sec.querySelector("#gfxc-totp-disable-btn");
+      if (dBtn) dBtn.onclick = async () => {
+        const ok = await promptTotpChallenge("Nonaktifkan Google Authenticator", "Masukkan kode 6-digit dari Google Authenticator untuk konfirmasi.");
+        if (!ok) return;
+        saveLocalProfile({ totpEnabled: false, totpSecret: "", totpCreatedAt: "" });
+        showToast("Google Authenticator (2FA) dinonaktifkan");
+        navigateSubPage("sec-security", false);
+      };
+    };
+
+    const openGoogleAuthScreen = () => {
+      sec.innerHTML = renderGoogleAuthPage();
+      bindGoogleAuthHandlers();
+    };
+
+    try {
+      const tfaRow = sec.querySelector('[data-nav-sec="sec-2fa"]');
+      const anchorRow = tfaRow || sec.querySelector('[data-nav-sec="sec-notif"]') || sec.querySelector('[data-nav-sec="sec-email"]');
+      if (anchorRow && !sec.querySelector('[data-nav-sec="sec-authenticator"]')) {
+        const gRow = document.createElement("button");
+        gRow.type = "button";
+        gRow.className = (tfaRow && tfaRow.className) || anchorRow.className || "gfxc-wa-sec-row";
+        gRow.setAttribute("data-nav-sec", "sec-authenticator");
+        const isOn = getTotpMeta().enabled;
+        const refPill = tfaRow ? tfaRow.querySelector(".gfxc-x8-pill-accent, span:last-child") : null;
+        const pillClass = isOn && refPill && refPill.className ? refPill.className : "gfxc-wa-sec-meta";
+        const pillStyle = isOn
+          ? "background:rgba(16,185,129,.16);color:#34d399;border:1px solid rgba(52,211,153,.32);padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;line-height:1.2"
+          : "";
+        gRow.innerHTML =
+          '<span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h3"></path></svg></span>' +
+          '<span class="gfxc-wa-sec-title">Google Authenticator (2FA)</span>' +
+          '<span class="' + escapeHtml(pillClass) + '" style="' + pillStyle + '">' + (isOn ? "Aktif" : "Siapkan") + '</span>';
+        gRow.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          ev.stopImmediatePropagation();
+          openGoogleAuthScreen();
+        }, true);
+        if (tfaRow) {
+          tfaRow.insertAdjacentElement("beforebegin", gRow);
+        } else if (anchorRow.getAttribute("data-nav-sec") === "sec-email") {
+          anchorRow.insertAdjacentElement("afterend", gRow);
+        } else {
+          anchorRow.insertAdjacentElement("beforebegin", gRow);
+        }
+      }
+      if (tfaRow) tfaRow.remove();
+
+      // Hapus menu "Nama pengguna" dari halaman Akun & Keamanan
+      sec.querySelectorAll("button, .gfxc-wa-sec-row").forEach((row) => {
+        const nav = row.getAttribute("data-nav-sec") || "";
+        const titleEl = row.querySelector(".gfxc-wa-sec-title, strong");
+        const label = titleEl ? titleEl.textContent.trim() : "";
+        if (nav === "sec-username" || label === "Nama pengguna") {
+          row.remove();
+        }
+      });
+
+      if (subPage === "sec-authenticator") {
+        openGoogleAuthScreen();
+      }
+
+      // Proteksi nyata: jika Google Authenticator Aktif, wajibkan kode TOTP saat mematikan 2FA
+      if (subPage === "sec-2fa" && getTotpMeta().enabled) {
+        let busyTfa = false;
+        sec.addEventListener("change", async (ev) => {
+          const cb = ev.target;
+          if (!cb || cb.type !== "checkbox" || cb.checked) return;
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          cb.checked = true;
+          if (busyTfa) return;
+          busyTfa = true;
+          try {
+            const ok = await promptTotpChallenge("Verifikasi Google Authenticator", "Masukkan 6-digit kode unik dari aplikasi Google Authenticator untuk mematikan 2FA.");
+            if (!ok) return;
+            cb.checked = false;
+            saveLocalProfile({ twoFactorEnabled: false });
+            showToast("Verifikasi dua langkah (2FA) dinonaktifkan");
+            renderProfilView(true);
+          } finally {
+            busyTfa = false;
+          }
+        }, true);
+      }
+    } catch (gAuthErr) {
+      console.error("[GAuth]", gAuthErr);
+    }
+
+    
+    // gfxc-sec-notif-ui-v1
+    try {
+      if (subPage === "sec-notif") {
+        sec.innerHTML = sec.innerHTML.replace(/Verifikasi Dua Langkah \(2FA\)/g, "Google Authenticator (2FA)");
+        const cb = sec.querySelector('input[type="checkbox"]');
+        const permState = ("Notification" in window) ? Notification.permission : "unsupported";
+        const profNow = loadLocalProfile();
+        const isTrulyOn = permState === "granted" && profNow.securityAlerts !== false;
+
+        if (cb) {
+          cb.checked = isTrulyOn;
+          const freshCb = cb.cloneNode(true);
+          cb.parentNode.replaceChild(freshCb, cb);
+          freshCb.addEventListener("change", async () => {
+            if (freshCb.checked) {
+              const res = await window.GenZSecurityNotif.requestPermission(true);
+              freshCb.checked = res.ok;
+              showToast(res.msg);
+              renderProfilView(true);
+            } else {
+              saveLocalProfile({ securityAlerts: false });
+              showToast("Notifikasi keamanan di perangkat ini dimatikan");
+              renderProfilView(true);
+            }
+          });
+        }
+
+        const scrollBody = sec.querySelector(".gfxc-wa-scroll-body") || sec;
+        if (scrollBody && !sec.querySelector("#gfxc-sec-notif-panel")) {
+          const badgeText = permState === "granted"
+            ? (isTrulyOn ? "Diizinkan & Aktif" : "Diizinkan (Nonaktif)")
+            : permState === "denied" ? "Diblokir Browser" : "Belum Diizinkan";
+          const badgeColor = permState === "granted" && isTrulyOn ? "#34d399"
+            : permState === "denied" ? "#f87171" : "#fbbf24";
+
+          const logs = (window.GenZSecurityNotif && window.GenZSecurityNotif.getLogs()) || [];
+          const logsHtml = logs.length
+            ? logs.slice(0, 5).map((item) =>
+                '<div style="padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);margin-bottom:8px">' +
+                  '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:600;color:#f1f5f9">' +
+                    '<span>' + escapeHtml(item.title) + '</span>' +
+                    '<span style="font-size:11px;color:#94a3b8;white-space:nowrap">' + escapeHtml(item.time) + '</span>' +
+                  '</div>' +
+                  '<div style="font-size:12px;color:#cbd5e1;margin-top:3px">' + escapeHtml(item.body) + '</div>' +
+                '</div>'
+              ).join("")
+            : '<p style="font-size:12.5px;color:#94a3b8;margin:0">Belum ada riwayat peringatan keamanan di perangkat ini.</p>';
+
+          const panel = document.createElement("div");
+          panel.id = "gfxc-sec-notif-panel";
+          panel.style.cssText = "margin-top:14px;padding:14px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.09)";
+          panel.innerHTML =
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">' +
+              '<span style="font-size:13px;color:#cbd5e1;font-weight:600">Izin Notifikasi HP</span>' +
+              '<span style="font-size:12px;font-weight:700;color:' + badgeColor + '">' + badgeText + '</span>' +
+            '</div>' +
+            (permState === "denied"
+              ? '<p style="font-size:12px;color:#fca5a5;margin:0 0 10px">Izin notifikasi diblokir. Ketuk ikon pengaturan/gembok di sebelah kiri alamat <strong>zainstore.my.id</strong> → <strong>Izin</strong> → aktifkan <strong>Notifikasi</strong>.</p>'
+              : '') +
+            '<button type="button" id="gfxc-test-sec-notif" class="gfxc-wa-pill-submit" style="width:100%;margin-bottom:14px">' +
+              (permState === "granted" ? "Kirim Notifikasi Uji Coba ke HP" : "Izinkan & Tes Notifikasi HP") +
+            '</button>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+              '<span style="font-size:12.5px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px">Riwayat Peringatan</span>' +
+              (logs.length ? '<button type="button" id="gfxc-clear-sec-logs" class="gfxc-wa-forgot-link" style="font-size:12px">Bersihkan</button>' : '') +
+            '</div>' +
+            logsHtml;
+
+          scrollBody.appendChild(panel);
+
+          const testBtn = panel.querySelector("#gfxc-test-sec-notif");
+          if (testBtn) testBtn.onclick = async () => {
+            const res = await window.GenZSecurityNotif.requestPermission(false);
+            if (!res.ok) {
+              showToast(res.msg);
+              renderProfilView(true);
+              return;
+            }
+            const sent = await window.GenZSecurityNotif.notify(
+              "Uji Coba Notifikasi Keamanan",
+              "Berhasil! Notifikasi keamanan GenZ Forex muncul di bilah notifikasi HP Anda.",
+              "gfxc-sec-test-" + Date.now()
+            );
+            showToast(sent ? "Notifikasi terkirim ke bilah status HP!" : "Izin aktif, periksa panel notifikasi HP.");
+            renderProfilView(true);
+          };
+
+          const clrBtn = panel.querySelector("#gfxc-clear-sec-logs");
+          if (clrBtn) clrBtn.onclick = () => {
+            window.GenZSecurityNotif.clearLogs();
+            showToast("Riwayat peringatan dibersihkan");
+            renderProfilView(true);
+          };
+        }
+      }
+    } catch (notifUiErr) {
+      console.error("[SecNotifUI]", notifUiErr);
+    }
+
     const trustedBtn = sec.querySelector('[data-action="open-trusted-devices"]');
     if (trustedBtn) {
       trustedBtn.addEventListener("click", function () {
@@ -1795,14 +2236,216 @@
   }
 })();
 
-;(function ensureCleanProfilStable() {
-  if (!document.getElementById('gfxc-profil-clean-stable-css')) {
+
+// gfxc-sec-notif-real-v1
+(function () {
+  if (window.GenZSecurityNotif) return;
+
+  const LOG_KEY = "gfxc_sec_alerts_log_v1";
+  const DEV_KEY = "gfxc_known_device_v1";
+  const ASK_KEY = "gfxc_notif_prompted_v1";
+
+  function readProfileSafe() {
+    try { return JSON.parse(localStorage.getItem("gfxc_profil_v1") || "{}") || {}; }
+    catch (_) { return {}; }
+  }
+
+  function writeProfileSafe(patch) {
+    try {
+      const cur = readProfileSafe();
+      localStorage.setItem("gfxc_profil_v1", JSON.stringify(Object.assign({}, cur, patch)));
+    } catch (_) {}
+  }
+
+  function getDeviceLabel() {
+    const ua = navigator.userAgent || "";
+    const browser = /EdgA|Edg/i.test(ua) ? "Edge"
+      : /OPR|Opera/i.test(ua) ? "Opera"
+      : /Chrome/i.test(ua) ? "Chrome"
+      : /Firefox/i.test(ua) ? "Firefox"
+      : /Safari/i.test(ua) ? "Safari" : "Browser";
+    const os = /Android/i.test(ua) ? "Android"
+      : /iPhone|iPad|iPod/i.test(ua) ? "iOS"
+      : /Windows/i.test(ua) ? "Windows"
+      : /Mac/i.test(ua) ? "macOS" : "Perangkat";
+    return browser + " di " + os;
+  }
+
+  function appendAlertLog(title, body) {
+    try {
+      const list = JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
+      const waktu = new Date().toLocaleString("id-ID", {
+        day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+      });
+      list.unshift({ title: title, body: body, time: waktu, device: getDeviceLabel() });
+      localStorage.setItem(LOG_KEY, JSON.stringify(list.slice(0, 15)));
+    } catch (_) {}
+  }
+
+  function getAlertLogs() {
+    try { return JSON.parse(localStorage.getItem(LOG_KEY) || "[]") || []; }
+    catch (_) { return []; }
+  }
+
+  function clearAlertLogs() {
+    try { localStorage.removeItem(LOG_KEY); } catch (_) {}
+  }
+
+  async function ensureSwRegistration() {
+    if (!("serviceWorker" in navigator)) return null;
+    try {
+      const existing = await navigator.serviceWorker.getRegistration();
+      if (existing) return existing;
+      return await navigator.serviceWorker.register("./sw-notif.js");
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function dispatchSystemNotification(title, body, tag) {
+    appendAlertLog(title, body);
+    const prof = readProfileSafe();
+    if (prof.securityAlerts === false) return false;
+    if (!("Notification" in window) || Notification.permission !== "granted") return false;
+
+    const options = {
+      body: body,
+      tag: tag || ("gfxc-sec-" + Date.now()),
+      renotify: true,
+      vibrate: [200, 100, 200],
+      data: { url: location.href }
+    };
+
+    try {
+      const reg = await ensureSwRegistration();
+      if (reg && typeof reg.showNotification === "function") {
+        await reg.showNotification(title, options);
+        return true;
+      }
+    } catch (_) {}
+
+    try {
+      new Notification(title, options);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function requestDevicePermission(sendWelcome) {
+    if (!("Notification" in window)) {
+      return { ok: false, state: "unsupported", msg: "Browser ini tidak mendukung notifikasi sistem." };
+    }
+    await ensureSwRegistration();
+    let perm = Notification.permission;
+    if (perm === "default") {
+      try { perm = await Notification.requestPermission(); }
+      catch (_) { perm = Notification.permission; }
+    }
+    try { localStorage.setItem(ASK_KEY, "1"); } catch (_) {}
+
+    if (perm === "granted") {
+      writeProfileSafe({ securityAlerts: true });
+      if (sendWelcome) {
+        await dispatchSystemNotification(
+          "Notifikasi Keamanan GenZ Forex Aktif",
+          "Perangkat " + getDeviceLabel() + " siap menerima peringatan keamanan instan.",
+          "gfxc-sec-welcome"
+        );
+      }
+      return { ok: true, state: "granted", msg: "Notifikasi keamanan aktif di perangkat ini." };
+    }
+    writeProfileSafe({ securityAlerts: false });
+    if (perm === "denied") {
+      return { ok: false, state: "denied", msg: "Izin notifikasi diblokir browser. Aktifkan lewat ikon gembok di bilah alamat." };
+    }
+    return { ok: false, state: "default", msg: "Izin notifikasi belum diberikan." };
+  }
+
+  // Pantau login perangkat / browser baru secara otomatis
+  function checkNewDeviceLogin() {
+    try {
+      const currentSig = getDeviceLabel() + "|" + screen.width + "x" + screen.height;
+      const savedSig = localStorage.getItem(DEV_KEY);
+      if (!savedSig) {
+        localStorage.setItem(DEV_KEY, currentSig);
+      } else if (savedSig !== currentSig) {
+        localStorage.setItem(DEV_KEY, currentSig);
+        dispatchSystemNotification(
+          "Login Perangkat Baru Terdeteksi",
+          "Akun GenZ Forex diakses melalui " + getDeviceLabel() + ".",
+          "gfxc-sec-new-device"
+        );
+      }
+    } catch (_) {}
+  }
+
+  // Minta izin notifikasi pada sentuhan pertama pengguna baru agar disetujui Chrome Android
+  function initAutoPromptForUsers() {
+    ensureSwRegistration();
+    checkNewDeviceLogin();
+    if (!("Notification" in window) || Notification.permission !== "default") return;
+    if (readProfileSafe().securityAlerts === false) return;
+
+    const askOnFirstGesture = () => {
+      document.removeEventListener("pointerdown", askOnFirstGesture, true);
+      document.removeEventListener("keydown", askOnFirstGesture, true);
+      if (Notification.permission === "default") {
+        requestDevicePermission(true);
+      }
+    };
+    document.addEventListener("pointerdown", askOnFirstGesture, { capture: true, once: true });
+    document.addEventListener("keydown", askOnFirstGesture, { capture: true, once: true });
+  }
+
+  // Pantau perubahan Passkey & Kata Sandi
+  function hookSecurityApis() {
+    if (window.GenZPasskey && !window.GenZPasskey.__notifHooked) {
+      window.GenZPasskey.__notifHooked = true;
+      ["register", "create", "remove", "deletePasskey"].forEach((fnName) => {
+        if (typeof window.GenZPasskey[fnName] === "function") {
+          const orig = window.GenZPasskey[fnName];
+          window.GenZPasskey[fnName] = async function () {
+            const res = await orig.apply(this, arguments);
+            const actionLabel = /remove|delete/i.test(fnName) ? "dihapus dari" : "ditambahkan ke";
+            dispatchSystemNotification(
+              "Perubahan Kunci Passkey",
+              "Kunci Passkey biometrik " + actionLabel + " akun Anda (" + getDeviceLabel() + ").",
+              "gfxc-sec-passkey"
+            );
+            return res;
+          };
+        }
+      });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => { initAutoPromptForUsers(); hookSecurityApis(); });
+  } else {
+    initAutoPromptForUsers();
+    hookSecurityApis();
+  }
+  setTimeout(hookSecurityApis, 1200);
+
+  window.GenZSecurityNotif = {
+    requestPermission: requestDevicePermission,
+    notify: dispatchSystemNotification,
+    getLogs: getAlertLogs,
+    clearLogs: clearAlertLogs,
+    getDeviceLabel: getDeviceLabel
+  };
+})();
+// end-gfxc-sec-notif-real-v1
+
+;(function restoreProfilVideoAndTop() {
+  if (!document.getElementById('gfxc-profil-video-clarity-css')) {
     const st = document.createElement('style');
-    st.id = 'gfxc-profil-clean-stable-css';
-    st.textContent = "\n/* === PROFIL CLEAN STABLE OVERRIDE === */\nhtml body.gz-no-top-header #view-profil,\n#view-profil {\n  margin-top: 0px !important;\n  padding-top: 0px !important;\n  top: 0px !important;\n}\n#view-profil .gfxc-x8-banner {\n  margin-top: 0px !important;\n  border-radius: 0px !important;\n  background: linear-gradient(135deg, #161b2e 0%, #0f172a 100%) !important;\n  overflow: hidden !important;\n}\n#view-profil .gfxc-x8-banner::after,\n#view-profil .gfxc-x8-banner::before {\n  background: transparent !important;\n  opacity: 0 !important;\n  pointer-events: none !important;\n}\n#view-profil [data-gfxc-banner-media],\n#view-profil .gfxc-x8-banner video,\n#view-profil .gfxc-x8-banner img {\n  opacity: 1 !important;\n  filter: none !important;\n  brightness: 1 !important;\n  mix-blend-mode: normal !important;\n  object-fit: cover !important;\n}\n";
+    st.id = 'gfxc-profil-video-clarity-css';
+    st.textContent = "\nhtml body.gz-no-top-header #view-profil,\n#view-profil {\n  margin-top: 0px !important;\n  padding-top: 0px !important;\n  top: 0px !important;\n}\n#view-profil .gfxc-x8-banner {\n  margin-top: 0px !important;\n  border-radius: 0px !important;\n  overflow: hidden !important;\n}\n#view-profil .gfxc-x8-banner::before,\n#view-profil .gfxc-x8-banner::after {\n  background: transparent !important;\n  opacity: 0 !important;\n  pointer-events: none !important;\n}\n#view-profil [data-gfxc-banner-media],\n#view-profil .gfxc-x8-banner video,\n#view-profil .gfxc-x8-banner img {\n  opacity: 1 !important;\n  filter: none !important;\n  mix-blend-mode: normal !important;\n}\n";
     document.head.appendChild(st);
   }
-  const fixVideoClarity = () => {
+  const syncBannerVideo = () => {
     const sec = document.getElementById('view-profil');
     if (!sec) return;
     sec.style.setProperty('margin-top', '0px', 'important');
@@ -1820,13 +2463,13 @@
     });
   };
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', fixVideoClarity, { once: true });
+    document.addEventListener('DOMContentLoaded', syncBannerVideo, { once: true });
   } else {
-    fixVideoClarity();
+    syncBannerVideo();
   }
   document.addEventListener('click', (e) => {
     if (e.target && e.target.closest('[data-tab="profil"], #nav-profil')) {
-      requestAnimationFrame(fixVideoClarity);
+      requestAnimationFrame(syncBannerVideo);
     }
   }, { passive: true });
 })();
