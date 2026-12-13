@@ -404,21 +404,39 @@ function __getGzTopBar() {
 
 function __findBloombergBar() {
   const marked = document.querySelector('[data-gz-bloomberg-bar="1"]');
-  if (marked) return marked;
+  if (marked && document.body.contains(marked)) return marked;
 
-  const nodes = document.querySelectorAll('div, section, header, nav, span');
-  for (const el of nodes) {
+  // Cek elemen dengan teks BLOOMBERG / PEPPERSTONE lalu naik ke pembungkus fixed/sticky/lebar penuh
+  const all = document.querySelectorAll('div, section, header, nav, aside, span');
+  for (const el of all) {
     if (el.id === 'liquidDock' || el.closest('#liquidDock')) continue;
-    const txt = (el.textContent || '').trim();
-    if (!txt.includes('BLOOMBERG')) continue;
+    if (el.children.length > 4) continue;
+    const txt = (el.textContent || '').toUpperCase();
+    if (!txt.includes('BLOOMBERG') && !txt.includes('PEPPERSTONE')) continue;
+
     let cur = el;
     while (cur && cur !== document.body && !/^view-/i.test(cur.id || '')) {
+      const st = window.getComputedStyle(cur);
       const r = cur.getBoundingClientRect();
-      if (r.width >= window.innerWidth * 0.75 && r.height >= 24 && r.height <= 85) {
+      if ((st.position === 'fixed' || st.position === 'sticky' || r.width >= window.innerWidth * 0.7) && r.height > 15 && r.height < 110) {
         cur.setAttribute('data-gz-bloomberg-bar', '1');
         return cur;
       }
       cur = cur.parentElement;
+    }
+  }
+
+  // Fallback: cari elemen fixed/sticky mana pun di bagian atas layar selain header utama & dock
+  for (const el of all) {
+    if (el.id === 'liquidDock' || el.id === 'splash' || el.closest('#liquidDock')) continue;
+    if (el.hasAttribute('data-gz-full-topbar')) continue;
+    const st = window.getComputedStyle(el);
+    if ((st.position === 'fixed' || st.position === 'sticky') && st.display !== 'none') {
+      const r = el.getBoundingClientRect();
+      if (r.top >= 0 && r.top <= 95 && r.bottom <= 150 && r.width >= window.innerWidth * 0.6) {
+        el.setAttribute('data-gz-bloomberg-bar', '1');
+        return el;
+      }
     }
   }
   return null;
@@ -428,18 +446,19 @@ function __syncBloombergLayout(showTopBar) {
   const newsView = document.getElementById('view-news');
   const bBar = __findBloombergBar();
 
-  if (newsView) {
-    newsView.style.removeProperty('padding-top');
-    newsView.style.removeProperty('margin-top');
+  if (showTopBar) {
+    if (bBar) {
+      bBar.style.removeProperty('top');
+      bBar.style.removeProperty('margin-top');
+    }
+    if (newsView) {
+      newsView.style.removeProperty('padding-top');
+      newsView.style.removeProperty('margin-top');
+    }
+    return;
   }
 
   if (!bBar) return;
-
-  if (showTopBar) {
-    bBar.style.removeProperty('top');
-    bBar.style.removeProperty('margin-top');
-    return;
-  }
 
   bBar.style.setProperty('top', '0px', 'important');
   bBar.style.setProperty('margin-top', '0px', 'important');
@@ -454,12 +473,13 @@ function __syncBloombergLayout(showTopBar) {
   }
 
   const pos = window.getComputedStyle(bBar).position;
-  if (newsView && pos === 'fixed') {
+  if (newsView && (pos === 'fixed' || pos === 'absolute')) {
     const h = Math.ceil(bBar.getBoundingClientRect().height || bBar.offsetHeight || 44);
     newsView.style.setProperty('padding-top', (h + 8) + 'px', 'important');
   }
 }
 
+let __gzNavObserver = null;
 function __applyGzTopBarState(tabName) {
   const key = String(tabName || '').toLowerCase();
   const show = (key === 'beranda' || key === 'home');
@@ -471,7 +491,16 @@ function __applyGzTopBarState(tabName) {
   document.body.classList.toggle('gz-no-top-header', !show);
   __syncBloombergLayout(show);
   requestAnimationFrame(() => __syncBloombergLayout(show));
-  setTimeout(() => __syncBloombergLayout(show), 60);
+  setTimeout(() => __syncBloombergLayout(show), 120);
+
+  if (!__gzNavObserver && document.body) {
+    __gzNavObserver = new MutationObserver(() => {
+      if (document.body.classList.contains('gz-no-top-header')) {
+        __syncBloombergLayout(false);
+      }
+    });
+    __gzNavObserver.observe(document.body, { childList: true, subtree: true });
+  }
 }
 // [/GZ-TOPNAV]
 window.switchTab = function(selectedTab, animateCards = true, playSound = true) {
