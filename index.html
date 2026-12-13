@@ -10,8 +10,8 @@
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#090A0D" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <link rel="stylesheet" href="css/style.css?v=1797168025707" />
-  <link rel="stylesheet" href="css/ui-ux-pro-max.css?v=1797168025707" />
+  <link rel="stylesheet" href="css/style.css?v=1797168205913" />
+  <link rel="stylesheet" href="css/ui-ux-pro-max.css?v=1797168205913" />
   <link rel="stylesheet" href="css/splash.css?v=1796993616570" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round">
 <link rel="preconnect" href="https://www.tradingview-widget.com" crossorigin>
@@ -23,23 +23,29 @@
   <link rel="stylesheet" href="css/anti-slop.css?v=1796993616570">
   <link rel="stylesheet" href="css/profil.css?v=1796998506656">
 <style id="gz-topnav-beranda-only">
-  [data-gz-full-topbar="1"].gz-topbar-hidden {
+  [data-gz-full-topbar="1"].gz-topbar-hidden,
+  [data-gz-spacer-hidden="1"] {
     display: none !important;
   }
-  body.gz-no-top-header,
-  body.gz-no-top-header #app,
-  body.gz-no-top-header .app-shell,
-  body.gz-no-top-header .app-container,
-  body.gz-no-top-header main,
-  body.gz-no-top-header .main-content,
-  body.gz-no-top-header .content-wrapper,
-  body.gz-no-top-header section[id^="view-"],
-  body.gz-no-top-header div[id^="view-"],
-  body.gz-no-top-header [data-gz-inner-wrap="1"] {
-    padding-top: 0 !important;
-    margin-top: 0 !important;
+  html body.gz-no-top-header,
+  html body.gz-no-top-header #app,
+  html body.gz-no-top-header .app-shell,
+  html body.gz-no-top-header .app-container,
+  html body.gz-no-top-header main,
+  html body.gz-no-top-header .main-content,
+  html body.gz-no-top-header .content-wrapper,
+  html body.gz-no-top-header #view-chart,
+  html body.gz-no-top-header #view-news,
+  html body.gz-no-top-header #view-calendar,
+  html body.gz-no-top-header #view-paket,
+  html body.gz-no-top-header #view-cs,
+  html body.gz-no-top-header #view-profil,
+  html body.gz-no-top-header section[id^="view-"],
+  html body.gz-no-top-header [data-gz-inner-wrap="1"] {
+    padding-top: 0px !important;
+    margin-top: 0px !important;
   }
-  body.gz-no-top-header [data-gz-fixed-top="1"] {
+  html body.gz-no-top-header [data-gz-fixed-top="1"] {
     top: 0px !important;
     margin-top: 0px !important;
   }
@@ -239,7 +245,7 @@
   <script src="js/splash.js?v=1796993616570"></script>
   <script src="https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/motion.js?v=1796993616570"></script>
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js?v=1796993616570"></script>
-  <script src="js/main.js?v=1797168025707"></script>
+  <script src="js/main.js?v=1797168205913"></script>
   <script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});}if('caches' in window){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))).catch(()=>{});}</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js?v=1796993616570"></script>
