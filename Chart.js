@@ -3,7 +3,7 @@
   const ensureChartSection = (host) => {
     if (document.getElementById("view-chart")) return document.getElementById("view-chart");
     const main = host || document.querySelector("main") || document.getElementById("view-beranda")?.parentElement || document.body;
-    main.insertAdjacentHTML("beforeend", "<section id=\"view-chart\" class=\"hidden space-y-3\">\n      \n      <div class=\"wireframe-box anim-card space-y-2.5\">\n        <div class=\"text-[11px] font-bold uppercase tracking-wider theme-muted\">GFXC • GENZ FOREX CHART</div>\n        <div class=\"wireframe-slot h-72 flex items-center justify-center\">[ Wadah Chart Kosong (Siap Dibangun)</div>\n      </div>\n      <div class=\"wireframe-box anim-card space-y-2.5\">\n        <div class=\"text-[11px] font-bold uppercase tracking-wider theme-muted\">AI Chart Pattern Scanner</div>\n        <div class=\"wireframe-slot h-24 flex items-center justify-center\">[ Slot Deteksi Pola Chart AI ]</div>\n      </div>\n    </section>");
+    main.insertAdjacentHTML("beforeend", "<section id=\"view-chart\" class=\"hidden\">\n      \n      <div class=\"wireframe-box anim-card space-y-2.5\">\n        <div class=\"text-[11px] font-bold uppercase tracking-wider theme-muted\">GFXC • GENZ FOREX CHART</div>\n        <div class=\"wireframe-slot h-72 flex items-center justify-center\">[ Wadah Chart Kosong (Siap Dibangun)</div>\n      </div>\n      <div class=\"wireframe-box anim-card space-y-2.5\">\n        <div class=\"text-[11px] font-bold uppercase tracking-wider theme-muted\">AI Chart Pattern Scanner</div>\n        <div class=\"wireframe-slot h-24 flex items-center justify-center\">[ Slot Deteksi Pola Chart AI ]</div>\n      </div>\n    </section>");
     return document.getElementById("view-chart");
   };
   if (document.readyState === "loading") {
@@ -25,7 +25,7 @@
   const SCANNER_BAR_ID = "gfxc-ai-pattern-scanner-fixed";
   const ROOT_ID = "gfxc-chart-workspace-root";
   const SCANNER_HEIGHT = 64;
-  const TOP_GAP = 8;
+  const TOP_GAP = 0;
 
   const SLIDE_CATEGORIES = [
   {
@@ -292,15 +292,18 @@
 
       /* 3. BAR NAVIGASI 6 KATEGORI */
       .gfxc-chart-cat-bar {
-        flex: 0 0 auto;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        overflow-x: auto;
-        overflow-y: hidden;
-        scrollbar-width: none;
-        padding: 1px 2px;
-      }
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      margin: 0 !important;
+      padding: 5px 4px 4px 4px !important;
+      background: rgba(11, 18, 34, 0.92);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
       .gfxc-chart-cat-bar::-webkit-scrollbar { display: none; }
       .gfxc-cat-tab {
         flex: 0 0 auto;
@@ -593,38 +596,49 @@
       return;
     }
 
-    const headerBottom = getTopHeaderBottom();
+    const _topHdr = document.querySelector('.app-header, [data-gz-full-topbar="1"]');
+    const _isTopHdrHidden = document.body.classList.contains('gz-no-top-header') || !_topHdr || _topHdr.offsetParent === null || getComputedStyle(_topHdr).display === 'none';
+    const headerBottom = _isTopHdrHidden ? 0 : getTopHeaderBottom();
     if (scannerBar.style.display !== "flex") scannerBar.style.display = "flex";
     const desiredScannerTop = `${headerBottom}px`;
     if (scannerBar.style.top !== desiredScannerTop) {
       scannerBar.style.top = desiredScannerTop;
     }
 
-    // Kunci wrapper agar halaman tidak ikut ter-scroll vertikal
+    // Kunci semua wrapper agar rapat tanpa celah di atas slide 1-11
     let p = root.parentElement;
     while (p && p !== document.body) {
-      const pRect = p.getBoundingClientRect();
-      if (pRect.top > headerBottom + 2) {
-        const cs = getComputedStyle(p);
-        if (parseFloat(cs.paddingTop) > 0) p.style.paddingTop = "0px";
-        if (parseFloat(cs.marginTop) > 0) p.style.marginTop = "0px";
-      }
+      p.style.setProperty("padding-top", "0px", "important");
+      p.style.setProperty("margin-top", "0px", "important");
       if (p.scrollTop !== 0) p.scrollTop = 0;
       p = p.parentElement;
     }
 
-    const targetRootTop = headerBottom + SCANNER_HEIGHT + TOP_GAP;
-    const currentMarginTop = parseFloat(root.style.marginTop || "0") || 0;
-    const currentRectTop = root.getBoundingClientRect().top;
-    const delta = Math.round(targetRootTop - currentRectTop);
+    const scannerBottom = Math.ceil(scannerBar.getBoundingClientRect().bottom || (headerBottom + SCANNER_HEIGHT));
+    root.style.setProperty("padding-top", "0px", "important");
+    root.style.setProperty("top", "0px", "important");
+    root.style.setProperty("transform", "none", "important");
+    root.style.setProperty("justify-content", "flex-start", "important");
 
-    if (Math.abs(delta) > 1) {
-      root.style.marginTop = `${currentMarginTop + delta}px`;
+    const catBar = root.querySelector(".gfxc-chart-cat-bar");
+    if (catBar) {
+      catBar.style.setProperty("margin-top", "0px", "important");
+      catBar.style.setProperty("top", "0px", "important");
+      catBar.style.setProperty("transform", "none", "important");
     }
 
-    const fullHeight = `${Math.max(440, Math.floor(window.innerHeight - targetRootTop))}px`;
+    const anchorEl = catBar || root;
+    const currentMarginTop = parseFloat(window.getComputedStyle(root).marginTop || "0") || 0;
+    const currentAnchorTop = anchorEl.getBoundingClientRect().top;
+    const delta = Math.round(scannerBottom - currentAnchorTop);
+
+    if (Math.abs(delta) >= 1) {
+      root.style.setProperty("margin-top", `${currentMarginTop + delta}px`, "important");
+    }
+
+    const fullHeight = `${Math.max(440, Math.floor(window.innerHeight - scannerBottom))}px`;
     if (root.style.height !== fullHeight) {
-      root.style.height = fullHeight;
+      root.style.setProperty("height", fullHeight, "important");
     }
   }
 
