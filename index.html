@@ -4,7 +4,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <script src="js/news-2h-lock.js?v=1797168465700"></script>
+  <script src="js/news-2h-lock.js?v=1797169576938"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GenZ Forex — Liquid Lens UI</title>
@@ -13,48 +13,43 @@
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#090A0D" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <link rel="stylesheet" href="css/style.css?v=1797168465700" />
-  <link rel="stylesheet" href="css/ui-ux-pro-max.css?v=1797168465700" />
-  <link rel="stylesheet" href="css/splash.css?v=1797168465700" />
+  <link rel="stylesheet" href="css/style.css?v=1797169576938" />
+  <link rel="stylesheet" href="css/ui-ux-pro-max.css?v=1797169576938" />
+  <link rel="stylesheet" href="css/splash.css?v=1797169576938" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round">
 <link rel="preconnect" href="https://www.tradingview-widget.com" crossorigin>
-  <link rel="stylesheet" href="css/visual-feedback.css?v=1797168465700">
-  <link rel="stylesheet" href="css/taste-skill.css?v=1797168465700">
-  <link rel="stylesheet" href="css/emil-motion.css?v=1797168465700">
-  <link rel="stylesheet" href="css/impeccable-polish.css?v=1797168465700">
-  <link rel="stylesheet" href="css/welcome-banner-3d.css?v=1797168465700">
-  <link rel="stylesheet" href="css/anti-slop.css?v=1797168465700">
-  <link rel="stylesheet" href="css/profil.css?v=1797168465700">
+  <link rel="stylesheet" href="css/visual-feedback.css?v=1797169576938">
+  <link rel="stylesheet" href="css/taste-skill.css?v=1797169576938">
+  <link rel="stylesheet" href="css/emil-motion.css?v=1797169576938">
+  <link rel="stylesheet" href="css/impeccable-polish.css?v=1797169576938">
+  <link rel="stylesheet" href="css/welcome-banner-3d.css?v=1797169576938">
+  <link rel="stylesheet" href="css/anti-slop.css?v=1797169576938">
+  <link rel="stylesheet" href="css/profil.css?v=1797169576938">
 <style id="gz-topnav-beranda-only">
   [data-gz-full-topbar="1"].gz-topbar-hidden,
-  [data-gz-spacer-hidden="1"] {
+  body.gz-no-top-header .app-header {
     display: none !important;
   }
   html body.gz-no-top-header,
-  html body.gz-no-top-header #app,
-  html body.gz-no-top-header .app-shell,
-  html body.gz-no-top-header .app-container,
   html body.gz-no-top-header main,
-  html body.gz-no-top-header .main-content,
-  html body.gz-no-top-header .content-wrapper,
-  html body.gz-no-top-header section[id^="view-"],
-  html body.gz-no-top-header div[id^="view-"],
-  html body.gz-no-top-header [data-gz-inner-wrap="1"] {
+  html body.gz-no-top-header #view-chart,
+  html body.gz-no-top-header #view-news,
+  html body.gz-no-top-header #view-calendar,
+  html body.gz-no-top-header #view-paket,
+  html body.gz-no-top-header #view-cs,
+  html body.gz-no-top-header #view-profil {
     padding-top: 0px !important;
     margin-top: 0px !important;
   }
-  html body.gz-no-top-header [data-gz-bloomberg-bar="1"],
-  html body.gz-no-top-header #gfHeroSub,
-  html body.gz-no-top-header #gfSnrStatus,
-  html body.gz-no-top-header .bloomberg {
+  html body.gz-no-top-header #gfxc-bloomberg-fixed-bar {
     top: 0px !important;
     margin-top: 0px !important;
   }
   html body.gz-no-top-header #view-chart > *:first-child,
-  html body.gz-no-top-header #view-profil > *:first-child,
   html body.gz-no-top-header #view-calendar > *:first-child,
   html body.gz-no-top-header #view-paket > *:first-child,
-  html body.gz-no-top-header #view-cs > *:first-child {
+  html body.gz-no-top-header #view-cs > *:first-child,
+  html body.gz-no-top-header #view-profil > *:first-child {
     margin-top: 0px !important;
   }
 </style>
@@ -250,24 +245,24 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js?v=1796993616570"></script>
-  <script src="js/splash.js?v=1797168465700"></script>
+  <script src="js/splash.js?v=1797169576938"></script>
   <script src="https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/motion.js?v=1796993616570"></script>
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js?v=1796993616570"></script>
-  <script src="js/main.js?v=1797168465700"></script>
+  <script src="js/main.js?v=1797169576938"></script>
   <script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});}if('caches' in window){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))).catch(()=>{});}</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js?v=1796993616570"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js?v=1796993616570"></script>
-  <script src="js/config.js?v=1797168465700"></script>
-  <script src="js/ai-config.js?v=1797168465700"></script>
-  <script src="js/db.js?v=1797168465700"></script>
-  <script src="js/app-bridge.js?v=1797168465700"></script>
+  <script src="js/config.js?v=1797169576938"></script>
+  <script src="js/ai-config.js?v=1797169576938"></script>
+  <script src="js/db.js?v=1797169576938"></script>
+  <script src="js/app-bridge.js?v=1797169576938"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="js/lucide-setup.js?v=1797168465700"></script>
-  <script src="js/material-setup.js?v=1797168465700"></script>
+  <script src="js/lucide-setup.js?v=1797169576938"></script>
+  <script src="js/material-setup.js?v=1797169576938"></script>
   <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js?v=1796993616570"></script>
   <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js?v=1796993616570"></script>
-  <script src="js/ionicons-setup.js?v=1797168465700"></script>
+  <script src="js/ionicons-setup.js?v=1797169576938"></script>
 
 <!-- === GENZHUB: JANTUNG PENYAMBUNG MODUL & ISOLASI ERROR === -->
 <script>
@@ -371,34 +366,34 @@
 })();
 </script>
 
-<script src="js/core/view-loader.js?v=1797168465700" defer></script>
-  <script src="js/modules/auth-login.js?v=1797168465700" defer></script>
-      <script src="js/modules/gfxc-hybrid-engine.js?v=1797168465700"></script>
+<script src="js/core/view-loader.js?v=1797169576938" defer></script>
+  <script src="js/modules/auth-login.js?v=1797169576938" defer></script>
+      <script src="js/modules/gfxc-hybrid-engine.js?v=1797169576938"></script>
   <script src="Calendar.js?v=1796993616570"></script>
-  <script src="js/anti-slop.js?v=1797168465700"></script>
-  <script src="js/ui-ux-pro-max.js?v=1797168465700" defer></script>
-  <script src="js/modules/news-carousel.js?v=1797168465700" defer></script>
+  <script src="js/anti-slop.js?v=1797169576938"></script>
+  <script src="js/ui-ux-pro-max.js?v=1797169576938" defer></script>
+  <script src="js/modules/news-carousel.js?v=1797169576938" defer></script>
   <script src="./Chart.js?v=1796993616570" defer></script>
   <script src="./News.js?v=1797045081332" defer></script>
   <script src="./Cs.js?v=1796993616570" defer></script>
   <script src="./Paket.js?v=1796993616570" defer></script>
-  <script src="js/trading-tools.js?v=1797168465700" defer></script>
+  <script src="js/trading-tools.js?v=1797169576938" defer></script>
   <script src="https://unpkg.com/rough-notation/lib/rough-notation.iife.js?v=1796993616570" defer></script>
-  <script src="js/rough-notation-ui.js?v=1797168465700" defer></script>
-  <script src="js/scroll-craft.js?v=1797168465700" defer></script>
-  <script src="js/agent-workflow-guard.js?v=1797168465700" defer></script>
-  <script src="js/graphify-map.js?v=1797168465700" defer></script>
-  <script src="js/google-theme.js?v=1797168465700" defer></script>
-  <script src="js/toggle-theme.js?v=1797168465700" defer></script>
-  <script src="js/calendar-midnight-sync.js?v=1797168465700" defer></script>
-  <script src="js/skeleton-screen.js?v=1797168465700" defer></script>
-  <script src="js/username-modal-fix.js?v=1797168465700" defer></script>
-  <script src="js/nemotron-realtime-sync.js?v=1797168465700" defer></script>
-  <script src="js/visual-feedback.js?v=1797168465700" defer></script>
-  <script src="js/taste-skill.js?v=1797168465700" defer></script>
-  <script src="js/emil-motion.js?v=1797168465700" defer></script>
-  <script src="js/impeccable-polish.js?v=1797168465700" defer></script>
-  <script src="js/welcome-banner-3d.js?v=1797168465700" defer></script>
+  <script src="js/rough-notation-ui.js?v=1797169576938" defer></script>
+  <script src="js/scroll-craft.js?v=1797169576938" defer></script>
+  <script src="js/agent-workflow-guard.js?v=1797169576938" defer></script>
+  <script src="js/graphify-map.js?v=1797169576938" defer></script>
+  <script src="js/google-theme.js?v=1797169576938" defer></script>
+  <script src="js/toggle-theme.js?v=1797169576938" defer></script>
+  <script src="js/calendar-midnight-sync.js?v=1797169576938" defer></script>
+  <script src="js/skeleton-screen.js?v=1797169576938" defer></script>
+  <script src="js/username-modal-fix.js?v=1797169576938" defer></script>
+  <script src="js/nemotron-realtime-sync.js?v=1797169576938" defer></script>
+  <script src="js/visual-feedback.js?v=1797169576938" defer></script>
+  <script src="js/taste-skill.js?v=1797169576938" defer></script>
+  <script src="js/emil-motion.js?v=1797169576938" defer></script>
+  <script src="js/impeccable-polish.js?v=1797169576938" defer></script>
+  <script src="js/welcome-banner-3d.js?v=1797169576938" defer></script>
   <script src="Profil.js?v=1797158870992" defer></script>
 </body>
 </html>

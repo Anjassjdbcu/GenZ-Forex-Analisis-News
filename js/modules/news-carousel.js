@@ -716,6 +716,8 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
   }
 
   function getTopHeaderBottom() {
+  const _hdr = document.querySelector('.app-header, [data-gz-full-topbar="1"]');
+  if (document.body.classList.contains('gz-no-top-header') || !_hdr || _hdr.offsetParent === null || getComputedStyle(_hdr).display === 'none') return 0;
     const candidates = Array.from(document.querySelectorAll("header, nav, div"));
     const matches = candidates.filter((el) => {
       if (el.id === TICKER_ID) return false;
@@ -813,7 +815,9 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
       return;
     }
 
-    const headerBottom = getTopHeaderBottom();
+    const _topHdr = document.querySelector('.app-header, [data-gz-full-topbar="1"]');
+    const _isTopHdrHidden = document.body.classList.contains('gz-no-top-header') || !_topHdr || _topHdr.offsetParent === null || getComputedStyle(_topHdr).display === 'none';
+    const headerBottom = _isTopHdrHidden ? 0 : getTopHeaderBottom();
     if (bar.style.display !== "flex") bar.style.display = "flex";
     const desiredTop = `${headerBottom}px`;
     if (bar.style.top !== desiredTop) bar.style.top = desiredTop;
