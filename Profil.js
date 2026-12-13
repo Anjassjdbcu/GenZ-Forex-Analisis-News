@@ -362,6 +362,35 @@
   }
 
   function saveLocalProfile(patch) {
+    // gfxc-save-notif-hook
+    try {
+      const __prevP = JSON.parse(localStorage.getItem("gfxc_profil_v1") || "{}") || {};
+      if (window.GenZSecurityNotif && patch && typeof patch === "object") {
+        if (typeof patch.totpEnabled === "boolean" && patch.totpEnabled !== Boolean(__prevP.totpEnabled)) {
+          window.GenZSecurityNotif.notify(
+            patch.totpEnabled ? "Google Authenticator (2FA) Diaktifkan" : "Google Authenticator (2FA) Dinonaktifkan",
+            patch.totpEnabled
+              ? "Autentikator 6-digit sekarang melindungi akun GenZ Forex Anda."
+              : "Perlindungan Google Authenticator (2FA) telah dinonaktifkan.",
+            "gfxc-sec-totp"
+          );
+        }
+        if (patch.email && __prevP.email && patch.email !== __prevP.email) {
+          window.GenZSecurityNotif.notify(
+            "Alamat Email Diperbarui",
+            "Email akun diubah menjadi " + patch.email + ".",
+            "gfxc-sec-email"
+          );
+        }
+        if (patch.phone && __prevP.phone && patch.phone !== __prevP.phone) {
+          window.GenZSecurityNotif.notify(
+            "Nomor Pemulihan Diperbarui",
+            "Nomor telepon akun diubah menjadi " + patch.phone + ".",
+            "gfxc-sec-phone"
+          );
+        }
+      }
+    } catch (_) {}
     try {
       const next = Object.assign({}, loadLocalProfile(), patch);
       localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(next));
@@ -1923,6 +1952,106 @@
       console.error("[GAuth]", gAuthErr);
     }
 
+    
+    // gfxc-sec-notif-ui-v1
+    try {
+      if (subPage === "sec-notif") {
+        sec.innerHTML = sec.innerHTML.replace(/Verifikasi Dua Langkah \(2FA\)/g, "Google Authenticator (2FA)");
+        const cb = sec.querySelector('input[type="checkbox"]');
+        const permState = ("Notification" in window) ? Notification.permission : "unsupported";
+        const profNow = loadLocalProfile();
+        const isTrulyOn = permState === "granted" && profNow.securityAlerts !== false;
+
+        if (cb) {
+          cb.checked = isTrulyOn;
+          const freshCb = cb.cloneNode(true);
+          cb.parentNode.replaceChild(freshCb, cb);
+          freshCb.addEventListener("change", async () => {
+            if (freshCb.checked) {
+              const res = await window.GenZSecurityNotif.requestPermission(true);
+              freshCb.checked = res.ok;
+              showToast(res.msg);
+              renderProfilView(true);
+            } else {
+              saveLocalProfile({ securityAlerts: false });
+              showToast("Notifikasi keamanan di perangkat ini dimatikan");
+              renderProfilView(true);
+            }
+          });
+        }
+
+        const scrollBody = sec.querySelector(".gfxc-wa-scroll-body") || sec;
+        if (scrollBody && !sec.querySelector("#gfxc-sec-notif-panel")) {
+          const badgeText = permState === "granted"
+            ? (isTrulyOn ? "Diizinkan & Aktif" : "Diizinkan (Nonaktif)")
+            : permState === "denied" ? "Diblokir Browser" : "Belum Diizinkan";
+          const badgeColor = permState === "granted" && isTrulyOn ? "#34d399"
+            : permState === "denied" ? "#f87171" : "#fbbf24";
+
+          const logs = (window.GenZSecurityNotif && window.GenZSecurityNotif.getLogs()) || [];
+          const logsHtml = logs.length
+            ? logs.slice(0, 5).map((item) =>
+                '<div style="padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);margin-bottom:8px">' +
+                  '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:600;color:#f1f5f9">' +
+                    '<span>' + escapeHtml(item.title) + '</span>' +
+                    '<span style="font-size:11px;color:#94a3b8;white-space:nowrap">' + escapeHtml(item.time) + '</span>' +
+                  '</div>' +
+                  '<div style="font-size:12px;color:#cbd5e1;margin-top:3px">' + escapeHtml(item.body) + '</div>' +
+                '</div>'
+              ).join("")
+            : '<p style="font-size:12.5px;color:#94a3b8;margin:0">Belum ada riwayat peringatan keamanan di perangkat ini.</p>';
+
+          const panel = document.createElement("div");
+          panel.id = "gfxc-sec-notif-panel";
+          panel.style.cssText = "margin-top:14px;padding:14px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.09)";
+          panel.innerHTML =
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">' +
+              '<span style="font-size:13px;color:#cbd5e1;font-weight:600">Izin Notifikasi HP</span>' +
+              '<span style="font-size:12px;font-weight:700;color:' + badgeColor + '">' + badgeText + '</span>' +
+            '</div>' +
+            (permState === "denied"
+              ? '<p style="font-size:12px;color:#fca5a5;margin:0 0 10px">Izin notifikasi diblokir. Ketuk ikon pengaturan/gembok di sebelah kiri alamat <strong>zainstore.my.id</strong> → <strong>Izin</strong> → aktifkan <strong>Notifikasi</strong>.</p>'
+              : '') +
+            '<button type="button" id="gfxc-test-sec-notif" class="gfxc-wa-pill-submit" style="width:100%;margin-bottom:14px">' +
+              (permState === "granted" ? "Kirim Notifikasi Uji Coba ke HP" : "Izinkan & Tes Notifikasi HP") +
+            '</button>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+              '<span style="font-size:12.5px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px">Riwayat Peringatan</span>' +
+              (logs.length ? '<button type="button" id="gfxc-clear-sec-logs" class="gfxc-wa-forgot-link" style="font-size:12px">Bersihkan</button>' : '') +
+            '</div>' +
+            logsHtml;
+
+          scrollBody.appendChild(panel);
+
+          const testBtn = panel.querySelector("#gfxc-test-sec-notif");
+          if (testBtn) testBtn.onclick = async () => {
+            const res = await window.GenZSecurityNotif.requestPermission(false);
+            if (!res.ok) {
+              showToast(res.msg);
+              renderProfilView(true);
+              return;
+            }
+            const sent = await window.GenZSecurityNotif.notify(
+              "Uji Coba Notifikasi Keamanan",
+              "Berhasil! Notifikasi keamanan GenZ Forex muncul di bilah notifikasi HP Anda.",
+              "gfxc-sec-test-" + Date.now()
+            );
+            showToast(sent ? "Notifikasi terkirim ke bilah status HP!" : "Izin aktif, periksa panel notifikasi HP.");
+            renderProfilView(true);
+          };
+
+          const clrBtn = panel.querySelector("#gfxc-clear-sec-logs");
+          if (clrBtn) clrBtn.onclick = () => {
+            window.GenZSecurityNotif.clearLogs();
+            showToast("Riwayat peringatan dibersihkan");
+            renderProfilView(true);
+          };
+        }
+      }
+    } catch (notifUiErr) {
+      console.error("[SecNotifUI]", notifUiErr);
+    }
+
     const trustedBtn = sec.querySelector('[data-action="open-trusted-devices"]');
     if (trustedBtn) {
       trustedBtn.addEventListener("click", function () {
@@ -2106,3 +2235,205 @@
     bootProfil();
   }
 })();
+
+
+// gfxc-sec-notif-real-v1
+(function () {
+  if (window.GenZSecurityNotif) return;
+
+  const LOG_KEY = "gfxc_sec_alerts_log_v1";
+  const DEV_KEY = "gfxc_known_device_v1";
+  const ASK_KEY = "gfxc_notif_prompted_v1";
+
+  function readProfileSafe() {
+    try { return JSON.parse(localStorage.getItem("gfxc_profil_v1") || "{}") || {}; }
+    catch (_) { return {}; }
+  }
+
+  function writeProfileSafe(patch) {
+    try {
+      const cur = readProfileSafe();
+      localStorage.setItem("gfxc_profil_v1", JSON.stringify(Object.assign({}, cur, patch)));
+    } catch (_) {}
+  }
+
+  function getDeviceLabel() {
+    const ua = navigator.userAgent || "";
+    const browser = /EdgA|Edg/i.test(ua) ? "Edge"
+      : /OPR|Opera/i.test(ua) ? "Opera"
+      : /Chrome/i.test(ua) ? "Chrome"
+      : /Firefox/i.test(ua) ? "Firefox"
+      : /Safari/i.test(ua) ? "Safari" : "Browser";
+    const os = /Android/i.test(ua) ? "Android"
+      : /iPhone|iPad|iPod/i.test(ua) ? "iOS"
+      : /Windows/i.test(ua) ? "Windows"
+      : /Mac/i.test(ua) ? "macOS" : "Perangkat";
+    return browser + " di " + os;
+  }
+
+  function appendAlertLog(title, body) {
+    try {
+      const list = JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
+      const waktu = new Date().toLocaleString("id-ID", {
+        day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+      });
+      list.unshift({ title: title, body: body, time: waktu, device: getDeviceLabel() });
+      localStorage.setItem(LOG_KEY, JSON.stringify(list.slice(0, 15)));
+    } catch (_) {}
+  }
+
+  function getAlertLogs() {
+    try { return JSON.parse(localStorage.getItem(LOG_KEY) || "[]") || []; }
+    catch (_) { return []; }
+  }
+
+  function clearAlertLogs() {
+    try { localStorage.removeItem(LOG_KEY); } catch (_) {}
+  }
+
+  async function ensureSwRegistration() {
+    if (!("serviceWorker" in navigator)) return null;
+    try {
+      const existing = await navigator.serviceWorker.getRegistration();
+      if (existing) return existing;
+      return await navigator.serviceWorker.register("./sw-notif.js");
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function dispatchSystemNotification(title, body, tag) {
+    appendAlertLog(title, body);
+    const prof = readProfileSafe();
+    if (prof.securityAlerts === false) return false;
+    if (!("Notification" in window) || Notification.permission !== "granted") return false;
+
+    const options = {
+      body: body,
+      tag: tag || ("gfxc-sec-" + Date.now()),
+      renotify: true,
+      vibrate: [200, 100, 200],
+      data: { url: location.href }
+    };
+
+    try {
+      const reg = await ensureSwRegistration();
+      if (reg && typeof reg.showNotification === "function") {
+        await reg.showNotification(title, options);
+        return true;
+      }
+    } catch (_) {}
+
+    try {
+      new Notification(title, options);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function requestDevicePermission(sendWelcome) {
+    if (!("Notification" in window)) {
+      return { ok: false, state: "unsupported", msg: "Browser ini tidak mendukung notifikasi sistem." };
+    }
+    await ensureSwRegistration();
+    let perm = Notification.permission;
+    if (perm === "default") {
+      try { perm = await Notification.requestPermission(); }
+      catch (_) { perm = Notification.permission; }
+    }
+    try { localStorage.setItem(ASK_KEY, "1"); } catch (_) {}
+
+    if (perm === "granted") {
+      writeProfileSafe({ securityAlerts: true });
+      if (sendWelcome) {
+        await dispatchSystemNotification(
+          "Notifikasi Keamanan GenZ Forex Aktif",
+          "Perangkat " + getDeviceLabel() + " siap menerima peringatan keamanan instan.",
+          "gfxc-sec-welcome"
+        );
+      }
+      return { ok: true, state: "granted", msg: "Notifikasi keamanan aktif di perangkat ini." };
+    }
+    writeProfileSafe({ securityAlerts: false });
+    if (perm === "denied") {
+      return { ok: false, state: "denied", msg: "Izin notifikasi diblokir browser. Aktifkan lewat ikon gembok di bilah alamat." };
+    }
+    return { ok: false, state: "default", msg: "Izin notifikasi belum diberikan." };
+  }
+
+  // Pantau login perangkat / browser baru secara otomatis
+  function checkNewDeviceLogin() {
+    try {
+      const currentSig = getDeviceLabel() + "|" + screen.width + "x" + screen.height;
+      const savedSig = localStorage.getItem(DEV_KEY);
+      if (!savedSig) {
+        localStorage.setItem(DEV_KEY, currentSig);
+      } else if (savedSig !== currentSig) {
+        localStorage.setItem(DEV_KEY, currentSig);
+        dispatchSystemNotification(
+          "Login Perangkat Baru Terdeteksi",
+          "Akun GenZ Forex diakses melalui " + getDeviceLabel() + ".",
+          "gfxc-sec-new-device"
+        );
+      }
+    } catch (_) {}
+  }
+
+  // Minta izin notifikasi pada sentuhan pertama pengguna baru agar disetujui Chrome Android
+  function initAutoPromptForUsers() {
+    ensureSwRegistration();
+    checkNewDeviceLogin();
+    if (!("Notification" in window) || Notification.permission !== "default") return;
+    if (readProfileSafe().securityAlerts === false) return;
+
+    const askOnFirstGesture = () => {
+      document.removeEventListener("pointerdown", askOnFirstGesture, true);
+      document.removeEventListener("keydown", askOnFirstGesture, true);
+      if (Notification.permission === "default") {
+        requestDevicePermission(true);
+      }
+    };
+    document.addEventListener("pointerdown", askOnFirstGesture, { capture: true, once: true });
+    document.addEventListener("keydown", askOnFirstGesture, { capture: true, once: true });
+  }
+
+  // Pantau perubahan Passkey & Kata Sandi
+  function hookSecurityApis() {
+    if (window.GenZPasskey && !window.GenZPasskey.__notifHooked) {
+      window.GenZPasskey.__notifHooked = true;
+      ["register", "create", "remove", "deletePasskey"].forEach((fnName) => {
+        if (typeof window.GenZPasskey[fnName] === "function") {
+          const orig = window.GenZPasskey[fnName];
+          window.GenZPasskey[fnName] = async function () {
+            const res = await orig.apply(this, arguments);
+            const actionLabel = /remove|delete/i.test(fnName) ? "dihapus dari" : "ditambahkan ke";
+            dispatchSystemNotification(
+              "Perubahan Kunci Passkey",
+              "Kunci Passkey biometrik " + actionLabel + " akun Anda (" + getDeviceLabel() + ").",
+              "gfxc-sec-passkey"
+            );
+            return res;
+          };
+        }
+      });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => { initAutoPromptForUsers(); hookSecurityApis(); });
+  } else {
+    initAutoPromptForUsers();
+    hookSecurityApis();
+  }
+  setTimeout(hookSecurityApis, 1200);
+
+  window.GenZSecurityNotif = {
+    requestPermission: requestDevicePermission,
+    notify: dispatchSystemNotification,
+    getLogs: getAlertLogs,
+    clearLogs: clearAlertLogs,
+    getDeviceLabel: getDeviceLabel
+  };
+})();
+// end-gfxc-sec-notif-real-v1
