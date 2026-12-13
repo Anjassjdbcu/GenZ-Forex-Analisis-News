@@ -1850,24 +1850,47 @@
 
     try {
       const tfaRow = sec.querySelector('[data-nav-sec="sec-2fa"]');
-      if (tfaRow && !sec.querySelector('[data-nav-sec="sec-authenticator"]')) {
+      const anchorRow = tfaRow || sec.querySelector('[data-nav-sec="sec-notif"]') || sec.querySelector('[data-nav-sec="sec-email"]');
+      if (anchorRow && !sec.querySelector('[data-nav-sec="sec-authenticator"]')) {
         const gRow = document.createElement("button");
         gRow.type = "button";
-        gRow.className = tfaRow.className || "gfxc-wa-sec-row";
+        gRow.className = (tfaRow && tfaRow.className) || anchorRow.className || "gfxc-wa-sec-row";
         gRow.setAttribute("data-nav-sec", "sec-authenticator");
         const isOn = getTotpMeta().enabled;
+        const refPill = tfaRow ? tfaRow.querySelector(".gfxc-x8-pill-accent, span:last-child") : null;
+        const pillClass = isOn && refPill && refPill.className ? refPill.className : "gfxc-wa-sec-meta";
+        const pillStyle = isOn
+          ? "background:rgba(16,185,129,.16);color:#34d399;border:1px solid rgba(52,211,153,.32);padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;line-height:1.2"
+          : "";
         gRow.innerHTML =
           '<span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h3"></path></svg></span>' +
           '<span class="gfxc-wa-sec-title">Google Authenticator (2FA)</span>' +
-          '<span class="gfxc-wa-sec-meta" style="' + (isOn ? "color:#34d399;font-weight:600" : "") + '">' + (isOn ? "Aktif" : "Siapkan") + '</span>';
+          '<span class="' + escapeHtml(pillClass) + '" style="' + pillStyle + '">' + (isOn ? "Aktif" : "Siapkan") + '</span>';
         gRow.addEventListener("click", (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
           ev.stopImmediatePropagation();
           openGoogleAuthScreen();
         }, true);
-        tfaRow.insertAdjacentElement("afterend", gRow);
+        if (tfaRow) {
+          tfaRow.insertAdjacentElement("beforebegin", gRow);
+        } else if (anchorRow.getAttribute("data-nav-sec") === "sec-email") {
+          anchorRow.insertAdjacentElement("afterend", gRow);
+        } else {
+          anchorRow.insertAdjacentElement("beforebegin", gRow);
+        }
       }
+      if (tfaRow) tfaRow.remove();
+
+      // Hapus menu "Nama pengguna" dari halaman Akun & Keamanan
+      sec.querySelectorAll("button, .gfxc-wa-sec-row").forEach((row) => {
+        const nav = row.getAttribute("data-nav-sec") || "";
+        const titleEl = row.querySelector(".gfxc-wa-sec-title, strong");
+        const label = titleEl ? titleEl.textContent.trim() : "";
+        if (nav === "sec-username" || label === "Nama pengguna") {
+          row.remove();
+        }
+      });
 
       if (subPage === "sec-authenticator") {
         openGoogleAuthScreen();
