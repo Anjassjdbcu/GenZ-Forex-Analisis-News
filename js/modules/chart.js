@@ -509,6 +509,8 @@
   }
 
   function getTopHeaderBottom() {
+  const _hdr = document.querySelector('.app-header, [data-gz-full-topbar="1"]');
+  if (document.body.classList.contains('gz-no-top-header') || !_hdr || _hdr.offsetParent === null || getComputedStyle(_hdr).display === 'none') return 0;
     const candidates = Array.from(document.querySelectorAll("header, nav, div"));
     const matches = candidates.filter((el) => {
       if (el.id === SCANNER_BAR_ID) return false;
@@ -573,7 +575,9 @@
       return;
     }
 
-    const headerBottom = getTopHeaderBottom();
+    const _topHdr = document.querySelector('.app-header, [data-gz-full-topbar="1"]');
+    const _isTopHdrHidden = document.body.classList.contains('gz-no-top-header') || !_topHdr || _topHdr.offsetParent === null || getComputedStyle(_topHdr).display === 'none';
+    const headerBottom = _isTopHdrHidden ? 0 : getTopHeaderBottom();
     if (scannerBar.style.display !== "flex") scannerBar.style.display = "flex";
     const desiredScannerTop = `${headerBottom}px`;
     if (scannerBar.style.top !== desiredScannerTop) {
