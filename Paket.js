@@ -38,46 +38,15 @@
     }
 
     #${VIEW_ID} {
-      --pk-bg-card: rgba(14, 22, 28, 0.92);
-      --pk-bg-slot: rgba(20, 31, 39, 0.95);
-      --pk-text-main: #f3f7fa;
-      --pk-text-muted: #9eb0bd;
-      --pk-border: rgba(148, 163, 184, 0.22);
-      --pk-pro: #22e58b;
-      --pk-pro-glow: rgba(34, 229, 139, 0.30);
-      --pk-gold: #e5b84b;
-      --pk-purple: #9b5cff;
-
       width: 100%;
-      max-width: 1120px;
+      max-width: 1040px;
       margin: 0 auto;
-      padding: calc(16px + env(safe-area-inset-top, 0px)) 14px calc(118px + env(safe-area-inset-bottom, 0px));
-      color: var(--pk-text-main);
+      padding: calc(14px + env(safe-area-inset-top, 0px)) 8px calc(114px + env(safe-area-inset-bottom, 0px));
+      color: #f3f7fa;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-    }
-
-    [data-theme="sunset"] #${VIEW_ID} {
-      --pk-bg-card: rgba(28, 16, 25, 0.92);
-      --pk-bg-slot: rgba(41, 23, 36, 0.95);
-      --pk-text-main: #fff5f0;
-      --pk-text-muted: #d6b4a8;
-      --pk-border: rgba(251, 146, 60, 0.26);
-      --pk-pro: #fb923c;
-      --pk-pro-glow: rgba(251, 146, 60, 0.32);
-      --pk-gold: #facc15;
-      --pk-purple: #f43f5e;
-    }
-
-    [data-theme="cyberpunk"] #${VIEW_ID} {
-      --pk-bg-card: rgba(12, 14, 34, 0.92);
-      --pk-bg-slot: rgba(18, 22, 48, 0.95);
-      --pk-text-main: #eef9ff;
-      --pk-text-muted: #9cb4d8;
-      --pk-border: rgba(0, 240, 255, 0.26);
-      --pk-pro: #00f0ff;
-      --pk-pro-glow: rgba(0, 240, 255, 0.34);
-      --pk-gold: #ff2a85;
-      --pk-purple: #8b5cf6;
+      background:
+        radial-gradient(ellipse 80% 34% at 50% 4%, rgba(34, 211, 136, 0.16), transparent 70%),
+        radial-gradient(ellipse 65% 32% at 50% 44%, rgba(34, 211, 136, 0.12), transparent 72%);
     }
 
     #${VIEW_ID},
@@ -87,318 +56,410 @@
       box-sizing: border-box;
     }
 
+    /* Hero Header */
     #${VIEW_ID} .gf-paket-hero {
       text-align: center;
       margin-bottom: 18px;
+      padding: 0 4px;
     }
 
     #${VIEW_ID} .gf-paket-title {
       margin: 0;
-      font-size: clamp(1.16rem, 4.5vw, 1.85rem);
+      font-size: clamp(1.06rem, 4.4vw, 1.75rem);
       font-weight: 800;
       letter-spacing: 0.02em;
       line-height: 1.25;
-      color: var(--pk-text-main);
+      color: #f8fafc;
     }
 
     #${VIEW_ID} .gf-paket-subtitle {
-      margin: 6px 0 0;
-      font-size: 0.86rem;
-      color: var(--pk-text-muted);
+      margin: 5px 0 0;
+      font-size: clamp(0.75rem, 3.1vw, 0.92rem);
+      color: #cbd5e1;
+      line-height: 1.35;
     }
 
     #${VIEW_ID} .gf-gateway-pill {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      margin-top: 12px;
-      padding: 6px 14px;
+      margin-top: 10px;
+      padding: 5px 12px;
       border-radius: 999px;
-      background: rgba(34, 229, 139, 0.10);
-      border: 1px solid rgba(34, 229, 139, 0.35);
-      color: var(--pk-pro);
-      font-size: 0.72rem;
+      background: rgba(15, 38, 32, 0.88);
+      border: 1px solid rgba(44, 230, 138, 0.35);
+      color: #a7f3d0;
+      font-size: clamp(0.64rem, 2.6vw, 0.76rem);
       font-weight: 600;
+      letter-spacing: 0.01em;
     }
 
-    #${VIEW_ID} .gf-mobile-filter {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      margin-bottom: 18px;
-      padding: 4px;
-      background: var(--pk-bg-slot);
-      border: 1px solid var(--pk-border);
-      border-radius: 12px;
-    }
-
-    #${VIEW_ID} .gf-filter-tab {
-      min-height: 36px;
-      border: 0;
-      border-radius: 9px;
-      background: transparent;
-      color: var(--pk-text-muted);
-      font-size: 0.75rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    #${VIEW_ID} .gf-filter-tab.active {
-      background: var(--pk-pro);
-      color: #04130c;
-      font-weight: 700;
-    }
-
+    /* Grid 3 Kolom Sejajar di Mobile & Desktop (100% Seperti Foto Referensi) */
     #${VIEW_ID} .gf-pricing-grid {
       display: grid;
-      grid-template-columns: 1fr;
-      gap: 18px;
-      align-items: stretch;
+      grid-template-columns: minmax(0, 0.93fr) minmax(0, 1.14fr) minmax(0, 0.93fr);
+      gap: 6px;
+      align-items: center;
+      margin-top: 8px;
     }
 
-    @media (min-width: 860px) {
-      #${VIEW_ID} .gf-mobile-filter {
-        display: none;
+    @media (min-width: 640px) {
+      #${VIEW_ID} {
+        padding-left: 16px;
+        padding-right: 16px;
       }
 
       #${VIEW_ID} .gf-pricing-grid {
-        grid-template-columns: repeat(3, 1fr);
-        gap: 18px;
-        align-items: center;
+        gap: 16px;
       }
     }
 
+    /* Base Card */
     #${VIEW_ID} .gf-plan-card {
       position: relative;
       display: flex;
       flex-direction: column;
-      padding: 22px 16px 18px;
-      border-radius: 18px;
-      background: var(--pk-bg-card);
-      border: 1px solid var(--pk-border);
-      backdrop-filter: blur(12px);
+      height: 100%;
+      padding: 16px 7px 10px;
+      border-radius: 14px;
+      transition: transform 0.18s ease;
     }
 
-    #${VIEW_ID} .gf-plan-card.is-hidden {
-      display: none;
+    @media (min-width: 640px) {
+      #${VIEW_ID} .gf-plan-card {
+        padding: 24px 16px 18px;
+        border-radius: 18px;
+      }
     }
 
+    /* 1. KARTU PEMULA (Kiri - Dark Slate) */
+    #${VIEW_ID} .gf-plan-pemula {
+      background: linear-gradient(180deg, rgba(22, 31, 40, 0.95) 0%, rgba(13, 19, 26, 0.98) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+    }
+
+    /* 2. KARTU PRO (Tengah - Emerald Glowing & Lebih Tinggi) */
     #${VIEW_ID} .gf-plan-pro {
-      border: 1.5px solid var(--pk-pro);
-      background: linear-gradient(180deg, rgba(34, 229, 139, 0.14) 0%, var(--pk-bg-card) 48%);
-      box-shadow: 0 0 28px var(--pk-pro-glow);
+      padding-top: 22px;
+      padding-bottom: 14px;
+      background: linear-gradient(180deg, rgba(20, 72, 55, 0.92) 0%, rgba(11, 27, 24, 0.97) 52%, rgba(9, 20, 19, 0.99) 100%);
+      border: 1.5px solid #2ce68a;
+      box-shadow:
+        0 0 26px rgba(44, 230, 138, 0.30),
+        inset 0 0 22px rgba(44, 230, 138, 0.10);
+      z-index: 2;
     }
 
-    @media (min-width: 860px) {
+    @media (min-width: 640px) {
       #${VIEW_ID} .gf-plan-pro {
-        padding-top: 28px;
+        padding-top: 30px;
         padding-bottom: 24px;
       }
     }
 
+    /* 3. KARTU EKSKLUSIF (Kanan - Gelap Obsidian + Aksen Emas & Border Emas-Ungu Tanpa Pink) */
     #${VIEW_ID} .gf-plan-eksklusif {
-      border: 1.5px solid transparent;
-      background:
-        linear-gradient(180deg, rgba(229, 184, 75, 0.12) 0%, rgba(155, 92, 255, 0.12) 55%, var(--pk-bg-card) 100%) padding-box,
-        linear-gradient(180deg, var(--pk-gold), var(--pk-purple)) border-box;
-      box-shadow: 0 0 24px rgba(155, 92, 255, 0.20);
+      background: linear-gradient(180deg, #211b13 0%, #141219 54%, #100e17 100%);
+      border: 1px solid rgba(229, 184, 75, 0.45);
+      box-shadow:
+        0 0 20px rgba(124, 58, 237, 0.18),
+        inset 0 1px 0 rgba(229, 184, 75, 0.22);
     }
 
+    #${VIEW_ID} .gf-plan-eksklusif::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      padding: 1.4px;
+      background: linear-gradient(180deg, #e5b84b 0%, #c89632 45%, #7c3aed 100%);
+      -webkit-mask:
+        linear-gradient(#fff 0 0) content-box,
+        linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    /* Pill Badge Atas Kartu */
     #${VIEW_ID} .gf-plan-chip {
       position: absolute;
-      top: -11px;
+      top: -9px;
       left: 50%;
       transform: translateX(-50%);
-      padding: 3px 12px;
+      max-width: 96%;
+      padding: 2px 7px;
       border-radius: 999px;
-      font-size: 0.65rem;
+      font-size: clamp(0.46rem, 1.85vw, 0.65rem);
       font-weight: 800;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.02em;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+    }
+
+    @media (min-width: 640px) {
+      #${VIEW_ID} .gf-plan-chip {
+        top: -11px;
+        padding: 3px 12px;
+      }
     }
 
     #${VIEW_ID} .gf-chip-neutral {
-      background: #23303b;
+      background: #25313d;
       color: #cbd5e1;
-      border: 1px solid var(--pk-border);
+      border: 1px solid rgba(148, 163, 184, 0.28);
     }
 
     #${VIEW_ID} .gf-chip-pro {
-      background: var(--pk-pro);
-      color: #03150c;
+      background: #2ce68a;
+      color: #03170d;
+      box-shadow: 0 2px 10px rgba(44, 230, 138, 0.4);
     }
 
     #${VIEW_ID} .gf-chip-eksklusif {
-      background: linear-gradient(90deg, #eab308, #f59e0b);
-      color: #1c1102;
+      background: linear-gradient(90deg, #e6b94c, #c8962e);
+      color: #1b1203;
     }
 
+    /* Nama Paket & Tagline */
     #${VIEW_ID} .gf-plan-header {
       text-align: center;
-      margin-top: 4px;
+      margin-top: 2px;
     }
 
     #${VIEW_ID} .gf-plan-name {
       margin: 0;
-      font-size: 1.15rem;
+      font-size: clamp(0.76rem, 3.1vw, 1.15rem);
       font-weight: 800;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
+      line-height: 1.2;
+      color: #f8fafc;
     }
 
     #${VIEW_ID} .gf-plan-pro .gf-plan-name {
-      color: var(--pk-pro);
-      font-size: 1.3rem;
+      color: #34f596;
+      font-size: clamp(0.92rem, 3.8vw, 1.35rem);
     }
 
     #${VIEW_ID} .gf-plan-eksklusif .gf-plan-name {
-      color: var(--pk-gold);
+      color: #eab94c;
     }
 
     #${VIEW_ID} .gf-plan-tagline {
-      margin: 3px 0 0;
-      font-size: 0.76rem;
-      color: var(--pk-text-muted);
+      margin: 2px 0 0;
+      font-size: clamp(0.54rem, 2.1vw, 0.76rem);
+      color: #94a3b8;
+      line-height: 1.25;
     }
 
+    #${VIEW_ID} .gf-plan-pro .gf-plan-tagline {
+      color: #6ee7b7;
+      font-weight: 600;
+    }
+
+    #${VIEW_ID} .gf-plan-eksklusif .gf-plan-tagline {
+      color: #b8a57e;
+    }
+
+    /* Kotak Harga & USDT */
     #${VIEW_ID} .gf-plan-price-box {
       text-align: center;
-      margin: 14px 0;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--pk-border);
+      margin: 8px 0;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
       font-variant-numeric: tabular-nums;
     }
 
+    @media (min-width: 640px) {
+      #${VIEW_ID} .gf-plan-price-box {
+        margin: 14px 0;
+        padding-bottom: 14px;
+      }
+    }
+
     #${VIEW_ID} .gf-plan-price {
-      font-size: 1.65rem;
+      font-size: clamp(0.86rem, 3.6vw, 1.65rem);
       font-weight: 800;
-      color: var(--pk-text-main);
+      color: #ffffff;
+      line-height: 1.15;
+    }
+
+    #${VIEW_ID} .gf-plan-pro .gf-plan-price {
+      font-size: clamp(0.96rem, 4vw, 1.78rem);
+    }
+
+    #${VIEW_ID} .gf-plan-eksklusif .gf-plan-price {
+      color: #eab94c;
     }
 
     #${VIEW_ID} .gf-plan-price span {
-      font-size: 0.85rem;
+      font-size: clamp(0.54rem, 2.1vw, 0.85rem);
       font-weight: 500;
-      color: var(--pk-text-muted);
+      color: #94a3b8;
     }
 
     #${VIEW_ID} .gf-plan-usdt {
-      margin-top: 4px;
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: var(--pk-pro);
+      margin-top: 2px;
+      font-size: clamp(0.55rem, 2.2vw, 0.82rem);
+      font-weight: 600;
+      color: #8ea4b8;
+    }
+
+    #${VIEW_ID} .gf-plan-pro .gf-plan-usdt {
+      color: #34d399;
     }
 
     #${VIEW_ID} .gf-plan-eksklusif .gf-plan-usdt {
-      color: var(--pk-gold);
+      color: #c7a458;
     }
 
+    /* Daftar Fitur (Rapat & Tajam untuk Layar Mobile 3 Kolom) */
     #${VIEW_ID} .gf-feature-list {
       list-style: none;
-      margin: 0 0 18px;
+      margin: 0 0 10px;
       padding: 0;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 6px;
       flex: 1;
+    }
+
+    @media (min-width: 640px) {
+      #${VIEW_ID} .gf-feature-list {
+        gap: 10px;
+        margin-bottom: 18px;
+      }
     }
 
     #${VIEW_ID} .gf-feature-list li {
       display: flex;
       align-items: flex-start;
-      gap: 8px;
-      font-size: 0.81rem;
-      line-height: 1.45;
-      color: var(--pk-text-main);
+      gap: 4px;
+      font-size: clamp(0.56rem, 2.25vw, 0.81rem);
+      line-height: 1.32;
+      color: #e2e8f0;
+      word-break: break-word;
+    }
+
+    @media (min-width: 640px) {
+      #${VIEW_ID} .gf-feature-list li {
+        gap: 8px;
+        line-height: 1.45;
+      }
     }
 
     #${VIEW_ID} .gf-feature-list li.is-locked {
-      color: var(--pk-text-muted);
+      color: #94a3b8;
     }
 
     #${VIEW_ID} .gf-ico-check {
-      color: var(--pk-pro);
+      color: #2ce68a;
       font-weight: 800;
       flex-shrink: 0;
+      line-height: 1.25;
+    }
+
+    #${VIEW_ID} .gf-plan-pemula .gf-ico-check {
+      color: #64748b;
     }
 
     #${VIEW_ID} .gf-plan-eksklusif .gf-ico-check {
-      color: var(--pk-gold);
+      color: #e5b84b;
     }
 
     #${VIEW_ID} .gf-ico-lock {
-      font-size: 0.78rem;
+      font-size: clamp(0.54rem, 2.1vw, 0.78rem);
       flex-shrink: 0;
+      line-height: 1.25;
     }
 
+    /* Tombol CTA Bawah Kartu */
     #${VIEW_ID} .gf-btn {
       width: 100%;
-      min-height: 44px;
-      padding: 10px 14px;
-      border-radius: 11px;
+      min-height: 32px;
+      padding: 6px 6px;
+      border-radius: 8px;
       border: 1px solid transparent;
-      font-size: 0.84rem;
+      font-size: clamp(0.56rem, 2.25vw, 0.82rem);
       font-weight: 800;
-      letter-spacing: 0.02em;
+      line-height: 1.2;
+      letter-spacing: 0.01em;
       cursor: pointer;
+      text-align: center;
+    }
+
+    @media (min-width: 640px) {
+      #${VIEW_ID} .gf-btn {
+        min-height: 44px;
+        padding: 10px 14px;
+        border-radius: 11px;
+      }
     }
 
     #${VIEW_ID} .gf-btn:active {
-      transform: scale(0.98);
+      transform: scale(0.97);
     }
 
     #${VIEW_ID} .gf-btn-pemula {
-      background: var(--pk-bg-slot);
-      border-color: var(--pk-border);
-      color: var(--pk-text-main);
+      background: #1b2530;
+      border-color: rgba(148, 163, 184, 0.28);
+      color: #f8fafc;
     }
 
     #${VIEW_ID} .gf-btn-pro {
-      background: var(--pk-pro);
-      color: #03150c;
-      box-shadow: 0 6px 20px var(--pk-pro-glow);
+      background: linear-gradient(180deg, #34f596 0%, #12b972 100%);
+      color: #03160d;
+      box-shadow: 0 4px 16px rgba(44, 230, 138, 0.35);
     }
 
     #${VIEW_ID} .gf-btn-eksklusif {
-      background: linear-gradient(90deg, #eab308, #d97706);
-      color: #160e02;
+      background: linear-gradient(180deg, #e2b44b 0%, #b88827 100%);
+      color: #171002;
+      box-shadow: 0 4px 14px rgba(226, 180, 75, 0.25);
     }
 
+    /* Panel Bawah: Sistem Pembayaran Mandiri */
     #${VIEW_ID} .gf-payment-banner {
-      margin-top: 20px;
-      padding: 18px 14px;
-      border-radius: 18px;
-      background: var(--pk-bg-card);
-      border: 1px solid var(--pk-border);
+      margin-top: 16px;
+      padding: 16px 12px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(18, 26, 34, 0.94) 0%, rgba(12, 18, 24, 0.98) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.22);
       text-align: center;
     }
 
     #${VIEW_ID} .gf-payment-title {
       margin: 0;
-      font-size: 0.98rem;
+      font-size: clamp(0.84rem, 3.4vw, 1.05rem);
       font-weight: 800;
       letter-spacing: 0.04em;
+      color: #f8fafc;
     }
 
     #${VIEW_ID} .gf-payment-sub {
       margin: 4px 0 0;
-      font-size: 0.78rem;
-      color: var(--pk-text-muted);
+      font-size: clamp(0.66rem, 2.7vw, 0.8rem);
+      color: #94a3b8;
     }
 
     #${VIEW_ID} .gf-stack-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      max-width: 440px;
-      margin: 16px auto 14px;
+      gap: 6px;
+      max-width: 420px;
+      margin: 14px auto 12px;
     }
 
     #${VIEW_ID} .gf-stack-item {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 6px;
-      font-size: 0.72rem;
-      color: var(--pk-text-muted);
+      gap: 5px;
+      font-size: clamp(0.62rem, 2.5vw, 0.74rem);
+      color: #94a3b8;
       font-weight: 600;
     }
 
@@ -406,31 +467,31 @@
       position: relative;
       display: grid;
       place-items: center;
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      background: var(--pk-bg-slot);
-      border: 1px solid var(--pk-border);
-    }
-
-    #${VIEW_ID} .gf-ico-python {
-      color: #38bdf8;
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: rgba(24, 34, 44, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.2);
     }
 
     #${VIEW_ID} .gf-ico-js {
       background: #f7df1e;
+      border-color: #f7df1e;
       color: #111827;
       font-weight: 900;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
+      align-items: end;
+      justify-items: end;
+      padding: 0 5px 3px 0;
     }
 
     #${VIEW_ID} .gf-ico-chain {
-      color: #cbd5e1;
+      color: #94a3b8;
     }
 
     #${VIEW_ID} .gf-ico-usdt {
-      background: rgba(38, 161, 123, 0.18);
-      border-color: rgba(38, 161, 123, 0.5);
+      background: rgba(38, 161, 123, 0.16);
+      border-color: rgba(38, 161, 123, 0.45);
       color: #26a17b;
     }
 
@@ -446,17 +507,18 @@
       border-radius: 999px;
       background: #f3ba2f;
       color: #141103;
-      font-size: 0.54rem;
+      font-size: 0.52rem;
       font-weight: 900;
     }
 
     #${VIEW_ID} .gf-payment-note {
       margin: 0;
-      font-size: 0.74rem;
+      font-size: clamp(0.64rem, 2.6vw, 0.76rem);
       line-height: 1.45;
-      color: var(--pk-text-muted);
+      color: #94a3b8;
     }
 
+    /* Toast Notifikasi Pilihan Paket */
     .gf-paket-toast {
       position: fixed;
       left: 50%;
@@ -466,11 +528,12 @@
       width: min(92vw, 420px);
       padding: 11px 14px;
       border-radius: 12px;
-      background: rgba(15, 23, 30, 0.96);
-      border: 1px solid #22e58b;
+      background: rgba(12, 20, 26, 0.97);
+      border: 1px solid #2ce68a;
       color: #f3f7fa;
       font-size: 0.8rem;
       text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease, transform 0.2s ease;
@@ -491,13 +554,6 @@
           <span>100% On-Chain Payment Gateway • USDT BEP20 • Python + JS</span>
         </div>
       </header>
-
-      <div class="gf-mobile-filter" role="tablist" aria-label="Filter Tampilan Paket">
-        <button type="button" class="gf-filter-tab active" data-gf-filter="all">Semua Paket</button>
-        <button type="button" class="gf-filter-tab" data-gf-filter="pemula">Pemula</button>
-        <button type="button" class="gf-filter-tab" data-gf-filter="pro">Pro</button>
-        <button type="button" class="gf-filter-tab" data-gf-filter="eksklusif">Eksklusif</button>
-      </div>
 
       <div class="gf-pricing-grid" id="gfPricingGrid">
         <!-- 1. PAKET PEMULA -->
@@ -520,19 +576,19 @@
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>Sinyal Buy saja (tanpa harga entry, SL &amp; TP)</span>
+              <span>Sinyal Buy saja (tanpa harga, SL, TP)</span>
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>Hanya Slot Komoditi terbuka (1 pair)</span>
+              <span>Hanya Slot Komoditi (1 pair)</span>
             </li>
             <li class="is-locked">
               <span class="gf-ico-lock" aria-hidden="true">🔒</span>
-              <span>News, Kalender, Kalkulator, AI Scanner &amp; SNR/SND otomatis terkunci</span>
+              <span>News, Kalender, Kalkulator, AI Scanner &amp; SNR/SND terkunci</span>
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>Ringkasan Market normal standar</span>
+              <span>Ringkasan normal standar</span>
             </li>
           </ul>
 
@@ -557,7 +613,7 @@
           <ul class="gf-feature-list">
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>AI Scanner standar / stabil</span>
+              <span>AI Scanner standar/stabil</span>
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
@@ -565,19 +621,19 @@
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>Kalkulator mendukung perhitungan USD &amp; Cent</span>
+              <span>Kalkulator USD &amp; Cent</span>
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>Sinyal akurat muncul bacaan BUY, titik entry, TP &amp; SL</span>
+              <span>Sinyal akurat BUY, TP &amp; SL</span>
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>SNR &amp; SND otomatis di layar Chart lengkap dengan level harga</span>
+              <span>SNR &amp; SND otomatis di Chart &amp; harga</span>
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>Pair terbuka: Komoditi, Forex &amp; Crypto</span>
+              <span>Pair Komoditi, Forex &amp; Crypto</span>
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
@@ -585,7 +641,7 @@
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>Ringkasan Market stabil / sempurna</span>
+              <span>Ringkasan Market stabil/sempurna</span>
             </li>
           </ul>
 
@@ -599,7 +655,7 @@
           <span class="gf-plan-chip gf-chip-eksklusif">LENGKAP • PRO LEVEL</span>
           <div class="gf-plan-header">
             <h2 class="gf-plan-name">EKSKLUSIF</h2>
-            <p class="gf-plan-tagline">Premium Dual-Tone</p>
+            <p class="gf-plan-tagline">Premium dual-tone</p>
           </div>
 
           <div class="gf-plan-price-box">
@@ -610,11 +666,11 @@
           <ul class="gf-feature-list">
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>News super real-time dari 12 sumber (tiap 2 jam / beda maks 1–3 menit: Geopolitik, Makro/Mikro, FedWatch, Forex, Oil &amp; Ekonomi)</span>
+              <span>News super real-time (12 sumber, tiap 2 jam / beda 1–3 mnt)</span>
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>AI Chart Scanner tingkat lanjut super stabil &amp; cepat</span>
+              <span>AI Chart Scanner lanjut super stabil &amp; cepat</span>
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
@@ -622,23 +678,23 @@
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>Sinyal adaptif Pepperstone real-time + makro &amp; emas: deteksi harga pucuk (auto skip &amp; riset ulang), TP:SL 1:1 (target 500–1000+ pips &amp; level harga), mode scalping/skip saat gonjang-ganjing, Buy/Sell &amp; auto-reset sinyal saat SL/TP kena</span>
+              <span>Sinyal adaptif Pepperstone (anti-pucuk, TP:SL 1:1, 500–1000+ pips, scalping/skip &amp; auto-reset)</span>
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>Indikator struktur market otomatis di Chart: FVG, SNR, SND, +OB, -OB, RBS, SBR, BOS &amp; CHoCH (edukasi visual)</span>
+              <span>Indikator otomatis FVG, SNR, SND, +OB, -OB, RBS, SBR, BOS, CHoCH</span>
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>Akses semua slot pair terbuka (Slot 1–11)</span>
+              <span>Semua slot 1-11 terbuka</span>
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>Ringkasan Market super stabil &amp; akurat (auto berubah jadi Ringkasan Penting saat rilis NFP, ADP, CPI, PCE, PPI, GDP, PMI, ISM, Retail Sales, FOMC &amp; FedWatch)</span>
+              <span>Ringkasan AS (NFP, ADP, CPI, PCE, PPI, GDP, PMI, ISM, Retail Sales, FOMC, FedWatch)</span>
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>Kalender &amp; Kalkulator mendukung perhitungan USD &amp; Cent</span>
+              <span>Kalender &amp; Kalkulator USD/Cent</span>
             </li>
           </ul>
 
@@ -648,16 +704,17 @@
         </article>
       </div>
 
+      <!-- Panel Bawah: Sistem Pembayaran Mandiri -->
       <section class="gf-payment-banner" aria-label="Sistem Pembayaran Mandiri">
         <h3 class="gf-payment-title">SISTEM PEMBAYARAN MANDIRI</h3>
         <p class="gf-payment-sub">Blockchain + Python + JavaScript • USDT (BEP20 / BNB Smart Chain)</p>
 
         <div class="gf-stack-grid">
           <div class="gf-stack-item">
-            <div class="gf-stack-icon gf-ico-python" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-                <path d="M11.9 2C7.8 2 8.1 3.8 8.1 3.8v1.9h4v.6H6.5S3.8 6 3.8 10.1c0 4.1 2.4 4 2.4 4h1.4v-1.9s-.1-2.4 2.3-2.4h4s2.2.1 2.2-2.1V4.1S16.4 2 11.9 2zm-2.2 1.2c.4 0 .7.3.7.7s-.3.7-.7.7-.7-.3-.7-.7.3-.7.7-.7z"/>
-                <path d="M12.1 22c4.1 0 3.8-1.8 3.8-1.8v-1.9h-4v-.6h5.6s2.7.3 2.7-3.8c0-4.1-2.4-4-2.4-4h-1.4v1.9s.1 2.4-2.3 2.4h-4s-2.2-.1-2.2 2.1v3.6S7.6 22 12.1 22zm2.2-1.2c-.4 0-.7-.3-.7-.7s.3-.7.7-.7.7.3.7.7-.3.7-.7.7z"/>
+            <div class="gf-stack-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24">
+                <path fill="#3776ab" d="M11.9 2C7.8 2 8.1 3.8 8.1 3.8v1.9h4v.6H6.5S3.8 6 3.8 10.1c0 4.1 2.4 4 2.4 4h1.4v-1.9s-.1-2.4 2.3-2.4h4s2.2.1 2.2-2.1V4.1S16.4 2 11.9 2zm-2.2 1.2c.4 0 .7.3.7.7s-.3.7-.7.7-.7-.3-.7-.7.3-.7.7-.7z"/>
+                <path fill="#ffd43b" d="M12.1 22c4.1 0 3.8-1.8 3.8-1.8v-1.9h-4v-.6h5.6s2.7.3 2.7-3.8c0-4.1-2.4-4-2.4-4h-1.4v1.9s.1 2.4-2.3 2.4h-4s-2.2-.1-2.2 2.1v3.6S7.6 22 12.1 22zm2.2-1.2c-.4 0-.7-.3-.7-.7s.3-.7.7-.7.7.3.7.7-.3.7-.7.7z"/>
               </svg>
             </div>
             <span>Python</span>
@@ -670,7 +727,7 @@
 
           <div class="gf-stack-item">
             <div class="gf-stack-icon gf-ico-chain" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9">
                 <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
                 <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
                 <line x1="12" y1="22.08" x2="12" y2="12"/>
@@ -698,11 +755,13 @@
   let toastTimer = null;
 
   function injectScopedStyles() {
-    if (document.getElementById(STYLE_ID)) return;
-    const styleEl = document.createElement("style");
-    styleEl.id = STYLE_ID;
+    let styleEl = document.getElementById(STYLE_ID);
+    if (!styleEl) {
+      styleEl = document.createElement("style");
+      styleEl.id = STYLE_ID;
+      document.head.appendChild(styleEl);
+    }
     styleEl.textContent = SCOPED_CSS;
-    document.head.appendChild(styleEl);
   }
 
   function showPaketToast(message) {
@@ -728,23 +787,6 @@
   function bindSectionEvents(sec) {
     if (!sec || sec.dataset.gfPaketBound === "1") return;
     sec.dataset.gfPaketBound = "1";
-
-    const filterBtns = sec.querySelectorAll("[data-gf-filter]");
-    const cards = sec.querySelectorAll("[data-gf-card]");
-
-    filterBtns.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const target = btn.getAttribute("data-gf-filter");
-        filterBtns.forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-
-        cards.forEach((card) => {
-          const plan = card.getAttribute("data-gf-card");
-          const visible = target === "all" || plan === target;
-          card.classList.toggle("is-hidden", !visible);
-        });
-      });
-    });
 
     sec.querySelectorAll("[data-gf-select]").forEach((btn) => {
       btn.addEventListener("click", () => {
