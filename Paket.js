@@ -4,6 +4,7 @@
   const MODULE_NAME = "paket";
   const VIEW_ID = "view-paket";
   const STYLE_ID = "gf-paket-scoped-style";
+  const EASE_OUT_EXPO = "cubic-bezier(0.22, 1, 0.36, 1)";
 
   const PAKET_CATALOG = {
     pemula: {
@@ -64,6 +65,7 @@
     #${VIEW_ID} .gf-paket-hero {
       text-align: center;
       margin-bottom: 16px;
+      transform-origin: 50% 50%;
     }
 
     #${VIEW_ID} .gf-paket-title {
@@ -114,13 +116,20 @@
       }
     }
 
-    /* Base Card */
+    /* Base Card + Composite-Only Tactile Scale */
     #${VIEW_ID} .gf-plan-card {
       position: relative;
       display: flex;
       flex-direction: column;
       padding: 15px 7px 10px;
       border-radius: 14px;
+      transform-origin: 50% 55%;
+      transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #${VIEW_ID} .gf-plan-card:active {
+      transform: scale(0.985);
     }
 
     @media (min-width: 640px) {
@@ -389,7 +398,7 @@
       flex-shrink: 0;
     }
 
-    /* Tombol CTA Bawah Kartu (Selalu Sejajar di Dasar Kartu) */
+    /* Tombol CTA Bawah Kartu (Tactile Press Scale 120ms) */
     #${VIEW_ID} .gf-btn {
       width: 100%;
       margin-top: auto;
@@ -403,6 +412,8 @@
       letter-spacing: 0.01em;
       cursor: pointer;
       text-align: center;
+      transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), filter 120ms ease;
+      -webkit-tap-highlight-color: transparent;
     }
 
     @media (min-width: 640px) {
@@ -414,7 +425,8 @@
     }
 
     #${VIEW_ID} .gf-btn:active {
-      transform: scale(0.97);
+      transform: scale(0.955);
+      filter: brightness(1.06);
     }
 
     #${VIEW_ID} .gf-btn-pemula {
@@ -444,6 +456,7 @@
       background: linear-gradient(180deg, rgba(20, 29, 38, 0.94) 0%, rgba(13, 19, 26, 0.98) 100%);
       border: 1px solid rgba(135, 155, 180, 0.24);
       text-align: center;
+      transform-origin: 50% 50%;
     }
 
     #${VIEW_ID} .gf-payment-title {
@@ -527,12 +540,12 @@
       color: #9eb0c2;
     }
 
-    /* Toast Notifikasi Pilihan Paket */
+    /* Toast Notifikasi Pilihan Paket (Scale-In di Atas Ruang Aman #liquidDock) */
     .gf-paket-toast {
       position: fixed;
       left: 50%;
       bottom: calc(88px + env(safe-area-inset-bottom, 0px));
-      transform: translateX(-50%) translateY(16px);
+      transform: translateX(-50%) scale(0.92) translateY(10px);
       z-index: 9999;
       width: min(92vw, 420px);
       padding: 11px 14px;
@@ -545,12 +558,22 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.2s ease;
+      transition:
+        opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .gf-paket-toast.is-visible {
       opacity: 1;
-      transform: translateX(-50%) translateY(0);
+      transform: translateX(-50%) scale(1) translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #${VIEW_ID} .gf-plan-card,
+      #${VIEW_ID} .gf-btn,
+      .gf-paket-toast {
+        transition: none !important;
+      }
     }
   `;
 
@@ -763,6 +786,82 @@
   `;
 
   let toastTimer = null;
+  let activeAnimations = [];
+  let classObserver = null;
+
+  function prefersReducedMotion() {
+    return (
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  }
+
+  function clearActiveAnimations() {
+    activeAnimations.forEach((anim) => {
+      try {
+        anim.cancel();
+      } catch (_) {}
+    });
+    activeAnimations = [];
+  }
+
+  function runScaleInEntrance(sec) {
+    if (!sec || sec.classList.contains("hidden")) return;
+    if (prefersReducedMotion()) return;
+    if (typeof sec.animate !== "function") return;
+
+    clearActiveAnimations();
+
+    const sequence = [
+      { el: sec.querySelector(".gf-paket-hero"), fromScale: 0.96, fromY: 6, delay: 0, duration: 200 },
+      { el: sec.querySelector(".gf-plan-pemula"), fromScale: 0.93, fromY: 8, delay: 45, duration: 215 },
+      { el: sec.querySelector(".gf-plan-pro"), fromScale: 0.90, fromY: 10, delay: 85, duration: 235 },
+      { el: sec.querySelector(".gf-plan-eksklusif"), fromScale: 0.93, fromY: 8, delay: 125, duration: 215 },
+      { el: sec.querySelector(".gf-payment-banner"), fromScale: 0.95, fromY: 8, delay: 165, duration: 210 }
+    ];
+
+    sequence.forEach(({ el, fromScale, fromY, delay, duration }) => {
+      if (!el || typeof el.animate !== "function") return;
+      el.style.willChange = "transform, opacity";
+
+      const anim = el.animate(
+        [
+          { opacity: 0, transform: `translateY(${fromY}px) scale(${fromScale})` },
+          { opacity: 1, transform: "translateY(0px) scale(1)" }
+        ],
+        {
+          duration,
+          delay,
+          easing: EASE_OUT_EXPO,
+          fill: "backwards"
+        }
+      );
+
+      anim.onfinish = () => {
+        el.style.willChange = "auto";
+      };
+      anim.oncancel = () => {
+        el.style.willChange = "auto";
+      };
+
+      activeAnimations.push(anim);
+    });
+  }
+
+  function pulseSelectedCard(card) {
+    if (!card || prefersReducedMotion() || typeof card.animate !== "function") return;
+    card.animate(
+      [
+        { transform: "scale(0.975)" },
+        { transform: "scale(1)" }
+      ],
+      {
+        duration: 180,
+        easing: EASE_OUT_EXPO
+      }
+    );
+  }
 
   function injectScopedStyles() {
     let styleEl = document.getElementById(STYLE_ID);
@@ -804,6 +903,8 @@
         const selected = PAKET_CATALOG[key];
         if (!selected) return;
 
+        pulseSelectedCard(btn.closest(".gf-plan-card"));
+
         window.GENZ_SELECTED_PAKET = selected;
         if (window.GenZHub && typeof window.GenZHub.emit === "function") {
           window.GenZHub.emit("paket:selected", selected);
@@ -814,6 +915,22 @@
         );
       });
     });
+  }
+
+  function observeVisibility(sec) {
+    if (!sec || typeof MutationObserver === "undefined") return;
+    if (classObserver) classObserver.disconnect();
+
+    let wasHidden = sec.classList.contains("hidden");
+    classObserver = new MutationObserver(() => {
+      const isHidden = sec.classList.contains("hidden");
+      if (wasHidden && !isHidden) {
+        requestAnimationFrame(() => runScaleInEntrance(sec));
+      }
+      wasHidden = isHidden;
+    });
+
+    classObserver.observe(sec, { attributes: true, attributeFilter: ["class"] });
   }
 
   function ensureSection(host) {
@@ -840,15 +957,29 @@
 
     sec.innerHTML = PAKET_MARKUP;
     bindSectionEvents(sec);
+    observeVisibility(sec);
+
+    if (!sec.classList.contains("hidden")) {
+      requestAnimationFrame(() => runScaleInEntrance(sec));
+    }
+
     return sec;
   }
 
   const boot = () => {
-    ensureSection();
+    const sec = ensureSection();
     if (window.GenZHub && typeof window.GenZHub.register === "function") {
       window.GenZHub.register(MODULE_NAME, {
         ensureView: ensureSection,
+        replayScaleIn: () => runScaleInEntrance(document.getElementById(VIEW_ID)),
         getCatalog: () => PAKET_CATALOG
+      });
+    }
+    if (window.GenZHub && typeof window.GenZHub.on === "function") {
+      window.GenZHub.on("tab:changed", (payload) => {
+        if (payload && payload.tab === MODULE_NAME) {
+          requestAnimationFrame(() => runScaleInEntrance(document.getElementById(VIEW_ID) || sec));
+        }
       });
     }
   };
@@ -857,6 +988,7 @@
     ready: true,
     module: "Paket.js",
     ensureView: ensureSection,
+    replayScaleIn: () => runScaleInEntrance(document.getElementById(VIEW_ID)),
     getCatalog: () => PAKET_CATALOG
   };
 
