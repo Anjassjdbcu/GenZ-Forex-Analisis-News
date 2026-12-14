@@ -48,17 +48,18 @@
     }
 
     #${VIEW_ID} {
-      width: 100%;
-      max-width: 100%;
+      width: 100vw;
+      max-width: 100vw;
+      margin-left: calc(50% - 50vw);
+      margin-right: calc(50% - 50vw);
       overflow-x: hidden;
       contain: layout style;
-      margin: 0 auto;
-      padding: calc(4px + env(safe-area-inset-top, 0px)) 0 calc(86px + env(safe-area-inset-bottom, 0px));
+      padding: env(safe-area-inset-top, 0px) 0 calc(86px + env(safe-area-inset-bottom, 0px));
       color: #f3f7fa;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       background:
-        radial-gradient(ellipse 90% 28% at 50% 3%, rgba(36, 198, 134, 0.16), transparent 72%),
-        radial-gradient(ellipse 75% 36% at 50% 46%, rgba(40, 224, 144, 0.13), transparent 74%);
+        radial-gradient(ellipse 90% 28% at 50% 24%, rgba(36, 198, 134, 0.16), transparent 72%),
+        radial-gradient(ellipse 75% 36% at 50% 58%, rgba(40, 224, 144, 0.13), transparent 74%);
     }
 
     #${VIEW_ID},
@@ -68,9 +69,20 @@
       box-sizing: border-box;
     }
 
+    /* Ruang Kosong 16:9 Full-Bleed Mentok Kanan-Kiri di Atas GenZ Forex */
+    #${VIEW_ID} .gf-top-slot-16x9 {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      margin: 0;
+      padding: 0;
+      pointer-events: none;
+    }
+
     #${VIEW_ID} .gf-paket-wrap {
       width: 100%;
       max-width: 100%;
+      padding: 10px 8px 0;
     }
 
     /* Header Hero Ringkas */
@@ -114,7 +126,7 @@
       white-space: nowrap;
     }
 
-    /* Grid 3 Kolom Proporsional (Tidak Terlalu Panjang ke Bawah) */
+    /* Grid 3 Kolom Proporsional */
     #${VIEW_ID} .gf-pricing-grid {
       display: grid;
       grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.10fr) minmax(0, 0.95fr);
@@ -463,7 +475,7 @@
       box-shadow: 0 4px 14px rgba(226, 180, 75, 0.24);
     }
 
-    /* Panel Bawah: Sistem Blockchain (Pas di Atas Dock) */
+    /* Panel Bawah: Sistem Blockchain */
     #${VIEW_ID} .gf-payment-banner {
       width: 100%;
       margin-top: 9px;
@@ -592,6 +604,7 @@
   `;
 
   const PAKET_MARKUP = `
+    <div class="gf-top-slot-16x9" id="gfPaketTopSlot" data-gf-slot="16:9" aria-hidden="true"></div>
     <div class="gf-paket-wrap">
       <header class="gf-paket-hero">
         <h1 class="gf-paket-title">GENZ FOREX • HUB PAKET TRADING</h1>
