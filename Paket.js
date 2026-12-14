@@ -69,14 +69,20 @@
       box-sizing: border-box;
     }
 
-    /* Ruang Kosong 16:9 Full-Bleed Mentok Kanan-Kiri di Atas GenZ Forex */
+    /* Ruang Kosong 16:9 Full-Bleed Bergaris Hitam di Atas GenZ Forex */
     #${VIEW_ID} .gf-top-slot-16x9 {
+      position: relative;
       display: block;
       width: 100%;
       aspect-ratio: 16 / 9;
       margin: 0;
       padding: 0;
-      pointer-events: none;
+      overflow: hidden;
+      background: rgba(0, 0, 0, 0.45);
+      border: 2.5px solid #000000;
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+        0 1px 0 rgba(255, 255, 255, 0.12);
     }
 
     #${VIEW_ID} .gf-paket-wrap {
@@ -604,7 +610,7 @@
   `;
 
   const PAKET_MARKUP = `
-    <div class="gf-top-slot-16x9" id="gfPaketTopSlot" data-gf-slot="16:9" aria-hidden="true"></div>
+    <div class="gf-top-slot-16x9" id="gfPaketTopSlot" data-gf-slot="16:9"></div>
     <div class="gf-paket-wrap">
       <header class="gf-paket-hero">
         <h1 class="gf-paket-title">GENZ FOREX • HUB PAKET TRADING</h1>
