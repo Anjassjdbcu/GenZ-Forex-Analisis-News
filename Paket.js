@@ -33,6 +33,15 @@
     }
   };
 
+  function stripSlop(rawText) {
+    return String(rawText || "")
+      .replace(/<think>[\s\S]*?<\/think>/gi, "")
+      .replace(/[*#`]+/g, "")
+      .replace(/^(berikut adalah|penting untuk dicatat|kesimpulannya)[:\s,-]*/i, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
   const SCOPED_CSS = `
     #${VIEW_ID}.hidden {
       display: none !important;
@@ -41,6 +50,8 @@
     #${VIEW_ID} {
       width: 100%;
       max-width: 100%;
+      overflow-x: hidden;
+      contain: layout style;
       margin: 0 auto;
       padding: calc(8px + env(safe-area-inset-top, 0px)) 0 calc(104px + env(safe-area-inset-bottom, 0px));
       color: #f3f7fa;
@@ -59,6 +70,7 @@
 
     #${VIEW_ID} .gf-paket-wrap {
       width: 100%;
+      max-width: 100%;
     }
 
     /* Header Hero */
@@ -89,6 +101,8 @@
       align-items: center;
       justify-content: center;
       max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
       margin-top: 10px;
       padding: 5px 12px;
       border-radius: 999px;
@@ -277,7 +291,7 @@
       color: #c2ae83;
     }
 
-    /* Kotak Harga & USDT */
+    /* Kotak Harga & USDT (Tabular Numerals Strict) */
     #${VIEW_ID} .gf-plan-price-box {
       text-align: center;
       margin: 8px 0;
@@ -306,6 +320,7 @@
       font-weight: 800;
       color: #ffffff;
       line-height: 1.15;
+      font-variant-numeric: tabular-nums;
     }
 
     #${VIEW_ID} .gf-plan-pro .gf-plan-price {
@@ -327,6 +342,7 @@
       font-size: clamp(0.55rem, 2.2vw, 0.82rem);
       font-weight: 600;
       color: #8ea4b8;
+      font-variant-numeric: tabular-nums;
     }
 
     #${VIEW_ID} .gf-plan-pro .gf-plan-usdt {
@@ -403,7 +419,7 @@
       width: 100%;
       margin-top: auto;
       min-height: 31px;
-      padding: 6px 6px;
+      padding: 6px;
       border-radius: 8px;
       border: 1px solid transparent;
       font-size: clamp(0.56rem, 2.25vw, 0.82rem);
@@ -516,10 +532,6 @@
       color: #8fa3b8;
     }
 
-    #${VIEW_ID} .gf-glyph-usdt {
-      color: #26a17b;
-    }
-
     #${VIEW_ID} .gf-bep-tag {
       position: absolute;
       right: -6px;
@@ -554,6 +566,7 @@
       border: 1px solid #34f295;
       color: #f3f7fa;
       font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
       text-align: center;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
       opacity: 0;
@@ -602,15 +615,15 @@
           </div>
 
           <ul class="gf-feature-list">
-            <li class="is-included">
+            <li>
               <span class="gf-ico-check" aria-hidden="true">✓</span>
               <span>Timeframe 1M-D1 normal</span>
             </li>
-            <li class="is-included">
+            <li>
               <span class="gf-ico-check" aria-hidden="true">✓</span>
               <span>Sinyal Buy saja, tanpa harga, SL &amp; TP</span>
             </li>
-            <li class="is-included">
+            <li>
               <span class="gf-ico-check" aria-hidden="true">✓</span>
               <span>Hanya Slot Komoditi 1 pair</span>
             </li>
@@ -620,7 +633,7 @@
               </svg>
               <span>News, Kalender, Kalkulator, AI Scanner &amp; SNR/SND terkunci</span>
             </li>
-            <li class="is-included">
+            <li>
               <span class="gf-ico-check" aria-hidden="true">✓</span>
               <span>Ringkasan normal standar</span>
             </li>
@@ -645,35 +658,35 @@
           </div>
 
           <ul class="gf-feature-list">
-            <li class="is-included">
+            <li>
               <span class="gf-ico-check" aria-hidden="true">✓</span>
               <span>AI Scanner standar/stabil</span>
             </li>
-            <li class="is-included">
+            <li>
               <span class="gf-ico-check" aria-hidden="true">✓</span>
               <span>Kalender &amp; News terbuka</span>
             </li>
-            <li class="is-included">
+            <li>
               <span class="gf-ico-check" aria-hidden="true">✓</span>
               <span>Kalkulator USD &amp; Cent</span>
             </li>
-            <li class="is-included">
+            <li>
               <span class="gf-ico-check" aria-hidden="true">✓</span>
               <span>Sinyal akurat BUY, TP &amp; SL</span>
             </li>
-            <li class="is-included">
+            <li>
               <span class="gf-ico-check" aria-hidden="true">✓</span>
               <span>SNR &amp; SND otomatis di Chart</span>
             </li>
-            <li class="is-included">
+            <li>
               <span class="gf-ico-check" aria-hidden="true">✓</span>
               <span>Pair Komoditi, Forex &amp; Crypto</span>
             </li>
-            <li class="is-included">
+            <li>
               <span class="gf-ico-check" aria-hidden="true">✓</span>
               <span>Timeframe 1M-D1 normal</span>
             </li>
-            <li class="is-included">
+            <li>
               <span class="gf-ico-check" aria-hidden="true">✓</span>
               <span>Ringkasan Market stabil/sempurna</span>
             </li>
@@ -698,31 +711,31 @@
           </div>
 
           <ul class="gf-feature-list">
-            <li class="is-included">
+            <li>
               <span class="gf-ico-check" aria-hidden="true">✓</span>
               <span>News super real-time 12 sumber</span>
             </li>
-            <li class="is-included">
+            <li>
               <span class="gf-ico-check" aria-hidden="true">✓</span>
               <span>AI Chart Scanner super cepat</span>
             </li>
-            <li class="is-included">
+            <li>
               <span class="gf-ico-check" aria-hidden="true">✓</span>
               <span>Sinyal adaptif 1:1 Pips TP &amp; SL, Scalping</span>
             </li>
-            <li class="is-included">
+            <li>
               <span class="gf-ico-check" aria-hidden="true">✓</span>
               <span>Indikator otomatis FVG, SNR, SND, OB, BOS CHoCH di chart</span>
             </li>
-            <li class="is-included">
+            <li>
               <span class="gf-ico-check" aria-hidden="true">✓</span>
               <span>All pair</span>
             </li>
-            <li class="is-included">
+            <li>
               <span class="gf-ico-check" aria-hidden="true">✓</span>
               <span>Ringkasan AS: NFP, CPI, FOMC, FedWatch</span>
             </li>
-            <li class="is-included">
+            <li>
               <span class="gf-ico-check" aria-hidden="true">✓</span>
               <span>Kalender &amp; Kalkulator USD/Cent</span>
             </li>
@@ -767,7 +780,7 @@
           </div>
 
           <div class="gf-stack-item">
-            <div class="gf-stack-glyph gf-glyph-usdt" aria-hidden="true">
+            <div class="gf-stack-glyph" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="30" height="30">
                 <path fill="#26a17b" d="M12 2L4 5.5v6.2c0 5.1 3.4 9.8 8 10.8 4.6-1 8-5.7 8-10.8V5.5L12 2z"/>
                 <path fill="#ffffff" d="M13.2 10.6V9.2h3.4V7.3H7.4v1.9h3.4v1.4c-2.5.1-4.3.6-4.3 1.2s1.8 1.1 4.3 1.2v4.3h2.4v-4.3c2.5-.1 4.3-.6 4.3-1.2s-1.8-1.1-4.3-1.2zm-1.2 1.9c-2.1 0-3.6-.3-3.6-.7s1.5-.7 3.6-.7 3.6.3 3.6.7-1.5.7-3.6.7z"/>
@@ -788,6 +801,7 @@
   let toastTimer = null;
   let activeAnimations = [];
   let classObserver = null;
+  let lastEntranceAt = 0;
 
   function prefersReducedMotion() {
     return (
@@ -808,8 +822,11 @@
 
   function runScaleInEntrance(sec) {
     if (!sec || sec.classList.contains("hidden")) return;
-    if (prefersReducedMotion()) return;
-    if (typeof sec.animate !== "function") return;
+    if (prefersReducedMotion() || typeof sec.animate !== "function") return;
+
+    const now = performance.now();
+    if (now - lastEntranceAt < 120) return;
+    lastEntranceAt = now;
 
     clearActiveAnimations();
 
@@ -874,6 +891,9 @@
   }
 
   function showPaketToast(message) {
+    const cleanMessage = stripSlop(message);
+    if (!cleanMessage) return;
+
     let toastEl = document.getElementById("gfPaketToast");
     if (!toastEl) {
       toastEl = document.createElement("div");
@@ -884,13 +904,13 @@
       document.body.appendChild(toastEl);
     }
 
-    toastEl.textContent = message;
+    toastEl.textContent = cleanMessage;
     toastEl.classList.add("is-visible");
 
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       toastEl.classList.remove("is-visible");
-    }, 3200);
+    }, 3000);
   }
 
   function bindSectionEvents(sec) {
@@ -911,14 +931,16 @@
         }
 
         showPaketToast(
-          `Paket ${selected.nama} • ${selected.hargaLabel} • ~${selected.usdtAmount.toFixed(2)} USDT BEP20 dipilih. Sistem pembayaran siap disambungkan.`
+          `Paket ${selected.nama} • ${selected.hargaLabel} • ~${selected.usdtAmount.toFixed(2)} USDT BEP20 dipilih`
         );
       });
     });
   }
 
   function observeVisibility(sec) {
-    if (!sec || typeof MutationObserver === "undefined") return;
+    if (!sec || typeof MutationObserver === "undefined" || sec.dataset.gfObserved === "1") return;
+    sec.dataset.gfObserved = "1";
+
     if (classObserver) classObserver.disconnect();
 
     let wasHidden = sec.classList.contains("hidden");
@@ -933,7 +955,7 @@
     classObserver.observe(sec, { attributes: true, attributeFilter: ["class"] });
   }
 
-  function ensureSection(host) {
+  function ensureSection(host, force = false) {
     injectScopedStyles();
 
     let sec = document.getElementById(VIEW_ID);
@@ -955,7 +977,11 @@
       targetHost.appendChild(sec);
     }
 
-    sec.innerHTML = PAKET_MARKUP;
+    if (sec.dataset.gfRendered !== "1" || force) {
+      sec.innerHTML = PAKET_MARKUP;
+      sec.dataset.gfRendered = "1";
+    }
+
     bindSectionEvents(sec);
     observeVisibility(sec);
 
@@ -972,7 +998,8 @@
       window.GenZHub.register(MODULE_NAME, {
         ensureView: ensureSection,
         replayScaleIn: () => runScaleInEntrance(document.getElementById(VIEW_ID)),
-        getCatalog: () => PAKET_CATALOG
+        getCatalog: () => PAKET_CATALOG,
+        stripSlop
       });
     }
     if (window.GenZHub && typeof window.GenZHub.on === "function") {
@@ -986,10 +1013,12 @@
 
   window.GenZPaketModule = {
     ready: true,
+    antiSlop: true,
     module: "Paket.js",
     ensureView: ensureSection,
     replayScaleIn: () => runScaleInEntrance(document.getElementById(VIEW_ID)),
-    getCatalog: () => PAKET_CATALOG
+    getCatalog: () => PAKET_CATALOG,
+    stripSlop
   };
 
   if (document.readyState === "loading") {
