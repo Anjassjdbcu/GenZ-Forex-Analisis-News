@@ -33,6 +33,31 @@
     }
   };
 
+  const FALLBACK_ICONS = {
+    blockchain:
+      "data:image/svg+xml;utf8," +
+      encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">' +
+          '<defs><radialGradient id="bg" cx="50%" cy="50%" r="50%">' +
+          '<stop offset="0%" stop-color="#0ea5e9"/><stop offset="65%" stop-color="#0369a1"/><stop offset="100%" stop-color="#041322"/>' +
+          "</radialGradient></defs>" +
+          '<circle cx="60" cy="60" r="58" fill="url(#bg)" stroke="#38bdf8" stroke-width="3"/>' +
+          '<circle cx="60" cy="60" r="46" fill="none" stroke="#67e8f9" stroke-width="2" stroke-dasharray="10 5 3 5"/>' +
+          '<circle cx="60" cy="60" r="38" fill="none" stroke="#bae6fd" stroke-width="1.2" opacity="0.7"/>' +
+          '<text x="60" y="54" text-anchor="middle" fill="#e0f2fe" font-family="sans-serif" font-weight="800" font-size="17" letter-spacing="1">BLOCK</text>' +
+          '<text x="60" y="75" text-anchor="middle" fill="#e0f2fe" font-family="sans-serif" font-weight="800" font-size="17" letter-spacing="1">CHAIN</text>' +
+        "</svg>"
+      ),
+    usdt:
+      "data:image/svg+xml;utf8," +
+      encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">' +
+          '<path fill="#009393" d="M26 12h68c5 0 8 3 10 8l13 26c2 4 1 9-2 13L66 110c-3 3-9 3-12 0L5 59c-3-4-4-9-2-13l13-26c2-5 5-8 10-8z"/>' +
+          '<path fill="#ffffff" d="M33 27h54v11H66v12c16 1 28 4 28 9s-12 8-28 9v24H54V68c-16-1-28-4-28-9s12-8 28-9V38H33V27zm27 26c-13 0-22 2-22 5s9 5 22 5 22-2 22-5-9-5-22-5z"/>' +
+        "</svg>"
+      )
+  };
+
   function stripSlop(rawText) {
     return String(rawText || "")
       .replace(/<think>[\s\S]*?<\/think>/gi, "")
@@ -548,8 +573,8 @@
     }
 
     #${VIEW_ID} .gf-stack-img {
-      width: 30px;
-      height: 30px;
+      width: 28px;
+      height: 28px;
       display: block;
     }
 
@@ -561,12 +586,8 @@
     }
 
     #${VIEW_ID} .gf-img-usdt {
-      border-radius: 6px;
+      border-radius: 5px;
       object-fit: contain;
-    }
-
-    #${VIEW_ID} .gf-glyph-chain {
-      color: #8fa3b8;
     }
 
     #${VIEW_ID} .gf-bep-tag {
@@ -793,12 +814,40 @@
         <div class="gf-stack-grid">
           <div class="gf-stack-item">
             <div class="gf-stack-glyph" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="25" height="25">
+                <path fill="#3776ab" d="M11.9 2C7.8 2 8.1 3.8 8.1 3.8v1.9h4v.6H6.5S3.8 6 3.8 10.1c0 4.1 2.4 4 2.4 4h1.4v-1.9s-.1-2.4 2.3-2.4h4s2.2.1 2.2-2.1V4.1S16.4 2 11.9 2zm-2.2 1.2c.4 0 .7.3.7.7s-.3.7-.7.7-.7-.3-.7-.7.3-.7.7-.7z"/>
+                <path fill="#ffd43b" d="M12.1 22c4.1 0 3.8-1.8 3.8-1.8v-1.9h-4v-.6h5.6s2.7.3 2.7-3.8c0-4.1-2.4-4-2.4-4h-1.4v1.9s.1 2.4-2.3 2.4h-4s-2.2-.1-2.2 2.1v3.6S7.6 22 12.1 22zm2.2-1.2c-.4 0-.7-.3-.7-.7s.3-.7.7-.7.7.3.7.7-.3.7-.7.7z"/>
+              </svg>
+            </div>
+            <span>Python</span>
+          </div>
+
+          <div class="gf-stack-item">
+            <div class="gf-stack-glyph gf-glyph-js" aria-hidden="true">JS</div>
+            <span>JavaScript</span>
+          </div>
+
+          <div class="gf-stack-item">
+            <div class="gf-stack-glyph" aria-hidden="true">
+              <img
+                class="gf-stack-img gf-img-blockchain"
+                src="assets/icon-blockchain.jpg"
+                data-gf-fallback="blockchain"
+                alt="Blockchain"
+                loading="lazy"
+              />
+            </div>
+            <span>Blockchain</span>
+          </div>
+
+          <div class="gf-stack-item">
+            <div class="gf-stack-glyph" aria-hidden="true">
               <img
                 class="gf-stack-img gf-img-usdt"
                 src="assets/icon-usdt.png"
+                data-gf-fallback="usdt"
                 alt="USDT BEP20"
                 loading="lazy"
-                onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><path fill="#009393" d="M26 14h68c5 0 8 3 10 8l12 24c2 4 1 9-2 13L66 108c-3 3-9 3-12 0L6 59c-3-4-4-9-2-13l12-24c2-5 5-8 10-8z"/><path fill="#ffffff" d="M34 28h52v11H66v12c16 1 28 4 28 9s-12 8-28 9v23H54V69c-16-1-28-4-28-9s12-8 28-9V39H34V28zm26 26c-13 0-22 2-22 5s9 5 22 5 22-2 22-5-9-5-22-5z"/></svg>');"
               />
               <span class="gf-bep-tag">BEP20</span>
             </div>
@@ -930,6 +979,25 @@
 
   function bindSectionEvents(sec) {
     if (!sec) return;
+
+    sec.querySelectorAll("[data-gf-fallback]").forEach((img) => {
+      if (img.dataset.gfImgBound === "1") return;
+      img.dataset.gfImgBound = "1";
+      const key = img.getAttribute("data-gf-fallback");
+      const fallbackSrc = FALLBACK_ICONS[key];
+      if (!fallbackSrc) return;
+
+      img.addEventListener("error", () => {
+        if (img.src !== fallbackSrc) {
+          img.src = fallbackSrc;
+        }
+      });
+
+      if (img.complete && img.naturalWidth === 0) {
+        img.src = fallbackSrc;
+      }
+    });
+
     sec.querySelectorAll("[data-gf-select]").forEach((btn) => {
       if (btn.dataset.gfBound === "1") return;
       btn.dataset.gfBound = "1";
