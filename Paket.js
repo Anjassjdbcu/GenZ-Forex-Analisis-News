@@ -37,16 +37,17 @@
       display: none !important;
     }
 
+    /* Rapat penuh kanan & kiri sejajar dengan #view-profil dan #liquidDock */
     #${VIEW_ID} {
       width: 100%;
-      max-width: 1040px;
+      max-width: 100%;
       margin: 0 auto;
-      padding: calc(14px + env(safe-area-inset-top, 0px)) 8px calc(114px + env(safe-area-inset-bottom, 0px));
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 0 calc(112px + env(safe-area-inset-bottom, 0px));
       color: #f3f7fa;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       background:
-        radial-gradient(ellipse 80% 34% at 50% 4%, rgba(34, 211, 136, 0.16), transparent 70%),
-        radial-gradient(ellipse 65% 32% at 50% 44%, rgba(34, 211, 136, 0.12), transparent 72%);
+        radial-gradient(ellipse 85% 32% at 50% 4%, rgba(34, 211, 136, 0.16), transparent 70%),
+        radial-gradient(ellipse 70% 34% at 50% 45%, rgba(34, 211, 136, 0.12), transparent 72%);
     }
 
     #${VIEW_ID},
@@ -56,71 +57,71 @@
       box-sizing: border-box;
     }
 
+    #${VIEW_ID} .gf-paket-wrap {
+      width: 100%;
+    }
+
     /* Hero Header */
     #${VIEW_ID} .gf-paket-hero {
       text-align: center;
       margin-bottom: 18px;
-      padding: 0 4px;
     }
 
     #${VIEW_ID} .gf-paket-title {
       margin: 0;
-      font-size: clamp(1.06rem, 4.4vw, 1.75rem);
+      font-size: clamp(1.08rem, 4.6vw, 1.75rem);
       font-weight: 800;
       letter-spacing: 0.02em;
-      line-height: 1.25;
+      line-height: 1.22;
       color: #f8fafc;
     }
 
     #${VIEW_ID} .gf-paket-subtitle {
       margin: 5px 0 0;
-      font-size: clamp(0.75rem, 3.1vw, 0.92rem);
+      font-size: clamp(0.75rem, 3.15vw, 0.92rem);
       color: #cbd5e1;
-      line-height: 1.35;
+      line-height: 1.32;
     }
 
     #${VIEW_ID} .gf-gateway-pill {
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      max-width: 100%;
       margin-top: 10px;
-      padding: 5px 12px;
+      padding: 5px 11px;
       border-radius: 999px;
-      background: rgba(15, 38, 32, 0.88);
+      background: rgba(15, 38, 32, 0.9);
       border: 1px solid rgba(44, 230, 138, 0.35);
       color: #a7f3d0;
-      font-size: clamp(0.64rem, 2.6vw, 0.76rem);
+      font-size: clamp(0.6rem, 2.45vw, 0.76rem);
       font-weight: 600;
-      letter-spacing: 0.01em;
+      white-space: nowrap;
     }
 
-    /* Grid 3 Kolom Sejajar di Mobile & Desktop (100% Seperti Foto Referensi) */
+    /* Grid 3 Kolom Penuh Kiri-Kanan, Kartu PRO Lebih Tinggi di Tengah */
     #${VIEW_ID} .gf-pricing-grid {
       display: grid;
-      grid-template-columns: minmax(0, 0.93fr) minmax(0, 1.14fr) minmax(0, 0.93fr);
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.16fr) minmax(0, 0.92fr);
       gap: 6px;
       align-items: center;
-      margin-top: 8px;
+      width: 100%;
+      margin-top: 6px;
     }
 
     @media (min-width: 640px) {
-      #${VIEW_ID} {
-        padding-left: 16px;
-        padding-right: 16px;
-      }
-
       #${VIEW_ID} .gf-pricing-grid {
-        gap: 16px;
+        gap: 14px;
       }
     }
 
-    /* Base Card */
+    /* Base Card (height: auto agar proporsional & tidak gepeng) */
     #${VIEW_ID} .gf-plan-card {
       position: relative;
       display: flex;
       flex-direction: column;
-      height: 100%;
-      padding: 16px 7px 10px;
+      height: auto;
+      padding: 15px 7px 10px;
       border-radius: 14px;
       transition: transform 0.18s ease;
     }
@@ -134,16 +135,16 @@
 
     /* 1. KARTU PEMULA (Kiri - Dark Slate) */
     #${VIEW_ID} .gf-plan-pemula {
-      background: linear-gradient(180deg, rgba(22, 31, 40, 0.95) 0%, rgba(13, 19, 26, 0.98) 100%);
-      border: 1px solid rgba(148, 163, 184, 0.24);
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+      background: linear-gradient(180deg, rgba(24, 33, 43, 0.96) 0%, rgba(14, 20, 28, 0.98) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
     }
 
     /* 2. KARTU PRO (Tengah - Emerald Glowing & Lebih Tinggi) */
     #${VIEW_ID} .gf-plan-pro {
       padding-top: 22px;
       padding-bottom: 14px;
-      background: linear-gradient(180deg, rgba(20, 72, 55, 0.92) 0%, rgba(11, 27, 24, 0.97) 52%, rgba(9, 20, 19, 0.99) 100%);
+      background: linear-gradient(180deg, rgba(20, 76, 58, 0.94) 0%, rgba(11, 28, 25, 0.98) 52%, rgba(9, 21, 20, 0.99) 100%);
       border: 1.5px solid #2ce68a;
       box-shadow:
         0 0 26px rgba(44, 230, 138, 0.30),
@@ -158,9 +159,9 @@
       }
     }
 
-    /* 3. KARTU EKSKLUSIF (Kanan - Gelap Obsidian + Aksen Emas & Border Emas-Ungu Tanpa Pink) */
+    /* 3. KARTU EKSKLUSIF (Kanan - Gelap Obsidian + Aksen Emas & Border Emas-Ungu) */
     #${VIEW_ID} .gf-plan-eksklusif {
-      background: linear-gradient(180deg, #211b13 0%, #141219 54%, #100e17 100%);
+      background: linear-gradient(180deg, #231c13 0%, #15131b 54%, #110f19 100%);
       border: 1px solid rgba(229, 184, 75, 0.45);
       box-shadow:
         0 0 20px rgba(124, 58, 237, 0.18),
@@ -182,21 +183,19 @@
       pointer-events: none;
     }
 
-    /* Pill Badge Atas Kartu */
+    /* Pill Badge Atas Kartu (Teks Utuh Tanpa Terpotong ...) */
     #${VIEW_ID} .gf-plan-chip {
       position: absolute;
       top: -9px;
       left: 50%;
       transform: translateX(-50%);
-      max-width: 96%;
-      padding: 2px 7px;
+      padding: 2px 6px;
       border-radius: 999px;
-      font-size: clamp(0.46rem, 1.85vw, 0.65rem);
+      font-size: clamp(6px, 1.72vw, 9.5px);
       font-weight: 800;
-      letter-spacing: 0.02em;
+      letter-spacing: 0;
+      line-height: 1.25;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
       text-align: center;
     }
 
@@ -241,7 +240,7 @@
 
     #${VIEW_ID} .gf-plan-pro .gf-plan-name {
       color: #34f596;
-      font-size: clamp(0.92rem, 3.8vw, 1.35rem);
+      font-size: clamp(0.95rem, 3.9vw, 1.38rem);
     }
 
     #${VIEW_ID} .gf-plan-eksklusif .gf-plan-name {
@@ -288,7 +287,7 @@
     }
 
     #${VIEW_ID} .gf-plan-pro .gf-plan-price {
-      font-size: clamp(0.96rem, 4vw, 1.78rem);
+      font-size: clamp(0.98rem, 4.1vw, 1.8rem);
     }
 
     #${VIEW_ID} .gf-plan-eksklusif .gf-plan-price {
@@ -316,15 +315,14 @@
       color: #c7a458;
     }
 
-    /* Daftar Fitur (Rapat & Tajam untuk Layar Mobile 3 Kolom) */
+    /* Daftar Fitur (Proporsi Rapi & Seimbang Seperti Desain Referensi) */
     #${VIEW_ID} .gf-feature-list {
       list-style: none;
-      margin: 0 0 10px;
+      margin: 0 0 11px;
       padding: 0;
       display: flex;
       flex-direction: column;
       gap: 6px;
-      flex: 1;
     }
 
     @media (min-width: 640px) {
@@ -421,9 +419,10 @@
       box-shadow: 0 4px 14px rgba(226, 180, 75, 0.25);
     }
 
-    /* Panel Bawah: Sistem Pembayaran Mandiri */
+    /* Panel Bawah: Sistem Pembayaran Mandiri (Rapat Penuh Kiri-Kanan) */
     #${VIEW_ID} .gf-payment-banner {
-      margin-top: 16px;
+      width: 100%;
+      margin-top: 14px;
       padding: 16px 12px;
       border-radius: 16px;
       background: linear-gradient(180deg, rgba(18, 26, 34, 0.94) 0%, rgba(12, 18, 24, 0.98) 100%);
@@ -629,7 +628,7 @@
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>SNR &amp; SND otomatis di Chart &amp; harga</span>
+              <span>SNR &amp; SND otomatis di Chart</span>
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
@@ -666,23 +665,19 @@
           <ul class="gf-feature-list">
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>News super real-time (12 sumber, tiap 2 jam / beda 1–3 mnt)</span>
+              <span>News super real-time (12 sumber)</span>
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>AI Chart Scanner lanjut super stabil &amp; cepat</span>
+              <span>AI Chart Scanner super cepat</span>
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>Timeframe 1M-D1 normal</span>
+              <span>Sinyal adaptif (TP:SL 1:1, pips, scalping)</span>
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>Sinyal adaptif Pepperstone (anti-pucuk, TP:SL 1:1, 500–1000+ pips, scalping/skip &amp; auto-reset)</span>
-            </li>
-            <li class="is-included">
-              <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>Indikator otomatis FVG, SNR, SND, +OB, -OB, RBS, SBR, BOS, CHoCH</span>
+              <span>Indikator FVG, SNR, SND, OB, BOS, CHoCH</span>
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
@@ -690,7 +685,7 @@
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>Ringkasan AS (NFP, ADP, CPI, PCE, PPI, GDP, PMI, ISM, Retail Sales, FOMC, FedWatch)</span>
+              <span>Ringkasan AS (NFP, CPI, FOMC, FedWatch)</span>
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
