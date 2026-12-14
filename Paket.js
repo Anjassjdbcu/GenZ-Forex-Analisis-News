@@ -37,17 +37,16 @@
       display: none !important;
     }
 
-    /* Rapat penuh kanan & kiri sejajar dengan #view-profil dan #liquidDock */
     #${VIEW_ID} {
       width: 100%;
       max-width: 100%;
       margin: 0 auto;
-      padding: calc(10px + env(safe-area-inset-top, 0px)) 0 calc(112px + env(safe-area-inset-bottom, 0px));
+      padding: calc(8px + env(safe-area-inset-top, 0px)) 0 calc(104px + env(safe-area-inset-bottom, 0px));
       color: #f3f7fa;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       background:
-        radial-gradient(ellipse 85% 32% at 50% 4%, rgba(34, 211, 136, 0.16), transparent 70%),
-        radial-gradient(ellipse 70% 34% at 50% 45%, rgba(34, 211, 136, 0.12), transparent 72%);
+        radial-gradient(ellipse 90% 28% at 50% 3%, rgba(36, 198, 134, 0.16), transparent 72%),
+        radial-gradient(ellipse 75% 36% at 50% 46%, rgba(40, 224, 144, 0.13), transparent 74%);
     }
 
     #${VIEW_ID},
@@ -61,25 +60,25 @@
       width: 100%;
     }
 
-    /* Hero Header */
+    /* Header Hero */
     #${VIEW_ID} .gf-paket-hero {
       text-align: center;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     #${VIEW_ID} .gf-paket-title {
       margin: 0;
-      font-size: clamp(1.08rem, 4.6vw, 1.75rem);
+      font-size: clamp(1.06rem, 4.55vw, 1.75rem);
       font-weight: 800;
       letter-spacing: 0.02em;
       line-height: 1.22;
-      color: #f8fafc;
+      color: #ffffff;
     }
 
     #${VIEW_ID} .gf-paket-subtitle {
       margin: 5px 0 0;
-      font-size: clamp(0.75rem, 3.15vw, 0.92rem);
-      color: #cbd5e1;
+      font-size: clamp(0.74rem, 3.1vw, 0.92rem);
+      color: #c7d5e0;
       line-height: 1.32;
     }
 
@@ -89,24 +88,24 @@
       justify-content: center;
       max-width: 100%;
       margin-top: 10px;
-      padding: 5px 11px;
+      padding: 5px 12px;
       border-radius: 999px;
-      background: rgba(15, 38, 32, 0.9);
-      border: 1px solid rgba(44, 230, 138, 0.35);
-      color: #a7f3d0;
-      font-size: clamp(0.6rem, 2.45vw, 0.76rem);
+      background: rgba(16, 36, 34, 0.88);
+      border: 1px solid rgba(110, 185, 155, 0.34);
+      color: #dcebe5;
+      font-size: clamp(8.8px, 2.45vw, 12px);
       font-weight: 600;
       white-space: nowrap;
     }
 
-    /* Grid 3 Kolom Penuh Kiri-Kanan, Kartu PRO Lebih Tinggi di Tengah */
+    /* Grid 3 Kolom: Pemula & Eksklusif Sama Tinggi, PRO Menjulang di Tengah */
     #${VIEW_ID} .gf-pricing-grid {
       display: grid;
       grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.16fr) minmax(0, 0.92fr);
       gap: 6px;
-      align-items: center;
+      align-items: stretch;
       width: 100%;
-      margin-top: 6px;
+      margin-top: 4px;
     }
 
     @media (min-width: 640px) {
@@ -115,15 +114,13 @@
       }
     }
 
-    /* Base Card (height: auto agar proporsional & tidak gepeng) */
+    /* Base Card */
     #${VIEW_ID} .gf-plan-card {
       position: relative;
       display: flex;
       flex-direction: column;
-      height: auto;
       padding: 15px 7px 10px;
       border-radius: 14px;
-      transition: transform 0.18s ease;
     }
 
     @media (min-width: 640px) {
@@ -133,39 +130,46 @@
       }
     }
 
-    /* 1. KARTU PEMULA (Kiri - Dark Slate) */
+    /* 1. KARTU PEMULA (Kiri - Sejajar dengan Eksklusif) */
     #${VIEW_ID} .gf-plan-pemula {
-      background: linear-gradient(180deg, rgba(24, 33, 43, 0.96) 0%, rgba(14, 20, 28, 0.98) 100%);
-      border: 1px solid rgba(148, 163, 184, 0.25);
+      margin-top: 15px;
+      margin-bottom: 13px;
+      background: linear-gradient(180deg, rgba(28, 37, 48, 0.94) 0%, rgba(15, 21, 29, 0.98) 100%);
+      border: 1px solid rgba(135, 155, 180, 0.25);
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
     }
 
-    /* 2. KARTU PRO (Tengah - Emerald Glowing & Lebih Tinggi) */
+    /* 2. KARTU PRO (Tengah - Emerald Glowing & Lebih Tinggi Atas-Bawah) */
     #${VIEW_ID} .gf-plan-pro {
+      margin-top: 0;
+      margin-bottom: 0;
       padding-top: 22px;
-      padding-bottom: 14px;
-      background: linear-gradient(180deg, rgba(20, 76, 58, 0.94) 0%, rgba(11, 28, 25, 0.98) 52%, rgba(9, 21, 20, 0.99) 100%);
-      border: 1.5px solid #2ce68a;
+      padding-bottom: 13px;
+      background: linear-gradient(180deg, rgba(28, 104, 75, 0.93) 0%, rgba(14, 45, 36, 0.97) 44%, rgba(10, 25, 22, 0.99) 100%);
+      border: 1.5px solid #38f297;
       box-shadow:
-        0 0 26px rgba(44, 230, 138, 0.30),
-        inset 0 0 22px rgba(44, 230, 138, 0.10);
+        0 0 28px rgba(46, 235, 145, 0.30),
+        0 0 54px rgba(46, 235, 145, 0.12),
+        inset 0 1px 18px rgba(56, 242, 151, 0.14);
       z-index: 2;
     }
 
     @media (min-width: 640px) {
       #${VIEW_ID} .gf-plan-pro {
         padding-top: 30px;
-        padding-bottom: 24px;
+        padding-bottom: 22px;
       }
     }
 
-    /* 3. KARTU EKSKLUSIF (Kanan - Gelap Obsidian + Aksen Emas & Border Emas-Ungu) */
+    /* 3. KARTU EKSKLUSIF (Kanan - Dual-Tone Emas ke Ungu, Sejajar Pemula) */
     #${VIEW_ID} .gf-plan-eksklusif {
-      background: linear-gradient(180deg, #231c13 0%, #15131b 54%, #110f19 100%);
-      border: 1px solid rgba(229, 184, 75, 0.45);
+      margin-top: 15px;
+      margin-bottom: 13px;
+      background: linear-gradient(180deg, rgba(50, 39, 20, 0.94) 0%, rgba(21, 19, 27, 0.97) 48%, rgba(24, 17, 36, 0.99) 100%);
+      border: 1px solid rgba(226, 180, 75, 0.38);
       box-shadow:
-        0 0 20px rgba(124, 58, 237, 0.18),
-        inset 0 1px 0 rgba(229, 184, 75, 0.22);
+        0 0 22px rgba(126, 58, 242, 0.20),
+        inset 0 1px 14px rgba(229, 184, 75, 0.12);
     }
 
     #${VIEW_ID} .gf-plan-eksklusif::before {
@@ -174,7 +178,7 @@
       inset: -1px;
       border-radius: inherit;
       padding: 1.4px;
-      background: linear-gradient(180deg, #e5b84b 0%, #c89632 45%, #7c3aed 100%);
+      background: linear-gradient(180deg, #e5b84b 0%, #c89632 42%, #7e3af2 100%);
       -webkit-mask:
         linear-gradient(#fff 0 0) content-box,
         linear-gradient(#fff 0 0);
@@ -183,7 +187,7 @@
       pointer-events: none;
     }
 
-    /* Pill Badge Atas Kartu (Teks Utuh Tanpa Terpotong ...) */
+    /* Badge Atas Kartu */
     #${VIEW_ID} .gf-plan-chip {
       position: absolute;
       top: -9px;
@@ -191,9 +195,9 @@
       transform: translateX(-50%);
       padding: 2px 6px;
       border-radius: 999px;
-      font-size: clamp(6px, 1.72vw, 9.5px);
+      font-size: clamp(5.6px, 1.58vw, 9.5px);
       font-weight: 800;
-      letter-spacing: 0;
+      letter-spacing: -0.01em;
       line-height: 1.25;
       white-space: nowrap;
       text-align: center;
@@ -203,27 +207,28 @@
       #${VIEW_ID} .gf-plan-chip {
         top: -11px;
         padding: 3px 12px;
+        letter-spacing: 0.02em;
       }
     }
 
     #${VIEW_ID} .gf-chip-neutral {
-      background: #25313d;
-      color: #cbd5e1;
-      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: #2a3441;
+      color: #dbe4ee;
+      border: 1px solid rgba(148, 163, 184, 0.30);
     }
 
     #${VIEW_ID} .gf-chip-pro {
-      background: #2ce68a;
-      color: #03170d;
-      box-shadow: 0 2px 10px rgba(44, 230, 138, 0.4);
+      background: #34f295;
+      color: #042113;
+      box-shadow: 0 2px 10px rgba(52, 242, 149, 0.38);
     }
 
     #${VIEW_ID} .gf-chip-eksklusif {
-      background: linear-gradient(90deg, #e6b94c, #c8962e);
-      color: #1b1203;
+      background: linear-gradient(90deg, #e7bc56, #cfa038);
+      color: #1e1404;
     }
 
-    /* Nama Paket & Tagline */
+    /* Header Kartu */
     #${VIEW_ID} .gf-plan-header {
       text-align: center;
       margin-top: 2px;
@@ -239,7 +244,7 @@
     }
 
     #${VIEW_ID} .gf-plan-pro .gf-plan-name {
-      color: #34f596;
+      color: #45f7a0;
       font-size: clamp(0.95rem, 3.9vw, 1.38rem);
     }
 
@@ -250,17 +255,17 @@
     #${VIEW_ID} .gf-plan-tagline {
       margin: 2px 0 0;
       font-size: clamp(0.54rem, 2.1vw, 0.76rem);
-      color: #94a3b8;
+      color: #9eb0c2;
       line-height: 1.25;
     }
 
     #${VIEW_ID} .gf-plan-pro .gf-plan-tagline {
-      color: #6ee7b7;
+      color: #78e8b5;
       font-weight: 600;
     }
 
     #${VIEW_ID} .gf-plan-eksklusif .gf-plan-tagline {
-      color: #b8a57e;
+      color: #c2ae83;
     }
 
     /* Kotak Harga & USDT */
@@ -268,8 +273,16 @@
       text-align: center;
       margin: 8px 0;
       padding-bottom: 8px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
       font-variant-numeric: tabular-nums;
+    }
+
+    #${VIEW_ID} .gf-plan-pro .gf-plan-price-box {
+      border-bottom-color: rgba(56, 242, 151, 0.22);
+    }
+
+    #${VIEW_ID} .gf-plan-eksklusif .gf-plan-price-box {
+      border-bottom-color: rgba(229, 184, 75, 0.20);
     }
 
     @media (min-width: 640px) {
@@ -297,7 +310,7 @@
     #${VIEW_ID} .gf-plan-price span {
       font-size: clamp(0.54rem, 2.1vw, 0.85rem);
       font-weight: 500;
-      color: #94a3b8;
+      color: #9eb0c2;
     }
 
     #${VIEW_ID} .gf-plan-usdt {
@@ -308,17 +321,17 @@
     }
 
     #${VIEW_ID} .gf-plan-pro .gf-plan-usdt {
-      color: #34d399;
+      color: #46df98;
     }
 
     #${VIEW_ID} .gf-plan-eksklusif .gf-plan-usdt {
       color: #c7a458;
     }
 
-    /* Daftar Fitur (Proporsi Rapi & Seimbang Seperti Desain Referensi) */
+    /* Daftar Fitur */
     #${VIEW_ID} .gf-feature-list {
       list-style: none;
-      margin: 0 0 11px;
+      margin: 0 0 12px;
       padding: 0;
       display: flex;
       flex-direction: column;
@@ -338,7 +351,7 @@
       gap: 4px;
       font-size: clamp(0.56rem, 2.25vw, 0.81rem);
       line-height: 1.32;
-      color: #e2e8f0;
+      color: #e4ebf2;
       word-break: break-word;
     }
 
@@ -350,34 +363,37 @@
     }
 
     #${VIEW_ID} .gf-feature-list li.is-locked {
-      color: #94a3b8;
+      color: #9eb0c2;
     }
 
     #${VIEW_ID} .gf-ico-check {
-      color: #2ce68a;
+      color: #38f297;
       font-weight: 800;
       flex-shrink: 0;
       line-height: 1.25;
     }
 
     #${VIEW_ID} .gf-plan-pemula .gf-ico-check {
-      color: #64748b;
+      color: #a69677;
     }
 
     #${VIEW_ID} .gf-plan-eksklusif .gf-ico-check {
       color: #e5b84b;
     }
 
-    #${VIEW_ID} .gf-ico-lock {
-      font-size: clamp(0.54rem, 2.1vw, 0.78rem);
+    #${VIEW_ID} .gf-ico-lock-svg {
+      width: clamp(9px, 2.4vw, 12px);
+      height: clamp(9px, 2.4vw, 12px);
+      margin-top: 1px;
+      color: #94a3b8;
       flex-shrink: 0;
-      line-height: 1.25;
     }
 
-    /* Tombol CTA Bawah Kartu */
+    /* Tombol CTA Bawah Kartu (Selalu Sejajar di Dasar Kartu) */
     #${VIEW_ID} .gf-btn {
       width: 100%;
-      min-height: 32px;
+      margin-top: auto;
+      min-height: 31px;
       padding: 6px 6px;
       border-radius: 8px;
       border: 1px solid transparent;
@@ -402,31 +418,31 @@
     }
 
     #${VIEW_ID} .gf-btn-pemula {
-      background: #1b2530;
+      background: #202a36;
       border-color: rgba(148, 163, 184, 0.28);
-      color: #f8fafc;
+      color: #f1f5f9;
     }
 
     #${VIEW_ID} .gf-btn-pro {
-      background: linear-gradient(180deg, #34f596 0%, #12b972 100%);
-      color: #03160d;
-      box-shadow: 0 4px 16px rgba(44, 230, 138, 0.35);
+      background: linear-gradient(180deg, #43f59d 0%, #22c579 100%);
+      color: #041f12;
+      box-shadow: 0 4px 16px rgba(46, 235, 145, 0.34);
     }
 
     #${VIEW_ID} .gf-btn-eksklusif {
-      background: linear-gradient(180deg, #e2b44b 0%, #b88827 100%);
-      color: #171002;
-      box-shadow: 0 4px 14px rgba(226, 180, 75, 0.25);
+      background: linear-gradient(180deg, #dfb14b 0%, #bd8d2c 100%);
+      color: #1a1103;
+      box-shadow: 0 4px 14px rgba(226, 180, 75, 0.24);
     }
 
-    /* Panel Bawah: Sistem Pembayaran Mandiri (Rapat Penuh Kiri-Kanan) */
+    /* Panel Bawah: Sistem Pembayaran Mandiri */
     #${VIEW_ID} .gf-payment-banner {
       width: 100%;
-      margin-top: 14px;
-      padding: 16px 12px;
+      margin-top: 12px;
+      padding: 14px 12px;
       border-radius: 16px;
-      background: linear-gradient(180deg, rgba(18, 26, 34, 0.94) 0%, rgba(12, 18, 24, 0.98) 100%);
-      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: linear-gradient(180deg, rgba(20, 29, 38, 0.94) 0%, rgba(13, 19, 26, 0.98) 100%);
+      border: 1px solid rgba(135, 155, 180, 0.24);
       text-align: center;
     }
 
@@ -435,21 +451,21 @@
       font-size: clamp(0.84rem, 3.4vw, 1.05rem);
       font-weight: 800;
       letter-spacing: 0.04em;
-      color: #f8fafc;
+      color: #ffffff;
     }
 
     #${VIEW_ID} .gf-payment-sub {
       margin: 4px 0 0;
-      font-size: clamp(0.66rem, 2.7vw, 0.8rem);
-      color: #94a3b8;
+      font-size: clamp(0.65rem, 2.65vw, 0.8rem);
+      color: #9eb0c2;
     }
 
     #${VIEW_ID} .gf-stack-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 6px;
-      max-width: 420px;
-      margin: 14px auto 12px;
+      max-width: 390px;
+      margin: 12px auto 10px;
     }
 
     #${VIEW_ID} .gf-stack-item {
@@ -458,63 +474,57 @@
       align-items: center;
       gap: 5px;
       font-size: clamp(0.62rem, 2.5vw, 0.74rem);
-      color: #94a3b8;
+      color: #9eb0c2;
       font-weight: 600;
     }
 
-    #${VIEW_ID} .gf-stack-icon {
+    #${VIEW_ID} .gf-stack-glyph {
       position: relative;
-      display: grid;
-      place-items: center;
-      width: 42px;
-      height: 42px;
-      border-radius: 11px;
-      background: rgba(24, 34, 44, 0.9);
-      border: 1px solid rgba(148, 163, 184, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
     }
 
-    #${VIEW_ID} .gf-ico-js {
+    #${VIEW_ID} .gf-glyph-js {
+      border-radius: 6px;
       background: #f7df1e;
-      border-color: #f7df1e;
       color: #111827;
       font-weight: 900;
-      font-size: 0.92rem;
-      align-items: end;
-      justify-items: end;
-      padding: 0 5px 3px 0;
+      font-size: 0.96rem;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 0 4px 2px 0;
+      line-height: 1;
     }
 
-    #${VIEW_ID} .gf-ico-chain {
-      color: #94a3b8;
+    #${VIEW_ID} .gf-glyph-chain {
+      color: #8fa3b8;
     }
 
-    #${VIEW_ID} .gf-ico-usdt {
-      background: rgba(38, 161, 123, 0.16);
-      border-color: rgba(38, 161, 123, 0.45);
+    #${VIEW_ID} .gf-glyph-usdt {
       color: #26a17b;
-    }
-
-    #${VIEW_ID} .gf-usdt-symbol {
-      font-size: 1.2rem;
-      font-weight: 900;
     }
 
     #${VIEW_ID} .gf-bep-tag {
       position: absolute;
-      bottom: -5px;
-      padding: 1px 5px;
+      right: -6px;
+      bottom: -3px;
+      padding: 1px 4px;
       border-radius: 999px;
       background: #f3ba2f;
       color: #141103;
-      font-size: 0.52rem;
+      font-size: 0.48rem;
       font-weight: 900;
+      line-height: 1.1;
     }
 
     #${VIEW_ID} .gf-payment-note {
       margin: 0;
-      font-size: clamp(0.64rem, 2.6vw, 0.76rem);
-      line-height: 1.45;
-      color: #94a3b8;
+      font-size: clamp(0.63rem, 2.55vw, 0.76rem);
+      line-height: 1.4;
+      color: #9eb0c2;
     }
 
     /* Toast Notifikasi Pilihan Paket */
@@ -528,7 +538,7 @@
       padding: 11px 14px;
       border-radius: 12px;
       background: rgba(12, 20, 26, 0.97);
-      border: 1px solid #2ce68a;
+      border: 1px solid #34f295;
       color: #f3f7fa;
       font-size: 0.8rem;
       text-align: center;
@@ -582,7 +592,9 @@
               <span>Hanya Slot Komoditi (1 pair)</span>
             </li>
             <li class="is-locked">
-              <span class="gf-ico-lock" aria-hidden="true">🔒</span>
+              <svg class="gf-ico-lock-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zm-7-2a2 2 0 1 1 4 0v2h-4V7z"/>
+              </svg>
               <span>News, Kalender, Kalkulator, AI Scanner &amp; SNR/SND terkunci</span>
             </li>
             <li class="is-included">
@@ -706,8 +718,8 @@
 
         <div class="gf-stack-grid">
           <div class="gf-stack-item">
-            <div class="gf-stack-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="24" height="24">
+            <div class="gf-stack-glyph" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="30" height="30">
                 <path fill="#3776ab" d="M11.9 2C7.8 2 8.1 3.8 8.1 3.8v1.9h4v.6H6.5S3.8 6 3.8 10.1c0 4.1 2.4 4 2.4 4h1.4v-1.9s-.1-2.4 2.3-2.4h4s2.2.1 2.2-2.1V4.1S16.4 2 11.9 2zm-2.2 1.2c.4 0 .7.3.7.7s-.3.7-.7.7-.7-.3-.7-.7.3-.7.7-.7z"/>
                 <path fill="#ffd43b" d="M12.1 22c4.1 0 3.8-1.8 3.8-1.8v-1.9h-4v-.6h5.6s2.7.3 2.7-3.8c0-4.1-2.4-4-2.4-4h-1.4v1.9s.1 2.4-2.3 2.4h-4s-2.2-.1-2.2 2.1v3.6S7.6 22 12.1 22zm2.2-1.2c-.4 0-.7-.3-.7-.7s.3-.7.7-.7.7.3.7.7-.3.7-.7.7z"/>
               </svg>
@@ -716,13 +728,13 @@
           </div>
 
           <div class="gf-stack-item">
-            <div class="gf-stack-icon gf-ico-js" aria-hidden="true">JS</div>
+            <div class="gf-stack-glyph gf-glyph-js" aria-hidden="true">JS</div>
             <span>JavaScript</span>
           </div>
 
           <div class="gf-stack-item">
-            <div class="gf-stack-icon gf-ico-chain" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9">
+            <div class="gf-stack-glyph gf-glyph-chain" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
                 <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
                 <line x1="12" y1="22.08" x2="12" y2="12"/>
@@ -732,8 +744,11 @@
           </div>
 
           <div class="gf-stack-item">
-            <div class="gf-stack-icon gf-ico-usdt" aria-hidden="true">
-              <span class="gf-usdt-symbol">₮</span>
+            <div class="gf-stack-glyph gf-glyph-usdt" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="30" height="30">
+                <path fill="#26a17b" d="M12 2L4 5.5v6.2c0 5.1 3.4 9.8 8 10.8 4.6-1 8-5.7 8-10.8V5.5L12 2z"/>
+                <path fill="#ffffff" d="M13.2 10.6V9.2h3.4V7.3H7.4v1.9h3.4v1.4c-2.5.1-4.3.6-4.3 1.2s1.8 1.1 4.3 1.2v4.3h2.4v-4.3c2.5-.1 4.3-.6 4.3-1.2s-1.8-1.1-4.3-1.2zm-1.2 1.9c-2.1 0-3.6-.3-3.6-.7s1.5-.7 3.6-.7 3.6.3 3.6.7-1.5.7-3.6.7z"/>
+              </svg>
               <span class="gf-bep-tag">BEP20</span>
             </div>
             <span>USDT BEP20</span>
@@ -780,10 +795,10 @@
   }
 
   function bindSectionEvents(sec) {
-    if (!sec || sec.dataset.gfPaketBound === "1") return;
-    sec.dataset.gfPaketBound = "1";
-
+    if (!sec) return;
     sec.querySelectorAll("[data-gf-select]").forEach((btn) => {
+      if (btn.dataset.gfBound === "1") return;
+      btn.dataset.gfBound = "1";
       btn.addEventListener("click", () => {
         const key = btn.getAttribute("data-gf-select");
         const selected = PAKET_CATALOG[key];
@@ -823,10 +838,7 @@
       targetHost.appendChild(sec);
     }
 
-    if (!sec.querySelector("#gfPricingGrid")) {
-      sec.innerHTML = PAKET_MARKUP;
-    }
-
+    sec.innerHTML = PAKET_MARKUP;
     bindSectionEvents(sec);
     return sec;
   }
