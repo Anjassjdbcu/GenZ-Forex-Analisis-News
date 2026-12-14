@@ -116,7 +116,7 @@
       }
     }
 
-    /* Base Card + Composite-Only Tactile Scale */
+    /* Base Card + Tactile Scale */
     #${VIEW_ID} .gf-plan-card {
       position: relative;
       display: flex;
@@ -139,7 +139,7 @@
       }
     }
 
-    /* 1. KARTU PEMULA (Kiri - Sejajar dengan Eksklusif) */
+    /* 1. KARTU PEMULA */
     #${VIEW_ID} .gf-plan-pemula {
       margin-top: 15px;
       margin-bottom: 13px;
@@ -148,7 +148,7 @@
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
     }
 
-    /* 2. KARTU PRO (Tengah - Emerald Glowing & Lebih Tinggi Atas-Bawah) */
+    /* 2. KARTU PRO */
     #${VIEW_ID} .gf-plan-pro {
       margin-top: 0;
       margin-bottom: 0;
@@ -170,7 +170,7 @@
       }
     }
 
-    /* 3. KARTU EKSKLUSIF (Kanan - Dual-Tone Emas ke Ungu, Sejajar Pemula) */
+    /* 3. KARTU EKSKLUSIF */
     #${VIEW_ID} .gf-plan-eksklusif {
       margin-top: 15px;
       margin-bottom: 13px;
@@ -202,11 +202,11 @@
       top: -9px;
       left: 50%;
       transform: translateX(-50%);
-      padding: 2px 6px;
+      padding: 2px 7px;
       border-radius: 999px;
-      font-size: clamp(5.6px, 1.58vw, 9.5px);
+      font-size: clamp(6px, 1.72vw, 9.5px);
       font-weight: 800;
-      letter-spacing: -0.01em;
+      letter-spacing: 0.01em;
       line-height: 1.25;
       white-space: nowrap;
       text-align: center;
@@ -398,7 +398,7 @@
       flex-shrink: 0;
     }
 
-    /* Tombol CTA Bawah Kartu (Tactile Press Scale 120ms) */
+    /* Tombol CTA Bawah Kartu */
     #${VIEW_ID} .gf-btn {
       width: 100%;
       margin-top: auto;
@@ -447,7 +447,7 @@
       box-shadow: 0 4px 14px rgba(226, 180, 75, 0.24);
     }
 
-    /* Panel Bawah: Sistem Pembayaran Mandiri */
+    /* Panel Bawah: Sistem Blockchain */
     #${VIEW_ID} .gf-payment-banner {
       width: 100%;
       margin-top: 12px;
@@ -536,11 +536,11 @@
     #${VIEW_ID} .gf-payment-note {
       margin: 0;
       font-size: clamp(0.63rem, 2.55vw, 0.76rem);
-      line-height: 1.4;
+      line-height: 1.42;
       color: #9eb0c2;
     }
 
-    /* Toast Notifikasi Pilihan Paket (Scale-In di Atas Ruang Aman #liquidDock) */
+    /* Toast Notifikasi Pilihan Paket */
     .gf-paket-toast {
       position: fixed;
       left: 50%;
@@ -598,7 +598,7 @@
 
           <div class="gf-plan-price-box">
             <div class="gf-plan-price">Rp 30K <span>/ bln</span></div>
-            <div class="gf-plan-usdt">(~1.64 USDT)</div>
+            <div class="gf-plan-usdt">~1.64 USDT</div>
           </div>
 
           <ul class="gf-feature-list">
@@ -608,11 +608,11 @@
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>Sinyal Buy saja (tanpa harga, SL, TP)</span>
+              <span>Sinyal Buy saja, tanpa harga, SL &amp; TP</span>
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>Hanya Slot Komoditi (1 pair)</span>
+              <span>Hanya Slot Komoditi 1 pair</span>
             </li>
             <li class="is-locked">
               <svg class="gf-ico-lock-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -633,7 +633,7 @@
 
         <!-- 2. PAKET PRO -->
         <article class="gf-plan-card gf-plan-pro" data-gf-card="pro">
-          <span class="gf-plan-chip gf-chip-pro">PALING POPULER • REKOMENDASI AI</span>
+          <span class="gf-plan-chip gf-chip-pro">PALING POPULER</span>
           <div class="gf-plan-header">
             <h2 class="gf-plan-name">PRO</h2>
             <p class="gf-plan-tagline">AI SCANNER UNLOCKED</p>
@@ -641,7 +641,7 @@
 
           <div class="gf-plan-price-box">
             <div class="gf-plan-price">Rp 300K <span>/ bln</span></div>
-            <div class="gf-plan-usdt">(~16.30 USDT)</div>
+            <div class="gf-plan-usdt">~16.30 USDT</div>
           </div>
 
           <ul class="gf-feature-list">
@@ -686,7 +686,7 @@
 
         <!-- 3. PAKET EKSKLUSIF -->
         <article class="gf-plan-card gf-plan-eksklusif" data-gf-card="eksklusif">
-          <span class="gf-plan-chip gf-chip-eksklusif">LENGKAP • PRO LEVEL</span>
+          <span class="gf-plan-chip gf-chip-eksklusif">LENGKAP • EKSLUSIF</span>
           <div class="gf-plan-header">
             <h2 class="gf-plan-name">EKSKLUSIF</h2>
             <p class="gf-plan-tagline">Premium dual-tone</p>
@@ -694,13 +694,13 @@
 
           <div class="gf-plan-price-box">
             <div class="gf-plan-price">Rp 550K <span>/ bln</span></div>
-            <div class="gf-plan-usdt">(~29.88 USDT)</div>
+            <div class="gf-plan-usdt">~29.88 USDT</div>
           </div>
 
           <ul class="gf-feature-list">
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>News super real-time (12 sumber)</span>
+              <span>News super real-time 12 sumber</span>
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
@@ -708,19 +708,19 @@
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>Sinyal adaptif (TP:SL 1:1, pips, scalping)</span>
+              <span>Sinyal adaptif 1:1 Pips TP &amp; SL, Scalping</span>
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>Indikator FVG, SNR, SND, OB, BOS, CHoCH</span>
+              <span>Indikator otomatis FVG, SNR, SND, OB, BOS CHoCH di chart</span>
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>Semua slot 1-11 terbuka</span>
+              <span>All pair</span>
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>Ringkasan AS (NFP, CPI, FOMC, FedWatch)</span>
+              <span>Ringkasan AS: NFP, CPI, FOMC, FedWatch</span>
             </li>
             <li class="is-included">
               <span class="gf-ico-check" aria-hidden="true">✓</span>
@@ -734,10 +734,10 @@
         </article>
       </div>
 
-      <!-- Panel Bawah: Sistem Pembayaran Mandiri -->
-      <section class="gf-payment-banner" aria-label="Sistem Pembayaran Mandiri">
-        <h3 class="gf-payment-title">SISTEM PEMBAYARAN MANDIRI</h3>
-        <p class="gf-payment-sub">Blockchain + Python + JavaScript • USDT (BEP20 / BNB Smart Chain)</p>
+      <!-- Panel Bawah: Sistem Blockchain -->
+      <section class="gf-payment-banner" aria-label="Sistem Blockchain">
+        <h3 class="gf-payment-title">SISTEM BLOCKCHAIN</h3>
+        <p class="gf-payment-sub">Blockchain + Python + JavaScript • USDT BEP20 / BNB Smart Chain</p>
 
         <div class="gf-stack-grid">
           <div class="gf-stack-item">
@@ -779,7 +779,7 @@
         </div>
 
         <p class="gf-payment-note">
-          Verifikasi on-chain oleh Python &amp; JavaScript • Wallet BEP20 (Rabby Wallet) &amp; cadangan BNB untuk kirim keluar
+          Pembayaran On-chain yang sudah terintergrasi oleh python + javascript dan di baca oleh Blockchain BEP20 per transaksi transparan aman &amp; Cepat 1x click
         </p>
       </section>
     </div>
@@ -911,7 +911,7 @@
         }
 
         showPaketToast(
-          `Paket ${selected.nama} (${selected.hargaLabel} • ~${selected.usdtAmount.toFixed(2)} USDT BEP20) dipilih. Sistem pembayaran siap disambungkan.`
+          `Paket ${selected.nama} • ${selected.hargaLabel} • ~${selected.usdtAmount.toFixed(2)} USDT BEP20 dipilih. Sistem pembayaran siap disambungkan.`
         );
       });
     });
