@@ -974,3 +974,813 @@
 })();
 
 })();
+
+/* === GFXC_PEPPERSTONE_LIVE_CHART_ENGINE_V1_START === */
+(() => {
+  "use strict";
+
+  if (window.__GFXC_PEPPERSTONE_ENGINE_LOADED__) return;
+  window.__GFXC_PEPPERSTONE_ENGINE_LOADED__ = true;
+
+  const SB_URL = "https://hirlvprzhpdypjuzfsta.supabase.co";
+  const SB_ANON = "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T";
+  const FUNCTION_URL = `${SB_URL}/functions/v1/pepperstone-chart`;
+  const ENGINE_STYLE_ID = "gfxc-pepperstone-live-chart-style";
+
+  const CACHE_TTL_MS = {
+    M1: 6000,
+    M5: 12000,
+    M15: 20000,
+    M30: 25000,
+    H1: 35000,
+    H4: 60000,
+    D1: 120000,
+  };
+
+  const candleCache = new Map();
+  const inflightRequests = new Map();
+  const slotControllers = new Map();
+
+  function injectStyles() {
+    if (document.getElementById(ENGINE_STYLE_ID)) return;
+    const style = document.createElement("style");
+    style.id = ENGINE_STYLE_ID;
+    style.textContent = `
+      .gfxc-chart-receptacle.gfxc-ps-mounted {
+        padding: 0 !important;
+        overflow: hidden !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: stretch !important;
+        align-items: stretch !important;
+        border-style: solid !important;
+        border-color: rgba(16, 185, 129, 0.28) !important;
+        background: linear-gradient(180deg, rgba(10, 15, 26, 0.96) 0%, rgba(7, 11, 19, 0.99) 100%) !important;
+        min-height: 315px !important;
+        position: relative !important;
+        touch-action: pan-y;
+      }
+      .gfxc-ps-hud {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 8px 10px 6px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+        background: rgba(15, 23, 42, 0.72);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 11px;
+        z-index: 2;
+      }
+      .gfxc-ps-hud-left, .gfxc-ps-hud-right {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .gfxc-ps-live-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: #10b981;
+        box-shadow: 0 0 8px #10b981;
+        display: inline-block;
+        flex-shrink: 0;
+      }
+      .gfxc-ps-live-dot.is-loading {
+        background: #f59e0b;
+        box-shadow: 0 0 8px #f59e0b;
+      }
+      .gfxc-ps-live-dot.is-error {
+        background: #ef4444;
+        box-shadow: 0 0 8px #ef4444;
+      }
+      .gfxc-ps-sym {
+        font-weight: 700;
+        color: #f8fafc;
+        letter-spacing: 0.02em;
+      }
+      .gfxc-ps-tf {
+        padding: 1px 5px;
+        border-radius: 4px;
+        background: rgba(56, 189, 248, 0.16);
+        color: #38bdf8;
+        font-weight: 700;
+        font-size: 10px;
+      }
+      .gfxc-ps-price {
+        font-weight: 800;
+        font-size: 12px;
+        color: #f8fafc;
+        padding: 1px 6px;
+        border-radius: 4px;
+        transition: background-color 0.25s ease, color 0.25s ease;
+      }
+      .gfxc-ps-price.tick-up {
+        background: rgba(16, 185, 129, 0.24);
+        color: #34d399;
+      }
+      .gfxc-ps-price.tick-down {
+        background: rgba(239, 68, 68, 0.24);
+        color: #f87171;
+      }
+      .gfxc-ps-chg {
+        font-size: 10px;
+        font-weight: 700;
+      }
+      .gfxc-ps-chg.up { color: #34d399; }
+      .gfxc-ps-chg.down { color: #f87171; }
+      .gfxc-ps-ohlc {
+        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 10px;
+        color: #94a3b8;
+        padding-top: 2px;
+      }
+      .gfxc-ps-ohlc b {
+        color: #e2e8f0;
+        font-weight: 600;
+      }
+      .gfxc-ps-btn {
+        appearance: none;
+        border: 1px solid rgba(148, 163, 184, 0.24);
+        background: rgba(30, 41, 59, 0.8);
+        color: #cbd5e1;
+        border-radius: 5px;
+        padding: 2px 6px;
+        font-size: 10px;
+        font-weight: 700;
+        cursor: pointer;
+        line-height: 1.3;
+      }
+      .gfxc-ps-btn.is-active {
+        border-color: rgba(56, 189, 248, 0.6);
+        background: rgba(14, 165, 233, 0.2);
+        color: #7dd3fc;
+      }
+      .gfxc-ps-canvas-wrap {
+        position: relative;
+        flex: 1 1 auto;
+        width: 100%;
+        min-height: 255px;
+      }
+      .gfxc-ps-canvas {
+        display: block;
+        width: 100%;
+        height: 255px;
+        cursor: crosshair;
+      }
+      .gfxc-ps-overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 16px;
+        text-align: center;
+        background: rgba(7, 11, 19, 0.78);
+        color: #cbd5e1;
+        font-size: 12px;
+        z-index: 3;
+      }
+      .gfxc-ps-overlay.is-hidden {
+        display: none;
+      }
+      .gfxc-ps-retry {
+        border: 1px solid rgba(16, 185, 129, 0.5);
+        background: rgba(16, 185, 129, 0.16);
+        color: #6ee7b7;
+        border-radius: 6px;
+        padding: 5px 12px;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function formatPrice(val, digits) {
+    if (!Number.isFinite(val)) return "-";
+    const d = Number.isFinite(digits) ? Math.min(Math.max(digits, 0), 8) : 2;
+    return val.toLocaleString("en-US", {
+      minimumFractionDigits: d,
+      maximumFractionDigits: d,
+    });
+  }
+
+  function formatCandleTime(unixSec, timeframe) {
+    const dt = new Date(unixSec * 1000);
+    const pad = (n) => String(n).padStart(2, "0");
+    const day = pad(dt.getDate());
+    const mon = pad(dt.getMonth() + 1);
+    const hr = pad(dt.getHours());
+    const min = pad(dt.getMinutes());
+    if (timeframe === "D1") return `${day}/${mon}`;
+    return `${day}/${mon} ${hr}:${min}`;
+  }
+
+  function computeEMA(candles, period) {
+    const out = new Array(candles.length).fill(null);
+    if (candles.length < period) return out;
+    const k = 2 / (period + 1);
+    let sum = 0;
+    for (let i = 0; i < period; i++) sum += candles[i].close;
+    let ema = sum / period;
+    out[period - 1] = ema;
+    for (let i = period; i < candles.length; i++) {
+      ema = candles[i].close * k + ema * (1 - k);
+      out[i] = ema;
+    }
+    return out;
+  }
+
+  async function fetchPepperstoneCandles(symbol, timeframe, count = 140, forceRefresh = false) {
+    const cleanSym = String(symbol || "BTC/USD").trim();
+    const cleanTf = String(timeframe || "H1").trim().toUpperCase();
+    const cacheKey = `${cleanSym}__${cleanTf}`;
+    const ttl = CACHE_TTL_MS[cleanTf] || 25000;
+
+    const cached = candleCache.get(cacheKey);
+    if (!forceRefresh && cached && Date.now() - cached.fetchedAt < ttl) {
+      return cached.data;
+    }
+
+    if (inflightRequests.has(cacheKey)) {
+      return await inflightRequests.get(cacheKey);
+    }
+
+    const reqPromise = (async () => {
+      const url = `${FUNCTION_URL}?symbol=${encodeURIComponent(cleanSym)}&timeframe=${encodeURIComponent(cleanTf)}&count=${count}`;
+      const res = await fetch(url, {
+        method: "GET",
+        headers: {
+          apikey: SB_ANON,
+          "Content-Type": "application/json",
+        },
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.ok || !Array.isArray(json.candles)) {
+        throw new Error(json.message || `Gagal memuat data ${cleanSym} (${res.status})`);
+      }
+      candleCache.set(cacheKey, { fetchedAt: Date.now(), data: json });
+      return json;
+    })();
+
+    inflightRequests.set(cacheKey, reqPromise);
+    try {
+      return await reqPromise;
+    } finally {
+      inflightRequests.delete(cacheKey);
+    }
+  }
+
+  function updateGlobalScannerStatus(isLive, symbol, timeframe) {
+    const pills = document.querySelectorAll(".gfxc-scanner-pill");
+    pills.forEach((pill) => {
+      if (isLive) {
+        pill.textContent = "PEPPERSTONE • LIVE";
+        pill.style.borderColor = "rgba(16, 185, 129, 0.55)";
+        pill.style.color = "#34d399";
+      }
+    });
+    if (symbol && timeframe) {
+      const activeTags = document.querySelectorAll(".gfxc-chart-slide.is-active .gfxc-receptacle-tag");
+      activeTags.forEach((t) => {
+        t.textContent = `PEPPERSTONE • ${symbol} • ${timeframe}`;
+      });
+    }
+  }
+
+  function createSlotController(slotEl) {
+    const state = {
+      symbol: slotEl.getAttribute("data-symbol") || "BTC/USD",
+      timeframe: (slotEl.getAttribute("data-timeframe") || "H1").toUpperCase(),
+      visibleCount: 64,
+      showEma: true,
+      hoverIndex: -1,
+      payload: null,
+      lastClose: null,
+      isVisible: false,
+      timer: null,
+    };
+
+    slotEl.classList.add("gfxc-ps-mounted");
+    slotEl.innerHTML = `
+      <div class="gfxc-ps-hud">
+        <div class="gfxc-ps-hud-left">
+          <span class="gfxc-ps-live-dot is-loading" data-role="dot"></span>
+          <span class="gfxc-ps-sym" data-role="sym">${state.symbol}</span>
+          <span class="gfxc-ps-tf" data-role="tf">${state.timeframe}</span>
+          <span class="gfxc-ps-price" data-role="price">--</span>
+          <span class="gfxc-ps-chg" data-role="chg"></span>
+        </div>
+        <div class="gfxc-ps-hud-right">
+          <button type="button" class="gfxc-ps-btn is-active" data-act="ema" title="Toggle EMA 20/50">EMA</button>
+          <button type="button" class="gfxc-ps-btn" data-act="zoom-in" title="Perbesar Candle">+</button>
+          <button type="button" class="gfxc-ps-btn" data-act="zoom-out" title="Perkecil Candle">-</button>
+          <button type="button" class="gfxc-ps-btn" data-act="refresh" title="Segarkan Harga">↻</button>
+        </div>
+        <div class="gfxc-ps-ohlc" data-role="ohlc">
+          <span>Menghubungkan ke server Pepperstone Live...</span>
+        </div>
+      </div>
+      <div class="gfxc-ps-canvas-wrap">
+        <canvas class="gfxc-ps-canvas"></canvas>
+        <div class="gfxc-ps-overlay" data-role="overlay">
+          <div data-role="overlay-msg">Menarik candlestick real-time ${state.symbol} (${state.timeframe})...</div>
+          <button type="button" class="gfxc-ps-retry" data-act="retry" style="display:none;">Muat Ulang</button>
+        </div>
+      </div>
+    `;
+
+    const dotEl = slotEl.querySelector('[data-role="dot"]');
+    const symEl = slotEl.querySelector('[data-role="sym"]');
+    const tfEl = slotEl.querySelector('[data-role="tf"]');
+    const priceEl = slotEl.querySelector('[data-role="price"]');
+    const chgEl = slotEl.querySelector('[data-role="chg"]');
+    const ohlcEl = slotEl.querySelector('[data-role="ohlc"]');
+    const overlayEl = slotEl.querySelector('[data-role="overlay"]');
+    const overlayMsgEl = slotEl.querySelector('[data-role="overlay-msg"]');
+    const retryBtnEl = slotEl.querySelector('[data-act="retry"]');
+    const canvas = slotEl.querySelector("canvas");
+    const ctx = canvas.getContext("2d");
+
+    function updateOhlcBar(candle, digits, timeframe) {
+      if (!candle) return;
+      const isUp = candle.close >= candle.open;
+      const col = isUp ? "#34d399" : "#f87171";
+      ohlcEl.innerHTML = `
+        <span><b>${formatCandleTime(candle.time, timeframe)}</b></span>
+        <span>O:<b>${formatPrice(candle.open, digits)}</b></span>
+        <span>H:<b>${formatPrice(candle.high, digits)}</b></span>
+        <span>L:<b>${formatPrice(candle.low, digits)}</b></span>
+        <span>C:<b style="color:${col}">${formatPrice(candle.close, digits)}</b></span>
+      `;
+    }
+
+    function drawChart() {
+      const payload = state.payload;
+      if (!payload || !Array.isArray(payload.candles) || payload.candles.length === 0) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      const width = Math.max(Math.floor(rect.width), 260);
+      const height = Math.max(Math.floor(rect.height), 240);
+
+      if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, width, height);
+
+      const allCandles = payload.candles;
+      const ema20All = state.showEma ? computeEMA(allCandles, 20) : [];
+      const ema50All = state.showEma ? computeEMA(allCandles, 50) : [];
+
+      const count = Math.min(state.visibleCount, allCandles.length);
+      const startIdx = allCandles.length - count;
+      const candles = allCandles.slice(startIdx);
+      const ema20 = ema20All.slice(startIdx);
+      const ema50 = ema50All.slice(startIdx);
+      const digits = Number.isFinite(payload.digits) ? payload.digits : 2;
+
+      const padTop = 12;
+      const padBottom = 22;
+      const padLeft = 8;
+      const padRight = 64;
+      const plotW = Math.max(width - padLeft - padRight, 80);
+      const plotH = Math.max(height - padTop - padBottom, 80);
+
+      let minP = Infinity;
+      let maxP = -Infinity;
+      let maxVol = 0;
+
+      for (let i = 0; i < candles.length; i++) {
+        const c = candles[i];
+        if (c.low < minP) minP = c.low;
+        if (c.high > maxP) maxP = c.high;
+        if (c.volume > maxVol) maxVol = c.volume;
+        if (state.showEma) {
+          if (ema20[i] !== null && ema20[i] < minP) minP = ema20[i];
+          if (ema20[i] !== null && ema20[i] > maxP) maxP = ema20[i];
+          if (ema50[i] !== null && ema50[i] < minP) minP = ema50[i];
+          if (ema50[i] !== null && ema50[i] > maxP) maxP = ema50[i];
+        }
+      }
+
+      if (!Number.isFinite(minP) || !Number.isFinite(maxP)) {
+        ctx.restore();
+        return;
+      }
+
+      const range = Math.max(maxP - minP, Math.pow(10, -digits) * 4);
+      minP -= range * 0.08;
+      maxP += range * 0.08;
+      const totalRange = maxP - minP;
+
+      const priceToY = (p) => padTop + ((maxP - p) / totalRange) * plotH;
+
+      // Grid horizontal + label harga sumbu Y
+      ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      const gridSteps = 4;
+      for (let g = 0; g <= gridSteps; g++) {
+        const ratio = g / gridSteps;
+        const y = padTop + ratio * plotH;
+        const pVal = maxP - ratio * totalRange;
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.11)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(padLeft + plotW, y);
+        ctx.stroke();
+
+        ctx.fillStyle = "#64748b";
+        ctx.fillText(formatPrice(pVal, digits), padLeft + plotW + 6, y);
+      }
+
+      const stepX = plotW / candles.length;
+      const bodyW = Math.max(Math.min(stepX * 0.66, 12), 2);
+
+      // Volume bars halus di dasar grafik
+      if (maxVol > 0) {
+        const volMaxH = plotH * 0.16;
+        for (let i = 0; i < candles.length; i++) {
+          const c = candles[i];
+          const xCenter = padLeft + (i + 0.5) * stepX;
+          const vH = (c.volume / maxVol) * volMaxH;
+          ctx.fillStyle = c.close >= c.open
+            ? "rgba(16, 185, 129, 0.14)"
+            : "rgba(239, 68, 68, 0.14)";
+          ctx.fillRect(xCenter - bodyW / 2, padTop + plotH - vH, bodyW, vH);
+        }
+      }
+
+      // Candlestick wicks & bodies
+      for (let i = 0; i < candles.length; i++) {
+        const c = candles[i];
+        const xCenter = padLeft + (i + 0.5) * stepX;
+        const isUp = c.close >= c.open;
+        const color = isUp ? "#10b981" : "#ef4444";
+
+        const yHigh = priceToY(c.high);
+        const yLow = priceToY(c.low);
+        const yOpen = priceToY(c.open);
+        const yClose = priceToY(c.close);
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(xCenter, yHigh);
+        ctx.lineTo(xCenter, yLow);
+        ctx.stroke();
+
+        const topY = Math.min(yOpen, yClose);
+        const rectH = Math.max(Math.abs(yClose - yOpen), 1.5);
+        ctx.fillStyle = color;
+        ctx.fillRect(xCenter - bodyW / 2, topY, bodyW, rectH);
+      }
+
+      // Garis EMA 20 & EMA 50
+      if (state.showEma) {
+        const drawLine = (series, strokeColor) => {
+          ctx.strokeStyle = strokeColor;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          let started = false;
+          for (let i = 0; i < series.length; i++) {
+            const v = series[i];
+            if (v === null) continue;
+            const x = padLeft + (i + 0.5) * stepX;
+            const y = priceToY(v);
+            if (!started) {
+              ctx.moveTo(x, y);
+              started = true;
+            } else {
+              ctx.lineTo(x, y);
+            }
+          }
+          ctx.stroke();
+        };
+        drawLine(ema20, "#38bdf8");
+        drawLine(ema50, "#f59e0b");
+      }
+
+      // Label waktu sumbu X
+      ctx.fillStyle = "#64748b";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      const labelEvery = Math.max(Math.floor(candles.length / 4), 1);
+      for (let i = 0; i < candles.length; i += labelEvery) {
+        const x = padLeft + (i + 0.5) * stepX;
+        ctx.fillText(formatCandleTime(candles[i].time, state.timeframe), x, padTop + plotH + 5);
+      }
+
+      // Garis harga terakhir (Live Price Line)
+      const last = candles[candles.length - 1];
+      const lastY = Math.min(Math.max(priceToY(last.close), padTop + 6), padTop + plotH - 6);
+      const isLastUp = last.close >= last.open;
+      const badgeBg = isLastUp ? "#10b981" : "#ef4444";
+
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = badgeBg;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padLeft, lastY);
+      ctx.lineTo(padLeft + plotW, lastY);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = badgeBg;
+      ctx.fillRect(padLeft + plotW + 2, lastY - 8, padRight - 4, 16);
+      ctx.fillStyle = "#041014";
+      ctx.font = "bold 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(formatPrice(last.close, digits), padLeft + plotW + 5, lastY);
+
+      // Crosshair sentuh/hover
+      if (state.hoverIndex >= 0 && state.hoverIndex < candles.length) {
+        const hc = candles[state.hoverIndex];
+        const hx = padLeft + (state.hoverIndex + 0.5) * stepX;
+        const hy = priceToY(hc.close);
+
+        ctx.save();
+        ctx.setLineDash([2, 2]);
+        ctx.strokeStyle = "rgba(226, 232, 240, 0.55)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(hx, padTop);
+        ctx.lineTo(hx, padTop + plotH);
+        ctx.moveTo(padLeft, hy);
+        ctx.lineTo(padLeft + plotW, hy);
+        ctx.stroke();
+        ctx.restore();
+
+        updateOhlcBar(hc, digits, state.timeframe);
+      } else {
+        updateOhlcBar(last, digits, state.timeframe);
+      }
+
+      ctx.restore();
+    }
+
+    async function loadAndRender(forceRefresh = false) {
+      const currentSym = slotEl.getAttribute("data-symbol") || state.symbol;
+      const currentTf = (slotEl.getAttribute("data-timeframe") || state.timeframe).toUpperCase();
+      const changed = currentSym !== state.symbol || currentTf !== state.timeframe;
+
+      state.symbol = currentSym;
+      state.timeframe = currentTf;
+      symEl.textContent = currentSym;
+      tfEl.textContent = currentTf;
+
+      if (changed || !state.payload) {
+        state.hoverIndex = -1;
+        dotEl.className = "gfxc-ps-live-dot is-loading";
+        overlayMsgEl.textContent = `Menarik candlestick Pepperstone ${currentSym} (${currentTf})...`;
+        retryBtnEl.style.display = "none";
+        overlayEl.classList.remove("is-hidden");
+      }
+
+      try {
+        const data = await fetchPepperstoneCandles(currentSym, currentTf, 150, forceRefresh);
+        if ((slotEl.getAttribute("data-symbol") || state.symbol) !== currentSym) return;
+
+        state.payload = data;
+        const candles = data.candles || [];
+        const last = candles[candles.length - 1];
+        const first = candles[0];
+        const digits = Number.isFinite(data.digits) ? data.digits : 2;
+
+        dotEl.className = "gfxc-ps-live-dot";
+        overlayEl.classList.add("is-hidden");
+
+        if (last) {
+          priceEl.textContent = formatPrice(last.close, digits);
+          if (state.lastClose !== null && last.close !== state.lastClose) {
+            const cls = last.close > state.lastClose ? "tick-up" : "tick-down";
+            priceEl.classList.remove("tick-up", "tick-down");
+            void priceEl.offsetWidth;
+            priceEl.classList.add(cls);
+          }
+          state.lastClose = last.close;
+
+          if (first && first.open > 0) {
+            const pct = ((last.close - first.open) / first.open) * 100;
+            const sign = pct >= 0 ? "+" : "";
+            chgEl.textContent = `${sign}${pct.toFixed(2)}%`;
+            chgEl.className = `gfxc-ps-chg ${pct >= 0 ? "up" : "down"}`;
+          }
+        }
+
+        updateGlobalScannerStatus(true, currentSym, currentTf);
+        drawChart();
+      } catch (err) {
+        dotEl.className = "gfxc-ps-live-dot is-error";
+        overlayMsgEl.textContent = err instanceof Error ? err.message : "Gagal memuat data Pepperstone.";
+        retryBtnEl.style.display = "inline-block";
+        overlayEl.classList.remove("is-hidden");
+      }
+    }
+
+    function startPolling() {
+      if (state.timer) return;
+      state.timer = setInterval(() => {
+        if (!document.body.contains(slotEl)) {
+          stopPolling();
+          return;
+        }
+        if (document.visibilityState !== "visible" || !state.isVisible) return;
+        const chartView = document.getElementById("view-chart") || document.querySelector('[data-tab-panel="chart"]');
+        if (chartView && chartView.classList.contains("hidden")) return;
+        loadAndRender(true);
+      }, 4500);
+    }
+
+    function stopPolling() {
+      if (state.timer) {
+        clearInterval(state.timer);
+        state.timer = null;
+      }
+    }
+
+    // Touch & pointer scrubbing
+    function handlePointer(clientX) {
+      if (!state.payload || !Array.isArray(state.payload.candles)) return;
+      const rect = canvas.getBoundingClientRect();
+      const padLeft = 8;
+      const padRight = 64;
+      const plotW = Math.max(rect.width - padLeft - padRight, 80);
+      const relX = clientX - rect.left - padLeft;
+      const count = Math.min(state.visibleCount, state.payload.candles.length);
+      if (relX < 0 || relX > plotW || count <= 0) {
+        state.hoverIndex = -1;
+      } else {
+        state.hoverIndex = Math.min(Math.max(Math.floor((relX / plotW) * count), 0), count - 1);
+      }
+      drawChart();
+    }
+
+    canvas.addEventListener("mousemove", (e) => handlePointer(e.clientX));
+    canvas.addEventListener("mouseleave", () => {
+      state.hoverIndex = -1;
+      drawChart();
+    });
+    canvas.addEventListener("touchstart", (e) => {
+      if (e.touches && e.touches[0]) handlePointer(e.touches[0].clientX);
+    }, { passive: true });
+    canvas.addEventListener("touchmove", (e) => {
+      if (e.touches && e.touches[0]) handlePointer(e.touches[0].clientX);
+    }, { passive: true });
+    canvas.addEventListener("touchend", () => {
+      state.hoverIndex = -1;
+      drawChart();
+    }, { passive: true });
+
+    // Toolbar buttons
+    slotEl.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-act]");
+      if (!btn) return;
+      const act = btn.getAttribute("data-act");
+      if (act === "ema") {
+        state.showEma = !state.showEma;
+        btn.classList.toggle("is-active", state.showEma);
+        drawChart();
+      } else if (act === "zoom-in") {
+        state.visibleCount = Math.max(24, state.visibleCount - 16);
+        drawChart();
+      } else if (act === "zoom-out") {
+        state.visibleCount = Math.min(150, state.visibleCount + 16);
+        drawChart();
+      } else if (act === "refresh" || act === "retry") {
+        loadAndRender(true);
+      }
+    });
+
+    // Observe attribute changes (data-symbol, data-timeframe)
+    const attrObserver = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        if (m.type === "attributes" && (m.attributeName === "data-symbol" || m.attributeName === "data-timeframe")) {
+          loadAndRender(false);
+          break;
+        }
+      }
+    });
+    attrObserver.observe(slotEl, { attributes: true });
+
+    // Responsive redraw
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(() => drawChart());
+      ro.observe(canvas);
+    }
+
+    return {
+      slotEl,
+      setVisible(flag) {
+        state.isVisible = Boolean(flag);
+        if (state.isVisible) {
+          loadAndRender(false);
+          startPolling();
+        } else {
+          stopPolling();
+        }
+      },
+      refresh() {
+        return loadAndRender(true);
+      },
+      getData() {
+        return state.payload;
+      },
+    };
+  }
+
+  let io = null;
+  function setupVisibilityObserver() {
+    if (io || typeof IntersectionObserver === "undefined") return;
+    io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const ctrl = slotControllers.get(entry.target);
+        if (ctrl) {
+          ctrl.setVisible(entry.isIntersecting && entry.intersectionRatio >= 0.15);
+        }
+      });
+    }, { threshold: [0, 0.15, 0.5] });
+  }
+
+  function mountAllReceptacles() {
+    injectStyles();
+    setupVisibilityObserver();
+
+    const slots = document.querySelectorAll(".gfxc-chart-receptacle");
+    slots.forEach((slotEl, idx) => {
+      if (!slotControllers.has(slotEl)) {
+        const ctrl = createSlotController(slotEl);
+        slotControllers.set(slotEl, ctrl);
+        if (io) {
+          io.observe(slotEl);
+        }
+        if (idx === 0) {
+          ctrl.setVisible(true);
+        }
+      }
+    });
+  }
+
+  function bootPepperstoneCharts() {
+    mountAllReceptacles();
+
+    const bodyObserver = new MutationObserver(() => {
+      const unmounted = document.querySelector(".gfxc-chart-receptacle:not(.gfxc-ps-mounted)");
+      if (unmounted) mountAllReceptacles();
+    });
+    if (document.body) {
+      bodyObserver.observe(document.body, { childList: true, subtree: true });
+    }
+
+    // Sinkronisasi tambahan saat tombol symbol / timeframe diklik
+    document.addEventListener("click", (e) => {
+      const pill = e.target.closest("[data-sym], [data-tf], .gfxc-chart-cat-btn");
+      if (!pill) return;
+      setTimeout(() => {
+        mountAllReceptacles();
+        slotControllers.forEach((ctrl) => {
+          const rect = ctrl.slotEl.getBoundingClientRect();
+          const inView = rect.width > 0 && rect.right > 40 && rect.left < window.innerWidth - 40;
+          ctrl.setVisible(inView);
+        });
+      }, 60);
+    });
+  }
+
+  window.GFXC_PEPPERSTONE_CHART = {
+    mountAll: mountAllReceptacles,
+    refreshActive() {
+      slotControllers.forEach((ctrl) => ctrl.refresh());
+    },
+    getLatestCandles(symbol, timeframe = "H1") {
+      return candleCache.get(`${String(symbol).trim()}__${String(timeframe).trim().toUpperCase()}`)?.data || null;
+    },
+    clearCache() {
+      candleCache.clear();
+    },
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootPepperstoneCharts);
+  } else {
+    bootPepperstoneCharts();
+  }
+})();
+/* === GFXC_PEPPERSTONE_LIVE_CHART_ENGINE_V1_END === */
