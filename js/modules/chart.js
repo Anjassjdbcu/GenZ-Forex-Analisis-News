@@ -26,7 +26,7 @@
     symbols: [
       "EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD", "USD/CHF", "NZD/USD",
       "USD/CAD", "EUR/GBP", "EUR/JPY", "GBP/JPY", "AUD/NZD", "CHF/JPY",
-      "USD/IDR", "USDX", "USD/SGD", "USD/MXN", "USD/ZAR", "EUR/TRY"
+      "USD/IDR", "USD/SGD", "USD/MXN", "USD/ZAR", "EUR/TRY"
     ],
     desc: "Wadah Chart Forex (Pepperstone Feed) — Siap Dibangun"
   },
@@ -63,7 +63,7 @@
     badge: "PEPPERSTONE • SOFT",
     slotId: "gfxc-chart-slot-soft-comoditi",
     defaultSymbol: "COCOA",
-    symbols: ["COCOA", "COFFEE", "COTTON", "SUGAR", "CORN", "WHEAT", "SOYBN"],
+    symbols: ["COCOA", "COFFEE", "COTTON", "SUGAR", "CORN", "WHEAT"],
     desc: "Wadah Chart Soft Comoditi (Pepperstone Feed) — Siap Dibangun"
   },
   {
@@ -71,8 +71,7 @@
     label: "Stock Intl",
     badge: "PEPPERSTONE • INTL STOCK",
     slotId: "gfxc-chart-slot-stock-intl",
-    defaultSymbol: "SHEL.UK",
-    symbols: ["SHEL.UK", "AZN.UK", "HSBA.UK", "BHP.AU", "CBA.AU", "SAP.DE", "SIE.DE", "MC.FR", "TTE.FR"],
+    defaultSymbol: symbols: ["BHP.AU", "CBA.AU", "MC.FR", "TTE.FR"],
     desc: "Wadah Chart Stock Internasional UK, ASX, Jerman & Prancis (Pepperstone Feed) — Siap Dibangun"
   },
   {
@@ -99,7 +98,7 @@
     badge: "PEPPERSTONE • ALT & MEME",
     slotId: "gfxc-chart-slot-alt-meme",
     defaultSymbol: "SOL",
-    symbols: ["SOL", "ADA", "DOGE", "SHIB", "PEPE", "LINK"],
+    symbols: ["SOL", "ADA", "LINK"],
     desc: "Wadah Chart Alt Coin & Meme Coin (Pepperstone Feed) — Siap Dibangun"
   },
   {
@@ -108,7 +107,7 @@
     badge: "PEPPERSTONE • INDEX FX",
     slotId: "gfxc-chart-slot-currency-index",
     defaultSymbol: "USDX",
-    symbols: ["USDX", "EURX", "GBPX"],
+    symbols: ["USDX", "EURX"],
     desc: "Wadah Chart Currency Index (Pepperstone Feed) — Siap Dibangun"
   }
 ];

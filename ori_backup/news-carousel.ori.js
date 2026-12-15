@@ -141,7 +141,7 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
     { key: "SUGAR", name: "SUGAR", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
     { key: "CORN", name: "CORN", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
     { key: "WHEAT", name: "WHEAT", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
-    { key: "SOYBN", name: "SOYBN", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
+    { key: name: price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
 
     // 5. STOCK US (5)
     { key: "AAPL", name: "AAPL (Apple)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
@@ -187,12 +187,12 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
     { key: "ADAUSDT", name: "ADA (Cardano)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 4, prefix: "$" },
     { key: "DOGEUSDT", name: "DOGE (Dogecoin)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 5, prefix: "$" },
     { key: "SHIBUSDT", name: "SHIB (Shiba Inu)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 8, prefix: "$" },
-    { key: "PEPEUSDT", name: "PEPE", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 8, prefix: "$" },
+    { key: "PEPEUSDT", name: price: "Memuat...", pct: 0, changeText: "0.00%", digits: 8, prefix: "$" },
     { key: "LINKUSDT", name: "LINK", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "$" },
 
     // 11. CURRENCY INDEX (EURX & GBPX + USDX di atas)
     { key: "EURX", name: "EURX", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "" },
-    { key: "GBPX", name: "GBPX", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "" }
+    { key: name: price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "" }
   ],
     rawMacroNews: [
       {
