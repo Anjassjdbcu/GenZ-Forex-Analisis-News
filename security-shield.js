@@ -1,24 +1,46 @@
-/* === GENZ FOREX SYSTEM & CYBER SECURITY SHIELD V1 (NON-INVASIVE) === */
+/* === GENZ FOREX SYSTEM & CYBER SECURITY SHIELD V2 (NON-INVASIVE) === */
 (() => {
   "use strict";
 
-  if (window.__GFXC_SECURITY_SHIELD_V1__) return;
-  window.__GFXC_SECURITY_SHIELD_V1__ = true;
+  if (window.__GFXC_SECURITY_SHIELD_V2__) return;
+  window.__GFXC_SECURITY_SHIELD_V2__ = true;
 
-  // 1. DETEKSI OTOMATIS ENDPOINT SUPABASE DARI HALAMAN TANPA MENGUBAH KODE ASLI
-  function discoverSupabaseOrigins() {
-    const origins = new Set(["https://hirlvprzhpdypjuzfsta.supabase.co"]);
-    try {
-      const html = document.documentElement ? document.documentElement.innerHTML : "";
-      const matches = html.match(/https:\/\/[a-z0-9-]+\.supabase\.co/gi) || [];
-      matches.forEach((u) => origins.add(u.toLowerCase()));
-    } catch (_) {}
-    return Array.from(origins);
-  }
+  const SUPABASE_ORIGINS = [
+    "https://hirlvprzhpdypjuzfsta.supabase.co",
+  ];
 
-  const SUPABASE_ORIGINS = discoverSupabaseOrigins();
+  // 1. WEB LOCK DEADLOCK BREAKER: Cegah signInWithOAuth & OTP tertahan 10 detik di browser HP
+  try {
+    if (navigator.locks && typeof navigator.locks.request === "function") {
+      const origLockRequest = navigator.locks.request.bind(navigator.locks);
+      navigator.locks.request = function safeLockRequest(name, optionsOrCb, maybeCb) {
+        const hasOpts = typeof optionsOrCb === "object" && optionsOrCb !== null;
+        const opts = hasOpts ? { ...optionsOrCb } : {};
+        const cb = hasOpts ? maybeCb : optionsOrCb;
 
-  // 2. AUTH PRE-WARM: BANGUNKAN SERVER LOGIN SEBELUM TOMBOL GOOGLE / OTP DIKLIK
+        if (typeof name === "string" && name.includes("auth-token") && typeof cb === "function") {
+          if (!opts.signal && typeof AbortController !== "undefined") {
+            const ac = new AbortController();
+            opts.signal = ac.signal;
+            const timer = setTimeout(() => ac.abort(), 1200);
+            return origLockRequest(name, opts, async (lock) => {
+              clearTimeout(timer);
+              return await cb(lock);
+            }).catch((err) => {
+              clearTimeout(timer);
+              if (err && err.name === "AbortError") {
+                return cb(null);
+              }
+              throw err;
+            });
+          }
+        }
+        return hasOpts ? origLockRequest(name, opts, cb) : origLockRequest(name, cb);
+      };
+    }
+  } catch (_) {}
+
+  // 2. AUTH PRE-WARM: Hangatkan jalur koneksi Supabase sebelum tombol login ditekan
   function preWarmAuthServers() {
     SUPABASE_ORIGINS.forEach((origin) => {
       try {
@@ -38,60 +60,46 @@
     if (document.visibilityState === "visible") preWarmAuthServers();
   });
 
-  // 3. RESILIENT FETCH INTERCEPTOR (AUTO-RETRY 3X + PERPANJANG TIMEOUT UNTUK LOGIN)
+  // 3. RESILIENT FETCH & ANTI-BRUTE-FORCE RATE LIMITER UNTUK ENDPOINT AUTH
   const nativeFetch = window.fetch.bind(window);
   const authRateBucket = [];
-
-  function isAuthOrBackendUrl(urlStr) {
-    return SUPABASE_ORIGINS.some((origin) => urlStr.startsWith(origin));
-  }
-
-  function checkClientFloodProtection(urlStr) {
-    if (!urlStr.includes("/auth/v1/")) return true;
-    const now = Date.now();
-    while (authRateBucket.length > 0 && now - authRateBucket[0] > 60000) {
-      authRateBucket.shift();
-    }
-    if (authRateBucket.length >= 25) {
-      return false;
-    }
-    authRateBucket.push(now);
-    return true;
-  }
 
   window.fetch = async function hardenedFetch(input, init = {}) {
     const urlStr = typeof input === "string"
       ? input
       : (input && typeof input.url === "string" ? input.url : "");
 
-    if (!isAuthOrBackendUrl(urlStr)) {
+    const isSupabase = SUPABASE_ORIGINS.some((o) => urlStr.startsWith(o));
+    if (!isSupabase) {
       return nativeFetch(input, init);
     }
 
-    if (!checkClientFloodProtection(urlStr)) {
-      throw new Error("Terlalu banyak percobaan login dalam 1 menit. Tunggu sebentar.");
+    if (urlStr.includes("/auth/v1/")) {
+      const now = Date.now();
+      while (authRateBucket.length > 0 && now - authRateBucket[0] > 60000) {
+        authRateBucket.shift();
+      }
+      if (authRateBucket.length >= 30) {
+        throw new Error("Terlalu banyak percobaan login dalam 1 menit. Tunggu sebentar.");
+      }
+      authRateBucket.push(now);
     }
 
     const maxRetries = 3;
-    const delays = [450, 1000, 1800];
+    const delays = [350, 800, 1500];
     let lastError = null;
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 25000);
-
-      // Gabungkan sinyal pembatalan asli jika ada, namun beri waktu minimal 25 detik
-      const mergedInit = { ...init, signal: controller.signal };
-
       try {
-        const response = await nativeFetch(input, mergedInit);
+        const res = await nativeFetch(input, { ...init, signal: controller.signal });
         clearTimeout(timeoutId);
-
-        if ((response.status === 502 || response.status === 503 || response.status === 504) && attempt < maxRetries) {
+        if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < maxRetries) {
           await new Promise((r) => setTimeout(r, delays[attempt]));
           continue;
         }
-        return response;
+        return res;
       } catch (err) {
         clearTimeout(timeoutId);
         lastError = err;
@@ -101,18 +109,18 @@
         }
       }
     }
-
     throw lastError || new Error("Koneksi ke server autentikasi terputus.");
   };
 
-  // 4. PERTAHANAN SIBER & ANTI-MALWARE / ANTI-XSS RUNTIME GUARD
-  const ALLOWED_HOST_SUFFIXES = [
+  // 4. PERTAHANAN SIBER, ANTI-MALWARE, ANTI-XSS & ANTI-CLICKJACKING
+  const ALLOWED_HOSTS = [
     "officialzainstore.my.id",
     "zainstore.my.id",
     "supabase.co",
     "google.com",
     "googleapis.com",
     "gstatic.com",
+    "googleusercontent.com",
     "facebook.com",
     "fbcdn.net",
     "tradingview.com",
@@ -123,7 +131,7 @@
     "fonts.gstatic.com",
   ];
 
-  function isTrustedExternalUrl(rawUrl) {
+  function isTrustedUrl(rawUrl) {
     if (!rawUrl || rawUrl.startsWith("/") || rawUrl.startsWith("./") || rawUrl.startsWith("../") || rawUrl.startsWith("blob:") || rawUrl.startsWith("data:")) {
       return true;
     }
@@ -131,24 +139,24 @@
       const parsed = new URL(rawUrl, window.location.origin);
       if (parsed.protocol === "javascript:" || parsed.protocol === "vbscript:") return false;
       const host = parsed.hostname.toLowerCase();
-      return ALLOWED_HOST_SUFFIXES.some((suffix) => host === suffix || host.endsWith("." + suffix));
+      return ALLOWED_HOSTS.some((suffix) => host === suffix || host.endsWith("." + suffix));
     } catch (_) {
       return false;
     }
   }
 
-  function sanitizeSuspiciousNode(node) {
+  function sanitizeNode(node) {
     if (!node || node.nodeType !== 1) return;
     const tag = node.tagName;
 
     if (tag === "SCRIPT") {
       const src = node.getAttribute("src") || "";
-      if (src && !isTrustedExternalUrl(src)) {
+      if (src && !isTrustedUrl(src)) {
         node.remove();
         return;
       }
-      const inlineCode = node.textContent || "";
-      if (/(?:document\.write\s*\(|fromCharCode\s*\(.*eval|atob\s*\(.*eval|coinhive|cryptonight)/i.test(inlineCode)) {
+      const code = node.textContent || "";
+      if (/(?:document\.write\s*\(|fromCharCode\s*\(.*eval|atob\s*\(.*eval|coinhive|cryptonight)/i.test(code)) {
         node.remove();
         return;
       }
@@ -156,13 +164,12 @@
 
     if (tag === "IFRAME" || tag === "OBJECT" || tag === "EMBED") {
       const src = node.getAttribute("src") || node.getAttribute("data") || "";
-      if (src && !isTrustedExternalUrl(src)) {
+      if (src && !isTrustedUrl(src)) {
         node.remove();
         return;
       }
     }
 
-    // Blokir atribut event berbahaya yang disuntikkan dari luar
     if (node.attributes) {
       for (let i = node.attributes.length - 1; i >= 0; i--) {
         const attr = node.attributes[i];
@@ -173,13 +180,13 @@
     }
   }
 
-  const domShieldObserver = new MutationObserver((mutations) => {
+  const observer = new MutationObserver((mutations) => {
     for (const m of mutations) {
       for (const added of m.addedNodes) {
         if (added.nodeType === 1) {
-          sanitizeSuspiciousNode(added);
+          sanitizeNode(added);
           if (added.querySelectorAll) {
-            added.querySelectorAll("script, iframe, object, embed").forEach(sanitizeSuspiciousNode);
+            added.querySelectorAll("script, iframe, object, embed").forEach(sanitizeNode);
           }
         }
       }
@@ -187,10 +194,9 @@
   });
 
   if (document.documentElement) {
-    domShieldObserver.observe(document.documentElement, { childList: true, subtree: true });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
   }
 
-  // Anti-Clickjacking: Cegah situs dibungkus iframe pihak ketiga
   try {
     if (window.top !== window.self) {
       window.top.location = window.self.location;
