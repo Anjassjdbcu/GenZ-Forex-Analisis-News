@@ -62,26 +62,50 @@
   async function completeGoogleRedirectLogin() {
     const idToken = extractIdTokenFromHash();
     if (!idToken) return;
-
     try {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
     } catch (_) {}
 
-    const sb = await waitForSupabase(12000);
+    if (window.GenzDB?.init && !window.GenzDB?.sb) {
+      try { window.GenzDB.init(); } catch (_) {}
+    }
+    const sb = window.GenzDB?.sb || (await waitForSupabase(12000));
     if (!sb) {
       alert("Koneksi ke server GenZForex terputus saat memproses login. Silakan muat ulang halaman.");
       return;
     }
 
-    sessionStorage.removeItem("gfx_manual_logout");
-    const { error } = await sb.auth.signInWithIdToken({
-      provider: "google",
-      token: idToken,
-    });
+    let savedNonce = "";
+    try {
+      savedNonce = sessionStorage.getItem("gfx_google_nonce") || "";
+      sessionStorage.removeItem("gfx_google_nonce");
+      sessionStorage.removeItem("gfx_manual_logout");
+    } catch (_) {}
+
+    const tokenPayload = { provider: "google", token: idToken };
+    if (savedNonce) tokenPayload.nonce = savedNonce;
+
+    const { data, error } = await sb.auth.signInWithIdToken(tokenPayload);
 
     if (error) {
       console.error("[AuthLogin] signInWithIdToken gagal:", error);
       alert("Gagal menyelesaikan login Google: " + error.message);
+      return;
+    }
+
+    const user = data?.session?.user || data?.user;
+    if (user && typeof window.unlockApp === "function") {
+      let prof = null;
+      if (window.GenzDB?.getProfile) {
+        try { prof = await window.GenzDB.getProfile(); } catch (_) {}
+      }
+      window.unlockApp(prof || {
+        id: user.id,
+        email: user.email,
+        username: (user.email || "user").split("@")[0],
+        role: "trial",
+        trial_expires_at: new Date(Date.now() + 7 * 86400000).toISOString(),
+      });
       return;
     }
 
@@ -183,6 +207,7 @@
     const clientId = await fetchValidGoogleClientId(sb);
     if (clientId) {
       const nonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
+      try { sessionStorage.setItem("gfx_google_nonce", nonce); } catch (_) {}
       const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
       authUrl.searchParams.set("client_id", clientId);
       authUrl.searchParams.set("redirect_uri", getRedirectUrl());

@@ -524,15 +524,25 @@
             });
           }
         } else {
-          lockApp();
+          if (!window.location.hash.includes("id_token=")) lockApp();
         }
       } catch (_) {
-        lockApp();
+        if (!window.location.hash.includes("id_token=")) lockApp();
       }
       window.GenzDB.sb.auth.onAuthStateChange(async (event, session) => {
         if (session && session.user) {
           const prof = await window.GenzDB.getProfile();
-          if (prof) unlockApp(prof);
+          if (prof) {
+        unlockApp(prof);
+      } else {
+        unlockApp({
+          id: session.user.id,
+          email: session.user.email,
+          username: (session.user.email || 'user').split('@')[0],
+          role: 'trial',
+          trial_expires_at: new Date(Date.now() + 7 * 86400000).toISOString(),
+        });
+      }
         } else if (event === 'SIGNED_OUT') {
           lockApp();
         }
