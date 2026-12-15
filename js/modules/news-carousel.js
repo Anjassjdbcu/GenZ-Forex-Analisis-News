@@ -1751,7 +1751,7 @@ function buildBloombergTickerInnerHtml() {
 
   async function tryLoadPythonAiSnapshot(activeIntervalMs) {
     try {
-      const res = await fetchWithTimeout("./data/latest_news.json?t=" + Math.floor(Date.now() / 60000), {
+      const res = await fetchWithTimeout("./data/nemotron_family.json?t=" + Math.floor(Date.now() / 60000), {
         cache: "no-store",
       }, 4500);
       if (!res.ok) return { gotNews: false, hasFullAi: false };
@@ -2047,15 +2047,35 @@ Balas HANYA JSON valid persis seperti struktur ini:
       ? new Date(state.lastUpdatedTs).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB"
       : schedLabel;
 
-    const activeSet = new Set(state.feedSourcesActive.map((x) => x.toLowerCase()));
-    const sourcesHtml = ALL_12_FEED_LABELS.map((s) => {
-      const isLive = activeSet.has(s.toLowerCase());
-      return `<span class="gfxc-source-chip ${isLive ? "gfxc-source-chip-live" : ""}">${escapeHtml(s)}</span>`;
-    }).join("");
+    const activePkg = getActiveNewsTier();
+  const activeSet = new Set(state.feedSourcesActive.map((x) => x.toLowerCase()));
+  const badgeColor = activePkg.tier === "developer"
+    ? "rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.42);color:#6ee7b7"
+    : activePkg.tier === "eksklusif"
+    ? "rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.42);color:#fcd34d"
+    : activePkg.tier === "pro"
+    ? "rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.42);color:#7dd3fc"
+    : "rgba(244,63,94,0.14);border:1px solid rgba(244,63,94,0.42);color:#fda4af";
 
-    const renderNewsCards = (list) =>
-      list
-        .map(
+  const tierBannerHtml = `<div style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;margin-bottom:8px;border-radius:10px;background:${badgeColor};font-size:11px;font-weight:800;">
+    <span>${escapeHtml(activePkg.label)}</span>
+    ${activePkg.tier === "pemula"
+      ? `<button type="button" onclick="window.openPaketCheckout ? window.openPaketCheckout('pro') : document.querySelector('[data-tab=paket]')?.click()" style="padding:4px 10px;border-radius:7px;border:none;background:#10b981;color:#052e16;font-weight:800;font-size:10.5px;cursor:pointer;">Buka Pro / Eksklusif</button>`
+      : `<span>${activePkg.unlimited ? "UNLIMITED • 12 SUMBER" : activePkg.maxSources + " SUMBER AKTIF"}</span>`}
+  </div>`;
+
+  const sourcesHtml = tierBannerHtml + ALL_12_FEED_LABELS.map((s) => {
+    const allowed = isSourceAllowedForTier(s, activePkg);
+    const isLive = allowed && activeSet.has(s.toLowerCase());
+    return `<span class="gfxc-source-chip ${isLive ? "gfxc-source-chip-live" : ""}" style="${allowed ? "" : "opacity:0.45;"}">${allowed ? "" : "🔒 "}${escapeHtml(s)}</span>`;
+  }).join("");
+
+    const renderNewsCards = (list) => {
+    const pkgLimit = getActiveNewsTier();
+    const filteredBySource = (list || []).filter((it) => isSourceAllowedForTier(String(it.source || "").split("•")[0].trim(), pkgLimit));
+    const sourcePool = filteredBySource.length ? filteredBySource : (list || []);
+    const cardsHtml = sourcePool.slice(0, pkgLimit.maxArticles)
+      .map(
           (item) => `
           <div class="gfxc-news-item-card">
             <div class="gfxc-news-meta">
@@ -2067,7 +2087,16 @@ Balas HANYA JSON valid persis seperti struktur ini:
           </div>
         `
         )
-        .join("");
+      .join("");
+    if (pkgLimit.tier === "pemula") {
+      return cardsHtml + `<div style="margin-top:10px;padding:12px;border-radius:12px;background:rgba(15,23,42,0.9);border:1px dashed rgba(56,189,248,0.45);text-align:center;">
+        <div style="font-size:12px;font-weight:800;color:#f8fafc;margin-bottom:4px;">🔒 10 Sumber Berita & Keluarga NVIDIA Nemotron Terkunci</div>
+        <div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">Akun Anda saat ini memakai <b>Paket Pemula / Trial</b>. Aktifkan <b>Paket Pro</b> (6 Sumber + Nemotron Stabil) atau <b>Eksklusif</b> (12 Sumber Real-Time + Ultra 550B).</div>
+        <button type="button" onclick="window.openPaketCheckout ? window.openPaketCheckout('pro') : document.querySelector('[data-tab=paket]')?.click()" style="padding:7px 14px;border-radius:9px;border:none;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;">Upgrade Paket Sekarang</button>
+      </div>`;
+    }
+    return cardsHtml;
+  };
 
     const fourAiSlidesHtml = state.aiSlides
       .map((slide, idx) => {

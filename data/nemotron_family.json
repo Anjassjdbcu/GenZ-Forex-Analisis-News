@@ -504,5 +504,1254 @@
       "published_at": "2026-12-09 07:00 WIB",
       "timestamp": 1796774400
     }
-  ]
+  ],
+  "subscriber_sync": {
+    "developer": [
+      "anjassghhbv@gmail.com"
+    ],
+    "eksklusif": [],
+    "pro": [],
+    "pemula": [],
+    "source": "supabase_profiles",
+    "note": "fallback_default_tiers (HTTPError)"
+  },
+  "tier_packages": {
+    "developer": {
+      "tier": "developer",
+      "label": "DEVELOPER • UNLIMITED",
+      "unlimited": true,
+      "locked": false,
+      "total_sources": 22,
+      "allowed_sources": [
+        "Federal Reserve",
+        "CME FedWatch",
+        "Kitco Gold",
+        "Bloomberg Feed",
+        "Bloomberg Technoz",
+        "MarketWatch",
+        "Investing Commodities",
+        "CNBC Finance",
+        "FXStreet News",
+        "FXStreet Analysis",
+        "Investing Forex",
+        "Forex Global",
+        "CoinDesk",
+        "Cointelegraph",
+        "Decrypt",
+        "Investing Crypto",
+        "OilPrice.com",
+        "Investing Energy",
+        "Al Jazeera Global",
+        "BBC World Business",
+        "CNBC World Economy",
+        "Reuters Markets"
+      ],
+      "nemotron_models": [
+        "nvidia/nemotron-3-ultra-550b-a55b",
+        "nvidia/nemotron-3.5-super-v1-120b-a12b",
+        "nvidia/llama-3.3-nemotron-super-49b-v1.5",
+        "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+        "nvidia/nemotron-3.5-bolt-e4b"
+      ],
+      "desks": [
+        {
+          "id": "nvidia_1",
+          "desk_key": "ultra",
+          "rank": "NVIDIA 1",
+          "name": "NVIDIA Nemotron 3 Ultra 550B",
+          "badge": "NVIDIA 1 • Makro, FedWatch & Emas",
+          "model_used": "nvidia/nemotron-3-ultra-550b-a55b",
+          "model_label": "NVIDIA (NEMOTRON-3-ULTRA-550B-A55B)",
+          "updated_time": "15.43 WIB",
+          "source_count": 22,
+          "active_source_count": 17,
+          "sources": [
+            "Federal Reserve",
+            "CME FedWatch",
+            "Kitco Gold",
+            "Bloomberg Feed",
+            "Bloomberg Technoz",
+            "MarketWatch",
+            "Investing Commodities",
+            "CNBC Finance"
+          ],
+          "summary": "Pemantauan real-time dari Federal Reserve, CME FedWatch, Kitco Gold, Bloomberg Feed (8 rilis makro terverifikasi) menempatkan arah suku bunga The Fed dan pergerakan imbal hasil US Treasury sebagai katalis utama DXY serta XAU/USD. Selama ekspektasi kebijakan moneter AS tetap berhati-hati terhadap inflasi, permintaan lindung nilai pada emas tertahan oleh penguatan dolar AS namun tetap memperoleh minat beli di area support teknikal."
+        },
+        {
+          "id": "nvidia_2",
+          "desk_key": "lightning",
+          "rank": "NVIDIA 2",
+          "name": "NVIDIA Nemotron 3.5 Lightning",
+          "badge": "NVIDIA 2 • FXStreet, Forex & Crypto Global",
+          "model_used": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "model_label": "NVIDIA (NEMOTRON-3.5-LIGHTNING-30B-A3B)",
+          "updated_time": "15.43 WIB",
+          "source_count": 22,
+          "active_source_count": 17,
+          "sources": [
+            "FXStreet News",
+            "FXStreet Analysis",
+            "Investing Forex",
+            "Forex Global",
+            "CoinDesk",
+            "Cointelegraph",
+            "Decrypt",
+            "Investing Crypto"
+          ],
+          "summary": "Arus likuiditas valas dan aset digital dari FXStreet News, FXStreet Analysis, Investing Forex, Forex Global (8 pembaruan aktif) menunjukkan pasangan major FX (EUR/USD, USD/JPY, GBP/USD) bergerak responsif mengikuti selisih imbal hasil dolar AS. Sementara itu, pasar kripto global (BTC/USD) mencermati arus dana institusional serta sentimen selera risiko sesi perdagangan AS."
+        },
+        {
+          "id": "nvidia_3",
+          "desk_key": "super",
+          "rank": "NVIDIA 3",
+          "name": "NVIDIA Nemotron 3.5 Super",
+          "badge": "NVIDIA 3 • Geopolitik, Oil & Economy Global",
+          "model_used": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "model_label": "NVIDIA (NEMOTRON-3.5-SUPER-VL-120B-A12B)",
+          "updated_time": "15.43 WIB",
+          "source_count": 22,
+          "active_source_count": 17,
+          "sources": [
+            "OilPrice.com",
+            "Investing Energy",
+            "Al Jazeera Global",
+            "BBC World Business",
+            "CNBC World Economy",
+            "Reuters Markets"
+          ],
+          "summary": "Laporan energi dan ekonomi global dari OilPrice.com, Investing Energy, Al Jazeera Global, BBC World Business (8 pembaruan terverifikasi) menyoroti keseimbangan pasokan minyak mentah WTI dan Brent di tengah dinamika geopolitik serta perlambatan inflasi produsen Asia. Fluktuasi harga energi menjaga sensitivitas pasar terhadap prospek inflasi global dan arus safe-haven."
+        },
+        {
+          "id": "nvidia_4",
+          "desk_key": "nano",
+          "rank": "NVIDIA 4",
+          "name": "NVIDIA Nemotron Bolt & Nano",
+          "badge": "NVIDIA 4 • Intisari Lintas 22 Sumber",
+          "model_used": "nvidia/nemotron-3-nano-30b-a3b",
+          "model_label": "NVIDIA (NEMOTRON-3-NANO-30B-A3B)",
+          "updated_time": "15.43 WIB",
+          "source_count": 22,
+          "active_source_count": 17,
+          "sources": [
+            "Federal Reserve",
+            "CME FedWatch",
+            "Kitco Gold",
+            "Bloomberg Feed",
+            "Bloomberg Technoz",
+            "MarketWatch",
+            "FXStreet News",
+            "CoinDesk",
+            "Cointelegraph",
+            "OilPrice.com",
+            "Al Jazeera Global",
+            "Reuters Markets"
+          ],
+          "summary": "Sintesis lintas 22 sumber global menyimpulkan pasar tengah menyeimbangkan ekspektasi suku bunga The Fed, stabilitas imbal hasil obligasi AS, serta risiko geopolitik energi. DXY bertahan selektif sementara XAU/USD dan pasangan major FX menunggu konfirmasi rilis data ekonomi berikutnya."
+        }
+      ],
+      "all_nvidia_summary": {
+        "model_used": "nvidia/nemotron-3-ultra-550b-a55b",
+        "model_label": "nemotron-3-ultra-550b-a55b",
+        "updated_time": "15.43 WIB",
+        "total_sources": 22,
+        "dxy": {
+          "bias": "NETRAL / KONSOLIDASI",
+          "analysis": "Indeks Dolar AS (DXY) bergerak konsolidatif seiring pelaku pasar mencermati arah suku bunga The Fed dan pergerakan imbal hasil US Treasury tenor 10 tahun. Selama ekspektasi kebijakan moneter AS tetap hati-hati terhadap tekanan inflasi, dolar AS mempertahankan daya tahannya terhadap mata uang Asia serta menjaga pasangan EUR/USD dan USD/JPY dalam rentang teknikal ketat."
+        },
+        "gold": {
+          "bias": "GOOD FOR GOLD (Cenderung Didukung)",
+          "analysis": "Harga emas global (XAU/USD) memperoleh penopang dari permintaan aset lindung nilai (safe-haven) di tengah ketegangan geopolitik jalur energi serta perlambatan inflasi produsen di sejumlah ekonomi utama. Selama imbal hasil riil obligasi AS tidak melonjak tajam, minat beli saat koreksi (buy on dips) pada emas tetap terjaga."
+        },
+        "main_impact": {
+          "title": "Konsolidasi DXY & Permintaan Safe-Haven Menopang XAU/USD",
+          "dxy_tag": "NETRAL",
+          "gold_tag": "GOOD FOR GOLD",
+          "explanation": "Pemantauan real-time dari 22 sumber global menunjukkan fokus utama pasar tertuju pada keseimbangan antara kebijakan suku bunga bank sentral AS, risiko pasokan energi global, dan arus modal lintas aset. Kombinasi tertahannya laju DXY dan tingginya sensitivitas risiko makro memberi ruang penguatan bertahap bagi XAU/USD, sementara pasangan major FX dan BTC/USD menunggu konfirmasi rilis data ekonomi berikutnya."
+        }
+      },
+      "articles": [
+        {
+          "title": "Oil prices little changed amid US crude stocks rise, shipping risks",
+          "summary": "",
+          "source": "Investing Energy",
+          "desk": "super",
+          "category": "BRENT & WTI",
+          "url": "https://www.investing.com/news/commodities-news/oil-edges-lower-as-us-crude-and-fuel-inventories-rise-5075188",
+          "published_at": "2026-12-09 15:43 WIB",
+          "timestamp": 1796805798
+        },
+        {
+          "title": "Oil dips as traders weigh tanker attacks against supply glut concerns",
+          "summary": "",
+          "source": "Investing Energy",
+          "desk": "super",
+          "category": "BRENT & WTI",
+          "url": "https://www.investing.com/news/commodities-news/oil-steadies-as-traders-weigh-tanker-attacks-against-supply-glut-concerns-5075212",
+          "published_at": "2026-12-09 15:43 WIB",
+          "timestamp": 1796805798
+        },
+        {
+          "title": "Oil prices rise as tanker attacks revive Middle East supply concerns",
+          "summary": "",
+          "source": "Investing Energy",
+          "desk": "super",
+          "category": "BRENT & WTI",
+          "url": "https://www.investing.com/news/commodities-news/oil-slips-for-4th-straight-session-as-resilient-gulf-exports-weigh-5072308",
+          "published_at": "2026-12-09 15:43 WIB",
+          "timestamp": 1796805798
+        },
+        {
+          "title": "SEC proposes rules for broker-dealers to custody crypto assets",
+          "summary": "",
+          "source": "Investing Crypto",
+          "desk": "lightning",
+          "category": "CRYPTO MARKET",
+          "url": "https://www.investing.com/news/cryptocurrency-news/sec-proposes-rules-for-brokerdealers-to-custody-crypto-assets-432SI-5074165",
+          "published_at": "2026-12-09 15:43 WIB",
+          "timestamp": 1796805796
+        },
+        {
+          "title": "Bitcoin muted at $46k with encryption upgrades, Fed in focus",
+          "summary": "",
+          "source": "Investing Crypto",
+          "desk": "lightning",
+          "category": "CRYPTO MARKET",
+          "url": "https://www.investing.com/news/cryptocurrency-news/bitcoin-rebound-stalls-at-47k-with-encryption-upgrades-fed-in-focus-5072394",
+          "published_at": "2026-12-09 15:43 WIB",
+          "timestamp": 1796805796
+        },
+        {
+          "title": "Bitrue Launches Up to 12% APR Flexible Staking as Bitcoin Volatility Spikes",
+          "summary": "",
+          "source": "Investing Crypto",
+          "desk": "lightning",
+          "category": "CRYPTO MARKET",
+          "url": "https://www.investing.com/news/cryptocurrency-news/bitrue-launches-up-to-12-apr-flexible-staking-as-bitcoin-volatility-spikes-5073556",
+          "published_at": "2026-12-09 15:43 WIB",
+          "timestamp": 1796805796
+        },
+        {
+          "title": "Taurus Integrates Crystal Intelligence To Add Real-time Crypto Risk Monitoring",
+          "summary": "",
+          "source": "Investing Crypto",
+          "desk": "lightning",
+          "category": "CRYPTO MARKET",
+          "url": "https://www.investing.com/news/cryptocurrency-news/taurus-integrates-crystal-intelligence-to-add-realtime-crypto-risk-monitoring-5072868",
+          "published_at": "2026-12-09 15:43 WIB",
+          "timestamp": 1796805796
+        },
+        {
+          "title": "Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens",
+          "summary": "",
+          "source": "Investing Forex",
+          "desk": "lightning",
+          "category": "FOREX GLOBAL",
+          "url": "https://www.investing.com/news/forex-news/asian-currencies-hold-steady-kiwi-gains-after-rbnz-hike-5075297",
+          "published_at": "2026-12-09 15:43 WIB",
+          "timestamp": 1796805794
+        },
+        {
+          "title": "Sterling today: Pound steady as dollar braces for Fed decision",
+          "summary": "",
+          "source": "Investing Forex",
+          "desk": "lightning",
+          "category": "FOREX GLOBAL",
+          "url": "https://www.investing.com/news/forex-news/sterling-today-pound-steady-as-dollar-braces-for-fed-decision-5073145",
+          "published_at": "2026-12-09 15:43 WIB",
+          "timestamp": 1796805794
+        },
+        {
+          "title": "Asian Diesel Premiums Triple as Buyers Scramble to Secure 2027 Supplies",
+          "summary": "Refiners in North Asia are selling jet fuel and diesel for 2027 delivery at substantially higher premiums than this year’s, Reuters has reported, citing unnamed sources. According to these, the term premiums for diesel from Japan, Taiwan, and South Korea have come in at up to thr",
+          "source": "OilPrice.com",
+          "desk": "super",
+          "category": "ENERGI & OIL",
+          "url": "https://oilprice.com/Latest-Energy-News/World-News/Asian-Diesel-Premiums-Triple-as-Buyers-Scramble-to-Secure-2027-Supplies.html",
+          "published_at": "2026-12-09 15:30 WIB",
+          "timestamp": 1796805000
+        },
+        {
+          "title": "Bitcoin ETFs draw $632M after six weeks of $7.8B in outflows",
+          "summary": "US spot Bitcoin ETFs returned to inflows for two consecutive days, with Fidelity attracting roughly $639 million as Bitcoin recovered from a weekend low.",
+          "source": "Cointelegraph",
+          "desk": "lightning",
+          "category": "CRYPTO & BTC",
+          "url": "https://cointelegraph.com/markets/bitcoin-etfs-632-million-inflow-six-week-selling?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+          "published_at": "2026-12-09 15:20 WIB",
+          "timestamp": 1796804400
+        },
+        {
+          "title": "GBP/JPY Price Forecast: Pound hits 210.00 amid broad Yen weakness",
+          "summary": "The British Pound (GBP) extends its recovery for the second consecutive day on Wednesday, as the Japanese Yen (JPY) depreciates across the board, with global central banks raising interest rates.",
+          "source": "FXStreet News",
+          "desk": "lightning",
+          "category": "FOREX LIVE",
+          "url": "https://www.fxstreet.com/news/gbp-jpy-price-forecast-pound-hits-21000-amid-broad-yen-weakness-202612090819",
+          "published_at": "2026-12-09 15:19 WIB",
+          "timestamp": 1796804342
+        },
+        {
+          "title": "Forex Today: Markets brace for volatility on final Fed rate decision of 2026",
+          "summary": "Here is what you need to know on Wednesday, December 9:",
+          "source": "FXStreet News",
+          "desk": "lightning",
+          "category": "FOREX LIVE",
+          "url": "https://www.fxstreet.com/news/forex-today-markets-brace-for-volatility-on-final-fed-rate-decision-of-2026-202612090745",
+          "published_at": "2026-12-09 14:45 WIB",
+          "timestamp": 1796802340
+        },
+        {
+          "title": "Asian Stocks Face AI Volatility, Fed Rate Test: Markets Wrap",
+          "summary": "Asian Stocks Face AI Volatility, Fed Rate Test: Markets Wrap Bloomberg",
+          "source": "Bloomberg Feed",
+          "desk": "ultra",
+          "category": "MAKRO GLOBAL",
+          "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxOcVg1NDdHUlE5TlFVZ3VmbFIySHQycGUwN2ZEdlRrNEVjZEpmNUhqbFRWeUlCQWZMU3RCNC1uM0IxdTVGNzF5X1dybGJNNWhiVURDODdSMzVDbHQtSHRjczF3WG5pdkVDUGV4cUJRa05ONllLZDB3RVNOdHpSLTdLelEtN3ZyMFQ2cV84Z1VIWHo5U0JT?oc=5",
+          "published_at": "2026-12-09 14:12 WIB",
+          "timestamp": 1796800320
+        },
+        {
+          "title": "Goldman Sachs Sees Gulf Oil Exports Recovering Despite Tanker Attacks",
+          "summary": "Companies involved in shipping oil from the Persian Gulf have adapted to frequent Iranian attacks on tankers, Goldman Sachs has suggested, estimating that Gulf oil exports in November reached 88% of their average daily level in 2025. However, the bank’s analysts noted that “We do",
+          "source": "OilPrice.com",
+          "desk": "super",
+          "category": "ENERGI & OIL",
+          "url": "https://oilprice.com/Latest-Energy-News/World-News/Goldman-Sachs-Sees-Gulf-Oil-Exports-Recovering-Despite-Tanker-Attacks.html",
+          "published_at": "2026-12-09 14:00 WIB",
+          "timestamp": 1796799600
+        },
+        {
+          "title": "Houthi strike on Riyadh tower injures 13 as U.S. doubles down on Iran oil sanctions",
+          "summary": "A Houthi projectile struck Riyadh's landmark Kingdom Centre tower in the latest escalation in their fight with Saudi Arabia.",
+          "source": "CNBC World Economy",
+          "desk": "super",
+          "category": "GLOBAL MACRO",
+          "url": "https://www.cnbc.com/2026/12/09/iran-trump-war-oil-hormuz.html",
+          "published_at": "2026-12-09 13:24 WIB",
+          "timestamp": 1796797455
+        },
+        {
+          "title": "Gold Price Forecast: Fed Decision and US CPI Data to Drive XAUUSD - FXLeaders",
+          "summary": "Gold Price Forecast: Fed Decision and US CPI Data to Drive XAUUSD FXLeaders",
+          "source": "Investing Commodities",
+          "desk": "ultra",
+          "category": "KOMODITAS & EMAS",
+          "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNVGJfejlrQW03ZWVRT1lyc08wWXFDZlgzV3hJSjRiUU5PMFlfNUc0TzZiYUxxY2xFdHQzZ2tadU5lMm5fT2plWkkxakZJUUNCcmcwazZ1RG0xS09paXlEU0owVW1qVlYzbFd1N3JncEVGdGZMOXNzc1N1cjVvWGdwVkk3dTlhV04yeXFCSFl0WFRjTE9JTUdVanFn?oc=5",
+          "published_at": "2026-12-09 13:00 WIB",
+          "timestamp": 1796796050
+        },
+        {
+          "title": "Here’s what happened in crypto today",
+          "summary": "Need to know what happened in crypto today? Here is the latest news on daily trends and events impacting Bitcoin price, blockchain, DeFi, Web3 and crypto regulation.",
+          "source": "Cointelegraph",
+          "desk": "lightning",
+          "category": "CRYPTO & BTC",
+          "url": "https://cointelegraph.com/news/what-happened-in-crypto-today?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+          "published_at": "2026-12-09 13:00 WIB",
+          "timestamp": 1796796000
+        },
+        {
+          "title": "Brent Climbs Back Above $90 as Middle East Tensions Rise",
+          "summary": "Crude oil prices reversed a dip from earlier this week after more reports about tankers hitting mines in the Strait of Hormuz and one LNG tanker getting targeted with a projectile. At the time of writing, Brent crude was trading at $90.89 per barrel, and West Texas Intermediate w",
+          "source": "OilPrice.com",
+          "desk": "super",
+          "category": "ENERGI & OIL",
+          "url": "https://oilprice.com/Latest-Energy-News/World-News/Brent-Climbs-Back-Above-90-as-Middle-East-Tensions-Rise.html",
+          "published_at": "2026-12-09 13:00 WIB",
+          "timestamp": 1796796000
+        },
+        {
+          "title": "Ethereum’s post-quantum testnet hums along 18 hours after launch",
+          "summary": "Developers are testing whether the network can handle larger quantum-resistant validator signatures without slowing down block finalization.",
+          "source": "Cointelegraph",
+          "desk": "lightning",
+          "category": "CRYPTO & BTC",
+          "url": "https://cointelegraph.com/news/ethereums-post-quantum-testnet-hums-along-for-18-hours-and-counting?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+          "published_at": "2026-12-09 12:44 WIB",
+          "timestamp": 1796795047
+        },
+        {
+          "title": "Gold Trades in Narrow Range Ahead of Fed Interest-Rate Decision",
+          "summary": "Gold Trades in Narrow Range Ahead of Fed Interest-Rate Decision Bloomberg",
+          "source": "Bloomberg Feed",
+          "desk": "ultra",
+          "category": "MAKRO GLOBAL",
+          "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxPUE9wS19OTDQwQV8yUWJVXzlqdzBHdF85QjE0MGJQZDlJeFd2MVFKS0gtR25IeFJLVU14TlBYNFhKTHEwTFU1X09LMnozN2RQTlhDUFhTTGpXalZNZm5iamVmOWl1MjdoQzk5V3dkaG9FLWhac0lTZkdzSHNMUHRwX3l4N0RycTk3UmQ1V1NST3BLdk5mN2JiVkRaX1M5WlktRXRnVzBaSnJ3eFZQc1FGajZtdHk?oc=5",
+          "published_at": "2026-12-09 12:36 WIB",
+          "timestamp": 1796794560
+        },
+        {
+          "title": "India allows refiners to use Chinese ships for Gulf oil, gas imports",
+          "summary": "India allows refiners to use Chinese ships for Gulf oil, gas imports Reuters",
+          "source": "Reuters Markets",
+          "desk": "super",
+          "category": "GLOBAL DESK",
+          "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNMTE2V2JaNlhZWU5sdXNvaDFYTGF2TERDME1uUkV0ZHAtLTQzaWMwWGlBYWNxRUo0XzhOcnpCdEJQVkZTYUViVVFqOWtOR1Q3ckt6LXFBdGZnMHpWb1pqbFBPVTF1ZXV3c2xlSDktZkNMdnYtU2VRTDJoQnZKeThlUDJ3OHd6OXhxWnd0T0VZQVpZRkVJTG5keFN5a3V1UHZmbUdTUU5raVNXeXBlQkZIRENn?oc=5",
+          "published_at": "2026-12-09 11:13 WIB",
+          "timestamp": 1796789634
+        },
+        {
+          "title": "Gold Price Analysis Today | Forex Gold Analysis | XAU/USD Analysis - December 9, 2026 - Mitrade",
+          "summary": "Gold Price Analysis Today | Forex Gold Analysis | XAU/USD Analysis - December 9, 2026 Mitrade",
+          "source": "Investing Commodities",
+          "desk": "ultra",
+          "category": "KOMODITAS & EMAS",
+          "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxOLU0yTTAzWm51b3lSWTYteXJfamdYQXp4a3QwQUt3OVRVUGg2VmlaUU8tcENyTVpVT2lOZnljRDBhNDhhTkJ3bE9PTEF4N0JqeFI0bEZHU24zZk8zRW9ZZVMzTV9FRWFhTXU5eU8xU3lqUm1OTjBHZWlwRUVHWmhBeUtNVXNCVkZ0T1ZsaEdVSFlIUmkycjdldnVNZw?oc=5",
+          "published_at": "2026-12-09 10:28 WIB",
+          "timestamp": 1796786937
+        },
+        {
+          "title": "Megaport confirms 5 Latitude.sh servers breached amid crypto theft claims",
+          "summary": "Megaport acquired Latitude.sh, a major infrastructure provider for Solana validators, in November 2025 in a deal worth up to $300 million.",
+          "source": "Cointelegraph",
+          "desk": "lightning",
+          "category": "CRYPTO & BTC",
+          "url": "https://cointelegraph.com/news/megaport-confirms-5-latitudesh-servers-compromised-amid-crypto-theft-reports?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+          "published_at": "2026-12-09 10:20 WIB",
+          "timestamp": 1796786441
+        },
+        {
+          "title": "Trump demands lowest rates ‘of any Country’ ahead of Fed policy verdict",
+          "summary": "The Fed is expected to raise rates by 25 basis points to 4%-4.25% as it seeks to tame above-target inflation.",
+          "source": "CNBC Finance",
+          "desk": "ultra",
+          "category": "MAKRO AS",
+          "url": "https://www.cnbc.com/2026/12/09/trump-fed-rate-decision-policy.html",
+          "published_at": "2026-12-09 10:15 WIB",
+          "timestamp": 1796786159
+        },
+        {
+          "title": "Jensen Huang spotlight hides bigger shift in U.S.-China tech race",
+          "summary": "China spent more than $5 trillion on industrial policy from 2019 to 2024, over five times the U.S., according to CSIS.",
+          "source": "CNBC World Economy",
+          "desk": "super",
+          "category": "GLOBAL MACRO",
+          "url": "https://www.cnbc.com/2026/12/09/us-china-tech-industrial-policy.html",
+          "published_at": "2026-12-09 09:19 WIB",
+          "timestamp": 1796782787
+        },
+        {
+          "title": "Will the U.S. Raise Interest Rates Tomorrow? Could It Shake the KOSPI? - SBS 뉴스",
+          "summary": "Will the U.S. Raise Interest Rates Tomorrow? Could It Shake the KOSPI? SBS 뉴스",
+          "source": "CME FedWatch",
+          "desk": "ultra",
+          "category": "FEDWATCH",
+          "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE51UF94RjdwWUh6a091aXIxQTZhMFlzSEx5UTR6R0RTNTlGdURDWHhvcGhHUEdSZkVYV1N5LWpHV0tkaDVuRnNxSWNETGE0WHVxcWtIZk1tbXZrMXJLN3VRclp6YUJoNnVCcVdLQ2hn0gFmQVVfeXFMT0ZKTTAweVV5dE9GcnpFNE5QUjVGMHBQb2ZyT3RwcDZqU0tpRmVMazZMb2tteDFuZ0N5Q3RlaXc4NTVJQ1VSMUNaMWlLRTExcTc3V0JuUEduOHRGSmw1VmZSRk55TXNB?oc=5",
+          "published_at": "2026-12-09 09:09 WIB",
+          "timestamp": 1796782176
+        },
+        {
+          "title": "Trump Demands No Rate Hike as Odds Hit 100% on Decision Day - CryptoRank",
+          "summary": "Trump Demands No Rate Hike as Odds Hit 100% on Decision Day CryptoRank",
+          "source": "CME FedWatch",
+          "desk": "ultra",
+          "category": "FEDWATCH",
+          "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1BNjl3STN2UkQwOUtDUlZBMnk1NVZ5VVhtMlpLeFFURVhQYlBXa0h5R1JrZ2p3dEFwYnR4QjlWQWx5V3NnRGJSTnFycDlMVk1EZ2lPMWh3U2lIVDMxa3EySVk5UE9HNE1aSkVrSnMzc2xXV1k?oc=5",
+          "published_at": "2026-12-09 08:58 WIB",
+          "timestamp": 1796781531
+        },
+        {
+          "title": "Fed’s Final Rate Decision Of 2026: 25 Bps Rate Hike ‘Almost Certain’, Say Retail Traders In A Poll - TradingView",
+          "summary": "Fed’s Final Rate Decision Of 2026: 25 Bps Rate Hike ‘Almost Certain’, Say Retail Traders In A Poll TradingView",
+          "source": "CME FedWatch",
+          "desk": "ultra",
+          "category": "FEDWATCH",
+          "url": "https://news.google.com/rss/articles/CBMihAJBVV95cUxOV0tJb3dGaTdFMEdLZGVyOEZZUUJfRkZ2SDZqNnVCcHoyMzBKTGZicVZwRVZ6LUE3MTVEdWg0aDBlazQwWkx5X3EtdFZNeEQ1bENPLWE0TGlkZDRUX3lnTjV0VkpybFJJUHdJNVMzM1lmcDlndHZPc2Q0eHhhNGxtN1pjMlBSbXd1NVk2N3B2T3ZhRkFRSTVBZWZ3S3ZveVJodFZfSE1DNkgzLXI5NWh0R1FXUERYZHRuNUZNTmNjX2RHcWhEVk9ZMjVYcF9kRDB2SnBlRkUxUUR3RjhCNmxIQlR3NEUwZHV2TDR3LVJaT0VENkNFMDNQU0Y2aldqX3MtODFTdA?oc=5",
+          "published_at": "2026-12-09 08:58 WIB",
+          "timestamp": 1796781480
+        },
+        {
+          "title": "USD into FOMC: How Hawkish Will the Forecasts Go? - FOREX.com",
+          "summary": "USD into FOMC: How Hawkish Will the Forecasts Go? FOREX.com",
+          "source": "Forex Global",
+          "desk": "lightning",
+          "category": "MAJOR PAIRS",
+          "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxORW9YWEJIbE9PMDBUTlJmRGxXaE9SN1UwQ3hPMVcwRUdreWdkb0hSekVjbkxteThoa1BadF84eHRPU3B6M3hOdENjYmlIanZ1UjEyX2pjbm9RdnN1QkM5OUs4ZzVfR0hHY2s2dlV1X2dDODRPWXlad3czTDRUOXg2M2hJVFNPYmVhX2hEb0dvaDloUFZoZ2JzelZR?oc=5",
+          "published_at": "2026-12-09 08:18 WIB",
+          "timestamp": 1796779083
+        },
+        {
+          "title": "U.S. Dollar Pulls Back From Session Highs: Analysis For EUR/USD, GBP/USD, USD/CAD, USD/JPY - FXEmpire",
+          "summary": "U.S. Dollar Pulls Back From Session Highs: Analysis For EUR/USD, GBP/USD, USD/CAD, USD/JPY FXEmpire",
+          "source": "Forex Global",
+          "desk": "lightning",
+          "category": "MAJOR PAIRS",
+          "url": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxQdGZaNEtQSVZzb3hCNHdsRkJ2eGhlenhhREJNazZXZUtJUm15LUVsSXJ6ekhBRXhzanA3WnFxVjgzQkpkWVpjVFh5X1RIVFo4VGE2dWlRM0dqTi1XeE5tS3JvX3hyV25aYTFoWWpHcUNMbDVFQU1oLWN3ZlYzak1HaXlxSmoyVDlEQk55XzlUS3cxZVVlSHBod1plazVDTWlPc3B5dHh3ZS1tYlNhYk9tZDd2LUNLSmpoZE0wX1NZM2JJZmt6bTVNaXIwWFJna1pSWkE?oc=5",
+          "published_at": "2026-12-09 08:08 WIB",
+          "timestamp": 1796778480
+        },
+        {
+          "title": "LNG Exports Could Lift Canadian Gas Prices to U.S. Levels, Not Asia's",
+          "summary": "Canada's new LNG export plants are likely to raise what Canadians pay for natural gas, but not to anywhere near what Asia and Europe pay. Gas in Alberta now costs less than half the U.S. price and about one-twentieth of what Asian buyers pay for LNG. LNG Canada, the country's onl",
+          "source": "OilPrice.com",
+          "desk": "super",
+          "category": "ENERGI & OIL",
+          "url": "https://oilprice.com/Energy/Natural-Gas/LNG-Exports-Could-Lift-Canadian-Gas-Prices-to-US-Levels-Not-Asias.html",
+          "published_at": "2026-12-09 08:00 WIB",
+          "timestamp": 1796778000
+        },
+        {
+          "title": "Silver Price Forecast: Rebound Stalls as Dollar Holds Firm - FXEmpire",
+          "summary": "Silver Price Forecast: Rebound Stalls as Dollar Holds Firm FXEmpire",
+          "source": "Investing Commodities",
+          "desk": "ultra",
+          "category": "KOMODITAS & EMAS",
+          "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxNSndkZnlRNHVBZzFBZlJRbENhTWZRQ1BOQzBRS0RPVHhPOVpSV2NnX1VqeFFwNzIzTG9rVzZvQ3VyS2h2VlVvb0Npckg3RXp4WUtseEtOQlVpajhVWXk0bXZxS1VOd3JqRHZUeDBWN3Y1ZFhyaVpOcXdRRHR5WjBhd3M3Mlc2elJMUzJIb1N5dy1SWlZ1T1VZeHd0cVhYSWpocm1CanZXNklWWTVY?oc=5",
+          "published_at": "2026-12-09 07:49 WIB",
+          "timestamp": 1796777340
+        },
+        {
+          "title": "US Gasoline, Distillate Inventories See Huge Gains",
+          "summary": "The American Petroleum Institute (API) estimated that crude oil inventories in the United States rose 2.231 million barrels in the week ending December 4. In the week prior, US crude oil inventories fell 1.191 million barrels. Commercial crude oil inventories excluding the SPR ha",
+          "source": "OilPrice.com",
+          "desk": "super",
+          "category": "ENERGI & OIL",
+          "url": "https://oilprice.com/Latest-Energy-News/World-News/US-Gasoline-Distillate-Inventories-See-Huge-Gains.html",
+          "published_at": "2026-12-09 07:12 WIB",
+          "timestamp": 1796775146
+        },
+        {
+          "title": "IHSG Menanti Sinyal The Fed, Cermati Support 5.300",
+          "summary": "IHSG Menanti Sinyal The Fed, Cermati Support 5.300 Bloomberg Technoz",
+          "source": "Bloomberg Technoz",
+          "desk": "ultra",
+          "category": "MAKRO & EMAS",
+          "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxPZHp1UDh2NEN1YVVvZnpGWmIwNmE3Z1BNakszYTNCejJldnc4LXZ0VGJBWElZYlF5c0hWVFIzQk9hZG9jV28tbHI2aGJhcWFjS3Zza09zMmFVRHlpZzhnREI0bm9NUlZ0dFRvSFVLZVE4WXFFSzhFOU9LaWotbTVaenZfUTZuSzhIVlBXREhYVkotMVJ3TTdQLUhISE5ha3hZUDhZ?oc=5",
+          "published_at": "2026-12-09 07:12 WIB",
+          "timestamp": 1796775133
+        },
+        {
+          "title": "Soaring Freight Costs Wipe Out Asian Refiners’ Profits",
+          "summary": "Refiners have been among the few winners from the oil crunch caused by the latest war in the Middle East. Record-high margins resulting from supply shortages drove unprecedented profits—but not for everyone. In Asia, some refiners are making fuels at a loss because of the exorbit",
+          "source": "OilPrice.com",
+          "desk": "super",
+          "category": "ENERGI & OIL",
+          "url": "https://oilprice.com/Energy/Crude-Oil/Soaring-Freight-Costs-Wipe-Out-Asian-Refiners-Profits.html",
+          "published_at": "2026-12-09 07:00 WIB",
+          "timestamp": 1796774400
+        }
+      ]
+    },
+    "eksklusif": {
+      "tier": "eksklusif",
+      "label": "PAKET EKSKLUSIF • 12 SUMBER",
+      "unlimited": false,
+      "locked": false,
+      "total_sources": 22,
+      "allowed_sources": [
+        "Federal Reserve",
+        "CME FedWatch",
+        "Kitco Gold",
+        "Bloomberg Feed",
+        "Bloomberg Technoz",
+        "MarketWatch",
+        "Investing Commodities",
+        "CNBC Finance",
+        "FXStreet News",
+        "FXStreet Analysis",
+        "Investing Forex",
+        "Forex Global",
+        "CoinDesk",
+        "Cointelegraph",
+        "Decrypt",
+        "Investing Crypto",
+        "OilPrice.com",
+        "Investing Energy",
+        "Al Jazeera Global",
+        "BBC World Business",
+        "CNBC World Economy",
+        "Reuters Markets"
+      ],
+      "nemotron_models": [
+        "nvidia/nemotron-3-ultra-550b-a55b",
+        "nvidia/nemotron-3.5-super-v1-120b-a12b",
+        "nvidia/llama-3.3-nemotron-super-49b-v1.5"
+      ],
+      "desks": [
+        {
+          "id": "nvidia_1",
+          "desk_key": "ultra",
+          "rank": "NVIDIA 1",
+          "name": "NVIDIA Nemotron 3 Ultra 550B",
+          "badge": "NVIDIA 1 • Makro, FedWatch & Emas",
+          "model_used": "nvidia/nemotron-3-ultra-550b-a55b",
+          "model_label": "NVIDIA (NEMOTRON-3-ULTRA-550B-A55B)",
+          "updated_time": "15.43 WIB",
+          "source_count": 22,
+          "active_source_count": 17,
+          "sources": [
+            "Federal Reserve",
+            "CME FedWatch",
+            "Kitco Gold",
+            "Bloomberg Feed",
+            "Bloomberg Technoz",
+            "MarketWatch",
+            "Investing Commodities",
+            "CNBC Finance"
+          ],
+          "summary": "Pemantauan real-time dari Federal Reserve, CME FedWatch, Kitco Gold, Bloomberg Feed (8 rilis makro terverifikasi) menempatkan arah suku bunga The Fed dan pergerakan imbal hasil US Treasury sebagai katalis utama DXY serta XAU/USD. Selama ekspektasi kebijakan moneter AS tetap berhati-hati terhadap inflasi, permintaan lindung nilai pada emas tertahan oleh penguatan dolar AS namun tetap memperoleh minat beli di area support teknikal."
+        },
+        {
+          "id": "nvidia_2",
+          "desk_key": "lightning",
+          "rank": "NVIDIA 2",
+          "name": "NVIDIA Nemotron 3.5 Lightning",
+          "badge": "NVIDIA 2 • FXStreet, Forex & Crypto Global",
+          "model_used": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "model_label": "NVIDIA (NEMOTRON-3.5-LIGHTNING-30B-A3B)",
+          "updated_time": "15.43 WIB",
+          "source_count": 22,
+          "active_source_count": 17,
+          "sources": [
+            "FXStreet News",
+            "FXStreet Analysis",
+            "Investing Forex",
+            "Forex Global",
+            "CoinDesk",
+            "Cointelegraph",
+            "Decrypt",
+            "Investing Crypto"
+          ],
+          "summary": "Arus likuiditas valas dan aset digital dari FXStreet News, FXStreet Analysis, Investing Forex, Forex Global (8 pembaruan aktif) menunjukkan pasangan major FX (EUR/USD, USD/JPY, GBP/USD) bergerak responsif mengikuti selisih imbal hasil dolar AS. Sementara itu, pasar kripto global (BTC/USD) mencermati arus dana institusional serta sentimen selera risiko sesi perdagangan AS."
+        },
+        {
+          "id": "nvidia_3",
+          "desk_key": "super",
+          "rank": "NVIDIA 3",
+          "name": "NVIDIA Nemotron 3.5 Super",
+          "badge": "NVIDIA 3 • Geopolitik, Oil & Economy Global",
+          "model_used": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "model_label": "NVIDIA (NEMOTRON-3.5-SUPER-VL-120B-A12B)",
+          "updated_time": "15.43 WIB",
+          "source_count": 22,
+          "active_source_count": 17,
+          "sources": [
+            "OilPrice.com",
+            "Investing Energy",
+            "Al Jazeera Global",
+            "BBC World Business",
+            "CNBC World Economy",
+            "Reuters Markets"
+          ],
+          "summary": "Laporan energi dan ekonomi global dari OilPrice.com, Investing Energy, Al Jazeera Global, BBC World Business (8 pembaruan terverifikasi) menyoroti keseimbangan pasokan minyak mentah WTI dan Brent di tengah dinamika geopolitik serta perlambatan inflasi produsen Asia. Fluktuasi harga energi menjaga sensitivitas pasar terhadap prospek inflasi global dan arus safe-haven."
+        },
+        {
+          "id": "nvidia_4",
+          "desk_key": "nano",
+          "rank": "NVIDIA 4",
+          "name": "NVIDIA Nemotron Bolt & Nano",
+          "badge": "NVIDIA 4 • Intisari Lintas 22 Sumber",
+          "model_used": "nvidia/nemotron-3-nano-30b-a3b",
+          "model_label": "NVIDIA (NEMOTRON-3-NANO-30B-A3B)",
+          "updated_time": "15.43 WIB",
+          "source_count": 22,
+          "active_source_count": 17,
+          "sources": [
+            "Federal Reserve",
+            "CME FedWatch",
+            "Kitco Gold",
+            "Bloomberg Feed",
+            "Bloomberg Technoz",
+            "MarketWatch",
+            "FXStreet News",
+            "CoinDesk",
+            "Cointelegraph",
+            "OilPrice.com",
+            "Al Jazeera Global",
+            "Reuters Markets"
+          ],
+          "summary": "Sintesis lintas 22 sumber global menyimpulkan pasar tengah menyeimbangkan ekspektasi suku bunga The Fed, stabilitas imbal hasil obligasi AS, serta risiko geopolitik energi. DXY bertahan selektif sementara XAU/USD dan pasangan major FX menunggu konfirmasi rilis data ekonomi berikutnya."
+        }
+      ],
+      "all_nvidia_summary": {
+        "model_used": "nvidia/nemotron-3-ultra-550b-a55b",
+        "model_label": "nemotron-3-ultra-550b-a55b",
+        "updated_time": "15.43 WIB",
+        "total_sources": 22,
+        "dxy": {
+          "bias": "NETRAL / KONSOLIDASI",
+          "analysis": "Indeks Dolar AS (DXY) bergerak konsolidatif seiring pelaku pasar mencermati arah suku bunga The Fed dan pergerakan imbal hasil US Treasury tenor 10 tahun. Selama ekspektasi kebijakan moneter AS tetap hati-hati terhadap tekanan inflasi, dolar AS mempertahankan daya tahannya terhadap mata uang Asia serta menjaga pasangan EUR/USD dan USD/JPY dalam rentang teknikal ketat."
+        },
+        "gold": {
+          "bias": "GOOD FOR GOLD (Cenderung Didukung)",
+          "analysis": "Harga emas global (XAU/USD) memperoleh penopang dari permintaan aset lindung nilai (safe-haven) di tengah ketegangan geopolitik jalur energi serta perlambatan inflasi produsen di sejumlah ekonomi utama. Selama imbal hasil riil obligasi AS tidak melonjak tajam, minat beli saat koreksi (buy on dips) pada emas tetap terjaga."
+        },
+        "main_impact": {
+          "title": "Konsolidasi DXY & Permintaan Safe-Haven Menopang XAU/USD",
+          "dxy_tag": "NETRAL",
+          "gold_tag": "GOOD FOR GOLD",
+          "explanation": "Pemantauan real-time dari 22 sumber global menunjukkan fokus utama pasar tertuju pada keseimbangan antara kebijakan suku bunga bank sentral AS, risiko pasokan energi global, dan arus modal lintas aset. Kombinasi tertahannya laju DXY dan tingginya sensitivitas risiko makro memberi ruang penguatan bertahap bagi XAU/USD, sementara pasangan major FX dan BTC/USD menunggu konfirmasi rilis data ekonomi berikutnya."
+        }
+      },
+      "articles": [
+        {
+          "title": "Oil prices little changed amid US crude stocks rise, shipping risks",
+          "summary": "",
+          "source": "Investing Energy",
+          "desk": "super",
+          "category": "BRENT & WTI",
+          "url": "https://www.investing.com/news/commodities-news/oil-edges-lower-as-us-crude-and-fuel-inventories-rise-5075188",
+          "published_at": "2026-12-09 15:43 WIB",
+          "timestamp": 1796805798
+        },
+        {
+          "title": "Oil dips as traders weigh tanker attacks against supply glut concerns",
+          "summary": "",
+          "source": "Investing Energy",
+          "desk": "super",
+          "category": "BRENT & WTI",
+          "url": "https://www.investing.com/news/commodities-news/oil-steadies-as-traders-weigh-tanker-attacks-against-supply-glut-concerns-5075212",
+          "published_at": "2026-12-09 15:43 WIB",
+          "timestamp": 1796805798
+        },
+        {
+          "title": "Oil prices rise as tanker attacks revive Middle East supply concerns",
+          "summary": "",
+          "source": "Investing Energy",
+          "desk": "super",
+          "category": "BRENT & WTI",
+          "url": "https://www.investing.com/news/commodities-news/oil-slips-for-4th-straight-session-as-resilient-gulf-exports-weigh-5072308",
+          "published_at": "2026-12-09 15:43 WIB",
+          "timestamp": 1796805798
+        },
+        {
+          "title": "SEC proposes rules for broker-dealers to custody crypto assets",
+          "summary": "",
+          "source": "Investing Crypto",
+          "desk": "lightning",
+          "category": "CRYPTO MARKET",
+          "url": "https://www.investing.com/news/cryptocurrency-news/sec-proposes-rules-for-brokerdealers-to-custody-crypto-assets-432SI-5074165",
+          "published_at": "2026-12-09 15:43 WIB",
+          "timestamp": 1796805796
+        },
+        {
+          "title": "Bitcoin muted at $46k with encryption upgrades, Fed in focus",
+          "summary": "",
+          "source": "Investing Crypto",
+          "desk": "lightning",
+          "category": "CRYPTO MARKET",
+          "url": "https://www.investing.com/news/cryptocurrency-news/bitcoin-rebound-stalls-at-47k-with-encryption-upgrades-fed-in-focus-5072394",
+          "published_at": "2026-12-09 15:43 WIB",
+          "timestamp": 1796805796
+        },
+        {
+          "title": "Bitrue Launches Up to 12% APR Flexible Staking as Bitcoin Volatility Spikes",
+          "summary": "",
+          "source": "Investing Crypto",
+          "desk": "lightning",
+          "category": "CRYPTO MARKET",
+          "url": "https://www.investing.com/news/cryptocurrency-news/bitrue-launches-up-to-12-apr-flexible-staking-as-bitcoin-volatility-spikes-5073556",
+          "published_at": "2026-12-09 15:43 WIB",
+          "timestamp": 1796805796
+        },
+        {
+          "title": "Taurus Integrates Crystal Intelligence To Add Real-time Crypto Risk Monitoring",
+          "summary": "",
+          "source": "Investing Crypto",
+          "desk": "lightning",
+          "category": "CRYPTO MARKET",
+          "url": "https://www.investing.com/news/cryptocurrency-news/taurus-integrates-crystal-intelligence-to-add-realtime-crypto-risk-monitoring-5072868",
+          "published_at": "2026-12-09 15:43 WIB",
+          "timestamp": 1796805796
+        },
+        {
+          "title": "Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens",
+          "summary": "",
+          "source": "Investing Forex",
+          "desk": "lightning",
+          "category": "FOREX GLOBAL",
+          "url": "https://www.investing.com/news/forex-news/asian-currencies-hold-steady-kiwi-gains-after-rbnz-hike-5075297",
+          "published_at": "2026-12-09 15:43 WIB",
+          "timestamp": 1796805794
+        },
+        {
+          "title": "Sterling today: Pound steady as dollar braces for Fed decision",
+          "summary": "",
+          "source": "Investing Forex",
+          "desk": "lightning",
+          "category": "FOREX GLOBAL",
+          "url": "https://www.investing.com/news/forex-news/sterling-today-pound-steady-as-dollar-braces-for-fed-decision-5073145",
+          "published_at": "2026-12-09 15:43 WIB",
+          "timestamp": 1796805794
+        },
+        {
+          "title": "Asian Diesel Premiums Triple as Buyers Scramble to Secure 2027 Supplies",
+          "summary": "Refiners in North Asia are selling jet fuel and diesel for 2027 delivery at substantially higher premiums than this year’s, Reuters has reported, citing unnamed sources. According to these, the term premiums for diesel from Japan, Taiwan, and South Korea have come in at up to thr",
+          "source": "OilPrice.com",
+          "desk": "super",
+          "category": "ENERGI & OIL",
+          "url": "https://oilprice.com/Latest-Energy-News/World-News/Asian-Diesel-Premiums-Triple-as-Buyers-Scramble-to-Secure-2027-Supplies.html",
+          "published_at": "2026-12-09 15:30 WIB",
+          "timestamp": 1796805000
+        },
+        {
+          "title": "Bitcoin ETFs draw $632M after six weeks of $7.8B in outflows",
+          "summary": "US spot Bitcoin ETFs returned to inflows for two consecutive days, with Fidelity attracting roughly $639 million as Bitcoin recovered from a weekend low.",
+          "source": "Cointelegraph",
+          "desk": "lightning",
+          "category": "CRYPTO & BTC",
+          "url": "https://cointelegraph.com/markets/bitcoin-etfs-632-million-inflow-six-week-selling?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+          "published_at": "2026-12-09 15:20 WIB",
+          "timestamp": 1796804400
+        },
+        {
+          "title": "GBP/JPY Price Forecast: Pound hits 210.00 amid broad Yen weakness",
+          "summary": "The British Pound (GBP) extends its recovery for the second consecutive day on Wednesday, as the Japanese Yen (JPY) depreciates across the board, with global central banks raising interest rates.",
+          "source": "FXStreet News",
+          "desk": "lightning",
+          "category": "FOREX LIVE",
+          "url": "https://www.fxstreet.com/news/gbp-jpy-price-forecast-pound-hits-21000-amid-broad-yen-weakness-202612090819",
+          "published_at": "2026-12-09 15:19 WIB",
+          "timestamp": 1796804342
+        },
+        {
+          "title": "Forex Today: Markets brace for volatility on final Fed rate decision of 2026",
+          "summary": "Here is what you need to know on Wednesday, December 9:",
+          "source": "FXStreet News",
+          "desk": "lightning",
+          "category": "FOREX LIVE",
+          "url": "https://www.fxstreet.com/news/forex-today-markets-brace-for-volatility-on-final-fed-rate-decision-of-2026-202612090745",
+          "published_at": "2026-12-09 14:45 WIB",
+          "timestamp": 1796802340
+        },
+        {
+          "title": "Asian Stocks Face AI Volatility, Fed Rate Test: Markets Wrap",
+          "summary": "Asian Stocks Face AI Volatility, Fed Rate Test: Markets Wrap Bloomberg",
+          "source": "Bloomberg Feed",
+          "desk": "ultra",
+          "category": "MAKRO GLOBAL",
+          "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxOcVg1NDdHUlE5TlFVZ3VmbFIySHQycGUwN2ZEdlRrNEVjZEpmNUhqbFRWeUlCQWZMU3RCNC1uM0IxdTVGNzF5X1dybGJNNWhiVURDODdSMzVDbHQtSHRjczF3WG5pdkVDUGV4cUJRa05ONllLZDB3RVNOdHpSLTdLelEtN3ZyMFQ2cV84Z1VIWHo5U0JT?oc=5",
+          "published_at": "2026-12-09 14:12 WIB",
+          "timestamp": 1796800320
+        },
+        {
+          "title": "Goldman Sachs Sees Gulf Oil Exports Recovering Despite Tanker Attacks",
+          "summary": "Companies involved in shipping oil from the Persian Gulf have adapted to frequent Iranian attacks on tankers, Goldman Sachs has suggested, estimating that Gulf oil exports in November reached 88% of their average daily level in 2025. However, the bank’s analysts noted that “We do",
+          "source": "OilPrice.com",
+          "desk": "super",
+          "category": "ENERGI & OIL",
+          "url": "https://oilprice.com/Latest-Energy-News/World-News/Goldman-Sachs-Sees-Gulf-Oil-Exports-Recovering-Despite-Tanker-Attacks.html",
+          "published_at": "2026-12-09 14:00 WIB",
+          "timestamp": 1796799600
+        },
+        {
+          "title": "Houthi strike on Riyadh tower injures 13 as U.S. doubles down on Iran oil sanctions",
+          "summary": "A Houthi projectile struck Riyadh's landmark Kingdom Centre tower in the latest escalation in their fight with Saudi Arabia.",
+          "source": "CNBC World Economy",
+          "desk": "super",
+          "category": "GLOBAL MACRO",
+          "url": "https://www.cnbc.com/2026/12/09/iran-trump-war-oil-hormuz.html",
+          "published_at": "2026-12-09 13:24 WIB",
+          "timestamp": 1796797455
+        },
+        {
+          "title": "Gold Price Forecast: Fed Decision and US CPI Data to Drive XAUUSD - FXLeaders",
+          "summary": "Gold Price Forecast: Fed Decision and US CPI Data to Drive XAUUSD FXLeaders",
+          "source": "Investing Commodities",
+          "desk": "ultra",
+          "category": "KOMODITAS & EMAS",
+          "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNVGJfejlrQW03ZWVRT1lyc08wWXFDZlgzV3hJSjRiUU5PMFlfNUc0TzZiYUxxY2xFdHQzZ2tadU5lMm5fT2plWkkxakZJUUNCcmcwazZ1RG0xS09paXlEU0owVW1qVlYzbFd1N3JncEVGdGZMOXNzc1N1cjVvWGdwVkk3dTlhV04yeXFCSFl0WFRjTE9JTUdVanFn?oc=5",
+          "published_at": "2026-12-09 13:00 WIB",
+          "timestamp": 1796796050
+        },
+        {
+          "title": "Here’s what happened in crypto today",
+          "summary": "Need to know what happened in crypto today? Here is the latest news on daily trends and events impacting Bitcoin price, blockchain, DeFi, Web3 and crypto regulation.",
+          "source": "Cointelegraph",
+          "desk": "lightning",
+          "category": "CRYPTO & BTC",
+          "url": "https://cointelegraph.com/news/what-happened-in-crypto-today?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+          "published_at": "2026-12-09 13:00 WIB",
+          "timestamp": 1796796000
+        },
+        {
+          "title": "Brent Climbs Back Above $90 as Middle East Tensions Rise",
+          "summary": "Crude oil prices reversed a dip from earlier this week after more reports about tankers hitting mines in the Strait of Hormuz and one LNG tanker getting targeted with a projectile. At the time of writing, Brent crude was trading at $90.89 per barrel, and West Texas Intermediate w",
+          "source": "OilPrice.com",
+          "desk": "super",
+          "category": "ENERGI & OIL",
+          "url": "https://oilprice.com/Latest-Energy-News/World-News/Brent-Climbs-Back-Above-90-as-Middle-East-Tensions-Rise.html",
+          "published_at": "2026-12-09 13:00 WIB",
+          "timestamp": 1796796000
+        },
+        {
+          "title": "Ethereum’s post-quantum testnet hums along 18 hours after launch",
+          "summary": "Developers are testing whether the network can handle larger quantum-resistant validator signatures without slowing down block finalization.",
+          "source": "Cointelegraph",
+          "desk": "lightning",
+          "category": "CRYPTO & BTC",
+          "url": "https://cointelegraph.com/news/ethereums-post-quantum-testnet-hums-along-for-18-hours-and-counting?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+          "published_at": "2026-12-09 12:44 WIB",
+          "timestamp": 1796795047
+        },
+        {
+          "title": "Gold Trades in Narrow Range Ahead of Fed Interest-Rate Decision",
+          "summary": "Gold Trades in Narrow Range Ahead of Fed Interest-Rate Decision Bloomberg",
+          "source": "Bloomberg Feed",
+          "desk": "ultra",
+          "category": "MAKRO GLOBAL",
+          "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxPUE9wS19OTDQwQV8yUWJVXzlqdzBHdF85QjE0MGJQZDlJeFd2MVFKS0gtR25IeFJLVU14TlBYNFhKTHEwTFU1X09LMnozN2RQTlhDUFhTTGpXalZNZm5iamVmOWl1MjdoQzk5V3dkaG9FLWhac0lTZkdzSHNMUHRwX3l4N0RycTk3UmQ1V1NST3BLdk5mN2JiVkRaX1M5WlktRXRnVzBaSnJ3eFZQc1FGajZtdHk?oc=5",
+          "published_at": "2026-12-09 12:36 WIB",
+          "timestamp": 1796794560
+        },
+        {
+          "title": "India allows refiners to use Chinese ships for Gulf oil, gas imports",
+          "summary": "India allows refiners to use Chinese ships for Gulf oil, gas imports Reuters",
+          "source": "Reuters Markets",
+          "desk": "super",
+          "category": "GLOBAL DESK",
+          "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNMTE2V2JaNlhZWU5sdXNvaDFYTGF2TERDME1uUkV0ZHAtLTQzaWMwWGlBYWNxRUo0XzhOcnpCdEJQVkZTYUViVVFqOWtOR1Q3ckt6LXFBdGZnMHpWb1pqbFBPVTF1ZXV3c2xlSDktZkNMdnYtU2VRTDJoQnZKeThlUDJ3OHd6OXhxWnd0T0VZQVpZRkVJTG5keFN5a3V1UHZmbUdTUU5raVNXeXBlQkZIRENn?oc=5",
+          "published_at": "2026-12-09 11:13 WIB",
+          "timestamp": 1796789634
+        },
+        {
+          "title": "Gold Price Analysis Today | Forex Gold Analysis | XAU/USD Analysis - December 9, 2026 - Mitrade",
+          "summary": "Gold Price Analysis Today | Forex Gold Analysis | XAU/USD Analysis - December 9, 2026 Mitrade",
+          "source": "Investing Commodities",
+          "desk": "ultra",
+          "category": "KOMODITAS & EMAS",
+          "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxOLU0yTTAzWm51b3lSWTYteXJfamdYQXp4a3QwQUt3OVRVUGg2VmlaUU8tcENyTVpVT2lOZnljRDBhNDhhTkJ3bE9PTEF4N0JqeFI0bEZHU24zZk8zRW9ZZVMzTV9FRWFhTXU5eU8xU3lqUm1OTjBHZWlwRUVHWmhBeUtNVXNCVkZ0T1ZsaEdVSFlIUmkycjdldnVNZw?oc=5",
+          "published_at": "2026-12-09 10:28 WIB",
+          "timestamp": 1796786937
+        },
+        {
+          "title": "Megaport confirms 5 Latitude.sh servers breached amid crypto theft claims",
+          "summary": "Megaport acquired Latitude.sh, a major infrastructure provider for Solana validators, in November 2025 in a deal worth up to $300 million.",
+          "source": "Cointelegraph",
+          "desk": "lightning",
+          "category": "CRYPTO & BTC",
+          "url": "https://cointelegraph.com/news/megaport-confirms-5-latitudesh-servers-compromised-amid-crypto-theft-reports?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+          "published_at": "2026-12-09 10:20 WIB",
+          "timestamp": 1796786441
+        },
+        {
+          "title": "Trump demands lowest rates ‘of any Country’ ahead of Fed policy verdict",
+          "summary": "The Fed is expected to raise rates by 25 basis points to 4%-4.25% as it seeks to tame above-target inflation.",
+          "source": "CNBC Finance",
+          "desk": "ultra",
+          "category": "MAKRO AS",
+          "url": "https://www.cnbc.com/2026/12/09/trump-fed-rate-decision-policy.html",
+          "published_at": "2026-12-09 10:15 WIB",
+          "timestamp": 1796786159
+        },
+        {
+          "title": "Jensen Huang spotlight hides bigger shift in U.S.-China tech race",
+          "summary": "China spent more than $5 trillion on industrial policy from 2019 to 2024, over five times the U.S., according to CSIS.",
+          "source": "CNBC World Economy",
+          "desk": "super",
+          "category": "GLOBAL MACRO",
+          "url": "https://www.cnbc.com/2026/12/09/us-china-tech-industrial-policy.html",
+          "published_at": "2026-12-09 09:19 WIB",
+          "timestamp": 1796782787
+        },
+        {
+          "title": "Will the U.S. Raise Interest Rates Tomorrow? Could It Shake the KOSPI? - SBS 뉴스",
+          "summary": "Will the U.S. Raise Interest Rates Tomorrow? Could It Shake the KOSPI? SBS 뉴스",
+          "source": "CME FedWatch",
+          "desk": "ultra",
+          "category": "FEDWATCH",
+          "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE51UF94RjdwWUh6a091aXIxQTZhMFlzSEx5UTR6R0RTNTlGdURDWHhvcGhHUEdSZkVYV1N5LWpHV0tkaDVuRnNxSWNETGE0WHVxcWtIZk1tbXZrMXJLN3VRclp6YUJoNnVCcVdLQ2hn0gFmQVVfeXFMT0ZKTTAweVV5dE9GcnpFNE5QUjVGMHBQb2ZyT3RwcDZqU0tpRmVMazZMb2tteDFuZ0N5Q3RlaXc4NTVJQ1VSMUNaMWlLRTExcTc3V0JuUEduOHRGSmw1VmZSRk55TXNB?oc=5",
+          "published_at": "2026-12-09 09:09 WIB",
+          "timestamp": 1796782176
+        },
+        {
+          "title": "Trump Demands No Rate Hike as Odds Hit 100% on Decision Day - CryptoRank",
+          "summary": "Trump Demands No Rate Hike as Odds Hit 100% on Decision Day CryptoRank",
+          "source": "CME FedWatch",
+          "desk": "ultra",
+          "category": "FEDWATCH",
+          "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1BNjl3STN2UkQwOUtDUlZBMnk1NVZ5VVhtMlpLeFFURVhQYlBXa0h5R1JrZ2p3dEFwYnR4QjlWQWx5V3NnRGJSTnFycDlMVk1EZ2lPMWh3U2lIVDMxa3EySVk5UE9HNE1aSkVrSnMzc2xXV1k?oc=5",
+          "published_at": "2026-12-09 08:58 WIB",
+          "timestamp": 1796781531
+        },
+        {
+          "title": "Fed’s Final Rate Decision Of 2026: 25 Bps Rate Hike ‘Almost Certain’, Say Retail Traders In A Poll - TradingView",
+          "summary": "Fed’s Final Rate Decision Of 2026: 25 Bps Rate Hike ‘Almost Certain’, Say Retail Traders In A Poll TradingView",
+          "source": "CME FedWatch",
+          "desk": "ultra",
+          "category": "FEDWATCH",
+          "url": "https://news.google.com/rss/articles/CBMihAJBVV95cUxOV0tJb3dGaTdFMEdLZGVyOEZZUUJfRkZ2SDZqNnVCcHoyMzBKTGZicVZwRVZ6LUE3MTVEdWg0aDBlazQwWkx5X3EtdFZNeEQ1bENPLWE0TGlkZDRUX3lnTjV0VkpybFJJUHdJNVMzM1lmcDlndHZPc2Q0eHhhNGxtN1pjMlBSbXd1NVk2N3B2T3ZhRkFRSTVBZWZ3S3ZveVJodFZfSE1DNkgzLXI5NWh0R1FXUERYZHRuNUZNTmNjX2RHcWhEVk9ZMjVYcF9kRDB2SnBlRkUxUUR3RjhCNmxIQlR3NEUwZHV2TDR3LVJaT0VENkNFMDNQU0Y2aldqX3MtODFTdA?oc=5",
+          "published_at": "2026-12-09 08:58 WIB",
+          "timestamp": 1796781480
+        },
+        {
+          "title": "USD into FOMC: How Hawkish Will the Forecasts Go? - FOREX.com",
+          "summary": "USD into FOMC: How Hawkish Will the Forecasts Go? FOREX.com",
+          "source": "Forex Global",
+          "desk": "lightning",
+          "category": "MAJOR PAIRS",
+          "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxORW9YWEJIbE9PMDBUTlJmRGxXaE9SN1UwQ3hPMVcwRUdreWdkb0hSekVjbkxteThoa1BadF84eHRPU3B6M3hOdENjYmlIanZ1UjEyX2pjbm9RdnN1QkM5OUs4ZzVfR0hHY2s2dlV1X2dDODRPWXlad3czTDRUOXg2M2hJVFNPYmVhX2hEb0dvaDloUFZoZ2JzelZR?oc=5",
+          "published_at": "2026-12-09 08:18 WIB",
+          "timestamp": 1796779083
+        },
+        {
+          "title": "U.S. Dollar Pulls Back From Session Highs: Analysis For EUR/USD, GBP/USD, USD/CAD, USD/JPY - FXEmpire",
+          "summary": "U.S. Dollar Pulls Back From Session Highs: Analysis For EUR/USD, GBP/USD, USD/CAD, USD/JPY FXEmpire",
+          "source": "Forex Global",
+          "desk": "lightning",
+          "category": "MAJOR PAIRS",
+          "url": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxQdGZaNEtQSVZzb3hCNHdsRkJ2eGhlenhhREJNazZXZUtJUm15LUVsSXJ6ekhBRXhzanA3WnFxVjgzQkpkWVpjVFh5X1RIVFo4VGE2dWlRM0dqTi1XeE5tS3JvX3hyV25aYTFoWWpHcUNMbDVFQU1oLWN3ZlYzak1HaXlxSmoyVDlEQk55XzlUS3cxZVVlSHBod1plazVDTWlPc3B5dHh3ZS1tYlNhYk9tZDd2LUNLSmpoZE0wX1NZM2JJZmt6bTVNaXIwWFJna1pSWkE?oc=5",
+          "published_at": "2026-12-09 08:08 WIB",
+          "timestamp": 1796778480
+        },
+        {
+          "title": "LNG Exports Could Lift Canadian Gas Prices to U.S. Levels, Not Asia's",
+          "summary": "Canada's new LNG export plants are likely to raise what Canadians pay for natural gas, but not to anywhere near what Asia and Europe pay. Gas in Alberta now costs less than half the U.S. price and about one-twentieth of what Asian buyers pay for LNG. LNG Canada, the country's onl",
+          "source": "OilPrice.com",
+          "desk": "super",
+          "category": "ENERGI & OIL",
+          "url": "https://oilprice.com/Energy/Natural-Gas/LNG-Exports-Could-Lift-Canadian-Gas-Prices-to-US-Levels-Not-Asias.html",
+          "published_at": "2026-12-09 08:00 WIB",
+          "timestamp": 1796778000
+        },
+        {
+          "title": "Silver Price Forecast: Rebound Stalls as Dollar Holds Firm - FXEmpire",
+          "summary": "Silver Price Forecast: Rebound Stalls as Dollar Holds Firm FXEmpire",
+          "source": "Investing Commodities",
+          "desk": "ultra",
+          "category": "KOMODITAS & EMAS",
+          "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxNSndkZnlRNHVBZzFBZlJRbENhTWZRQ1BOQzBRS0RPVHhPOVpSV2NnX1VqeFFwNzIzTG9rVzZvQ3VyS2h2VlVvb0Npckg3RXp4WUtseEtOQlVpajhVWXk0bXZxS1VOd3JqRHZUeDBWN3Y1ZFhyaVpOcXdRRHR5WjBhd3M3Mlc2elJMUzJIb1N5dy1SWlZ1T1VZeHd0cVhYSWpocm1CanZXNklWWTVY?oc=5",
+          "published_at": "2026-12-09 07:49 WIB",
+          "timestamp": 1796777340
+        },
+        {
+          "title": "US Gasoline, Distillate Inventories See Huge Gains",
+          "summary": "The American Petroleum Institute (API) estimated that crude oil inventories in the United States rose 2.231 million barrels in the week ending December 4. In the week prior, US crude oil inventories fell 1.191 million barrels. Commercial crude oil inventories excluding the SPR ha",
+          "source": "OilPrice.com",
+          "desk": "super",
+          "category": "ENERGI & OIL",
+          "url": "https://oilprice.com/Latest-Energy-News/World-News/US-Gasoline-Distillate-Inventories-See-Huge-Gains.html",
+          "published_at": "2026-12-09 07:12 WIB",
+          "timestamp": 1796775146
+        },
+        {
+          "title": "IHSG Menanti Sinyal The Fed, Cermati Support 5.300",
+          "summary": "IHSG Menanti Sinyal The Fed, Cermati Support 5.300 Bloomberg Technoz",
+          "source": "Bloomberg Technoz",
+          "desk": "ultra",
+          "category": "MAKRO & EMAS",
+          "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxPZHp1UDh2NEN1YVVvZnpGWmIwNmE3Z1BNakszYTNCejJldnc4LXZ0VGJBWElZYlF5c0hWVFIzQk9hZG9jV28tbHI2aGJhcWFjS3Zza09zMmFVRHlpZzhnREI0bm9NUlZ0dFRvSFVLZVE4WXFFSzhFOU9LaWotbTVaenZfUTZuSzhIVlBXREhYVkotMVJ3TTdQLUhISE5ha3hZUDhZ?oc=5",
+          "published_at": "2026-12-09 07:12 WIB",
+          "timestamp": 1796775133
+        },
+        {
+          "title": "Soaring Freight Costs Wipe Out Asian Refiners’ Profits",
+          "summary": "Refiners have been among the few winners from the oil crunch caused by the latest war in the Middle East. Record-high margins resulting from supply shortages drove unprecedented profits—but not for everyone. In Asia, some refiners are making fuels at a loss because of the exorbit",
+          "source": "OilPrice.com",
+          "desk": "super",
+          "category": "ENERGI & OIL",
+          "url": "https://oilprice.com/Energy/Crude-Oil/Soaring-Freight-Costs-Wipe-Out-Asian-Refiners-Profits.html",
+          "published_at": "2026-12-09 07:00 WIB",
+          "timestamp": 1796774400
+        }
+      ]
+    },
+    "pro": {
+      "tier": "pro",
+      "label": "PAKET PRO • NEMOTRON STABIL",
+      "unlimited": false,
+      "locked": false,
+      "total_sources": 6,
+      "allowed_sources": [
+        "Investing.com",
+        "Bloomberg Feed",
+        "CME Group",
+        "CNBC",
+        "FXStreet",
+        "MarketWatch"
+      ],
+      "nemotron_models": [
+        "nvidia/llama-3.3-nemotron-super-49b-v1.5",
+        "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "nvidia/nemotron-3.5-bolt-e4b"
+      ],
+      "desks": [
+        {
+          "id": "nvidia_1",
+          "desk_key": "ultra",
+          "rank": "NVIDIA 1",
+          "name": "NVIDIA Nemotron 3 Ultra 550B",
+          "badge": "NVIDIA 1 • Makro, FedWatch & Emas",
+          "model_used": "nvidia/nemotron-3-ultra-550b-a55b",
+          "model_label": "NVIDIA (NEMOTRON-3-ULTRA-550B-A55B)",
+          "updated_time": "15.43 WIB",
+          "source_count": 22,
+          "active_source_count": 17,
+          "sources": [
+            "Federal Reserve",
+            "CME FedWatch",
+            "Kitco Gold",
+            "Bloomberg Feed",
+            "Bloomberg Technoz",
+            "MarketWatch",
+            "Investing Commodities",
+            "CNBC Finance"
+          ],
+          "summary": "Pemantauan real-time dari Federal Reserve, CME FedWatch, Kitco Gold, Bloomberg Feed (8 rilis makro terverifikasi) menempatkan arah suku bunga The Fed dan pergerakan imbal hasil US Treasury sebagai katalis utama DXY serta XAU/USD. Selama ekspektasi kebijakan moneter AS tetap berhati-hati terhadap inflasi, permintaan lindung nilai pada emas tertahan oleh penguatan dolar AS namun tetap memperoleh minat beli di area support teknikal."
+        },
+        {
+          "id": "nvidia_2",
+          "desk_key": "lightning",
+          "rank": "NVIDIA 2",
+          "name": "NVIDIA Nemotron 3.5 Lightning",
+          "badge": "NVIDIA 2 • FXStreet, Forex & Crypto Global",
+          "model_used": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "model_label": "NVIDIA (NEMOTRON-3.5-LIGHTNING-30B-A3B)",
+          "updated_time": "15.43 WIB",
+          "source_count": 22,
+          "active_source_count": 17,
+          "sources": [
+            "FXStreet News",
+            "FXStreet Analysis",
+            "Investing Forex",
+            "Forex Global",
+            "CoinDesk",
+            "Cointelegraph",
+            "Decrypt",
+            "Investing Crypto"
+          ],
+          "summary": "Arus likuiditas valas dan aset digital dari FXStreet News, FXStreet Analysis, Investing Forex, Forex Global (8 pembaruan aktif) menunjukkan pasangan major FX (EUR/USD, USD/JPY, GBP/USD) bergerak responsif mengikuti selisih imbal hasil dolar AS. Sementara itu, pasar kripto global (BTC/USD) mencermati arus dana institusional serta sentimen selera risiko sesi perdagangan AS."
+        }
+      ],
+      "all_nvidia_summary": {
+        "model_used": "nvidia/nemotron-3-ultra-550b-a55b",
+        "model_label": "llama-3.3-nemotron-super-49b-v1.5 (Pro Stabil)",
+        "updated_time": "15.43 WIB",
+        "total_sources": 6,
+        "dxy": {
+          "bias": "NETRAL / KONSOLIDASI",
+          "analysis": "Indeks Dolar AS (DXY) bergerak konsolidatif seiring pelaku pasar mencermati arah suku bunga The Fed dan pergerakan imbal hasil US Treasury tenor 10 tahun. Selama ekspektasi kebijakan moneter AS tetap hati-hati terhadap tekanan inflasi, dolar AS mempertahankan daya tahannya terhadap mata uang Asia serta menjaga pasangan EUR/USD dan USD/JPY dalam rentang teknikal ketat."
+        },
+        "gold": {
+          "bias": "GOOD FOR GOLD (Cenderung Didukung)",
+          "analysis": "Harga emas global (XAU/USD) memperoleh penopang dari permintaan aset lindung nilai (safe-haven) di tengah ketegangan geopolitik jalur energi serta perlambatan inflasi produsen di sejumlah ekonomi utama. Selama imbal hasil riil obligasi AS tidak melonjak tajam, minat beli saat koreksi (buy on dips) pada emas tetap terjaga."
+        },
+        "main_impact": {
+          "title": "Konsolidasi DXY & Permintaan Safe-Haven Menopang XAU/USD",
+          "dxy_tag": "NETRAL",
+          "gold_tag": "GOOD FOR GOLD",
+          "explanation": "Pemantauan real-time dari 22 sumber global menunjukkan fokus utama pasar tertuju pada keseimbangan antara kebijakan suku bunga bank sentral AS, risiko pasokan energi global, dan arus modal lintas aset. Kombinasi tertahannya laju DXY dan tingginya sensitivitas risiko makro memberi ruang penguatan bertahap bagi XAU/USD, sementara pasangan major FX dan BTC/USD menunggu konfirmasi rilis data ekonomi berikutnya."
+        }
+      },
+      "articles": [
+        {
+          "title": "GBP/JPY Price Forecast: Pound hits 210.00 amid broad Yen weakness",
+          "summary": "The British Pound (GBP) extends its recovery for the second consecutive day on Wednesday, as the Japanese Yen (JPY) depreciates across the board, with global central banks raising interest rates.",
+          "source": "FXStreet News",
+          "desk": "lightning",
+          "category": "FOREX LIVE",
+          "url": "https://www.fxstreet.com/news/gbp-jpy-price-forecast-pound-hits-21000-amid-broad-yen-weakness-202612090819",
+          "published_at": "2026-12-09 15:19 WIB",
+          "timestamp": 1796804342
+        },
+        {
+          "title": "Forex Today: Markets brace for volatility on final Fed rate decision of 2026",
+          "summary": "Here is what you need to know on Wednesday, December 9:",
+          "source": "FXStreet News",
+          "desk": "lightning",
+          "category": "FOREX LIVE",
+          "url": "https://www.fxstreet.com/news/forex-today-markets-brace-for-volatility-on-final-fed-rate-decision-of-2026-202612090745",
+          "published_at": "2026-12-09 14:45 WIB",
+          "timestamp": 1796802340
+        },
+        {
+          "title": "Asian Stocks Face AI Volatility, Fed Rate Test: Markets Wrap",
+          "summary": "Asian Stocks Face AI Volatility, Fed Rate Test: Markets Wrap Bloomberg",
+          "source": "Bloomberg Feed",
+          "desk": "ultra",
+          "category": "MAKRO GLOBAL",
+          "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxOcVg1NDdHUlE5TlFVZ3VmbFIySHQycGUwN2ZEdlRrNEVjZEpmNUhqbFRWeUlCQWZMU3RCNC1uM0IxdTVGNzF5X1dybGJNNWhiVURDODdSMzVDbHQtSHRjczF3WG5pdkVDUGV4cUJRa05ONllLZDB3RVNOdHpSLTdLelEtN3ZyMFQ2cV84Z1VIWHo5U0JT?oc=5",
+          "published_at": "2026-12-09 14:12 WIB",
+          "timestamp": 1796800320
+        },
+        {
+          "title": "Houthi strike on Riyadh tower injures 13 as U.S. doubles down on Iran oil sanctions",
+          "summary": "A Houthi projectile struck Riyadh's landmark Kingdom Centre tower in the latest escalation in their fight with Saudi Arabia.",
+          "source": "CNBC World Economy",
+          "desk": "super",
+          "category": "GLOBAL MACRO",
+          "url": "https://www.cnbc.com/2026/12/09/iran-trump-war-oil-hormuz.html",
+          "published_at": "2026-12-09 13:24 WIB",
+          "timestamp": 1796797455
+        },
+        {
+          "title": "Gold Trades in Narrow Range Ahead of Fed Interest-Rate Decision",
+          "summary": "Gold Trades in Narrow Range Ahead of Fed Interest-Rate Decision Bloomberg",
+          "source": "Bloomberg Feed",
+          "desk": "ultra",
+          "category": "MAKRO GLOBAL",
+          "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxPUE9wS19OTDQwQV8yUWJVXzlqdzBHdF85QjE0MGJQZDlJeFd2MVFKS0gtR25IeFJLVU14TlBYNFhKTHEwTFU1X09LMnozN2RQTlhDUFhTTGpXalZNZm5iamVmOWl1MjdoQzk5V3dkaG9FLWhac0lTZkdzSHNMUHRwX3l4N0RycTk3UmQ1V1NST3BLdk5mN2JiVkRaX1M5WlktRXRnVzBaSnJ3eFZQc1FGajZtdHk?oc=5",
+          "published_at": "2026-12-09 12:36 WIB",
+          "timestamp": 1796794560
+        },
+        {
+          "title": "Trump demands lowest rates ‘of any Country’ ahead of Fed policy verdict",
+          "summary": "The Fed is expected to raise rates by 25 basis points to 4%-4.25% as it seeks to tame above-target inflation.",
+          "source": "CNBC Finance",
+          "desk": "ultra",
+          "category": "MAKRO AS",
+          "url": "https://www.cnbc.com/2026/12/09/trump-fed-rate-decision-policy.html",
+          "published_at": "2026-12-09 10:15 WIB",
+          "timestamp": 1796786159
+        },
+        {
+          "title": "Jensen Huang spotlight hides bigger shift in U.S.-China tech race",
+          "summary": "China spent more than $5 trillion on industrial policy from 2019 to 2024, over five times the U.S., according to CSIS.",
+          "source": "CNBC World Economy",
+          "desk": "super",
+          "category": "GLOBAL MACRO",
+          "url": "https://www.cnbc.com/2026/12/09/us-china-tech-industrial-policy.html",
+          "published_at": "2026-12-09 09:19 WIB",
+          "timestamp": 1796782787
+        }
+      ]
+    },
+    "pemula": {
+      "tier": "pemula",
+      "label": "PAKET PEMULA / TRIAL • TERKUNCI",
+      "unlimited": false,
+      "locked": true,
+      "total_sources": 2,
+      "allowed_sources": [
+        "Investing.com",
+        "MarketWatch"
+      ],
+      "nemotron_models": [
+        "nvidia/nemotron-3.5-bolt-e4b"
+      ],
+      "desks": [],
+      "all_nvidia_summary": {
+        "model_label": "Ringkasan Normal Standar (Pemula)",
+        "updated_time": "15.43 WIB",
+        "total_sources": 2,
+        "dxy": {
+          "bias": "NETRAL / KONSOLIDASI",
+          "analysis": "Ringkasan normal standar aktif. Upgrade ke Paket Pro atau Eksklusif untuk membuka analisis mendalam Keluarga NVIDIA Nemotron."
+        },
+        "gold": {
+          "bias": "GOOD FOR GOLD (Cenderung Didukung)",
+          "analysis": "Pratinjau arah XAU/USD standar. Buka Paket Pro/Eksklusif untuk akses 12 sumber berita real-time."
+        },
+        "main_impact": {
+          "title": "Oil prices little changed amid US crude stocks rise, shipping risks",
+          "dxy_tag": "STANDAR",
+          "gold_tag": "PEMULA",
+          "explanation": "Akses penuh 12 sumber berita dan ringkasan Keluarga NVIDIA Nemotron tersedia mulai Paket Pro & Eksklusif."
+        }
+      },
+      "articles": [
+        {
+          "title": "Oil prices little changed amid US crude stocks rise, shipping risks",
+          "summary": "",
+          "source": "Investing Energy",
+          "desk": "super",
+          "category": "BRENT & WTI",
+          "url": "https://www.investing.com/news/commodities-news/oil-edges-lower-as-us-crude-and-fuel-inventories-rise-5075188",
+          "published_at": "2026-12-09 15:43 WIB",
+          "timestamp": 1796805798
+        }
+      ]
+    }
+  }
 }

@@ -393,5 +393,363 @@
     ],
     "correlationMap": "Korelasi berita lintas 12 sumber menghubungkan sentimen kebijakan moneter pada 'Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens' dengan dinamika komoditas dan geopolitik pada 'China CPI inflation cools as expected in Nov, PPI growth slows', yang bersama-sama menentukan arah DXY dan XAU/USD.",
     "unifiedSummary": "• Ringkasan Berita Utama: Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens menjadi sorotan utama pasar finansial global.\n• Geopolitik & Komoditas: China CPI inflation cools as expected in Nov, PPI growth slows memengaruhi harga energi serta sentimen risiko investor.\n• Dampak ke USD & Emas: Dolar AS bergerak fluktuatif mengikuti ekspektasi suku bunga The Fed, sementara Emas mendapat dukungan dari permintaan lindung nilai.\n• Catatan Trader: Gunakan manajemen risiko ketat saat merespons volatilitas berita lintas sesi."
+  },
+  "subscriber_sync": {
+    "developer": [
+      "anjassghhbv@gmail.com"
+    ],
+    "eksklusif": [],
+    "pro": [],
+    "pemula": [],
+    "source": "supabase_profiles",
+    "note": "fallback_default_tiers (HTTPError)"
+  },
+  "tier_packages": {
+    "developer": {
+      "tier": "developer",
+      "label": "DEVELOPER • UNLIMITED",
+      "unlimited": true,
+      "locked": false,
+      "total_sources": 22,
+      "allowed_sources": [
+        "Federal Reserve",
+        "CME FedWatch",
+        "Kitco Gold",
+        "Bloomberg Feed",
+        "Bloomberg Technoz",
+        "MarketWatch",
+        "Investing Commodities",
+        "CNBC Finance",
+        "FXStreet News",
+        "FXStreet Analysis",
+        "Investing Forex",
+        "Forex Global",
+        "CoinDesk",
+        "Cointelegraph",
+        "Decrypt",
+        "Investing Crypto",
+        "OilPrice.com",
+        "Investing Energy",
+        "Al Jazeera Global",
+        "BBC World Business",
+        "CNBC World Economy",
+        "Reuters Markets"
+      ],
+      "nemotron_models": [
+        "nvidia/nemotron-3-ultra-550b-a55b",
+        "nvidia/nemotron-3.5-super-v1-120b-a12b",
+        "nvidia/llama-3.3-nemotron-super-49b-v1.5",
+        "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+        "nvidia/nemotron-3.5-bolt-e4b"
+      ],
+      "desks": [],
+      "all_nvidia_summary": {},
+      "articles": [
+        {
+          "source": "INVESTING.COM • FOREX & MACRO",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens",
+          "summary": "Laporan pasar dari Investing.com: Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens.",
+          "isGeopolitical": false
+        },
+        {
+          "source": "INVESTING.COM • FOREX & MACRO",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "Dollar clings near 21-month peak ahead of Fed; Aussie hovers near 1-year low",
+          "summary": "Laporan pasar dari Investing.com: Dollar clings near 21-month peak ahead of Fed; Aussie hovers near 1-year low.",
+          "isGeopolitical": false
+        },
+        {
+          "source": "INVESTING.COM • FOREX & MACRO",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "Canadian dollar steadies as oil weighs, traders await central bank rate decisions",
+          "summary": "Laporan pasar dari Investing.com: Canadian dollar steadies as oil weighs, traders await central bank rate decisions.",
+          "isGeopolitical": false
+        },
+        {
+          "source": "BLOOMBERG TECHNOZ • ID & GLOBAL",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "IHSG Menanti Sinyal The Fed, Cermati Support 5.300",
+          "summary": "IHSG Menanti Sinyal The Fed, Cermati Support 5.300 Bloomberg Technoz",
+          "isGeopolitical": false
+        },
+        {
+          "source": "BLOOMBERG TECHNOZ • ID & GLOBAL",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "Penyebab IHSG Balik Arah Hingga Ditutup Melemah - Market",
+          "summary": "Penyebab IHSG Balik Arah Hingga Ditutup Melemah",
+          "isGeopolitical": false
+        },
+        {
+          "source": "BLOOMBERG TECHNOZ • ID & GLOBAL",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "IHSG dan Bursa Asia Berguguran, Ini Penyebabnya - Market",
+          "summary": "IHSG dan Bursa Asia Berguguran, Ini Penyebabnya",
+          "isGeopolitical": false
+        },
+        {
+          "source": "FEDWATCH • FOMC & SUKU BUNGA",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "The Federal Reserve is poised to hike interest rates for the second time this year",
+          "summary": "The Federal Reserve is poised to hike interest rates for the second time this year NBC News",
+          "isGeopolitical": false
+        },
+        {
+          "source": "FEDWATCH • FOMC & SUKU BUNGA",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "Federal Reserve likely to raise rates to keep up inflation fight",
+          "summary": "Federal Reserve likely to raise rates to keep up inflation fight The Hill",
+          "isGeopolitical": false
+        },
+        {
+          "source": "FEDWATCH • FOMC & SUKU BUNGA",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "The Fed is expected to raise interest rates on Wednesday. How many more hikes could follow in 2027?",
+          "summary": "The Fed is expected to raise interest rates on Wednesday. How many more hikes could follow in 2027? CBS News",
+          "isGeopolitical": false
+        },
+        {
+          "source": "MARKETWATCH • USD & BONDS",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "Swiss National Bank cuts interest rates by a half point to 0.5%",
+          "summary": "Laporan pasar dari MarketWatch: Swiss National Bank cuts interest rates by a half point to 0.5%.",
+          "isGeopolitical": false
+        }
+      ]
+    },
+    "eksklusif": {
+      "tier": "eksklusif",
+      "label": "PAKET EKSKLUSIF • 12 SUMBER",
+      "unlimited": false,
+      "locked": false,
+      "total_sources": 22,
+      "allowed_sources": [
+        "Federal Reserve",
+        "CME FedWatch",
+        "Kitco Gold",
+        "Bloomberg Feed",
+        "Bloomberg Technoz",
+        "MarketWatch",
+        "Investing Commodities",
+        "CNBC Finance",
+        "FXStreet News",
+        "FXStreet Analysis",
+        "Investing Forex",
+        "Forex Global",
+        "CoinDesk",
+        "Cointelegraph",
+        "Decrypt",
+        "Investing Crypto",
+        "OilPrice.com",
+        "Investing Energy",
+        "Al Jazeera Global",
+        "BBC World Business",
+        "CNBC World Economy",
+        "Reuters Markets"
+      ],
+      "nemotron_models": [
+        "nvidia/nemotron-3-ultra-550b-a55b",
+        "nvidia/nemotron-3.5-super-v1-120b-a12b",
+        "nvidia/llama-3.3-nemotron-super-49b-v1.5"
+      ],
+      "desks": [],
+      "all_nvidia_summary": {},
+      "articles": [
+        {
+          "source": "INVESTING.COM • FOREX & MACRO",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens",
+          "summary": "Laporan pasar dari Investing.com: Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens.",
+          "isGeopolitical": false
+        },
+        {
+          "source": "INVESTING.COM • FOREX & MACRO",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "Dollar clings near 21-month peak ahead of Fed; Aussie hovers near 1-year low",
+          "summary": "Laporan pasar dari Investing.com: Dollar clings near 21-month peak ahead of Fed; Aussie hovers near 1-year low.",
+          "isGeopolitical": false
+        },
+        {
+          "source": "INVESTING.COM • FOREX & MACRO",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "Canadian dollar steadies as oil weighs, traders await central bank rate decisions",
+          "summary": "Laporan pasar dari Investing.com: Canadian dollar steadies as oil weighs, traders await central bank rate decisions.",
+          "isGeopolitical": false
+        },
+        {
+          "source": "BLOOMBERG TECHNOZ • ID & GLOBAL",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "IHSG Menanti Sinyal The Fed, Cermati Support 5.300",
+          "summary": "IHSG Menanti Sinyal The Fed, Cermati Support 5.300 Bloomberg Technoz",
+          "isGeopolitical": false
+        },
+        {
+          "source": "BLOOMBERG TECHNOZ • ID & GLOBAL",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "Penyebab IHSG Balik Arah Hingga Ditutup Melemah - Market",
+          "summary": "Penyebab IHSG Balik Arah Hingga Ditutup Melemah",
+          "isGeopolitical": false
+        },
+        {
+          "source": "BLOOMBERG TECHNOZ • ID & GLOBAL",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "IHSG dan Bursa Asia Berguguran, Ini Penyebabnya - Market",
+          "summary": "IHSG dan Bursa Asia Berguguran, Ini Penyebabnya",
+          "isGeopolitical": false
+        },
+        {
+          "source": "FEDWATCH • FOMC & SUKU BUNGA",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "The Federal Reserve is poised to hike interest rates for the second time this year",
+          "summary": "The Federal Reserve is poised to hike interest rates for the second time this year NBC News",
+          "isGeopolitical": false
+        },
+        {
+          "source": "FEDWATCH • FOMC & SUKU BUNGA",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "Federal Reserve likely to raise rates to keep up inflation fight",
+          "summary": "Federal Reserve likely to raise rates to keep up inflation fight The Hill",
+          "isGeopolitical": false
+        },
+        {
+          "source": "FEDWATCH • FOMC & SUKU BUNGA",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "The Fed is expected to raise interest rates on Wednesday. How many more hikes could follow in 2027?",
+          "summary": "The Fed is expected to raise interest rates on Wednesday. How many more hikes could follow in 2027? CBS News",
+          "isGeopolitical": false
+        },
+        {
+          "source": "MARKETWATCH • USD & BONDS",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "Swiss National Bank cuts interest rates by a half point to 0.5%",
+          "summary": "Laporan pasar dari MarketWatch: Swiss National Bank cuts interest rates by a half point to 0.5%.",
+          "isGeopolitical": false
+        }
+      ]
+    },
+    "pro": {
+      "tier": "pro",
+      "label": "PAKET PRO • NEMOTRON STABIL",
+      "unlimited": false,
+      "locked": false,
+      "total_sources": 6,
+      "allowed_sources": [
+        "Investing.com",
+        "Bloomberg Feed",
+        "CME Group",
+        "CNBC",
+        "FXStreet",
+        "MarketWatch"
+      ],
+      "nemotron_models": [
+        "nvidia/llama-3.3-nemotron-super-49b-v1.5",
+        "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "nvidia/nemotron-3.5-bolt-e4b"
+      ],
+      "desks": [],
+      "all_nvidia_summary": {
+        "model_label": "llama-3.3-nemotron-super-49b-v1.5 (Pro Stabil)",
+        "total_sources": 6
+      },
+      "articles": [
+        {
+          "source": "INVESTING.COM • FOREX & MACRO",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens",
+          "summary": "Laporan pasar dari Investing.com: Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens.",
+          "isGeopolitical": false
+        },
+        {
+          "source": "INVESTING.COM • FOREX & MACRO",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "Dollar clings near 21-month peak ahead of Fed; Aussie hovers near 1-year low",
+          "summary": "Laporan pasar dari Investing.com: Dollar clings near 21-month peak ahead of Fed; Aussie hovers near 1-year low.",
+          "isGeopolitical": false
+        },
+        {
+          "source": "INVESTING.COM • FOREX & MACRO",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "Canadian dollar steadies as oil weighs, traders await central bank rate decisions",
+          "summary": "Laporan pasar dari Investing.com: Canadian dollar steadies as oil weighs, traders await central bank rate decisions.",
+          "isGeopolitical": false
+        },
+        {
+          "source": "MARKETWATCH • USD & BONDS",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "Swiss National Bank cuts interest rates by a half point to 0.5%",
+          "summary": "Laporan pasar dari MarketWatch: Swiss National Bank cuts interest rates by a half point to 0.5%.",
+          "isGeopolitical": false
+        }
+      ]
+    },
+    "pemula": {
+      "tier": "pemula",
+      "label": "PAKET PEMULA / TRIAL • TERKUNCI",
+      "unlimited": false,
+      "locked": true,
+      "total_sources": 2,
+      "allowed_sources": [
+        "Investing.com",
+        "MarketWatch"
+      ],
+      "nemotron_models": [
+        "nvidia/nemotron-3.5-bolt-e4b"
+      ],
+      "desks": [],
+      "all_nvidia_summary": {
+        "model_label": "Ringkasan Normal Standar (Pemula)",
+        "updated_time": "",
+        "total_sources": 2,
+        "dxy": {
+          "bias": "NETRAL",
+          "analysis": "Ringkasan normal standar aktif. Upgrade ke Paket Pro atau Eksklusif untuk membuka analisis mendalam Keluarga NVIDIA Nemotron."
+        },
+        "gold": {
+          "bias": "NETRAL",
+          "analysis": "Pratinjau arah XAU/USD standar. Buka Paket Pro/Eksklusif untuk akses 12 sumber berita real-time."
+        },
+        "main_impact": {
+          "title": "Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens",
+          "dxy_tag": "STANDAR",
+          "gold_tag": "PEMULA",
+          "explanation": "Akses penuh 12 sumber berita dan ringkasan Keluarga NVIDIA Nemotron tersedia mulai Paket Pro & Eksklusif."
+        }
+      },
+      "articles": [
+        {
+          "source": "INVESTING.COM • FOREX & MACRO",
+          "impact": "BERITA MAKRO",
+          "currency": "14:02 WIB",
+          "title": "Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens",
+          "summary": "Laporan pasar dari Investing.com: Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens.",
+          "isGeopolitical": false
+        }
+      ]
+    }
   }
 }
