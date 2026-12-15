@@ -113,7 +113,9 @@
       s.id = "gfQrLibScript";
       s.src = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js";
       s.async = true;
-      s.onload = () => { applySvg(); };
+      s.onload = () => {
+        applySvg();
+      };
       document.head.appendChild(s);
     }
   }
@@ -177,8 +179,15 @@
         </div>
 
         <div class="gf-pay-box">
-          <label class="gf-pay-label">1. Kirim USDT (BNB Smart Chain / BEP20) ke alamat:</label>
-          <div class="gf-pay-wallet-row">
+          <label class="gf-pay-label">1. Scan QR atau salin alamat USDT (BEP20):</label>
+          <div class="gf-pay-qr-card">
+            <div class="gf-pay-qr-box" id="gfPayQrBox" aria-label="QR Code Wallet USDT BEP20"></div>
+            <div class="gf-pay-qr-meta">
+              <span class="gf-pay-qr-hint">Scan via Wallet / Exchange<br>Jaringan: <strong>BNB Smart Chain (BEP20)</strong></span>
+              <button type="button" class="gf-pay-qr-save" id="gfPaySaveQrBtn">Simpan QR</button>
+            </div>
+          </div>
+          <div class="gf-pay-wallet-row" style="margin-top:8px;">
             <span class="gf-pay-wallet-text" id="gfPayWallet">${MERCHANT_WALLET}</span>
             <button type="button" class="gf-pay-copy-btn" id="gfPayCopyBtn">Salin</button>
           </div>
