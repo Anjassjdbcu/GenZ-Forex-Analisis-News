@@ -979,8 +979,8 @@
 (() => {
   "use strict";
 
-  if (window.__GFXC_PEPPERSTONE_ENGINE_V2__) return;
-  window.__GFXC_PEPPERSTONE_ENGINE_V2__ = true;
+  if (window.__GFXC_PEPPERSTONE_ENGINE_V3__) return;
+  window.__GFXC_PEPPERSTONE_ENGINE_V3__ = true;
 
   const SB_URL = "https://hirlvprzhpdypjuzfsta.supabase.co";
   const SB_ANON = "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T";
@@ -1018,16 +1018,16 @@
         align-items: stretch !important;
         border: 1px solid rgba(16, 185, 129, 0.28) !important;
         background: linear-gradient(180deg, rgba(10, 15, 26, 0.98) 0%, rgba(6, 10, 18, 1) 100%) !important;
-        min-height: 332px !important;
+        min-height: 338px !important;
         position: relative !important;
       }
       .gfxc-ps-hud {
         display: flex !important;
         flex-direction: column !important;
-        gap: 4px !important;
-        padding: 7px 10px 6px !important;
+        gap: 5px !important;
+        padding: 8px 10px 7px !important;
         border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
-        background: rgba(15, 23, 42, 0.78) !important;
+        background: rgba(15, 23, 42, 0.82) !important;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
         font-variant-numeric: tabular-nums !important;
         z-index: 2 !important;
@@ -1042,9 +1042,9 @@
       .gfxc-ps-hud-left {
         display: flex !important;
         align-items: center !important;
-        gap: 5px !important;
+        gap: 6px !important;
         min-width: 0 !important;
-        flex: 1 1 auto !important;
+        overflow: hidden !important;
       }
       .gfxc-ps-hud-right {
         display: flex !important;
@@ -1072,10 +1072,12 @@
       }
       .gfxc-ps-sym {
         font-weight: 700 !important;
-        font-size: 11px !important;
+        font-size: 11.5px !important;
         color: #f8fafc !important;
         letter-spacing: 0.01em !important;
         white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
       }
       .gfxc-ps-tf {
         padding: 1px 5px !important;
@@ -1087,12 +1089,26 @@
         line-height: 1.3 !important;
         flex-shrink: 0 !important;
       }
+      .gfxc-ps-subrow {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 6px !important;
+        flex-wrap: wrap !important;
+      }
+      .gfxc-ps-price-wrap {
+        display: flex !important;
+        align-items: center !important;
+        gap: 5px !important;
+        flex-shrink: 0 !important;
+      }
       .gfxc-ps-price {
         font-weight: 800 !important;
         font-size: 11.5px !important;
         color: #f8fafc !important;
         padding: 1px 5px !important;
         border-radius: 4px !important;
+        background: rgba(30, 41, 59, 0.75) !important;
         white-space: nowrap !important;
         transition: background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1), color 0.28s ease !important;
       }
@@ -1114,17 +1130,10 @@
       .gfxc-ps-ohlc {
         display: flex !important;
         align-items: center !important;
-        justify-content: space-between !important;
-        gap: 6px !important;
-        font-size: 10px !important;
+        gap: 5px !important;
+        font-size: 9.8px !important;
         color: #94a3b8 !important;
         white-space: nowrap !important;
-        overflow: hidden !important;
-      }
-      .gfxc-ps-ohlc-vals {
-        display: flex !important;
-        align-items: center !important;
-        gap: 6px !important;
         overflow: hidden !important;
       }
       .gfxc-ps-ohlc b {
@@ -1143,7 +1152,7 @@
         padding: 0 7px !important;
         margin: 0 !important;
         border: 1px solid rgba(148, 163, 184, 0.22) !important;
-        background: rgba(30, 41, 59, 0.85) !important;
+        background: rgba(30, 41, 59, 0.88) !important;
         color: #cbd5e1 !important;
         border-radius: 5px !important;
         font-size: 10px !important;
@@ -1164,13 +1173,18 @@
         position: relative !important;
         flex: 1 1 auto !important;
         width: 100% !important;
+        height: 274px !important;
         min-height: 274px !important;
         user-select: none !important;
         -webkit-user-select: none !important;
         touch-action: pan-y !important;
       }
       .gfxc-ps-canvas {
+        position: relative !important;
+        z-index: 1 !important;
         display: block !important;
+        opacity: 1 !important;
+        visibility: visible !important;
         width: 100% !important;
         height: 274px !important;
         cursor: grab !important;
@@ -1211,8 +1225,9 @@
         position: absolute !important;
         left: 10px !important;
         bottom: 26px !important;
+        z-index: 2 !important;
         font-size: 9.5px !important;
-        color: rgba(148, 163, 184, 0.55) !important;
+        color: rgba(148, 163, 184, 0.58) !important;
         pointer-events: none !important;
         font-family: system-ui, -apple-system, sans-serif !important;
       }
@@ -1226,8 +1241,7 @@
         gap: 8px !important;
         padding: 16px !important;
         text-align: center !important;
-        background: rgba(6, 10, 18, 0.82) !important;
-        backdrop-filter: blur(3px) !important;
+        background: rgba(6, 10, 18, 0.84) !important;
         color: #cbd5e1 !important;
         font-size: 12px !important;
         z-index: 4 !important;
@@ -1349,23 +1363,19 @@
     const state = {
       symbol: slotEl.getAttribute("data-symbol") || "BTC/USD",
       timeframe: (slotEl.getAttribute("data-timeframe") || "H1").toUpperCase(),
-      // Smooth viewport state
       visibleCount: 54,
       targetVisibleCount: 54,
-      viewOffset: 0,        // 0 = latest candle at right edge; > 0 = panned into history
+      viewOffset: 0,
       targetViewOffset: 0,
       panVelocity: 0,
-      // Smooth price & Y-scale state
       animMinP: null,
       animMaxP: null,
       animLastClose: null,
       targetLastClose: null,
-      // Crosshair / Scrubbing
       showEma: true,
       scrubActive: false,
       scrubX: -1,
       scrubY: -1,
-      // Data & lifecycle
       payload: null,
       ema20: [],
       ema50: [],
@@ -1383,8 +1393,6 @@
             <span class="gfxc-ps-live-dot is-loading" data-role="dot"></span>
             <span class="gfxc-ps-sym" data-role="sym">${state.symbol}</span>
             <span class="gfxc-ps-tf" data-role="tf">${state.timeframe}</span>
-            <span class="gfxc-ps-price" data-role="price">--</span>
-            <span class="gfxc-ps-chg" data-role="chg"></span>
           </div>
           <div class="gfxc-ps-hud-right">
             <button type="button" class="gfxc-ps-btn is-active" data-act="ema">EMA</button>
@@ -1393,8 +1401,14 @@
             <button type="button" class="gfxc-ps-btn" data-act="refresh">↻</button>
           </div>
         </div>
-        <div class="gfxc-ps-ohlc" data-role="ohlc">
-          <span>Menghubungkan ke Pepperstone Live...</span>
+        <div class="gfxc-ps-subrow">
+          <div class="gfxc-ps-price-wrap">
+            <span class="gfxc-ps-price" data-role="price">--</span>
+            <span class="gfxc-ps-chg" data-role="chg"></span>
+          </div>
+          <div class="gfxc-ps-ohlc" data-role="ohlc">
+            <span>Menghubungkan...</span>
+          </div>
         </div>
       </div>
       <div class="gfxc-ps-canvas-wrap">
@@ -1431,15 +1445,13 @@
 
       const isUp = candle.close >= candle.open;
       const col = isUp ? "#34d399" : "#f87171";
-      const timeLabel = formatCompactTime(candle.time, timeframe, true);
+      const timeLabel = formatCompactTime(candle.time, timeframe, false);
       ohlcEl.innerHTML = `
-        <div class="gfxc-ps-ohlc-vals">
-          <span><b>${timeLabel}</b></span>
-          <span>O<b>${formatPrice(candle.open, digits)}</b></span>
-          <span>H<b>${formatPrice(candle.high, digits)}</b></span>
-          <span>L<b>${formatPrice(candle.low, digits)}</b></span>
-          <span>C<b style="color:${col}">${formatPrice(candle.close, digits)}</b></span>
-        </div>
+        <span>${timeLabel}</span>
+        <span>O:<b>${formatPrice(candle.open, digits)}</b></span>
+        <span>H:<b>${formatPrice(candle.high, digits)}</b></span>
+        <span>L:<b>${formatPrice(candle.low, digits)}</b></span>
+        <span>C:<b style="color:${col}">${formatPrice(candle.close, digits)}</b></span>
       `;
     }
 
@@ -1456,7 +1468,6 @@
         return;
       }
 
-      // 1. Kinetic pan inertia & smooth viewport easing (60fps)
       if (Math.abs(state.panVelocity) > 0.002) {
         state.targetViewOffset += state.panVelocity;
         state.panVelocity *= 0.91;
@@ -1473,22 +1484,20 @@
 
       jumpLiveBtn.classList.toggle("is-visible", state.viewOffset > 2.2);
 
-      // 2. Canvas DPI & sizing
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const rect = canvas.getBoundingClientRect();
       const width = Math.max(Math.floor(rect.width), 260);
       const height = Math.max(Math.floor(rect.height), 250);
 
-      if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
-        canvas.width = width * dpr;
-        canvas.height = height * dpr;
+      if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
       }
 
       const allCandles = state.payload.candles;
       const totalLen = allCandles.length;
       const digits = Number.isFinite(state.payload.digits) ? state.payload.digits : 2;
 
-      // Smoothly interpolate live last close
       const rawLast = allCandles[totalLen - 1];
       if (state.targetLastClose === null) state.targetLastClose = rawLast.close;
       if (state.animLastClose === null) state.animLastClose = rawLast.close;
@@ -1554,8 +1563,8 @@
       const priceToY = (p) => padTop + ((maxP - p) / totalRange) * plotH;
       const indexToX = (idx) => padLeft + (idx - leftEdgeIndex + 0.5) * stepX;
 
-      ctx.save();
-      ctx.scale(dpr, dpr);
+      // Reset transform cleanly every frame so scale never compounds
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
       // Horizontal price grid + Y-axis labels
@@ -1578,7 +1587,7 @@
         ctx.fillText(formatPrice(pVal, digits), padLeft + plotW + 6, y);
       }
 
-      // Clip plot area so panned candles never bleed into Y-axis
+      // Clip plot area
       ctx.save();
       ctx.beginPath();
       ctx.rect(padLeft, padTop, plotW, plotH);
@@ -1629,7 +1638,7 @@
         ctx.fillRect(xCenter - bodyW / 2, topY, bodyW, rectH);
       }
 
-      // EMA 20 & EMA 50 smooth lines
+      // EMA 20 & EMA 50
       if (state.showEma) {
         const drawLine = (series, strokeColor) => {
           ctx.strokeStyle = strokeColor;
@@ -1673,7 +1682,9 @@
       const liveX = indexToX(totalLen - 1);
       if (liveX >= padLeft && liveX <= padLeft + plotW) {
         const pulse = (Math.sin(nowMs / 260) + 1) * 0.5;
-        ctx.fillStyle = isLastUp ? `rgba(16, 185, 129, ${0.15 + pulse * 0.25})` : `rgba(239, 68, 68, ${0.15 + pulse * 0.25})`;
+        ctx.fillStyle = isLastUp
+          ? `rgba(16, 185, 129, ${0.15 + pulse * 0.25})`
+          : `rgba(239, 68, 68, ${0.15 + pulse * 0.25})`;
         ctx.beginPath();
         ctx.arc(liveX, liveY, 4 + pulse * 4, 0, Math.PI * 2);
         ctx.fill();
@@ -1684,7 +1695,7 @@
         ctx.fill();
       }
 
-      // Crosshair & active candle highlight when scrubbing
+      // Crosshair when scrubbing
       let activeCandle = rawLast;
       if (state.scrubActive && state.scrubX >= padLeft && state.scrubX <= padLeft + plotW) {
         const rawIdx = Math.round((state.scrubX - padLeft) / stepX - 0.5 + leftEdgeIndex);
@@ -1722,7 +1733,7 @@
       ctx.textBaseline = "middle";
       ctx.fillText(formatPrice(liveClose, digits), padLeft + plotW + 5, liveY);
 
-      // Non-overlapping X-axis time labels (minimum 72px spacing)
+      // Non-overlapping X-axis time labels
       ctx.fillStyle = "#64748b";
       ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
       ctx.textAlign = "center";
@@ -1848,8 +1859,8 @@
       }
     }
 
-    // === Mobile & Desktop Gestures: 1-Finger Pan, 2-Finger Pinch Zoom, Hold Crosshair ===
-    let gestureMode = "none"; // "none" | "pending" | "pan" | "pinch" | "scrub"
+    // Touch gestures: 1-finger pan, 2-finger pinch zoom, hold crosshair, double-tap reset
+    let gestureMode = "none";
     let startX = 0;
     let startY = 0;
     let lastMoveX = 0;
@@ -1890,7 +1901,6 @@
         const t = e.touches[0];
         const now = Date.now();
         if (now - lastTapTime < 260) {
-          // Double tap -> spring back to live edge
           state.targetViewOffset = 0;
           state.targetVisibleCount = 54;
           state.scrubActive = false;
@@ -1940,7 +1950,6 @@
         if (Math.hypot(dx, dy) < 6) return;
         clearHoldTimer();
         if (Math.abs(dy) > Math.abs(dx) * 1.25) {
-          // Vertical page scroll -> release to browser
           gestureMode = "none";
           return;
         }
@@ -2043,7 +2052,6 @@
       }
     });
 
-    // Observe attribute changes (data-symbol, data-timeframe)
     const attrObserver = new MutationObserver((mutations) => {
       for (const m of mutations) {
         if (m.type === "attributes" && (m.attributeName === "data-symbol" || m.attributeName === "data-timeframe")) {
@@ -2087,6 +2095,15 @@
     }, { threshold: [0, 0.15, 0.5] });
   }
 
+  function syncVisibleSlots() {
+    mountAllReceptacles();
+    slotControllers.forEach((ctrl) => {
+      const rect = ctrl.slotEl.getBoundingClientRect();
+      const inView = rect.width > 0 && rect.right > 40 && rect.left < window.innerWidth - 40;
+      ctrl.setVisible(inView);
+    });
+  }
+
   function mountAllReceptacles() {
     injectStyles();
     setupVisibilityObserver();
@@ -2107,28 +2124,22 @@
 
     const bodyObserver = new MutationObserver(() => {
       const unmounted = document.querySelector(".gfxc-chart-receptacle:not(.gfxc-ps-mounted)");
-      if (unmounted) mountAllReceptacles();
+      if (unmounted) syncVisibleSlots();
     });
     if (document.body) {
       bodyObserver.observe(document.body, { childList: true, subtree: true });
     }
 
     document.addEventListener("click", (e) => {
-      const pill = e.target.closest("[data-sym], [data-tf], .gfxc-chart-cat-btn");
-      if (!pill) return;
-      setTimeout(() => {
-        mountAllReceptacles();
-        slotControllers.forEach((ctrl) => {
-          const rect = ctrl.slotEl.getBoundingClientRect();
-          const inView = rect.width > 0 && rect.right > 40 && rect.left < window.innerWidth - 40;
-          ctrl.setVisible(inView);
-        });
-      }, 60);
+      const trigger = e.target.closest("[data-sym], [data-tf], .gfxc-chart-cat-btn, [data-nav], .nav-item, button");
+      if (!trigger) return;
+      setTimeout(syncVisibleSlots, 70);
     });
   }
 
   window.GFXC_PEPPERSTONE_CHART = {
     mountAll: mountAllReceptacles,
+    syncVisible: syncVisibleSlots,
     refreshActive() {
       slotControllers.forEach((ctrl) => ctrl.refresh());
     },
