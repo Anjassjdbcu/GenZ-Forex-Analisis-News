@@ -979,8 +979,8 @@
 (() => {
   "use strict";
 
-  if (window.__GFXC_PEPPERSTONE_MT5_STREAM_V4__) return;
-  window.__GFXC_PEPPERSTONE_MT5_STREAM_V4__ = true;
+  if (window.__GFXC_PEPPERSTONE_MT5_STREAM_V5__) return;
+  window.__GFXC_PEPPERSTONE_MT5_STREAM_V5__ = true;
 
   const SB_URL = "https://hirlvprzhpdypjuzfsta.supabase.co";
   const SB_ANON = "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T";
@@ -1415,8 +1415,10 @@
       animMaxP: null,
       animLastClose: null,
       targetLastClose: null,
+      lastBrokerTs: 0,
       lastTickDir: 0,
       tickFlashUntil: 0,
+      prevFrameMs: 0,
       showEma: false,
       scrubActive: false,
       scrubX: -1,
@@ -1427,9 +1429,11 @@
       isVisible: false,
       syncTimer: null,
       rafId: null,
-      streamAbort: null,
-      streamReconnectTimer: null,
-      streamSessionId: 0,
+      activeAbort: null,
+      standbyAbort: null,
+      handoverTimer: null,
+      reconnectTimer: null,
+      streamGen: 0,
     };
 
     slotEl.classList.add("gfxc-ps-mounted");
@@ -1489,9 +1493,17 @@
       if (!state.payload || !Array.isArray(state.payload.candles) || state.payload.candles.length === 0) return;
       if (!Number.isFinite(bidPrice) || bidPrice <= 0) return;
 
+      const validTs = Number.isFinite(tickTsMs) && tickTsMs > 0 ? tickTsMs : Date.now();
+      if (state.lastBrokerTs > 0 && validTs < state.lastBrokerTs - 150) {
+        return; // Abaikan paket terlambat yang datang di luar urutan
+      }
+      if (validTs > state.lastBrokerTs) {
+        state.lastBrokerTs = validTs;
+      }
+
       const candles = state.payload.candles;
       const tfSec = TF_SECONDS[state.timeframe] || 3600;
-      const tsSec = Math.floor((Number.isFinite(tickTsMs) && tickTsMs > 0 ? tickTsMs : Date.now()) / 1000);
+      const tsSec = Math.floor(validTs / 1000);
       const bucketSec = Math.floor(tsSec / tfSec) * tfSec;
 
       const lastBar = candles[candles.length - 1];
@@ -1499,10 +1511,10 @@
 
       if (bidPrice > prevPrice) {
         state.lastTickDir = 1;
-        state.tickFlashUntil = performance.now() + 450;
+        state.tickFlashUntil = performance.now() + 360;
       } else if (bidPrice < prevPrice) {
         state.lastTickDir = -1;
-        state.tickFlashUntil = performance.now() + 450;
+        state.tickFlashUntil = performance.now() + 360;
       }
 
       if (bucketSec > lastBar.time) {
@@ -1530,88 +1542,134 @@
       }
     }
 
-    function stopTickStream() {
-      state.streamSessionId += 1;
-      if (state.streamReconnectTimer) {
-        clearTimeout(state.streamReconnectTimer);
-        state.streamReconnectTimer = null;
+    function stopAllStreams() {
+      state.streamGen += 1;
+      if (state.handoverTimer) {
+        clearTimeout(state.handoverTimer);
+        state.handoverTimer = null;
       }
-      if (state.streamAbort) {
-        try { state.streamAbort.abort(); } catch (_) {}
-        state.streamAbort = null;
+      if (state.reconnectTimer) {
+        clearTimeout(state.reconnectTimer);
+        state.reconnectTimer = null;
+      }
+      if (state.activeAbort) {
+        try { state.activeAbort.abort(); } catch (_) {}
+        state.activeAbort = null;
+      }
+      if (state.standbyAbort) {
+        try { state.standbyAbort.abort(); } catch (_) {}
+        state.standbyAbort = null;
       }
     }
 
-    async function startTickStream() {
-      stopTickStream();
+    // Dual-Stream Zero-Gap Handover: stream cadangan mulai membuka sebelum stream lama tutup
+    function openStreamConnection(isStandby = false) {
       if (!state.isVisible) return;
-
-      const sessionId = ++state.streamSessionId;
+      const gen = state.streamGen;
       const targetSym = state.symbol;
       const abortCtrl = new AbortController();
-      state.streamAbort = abortCtrl;
 
-      const scheduleReconnect = (delayMs = 350) => {
-        if (sessionId !== state.streamSessionId || !state.isVisible) return;
-        state.streamReconnectTimer = setTimeout(() => {
-          if (sessionId === state.streamSessionId && state.isVisible) {
-            startTickStream();
+      if (isStandby) {
+        if (state.standbyAbort) {
+          try { state.standbyAbort.abort(); } catch (_) {}
+        }
+        state.standbyAbort = abortCtrl;
+      } else {
+        if (state.activeAbort) {
+          try { state.activeAbort.abort(); } catch (_) {}
+        }
+        state.activeAbort = abortCtrl;
+        if (state.handoverTimer) clearTimeout(state.handoverTimer);
+        // Mulai buka stream baru di detik ke-112 (sebelum batas 130s server)
+        state.handoverTimer = setTimeout(() => {
+          if (gen === state.streamGen && state.isVisible) {
+            openStreamConnection(true);
           }
-        }, delayMs);
-      };
-
-      try {
-        const streamUrl = `${FUNCTION_URL}?action=stream&symbol=${encodeURIComponent(targetSym)}`;
-        const res = await fetch(streamUrl, {
-          method: "GET",
-          headers: {
-            apikey: SB_ANON,
-            Authorization: `Bearer ${SB_ANON}`,
-            Accept: "text/event-stream",
-          },
-          signal: abortCtrl.signal,
-        });
-
-        if (!res.ok || !res.body) {
-          scheduleReconnect(1500);
-          return;
-        }
-
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
-
-        while (sessionId === state.streamSessionId && state.isVisible) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-
-          const lines = buffer.split("\n");
-          buffer = lines.pop() || "";
-
-          for (const rawLine of lines) {
-            const line = rawLine.trim();
-            if (!line.startsWith("data:")) continue;
-            const jsonStr = line.slice(5).trim();
-            if (!jsonStr) continue;
-            try {
-              const evt = JSON.parse(jsonStr);
-              if (evt.ok && evt.type === "tick" && typeof evt.bid === "number") {
-                dotEl.className = "gfxc-mt5-dot";
-                streamBadgeEl.textContent = "TICK LIVE";
-                applyLiveTick(evt.bid, evt.ts);
-              }
-            } catch (_) {}
-          }
-        }
-
-        if (sessionId === state.streamSessionId && state.isVisible) {
-          scheduleReconnect(120);
-        }
-      } catch (err) {
-        if (err && err.name === "AbortError") return;
-        scheduleReconnect(1200);
+        }, 112000);
       }
+
+      let promoted = !isStandby;
+
+      (async () => {
+        try {
+          const streamUrl = `${FUNCTION_URL}?action=stream&symbol=${encodeURIComponent(targetSym)}`;
+          const res = await fetch(streamUrl, {
+            method: "GET",
+            headers: {
+              apikey: SB_ANON,
+              Authorization: `Bearer ${SB_ANON}`,
+              Accept: "text/event-stream",
+            },
+            signal: abortCtrl.signal,
+          });
+
+          if (!res.ok || !res.body) {
+            throw new Error("Stream failed");
+          }
+
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = "";
+
+          while (gen === state.streamGen && state.isVisible) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+
+            const lines = buffer.split("\n");
+            buffer = lines.pop() || "";
+
+            for (const rawLine of lines) {
+              const line = rawLine.trim();
+              if (!line.startsWith("data:")) continue;
+              const jsonStr = line.slice(5).trim();
+              if (!jsonStr) continue;
+              try {
+                const evt = JSON.parse(jsonStr);
+                if (evt.ok && evt.type === "tick" && typeof evt.bid === "number") {
+                  // Jika ini stream cadangan dan tick pertama sudah tiba, ambil alih tanpa jeda!
+                  if (!promoted) {
+                    promoted = true;
+                    const oldActive = state.activeAbort;
+                    state.activeAbort = abortCtrl;
+                    state.standbyAbort = null;
+                    if (oldActive && oldActive !== abortCtrl) {
+                      try { oldActive.abort(); } catch (_) {}
+                    }
+                    if (state.handoverTimer) clearTimeout(state.handoverTimer);
+                    state.handoverTimer = setTimeout(() => {
+                      if (gen === state.streamGen && state.isVisible) {
+                        openStreamConnection(true);
+                      }
+                    }, 112000);
+                  }
+                  dotEl.className = "gfxc-mt5-dot";
+                  streamBadgeEl.textContent = "TICK LIVE";
+                  applyLiveTick(evt.bid, evt.ts);
+                }
+              } catch (_) {}
+            }
+          }
+
+          if (gen === state.streamGen && state.isVisible && state.activeAbort === abortCtrl) {
+            state.reconnectTimer = setTimeout(() => {
+              if (gen === state.streamGen && state.isVisible) openStreamConnection(false);
+            }, 80);
+          }
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+          if (gen === state.streamGen && state.isVisible && (!isStandby || state.activeAbort === abortCtrl)) {
+            state.reconnectTimer = setTimeout(() => {
+              if (gen === state.streamGen && state.isVisible) openStreamConnection(false);
+            }, 600);
+          }
+        }
+      })();
+    }
+
+    function startTickStream() {
+      stopAllStreams();
+      openStreamConnection(false);
     }
 
     function clampViewport() {
@@ -1624,19 +1682,27 @@
     function renderFrame(nowMs) {
       state.rafId = requestAnimationFrame(renderFrame);
       if (!state.isVisible || !state.payload || !Array.isArray(state.payload.candles) || state.payload.candles.length === 0) {
+        state.prevFrameMs = nowMs;
         return;
       }
 
+      const dt = state.prevFrameMs > 0 ? Math.min(Math.max((nowMs - state.prevFrameMs) / 1000, 0.004), 0.05) : 0.0167;
+      state.prevFrameMs = nowMs;
+
+      // Kurva delta-time presisi: konsisten di layar 60Hz, 90Hz, maupun 120Hz (< 45ms tracking)
+      const tickAlpha = 1 - Math.exp(-dt * 42);
+      const viewAlpha = 1 - Math.exp(-dt * 18);
+
       if (Math.abs(state.panVelocity) > 0.002) {
-        state.targetViewOffset += state.panVelocity;
-        state.panVelocity *= 0.91;
+        state.targetViewOffset += state.panVelocity * (dt * 60);
+        state.panVelocity *= Math.pow(0.91, dt * 60);
         clampViewport();
       } else {
         state.panVelocity = 0;
       }
 
-      state.visibleCount += (state.targetVisibleCount - state.visibleCount) * 0.24;
-      state.viewOffset += (state.targetViewOffset - state.viewOffset) * 0.24;
+      state.visibleCount += (state.targetVisibleCount - state.visibleCount) * viewAlpha;
+      state.viewOffset += (state.targetViewOffset - state.viewOffset) * viewAlpha;
 
       if (Math.abs(state.targetVisibleCount - state.visibleCount) < 0.01) state.visibleCount = state.targetVisibleCount;
       if (Math.abs(state.targetViewOffset - state.viewOffset) < 0.01) state.viewOffset = state.targetViewOffset;
@@ -1660,7 +1726,7 @@
       const rawLast = allCandles[totalLen - 1];
       if (state.targetLastClose === null) state.targetLastClose = rawLast.close;
       if (state.animLastClose === null) state.animLastClose = rawLast.close;
-      state.animLastClose += (state.targetLastClose - state.animLastClose) * 0.45;
+      state.animLastClose += (state.targetLastClose - state.animLastClose) * tickAlpha;
       if (Math.abs(state.targetLastClose - state.animLastClose) < Math.pow(10, -(digits + 2))) {
         state.animLastClose = state.targetLastClose;
       }
@@ -1714,8 +1780,8 @@
         state.animMinP = targetMinP;
         state.animMaxP = targetMaxP;
       } else {
-        state.animMinP += (targetMinP - state.animMinP) * 0.24;
-        state.animMaxP += (targetMaxP - state.animMaxP) * 0.24;
+        state.animMinP += (targetMinP - state.animMinP) * viewAlpha;
+        state.animMaxP += (targetMaxP - state.animMaxP) * viewAlpha;
       }
 
       const minP = state.animMinP;
@@ -1820,15 +1886,18 @@
       const liveClose = state.animLastClose;
       const liveY = Math.min(Math.max(priceToY(liveClose), 14), height - padBottom - 26);
       const isFlashing = nowMs < state.tickFlashUntil;
-      const isBullish = isFlashing ? state.lastTickDir >= 0 : liveClose >= rawLast.open;
-      const lineCol = isFlashing ? (state.lastTickDir >= 0 ? "#00e676" : "#ff5252") : "#6b7280";
+      const isBullish = liveClose >= rawLast.open;
+      const lineCol = isBullish ? "rgba(0, 200, 83, 0.72)" : "rgba(255, 59, 48, 0.78)";
 
+      ctx.save();
+      ctx.setLineDash([2, 2]);
       ctx.strokeStyle = lineCol;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(0, liveY);
       ctx.lineTo(padLeft + plotW, liveY);
       ctx.stroke();
+      ctx.restore();
 
       let activeCandle = rawLast;
       if (state.scrubActive && state.scrubX >= 0 && state.scrubX <= padLeft + plotW) {
@@ -1852,7 +1921,7 @@
 
       const pillBg = isFlashing
         ? (state.lastTickDir >= 0 ? "#00c853" : "#ff3b30")
-        : (isBullish ? "#00897b" : "#c62828");
+        : (isBullish ? "#089981" : "#f23645");
       const boxW = padRight - 2;
       ctx.fillStyle = pillBg;
       ctx.fillRect(padLeft + plotW + 1, liveY - 8, boxW, 15);
@@ -1911,6 +1980,7 @@
         state.animMaxP = null;
         state.animLastClose = null;
         state.targetLastClose = null;
+        state.lastBrokerTs = 0;
         dotEl.className = "gfxc-mt5-dot is-loading";
         overlayMsgEl.textContent = `Memuat chart ${currentSym} (${currentTf})...`;
         retryBtnEl.style.display = "none";
@@ -1921,25 +1991,44 @@
         const data = await fetchPepperstoneCandles(currentSym, currentTf, 200, forceRefresh);
         if ((slotEl.getAttribute("data-symbol") || state.symbol) !== currentSym) return;
 
-        const prevLiveBid = state.targetLastClose;
-        state.payload = data;
-        const candles = data.candles || [];
-        state.ema20 = computeEMA(candles, 20);
-        state.ema50 = computeEMA(candles, 50);
+        const incomingCandles = Array.isArray(data.candles) ? data.candles : [];
 
-        const last = candles[candles.length - 1];
+        // Non-destructive merge: jangan timpa High/Low/Close candle aktif yang sedang bergerak live
+        if (!changed && state.payload && Array.isArray(state.payload.candles) && state.payload.candles.length > 0 && incomingCandles.length > 0) {
+          const curBars = state.payload.candles;
+          const curLast = curBars[curBars.length - 1];
+          const srvLast = incomingCandles[incomingCandles.length - 1];
+
+          if (srvLast.time === curLast.time) {
+            incomingCandles[incomingCandles.length - 1] = {
+              time: curLast.time,
+              open: curLast.open,
+              high: Math.max(srvLast.high, curLast.high),
+              low: Math.min(srvLast.low, curLast.low),
+              close: state.targetLastClose !== null ? state.targetLastClose : curLast.close,
+              volume: Math.max(srvLast.volume || 0, curLast.volume || 0),
+            };
+          }
+          data.candles = incomingCandles;
+        }
+
+        state.payload = data;
+        state.ema20 = computeEMA(incomingCandles, 20);
+        state.ema50 = computeEMA(incomingCandles, 50);
+
+        const last = incomingCandles[incomingCandles.length - 1];
         dotEl.className = "gfxc-mt5-dot";
         overlayEl.classList.add("is-hidden");
 
-        if (last) {
+        if (last && (changed || state.targetLastClose === null)) {
           const initialPrice = Number.isFinite(data.liveBid) ? data.liveBid : last.close;
-          state.targetLastClose = prevLiveBid !== null && !changed ? prevLiveBid : initialPrice;
-          applyLiveTick(state.targetLastClose, Date.now());
+          state.targetLastClose = initialPrice;
+          applyLiveTick(initialPrice, Date.now());
         }
 
         updateGlobalScannerStatus(true, currentSym, currentTf);
 
-        if (changed || !state.streamAbort) {
+        if (changed || !state.activeAbort) {
           startTickStream();
         }
       } catch (err) {
@@ -1952,6 +2041,7 @@
 
     function activateController() {
       if (!state.rafId) {
+        state.prevFrameMs = 0;
         state.rafId = requestAnimationFrame(renderFrame);
       }
       loadInitialCandles(false);
@@ -1964,12 +2054,12 @@
           }
           if (document.visibilityState !== "visible" || !state.isVisible) return;
           loadInitialCandles(true);
-        }, 20000);
+        }, 25000);
       }
     }
 
     function deactivateController() {
-      stopTickStream();
+      stopAllStreams();
       if (state.rafId) {
         cancelAnimationFrame(state.rafId);
         state.rafId = null;
