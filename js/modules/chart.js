@@ -959,8 +959,8 @@
 (() => {
   "use strict";
 
-  if (window.__GFXC_PEPPERSTONE_MT5_916__) return;
-  window.__GFXC_PEPPERSTONE_MT5_916__ = true;
+  if (window.__GFXC_PEPPERSTONE_MT5_STREAM_V4__) return;
+  window.__GFXC_PEPPERSTONE_MT5_STREAM_V4__ = true;
 
   const SB_URL = "https://hirlvprzhpdypjuzfsta.supabase.co";
   const SB_ANON = "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T";
@@ -1061,7 +1061,6 @@
         border-top: 1px solid #161b22 !important;
         border-bottom: 1px solid #161b22 !important;
         background: #000000 !important;
-        /* Rasio portrait 9:16 luas ke bawah mengikuti layar HP */
         height: clamp(510px, 73dvh, 780px) !important;
         min-height: 510px !important;
         display: flex !important;
@@ -1096,7 +1095,6 @@
         cursor: grabbing !important;
       }
 
-      /* Overlay pojok kiri atas persis seperti MT5 (tanpa bar navigasi tambahan) */
       .gfxc-mt5-topleft {
         position: absolute !important;
         top: 8px !important;
@@ -1108,7 +1106,7 @@
         gap: 2px !important;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
         font-variant-numeric: tabular-nums !important;
-        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9) !important;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92) !important;
       }
 
       .gfxc-mt5-title-row {
@@ -1149,6 +1147,17 @@
         color: #d1d5db !important;
       }
 
+      .gfxc-mt5-stream-badge {
+        font-size: 9px !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.04em !important;
+        padding: 1px 5px !important;
+        border-radius: 3px !important;
+        background: rgba(0, 200, 83, 0.16) !important;
+        color: #00e676 !important;
+        border: 1px solid rgba(0, 200, 83, 0.35) !important;
+      }
+
       .gfxc-mt5-sub {
         font-size: 10.5px !important;
         color: #8b949e !important;
@@ -1161,7 +1170,6 @@
         font-weight: 600 !important;
       }
 
-      /* Kontrol mini mengambang di pojok kiri bawah agar chart tetap penuh 9:16 */
       .gfxc-mt5-tools {
         position: absolute !important;
         left: 8px !important;
@@ -1387,7 +1395,9 @@
       animMaxP: null,
       animLastClose: null,
       targetLastClose: null,
-      showEma: false, // Default bersih seperti MT5, bisa diaktifkan 1 ketuk
+      lastTickDir: 0,
+      tickFlashUntil: 0,
+      showEma: false,
       scrubActive: false,
       scrubX: -1,
       scrubY: -1,
@@ -1395,8 +1405,11 @@
       ema20: [],
       ema50: [],
       isVisible: false,
-      pollTimer: null,
+      syncTimer: null,
       rafId: null,
+      streamAbort: null,
+      streamReconnectTimer: null,
+      streamSessionId: 0,
     };
 
     slotEl.classList.add("gfxc-ps-mounted");
@@ -1408,6 +1421,7 @@
             <span class="gfxc-mt5-dot is-loading" data-role="dot"></span>
             <span class="gfxc-mt5-sym" data-role="sym">${state.symbol}</span>
             <span class="gfxc-mt5-tf" data-role="tf">${state.timeframe}</span>
+            <span class="gfxc-mt5-stream-badge" data-role="stream-badge">TICK LIVE</span>
           </div>
           <div class="gfxc-mt5-sub" data-role="sub">Pepperstone Live • Memuat data...</div>
         </div>
@@ -1428,6 +1442,7 @@
     const dotEl = slotEl.querySelector('[data-role="dot"]');
     const symEl = slotEl.querySelector('[data-role="sym"]');
     const tfEl = slotEl.querySelector('[data-role="tf"]');
+    const streamBadgeEl = slotEl.querySelector('[data-role="stream-badge"]');
     const subEl = slotEl.querySelector('[data-role="sub"]');
     const jumpLiveBtn = slotEl.querySelector('[data-act="jump-live"]');
     const overlayEl = slotEl.querySelector('[data-role="overlay"]');
@@ -1438,26 +1453,155 @@
     const ctx = canvas.getContext("2d");
 
     let lastSubKey = "";
-    function updateTopLeftOhlc(candle, digits, timeframe, brokerSymbol) {
+    function updateTopLeftOhlc(candle, digits, brokerSymbol) {
       if (!candle) return;
-      const key = `${candle.time}_${candle.close}_${brokerSymbol || ""}`;
+      const key = `${candle.time}_${candle.open}_${candle.high}_${candle.low}_${candle.close}_${brokerSymbol || ""}`;
       if (key === lastSubKey) return;
       lastSubKey = key;
 
       const isUp = candle.close >= candle.open;
       const col = isUp ? "#00c853" : "#ff3b30";
-      const label = brokerSymbol && brokerSymbol !== state.symbol ? `${brokerSymbol} • ` : "Pepperstone • ";
+      const label = brokerSymbol && brokerSymbol !== state.symbol ? `${brokerSymbol} • ` : "";
       subEl.innerHTML = `${label}O:<b>${formatPrice(candle.open, digits)}</b> H:<b>${formatPrice(candle.high, digits)}</b> L:<b>${formatPrice(candle.low, digits)}</b> C:<b style="color:${col}">${formatPrice(candle.close, digits)}</b>`;
+    }
+
+    function applyLiveTick(bidPrice, tickTsMs) {
+      if (!state.payload || !Array.isArray(state.payload.candles) || state.payload.candles.length === 0) return;
+      if (!Number.isFinite(bidPrice) || bidPrice <= 0) return;
+
+      const candles = state.payload.candles;
+      const tfSec = TF_SECONDS[state.timeframe] || 3600;
+      const tsSec = Math.floor((Number.isFinite(tickTsMs) && tickTsMs > 0 ? tickTsMs : Date.now()) / 1000);
+      const bucketSec = Math.floor(tsSec / tfSec) * tfSec;
+
+      const lastBar = candles[candles.length - 1];
+      const prevPrice = state.targetLastClose !== null ? state.targetLastClose : lastBar.close;
+
+      if (bidPrice > prevPrice) {
+        state.lastTickDir = 1;
+        state.tickFlashUntil = performance.now() + 450;
+      } else if (bidPrice < prevPrice) {
+        state.lastTickDir = -1;
+        state.tickFlashUntil = performance.now() + 450;
+      }
+
+      if (bucketSec > lastBar.time) {
+        candles.push({
+          time: bucketSec,
+          open: bidPrice,
+          high: bidPrice,
+          low: bidPrice,
+          close: bidPrice,
+          volume: 1,
+        });
+        if (candles.length > 260) candles.shift();
+      } else {
+        lastBar.close = bidPrice;
+        if (bidPrice > lastBar.high) lastBar.high = bidPrice;
+        if (bidPrice < lastBar.low) lastBar.low = bidPrice;
+        lastBar.volume = (lastBar.volume || 0) + 1;
+      }
+
+      state.targetLastClose = bidPrice;
+      state.payload.lastPrice = bidPrice;
+      if (state.showEma) {
+        state.ema20 = computeEMA(candles, 20);
+        state.ema50 = computeEMA(candles, 50);
+      }
+    }
+
+    function stopTickStream() {
+      state.streamSessionId += 1;
+      if (state.streamReconnectTimer) {
+        clearTimeout(state.streamReconnectTimer);
+        state.streamReconnectTimer = null;
+      }
+      if (state.streamAbort) {
+        try { state.streamAbort.abort(); } catch (_) {}
+        state.streamAbort = null;
+      }
+    }
+
+    async function startTickStream() {
+      stopTickStream();
+      if (!state.isVisible) return;
+
+      const sessionId = ++state.streamSessionId;
+      const targetSym = state.symbol;
+      const abortCtrl = new AbortController();
+      state.streamAbort = abortCtrl;
+
+      const scheduleReconnect = (delayMs = 350) => {
+        if (sessionId !== state.streamSessionId || !state.isVisible) return;
+        state.streamReconnectTimer = setTimeout(() => {
+          if (sessionId === state.streamSessionId && state.isVisible) {
+            startTickStream();
+          }
+        }, delayMs);
+      };
+
+      try {
+        const streamUrl = `${FUNCTION_URL}?action=stream&symbol=${encodeURIComponent(targetSym)}`;
+        const res = await fetch(streamUrl, {
+          method: "GET",
+          headers: {
+            apikey: SB_ANON,
+            Authorization: `Bearer ${SB_ANON}`,
+            Accept: "text/event-stream",
+          },
+          signal: abortCtrl.signal,
+        });
+
+        if (!res.ok || !res.body) {
+          scheduleReconnect(1500);
+          return;
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (sessionId === state.streamSessionId && state.isVisible) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          const lines = buffer.split("\n");
+          buffer = lines.pop() || "";
+
+          for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line.startsWith("data:")) continue;
+            const jsonStr = line.slice(5).trim();
+            if (!jsonStr) continue;
+            try {
+              const evt = JSON.parse(jsonStr);
+              if (evt.ok && evt.type === "tick" && typeof evt.bid === "number") {
+                dotEl.className = "gfxc-mt5-dot";
+                streamBadgeEl.textContent = "TICK LIVE";
+                applyLiveTick(evt.bid, evt.ts);
+              }
+            } catch (_) {}
+          }
+        }
+
+        if (sessionId === state.streamSessionId && state.isVisible) {
+          scheduleReconnect(120);
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+        scheduleReconnect(1200);
+      }
     }
 
     function clampViewport() {
       const total = state.payload?.candles?.length || 60;
-      state.targetVisibleCount = Math.min(Math.max(state.targetVisibleCount, 18), Math.min(180, Math.max(total, 24)));
+      state.targetVisibleCount = Math.min(Math.max(state.targetVisibleCount, 18), Math.min(200, Math.max(total, 24)));
       const maxOffset = Math.max(0, total - Math.floor(state.targetVisibleCount * 0.5));
       state.targetViewOffset = Math.min(Math.max(state.targetViewOffset, 0), maxOffset);
     }
 
-    function renderFrame() {
+    function renderFrame(nowMs) {
       state.rafId = requestAnimationFrame(renderFrame);
       if (!state.isVisible || !state.payload || !Array.isArray(state.payload.candles) || state.payload.candles.length === 0) {
         return;
@@ -1496,7 +1640,10 @@
       const rawLast = allCandles[totalLen - 1];
       if (state.targetLastClose === null) state.targetLastClose = rawLast.close;
       if (state.animLastClose === null) state.animLastClose = rawLast.close;
-      state.animLastClose += (state.targetLastClose - state.animLastClose) * 0.22;
+      state.animLastClose += (state.targetLastClose - state.animLastClose) * 0.45;
+      if (Math.abs(state.targetLastClose - state.animLastClose) < Math.pow(10, -(digits + 2))) {
+        state.animLastClose = state.targetLastClose;
+      }
 
       const padTop = 44;
       const padBottom = 22;
@@ -1505,7 +1652,6 @@
       const plotW = Math.max(width - padLeft - padRight, 100);
       const plotH = Math.max(height - padTop - padBottom, 200);
 
-      // MT5 right-side chart shift (~14% empty space to the right of latest bar)
       const visCount = state.visibleCount;
       const shiftCandles = visCount * 0.14;
       const stepX = plotW / visCount;
@@ -1548,8 +1694,8 @@
         state.animMinP = targetMinP;
         state.animMaxP = targetMaxP;
       } else {
-        state.animMinP += (targetMinP - state.animMinP) * 0.22;
-        state.animMaxP += (targetMaxP - state.animMaxP) * 0.22;
+        state.animMinP += (targetMinP - state.animMinP) * 0.24;
+        state.animMaxP += (targetMaxP - state.animMaxP) * 0.24;
       }
 
       const minP = state.animMinP;
@@ -1562,7 +1708,6 @@
       ctx.fillStyle = "#000000";
       ctx.fillRect(0, 0, width, height);
 
-      // Right Y-axis separator & bottom X-axis hairline (MT5 style)
       ctx.strokeStyle = "#181d24";
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -1572,7 +1717,6 @@
       ctx.lineTo(width, height - padBottom);
       ctx.stroke();
 
-      // Dense MT5-like Y-axis price ticks (14 levels across tall 9:16 canvas)
       ctx.font = "10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
@@ -1593,7 +1737,6 @@
         ctx.fillText(formatPrice(pVal, digits), padLeft + plotW + 6, y);
       }
 
-      // Clip plot region
       ctx.save();
       ctx.beginPath();
       ctx.rect(padLeft, 0, plotW, height - padBottom);
@@ -1601,7 +1744,6 @@
 
       const bodyW = Math.max(Math.min(stepX * 0.68, 14), 2);
 
-      // MT5 Candlesticks
       for (let i = firstVisIdx; i <= lastVisIdx; i++) {
         const c = allCandles[i];
         const isLiveBar = i === totalLen - 1;
@@ -1631,7 +1773,6 @@
         ctx.fillRect(xCenter - bodyW / 2, topY, bodyW, rectH);
       }
 
-      // Optional EMA 20 / 50
       if (state.showEma) {
         const drawLine = (series, strokeColor) => {
           ctx.strokeStyle = strokeColor;
@@ -1656,11 +1797,11 @@
         drawLine(state.ema50, "#f59e0b");
       }
 
-      // MT5 Horizontal Bid / Current Price Line across entire chart width
       const liveClose = state.animLastClose;
       const liveY = Math.min(Math.max(priceToY(liveClose), 14), height - padBottom - 26);
-      const isLastUp = liveClose >= rawLast.open;
-      const lineCol = isLastUp ? "#6b7280" : "#b91c1c";
+      const isFlashing = nowMs < state.tickFlashUntil;
+      const isBullish = isFlashing ? state.lastTickDir >= 0 : liveClose >= rawLast.open;
+      const lineCol = isFlashing ? (state.lastTickDir >= 0 ? "#00e676" : "#ff5252") : "#6b7280";
 
       ctx.strokeStyle = lineCol;
       ctx.lineWidth = 1;
@@ -1669,7 +1810,6 @@
       ctx.lineTo(padLeft + plotW, liveY);
       ctx.stroke();
 
-      // Crosshair when holding finger / hovering
       let activeCandle = rawLast;
       if (state.scrubActive && state.scrubX >= 0 && state.scrubX <= padLeft + plotW) {
         const rawIdx = Math.round((state.scrubX - padLeft) / stepX - 0.5 + leftEdgeIndex);
@@ -1688,10 +1828,11 @@
         ctx.stroke();
       }
 
-      ctx.restore(); // end plot clip
+      ctx.restore();
 
-      // MT5 Right Y-axis Current Price Pill + Candle Countdown Timer right underneath
-      const pillBg = isLastUp ? "#00897b" : "#00897b";
+      const pillBg = isFlashing
+        ? (state.lastTickDir >= 0 ? "#00c853" : "#ff3b30")
+        : (isBullish ? "#00897b" : "#c62828");
       const boxW = padRight - 2;
       ctx.fillStyle = pillBg;
       ctx.fillRect(padLeft + plotW + 1, liveY - 8, boxW, 15);
@@ -1702,7 +1843,6 @@
       ctx.textBaseline = "middle";
       ctx.fillText(formatPrice(liveClose, digits), padLeft + plotW + 5, liveY);
 
-      // Countdown box right below price (e.g. 00:43 just like MT5)
       const countdownStr = formatBarCountdown(state.timeframe);
       ctx.fillStyle = "#161b22";
       ctx.fillRect(padLeft + plotW + 1, liveY + 7, boxW, 13);
@@ -1710,7 +1850,6 @@
       ctx.font = "9.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
       ctx.fillText(countdownStr, padLeft + plotW + 5, liveY + 13.5);
 
-      // MT5 Bottom X-axis timestamps (non-overlapping)
       ctx.fillStyle = "#9ca3af";
       ctx.font = "10px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
       ctx.textAlign = "center";
@@ -1730,10 +1869,10 @@
         ctx.fillText(label, x, height - padBottom / 2);
       }
 
-      updateTopLeftOhlc(activeCandle, digits, state.timeframe, state.payload.brokerSymbol);
+      updateTopLeftOhlc(activeCandle, digits, state.payload.brokerSymbol);
     }
 
-    async function loadAndRender(forceRefresh = false) {
+    async function loadInitialCandles(forceRefresh = false) {
       const currentSym = slotEl.getAttribute("data-symbol") || state.symbol;
       const currentTf = (slotEl.getAttribute("data-timeframe") || state.timeframe).toUpperCase();
       const changed = currentSym !== state.symbol || currentTf !== state.timeframe;
@@ -1762,6 +1901,7 @@
         const data = await fetchPepperstoneCandles(currentSym, currentTf, 200, forceRefresh);
         if ((slotEl.getAttribute("data-symbol") || state.symbol) !== currentSym) return;
 
+        const prevLiveBid = state.targetLastClose;
         state.payload = data;
         const candles = data.candles || [];
         state.ema20 = computeEMA(candles, 20);
@@ -1772,10 +1912,16 @@
         overlayEl.classList.add("is-hidden");
 
         if (last) {
-          state.targetLastClose = last.close;
+          const initialPrice = Number.isFinite(data.liveBid) ? data.liveBid : last.close;
+          state.targetLastClose = prevLiveBid !== null && !changed ? prevLiveBid : initialPrice;
+          applyLiveTick(state.targetLastClose, Date.now());
         }
 
         updateGlobalScannerStatus(true, currentSym, currentTf);
+
+        if (changed || !state.streamAbort) {
+          startTickStream();
+        }
       } catch (err) {
         dotEl.className = "gfxc-mt5-dot is-error";
         overlayMsgEl.textContent = err instanceof Error ? err.message : "Gagal memuat data Pepperstone.";
@@ -1784,36 +1930,36 @@
       }
     }
 
-    function startLoopAndPolling() {
+    function activateController() {
       if (!state.rafId) {
         state.rafId = requestAnimationFrame(renderFrame);
       }
-      if (!state.pollTimer) {
-        state.pollTimer = setInterval(() => {
+      loadInitialCandles(false);
+      startTickStream();
+      if (!state.syncTimer) {
+        state.syncTimer = setInterval(() => {
           if (!document.body.contains(slotEl)) {
-            stopLoopAndPolling();
+            deactivateController();
             return;
           }
           if (document.visibilityState !== "visible" || !state.isVisible) return;
-          const chartView = document.getElementById("view-chart") || document.querySelector('[data-tab-panel="chart"]');
-          if (chartView && chartView.classList.contains("hidden")) return;
-          loadAndRender(true);
-        }, 3500);
+          loadInitialCandles(true);
+        }, 20000);
       }
     }
 
-    function stopLoopAndPolling() {
+    function deactivateController() {
+      stopTickStream();
       if (state.rafId) {
         cancelAnimationFrame(state.rafId);
         state.rafId = null;
       }
-      if (state.pollTimer) {
-        clearInterval(state.pollTimer);
-        state.pollTimer = null;
+      if (state.syncTimer) {
+        clearInterval(state.syncTimer);
+        state.syncTimer = null;
       }
     }
 
-    // Touch gestures: 1-finger pan, 2-finger pinch zoom, hold crosshair, double-tap reset
     let gestureMode = "none";
     let startX = 0;
     let startY = 0;
@@ -1946,7 +2092,6 @@
     stageEl.addEventListener("touchend", endTouch, { passive: true });
     stageEl.addEventListener("touchcancel", endTouch, { passive: true });
 
-    // Desktop drag & wheel zoom
     let mouseDragging = false;
     let mouseStartX = 0;
     let mouseStartOffset = 0;
@@ -1985,7 +2130,6 @@
       clampViewport();
     }, { passive: false });
 
-    // Floating mini toolbar buttons
     slotEl.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-act]");
       if (!btn) return;
@@ -2003,14 +2147,15 @@
         state.targetViewOffset = 0;
         state.panVelocity = 0;
       } else if (act === "refresh" || act === "retry") {
-        loadAndRender(true);
+        loadInitialCandles(true);
+        startTickStream();
       }
     });
 
     const attrObserver = new MutationObserver((mutations) => {
       for (const m of mutations) {
         if (m.type === "attributes" && (m.attributeName === "data-symbol" || m.attributeName === "data-timeframe")) {
-          loadAndRender(false);
+          loadInitialCandles(false);
           break;
         }
       }
@@ -2020,16 +2165,18 @@
     return {
       slotEl,
       setVisible(flag) {
-        state.isVisible = Boolean(flag);
+        const next = Boolean(flag);
+        if (next === state.isVisible) return;
+        state.isVisible = next;
         if (state.isVisible) {
-          loadAndRender(false);
-          startLoopAndPolling();
+          activateController();
         } else {
-          stopLoopAndPolling();
+          deactivateController();
         }
       },
       refresh() {
-        return loadAndRender(true);
+        loadInitialCandles(true);
+        startTickStream();
       },
       getData() {
         return state.payload;
@@ -2054,7 +2201,7 @@
     mountAllReceptacles();
     slotControllers.forEach((ctrl) => {
       const rect = ctrl.slotEl.getBoundingClientRect();
-      const inView = rect.width > 0 && rect.right > 40 && rect.left < window.innerWidth - 40;
+      const inView = rect.width > 0 && rect.right > 30 && rect.left < window.innerWidth - 30;
       ctrl.setVisible(inView);
     });
   }
@@ -2088,7 +2235,14 @@
     document.addEventListener("click", (e) => {
       const trigger = e.target.closest("[data-sym], [data-tf], .gfxc-chart-cat-btn, [data-nav], .nav-item, button");
       if (!trigger) return;
-      setTimeout(syncVisibleSlots, 70);
+      setTimeout(syncVisibleSlots, 80);
+      setTimeout(syncVisibleSlots, 340);
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        syncVisibleSlots();
+      }
     });
   }
 
