@@ -1572,36 +1572,7 @@ function buildBloombergTickerInnerHtml() {
     if (dedupMacro.length) state.rawMacroNews = dedupMacro.slice(0, 10);
     if (dedupGlobal.length) state.rawGlobalNews = dedupGlobal.slice(0, 10);
 
-    updateTickerTrackOnly();
-  const _gatePkg = getActiveNewsTier();
-  if (_gatePkg.locked) {
-    const lockedChipsHtml = ALL_12_FEED_LABELS.map((s) =>
-      `<span class="gfxc-source-chip" style="opacity:0.42;">🔒 ${escapeHtml(s)}</span>`
-    ).join("");
-    const reasonText = _gatePkg.tier === "pemula"
-      ? "Akun Anda aktif di <b>Paket Pemula</b>. Sesuai ketentuan paket, fitur <b>News, Kalender, Kalkulator, AI Scanner &amp; SNR/SND terkunci</b>."
-      : "Akun Anda <b>belum berlangganan</b> paket aktif. Silakan pilih <b>Paket Pro</b> atau <b>Paket Eksklusif</b> untuk membuka akses News &amp; Keluarga NVIDIA Nemotron.";
-    root.innerHTML = `
-      <section class="gfxc-news-slide" style="padding:16px 14px;border:1px solid rgba(244,63,94,0.38);background:linear-gradient(180deg,rgba(15,23,42,0.96),rgba(9,13,22,0.98));">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;margin-bottom:12px;border-radius:10px;background:rgba(244,63,94,0.14);border:1px solid rgba(244,63,94,0.42);color:#fda4af;font-size:11px;font-weight:800;">
-          <span>🔒 ${escapeHtml(_gatePkg.label)}</span>
-          <span>0 / 12 SUMBER</span>
-        </div>
-        <div style="text-align:center;padding:12px 6px 14px;">
-          <div style="font-size:28px;line-height:1;margin-bottom:8px;">🔒</div>
-          <div style="font-size:15px;font-weight:800;color:#f8fafc;margin-bottom:6px;">Akses News &amp; NVIDIA Nemotron Terkunci</div>
-          <div style="font-size:12px;line-height:1.55;color:#cbd5e1;margin-bottom:14px;">${reasonText}</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
-            <button type="button" onclick="window.openPaketCheckout ? window.openPaketCheckout('pro') : document.querySelector('[data-tab=paket]')?.click()" style="padding:10px 10px;border-radius:10px;border:none;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;">Buka Paket Pro<br><span style="font-size:10px;font-weight:600;opacity:0.9;">6 Sumber • Nemotron Stabil</span></button>
-            <button type="button" onclick="window.openPaketCheckout ? window.openPaketCheckout('eksklusif') : document.querySelector('[data-tab=paket]')?.click()" style="padding:10px 10px;border-radius:10px;border:none;background:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a;font-weight:800;font-size:11.5px;cursor:pointer;">Ambil Eksklusif<br><span style="font-size:10px;font-weight:700;opacity:0.9;">12 Sumber • Ultra 550B</span></button>
-          </div>
-        </div>
-        <div style="font-size:10.5px;font-weight:700;color:#94a3b8;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.4px;">12 Sumber Berita Terkunci:</div>
-        <div class="gfxc-source-strip">${lockedChipsHtml}</div>
-      </section>
-    `;
-    return;
-  }
+      updateTickerTrackOnly();
     return { macroItems: state.rawMacroNews, globalItems: state.rawGlobalNews };
   }
 
@@ -2064,6 +2035,36 @@ Balas HANYA JSON valid persis seperti struktur ini:
   function renderCarouselContent() {
     const root = document.getElementById(CAROUSEL_ID);
     if (!root) return;
+  const _gatePkg = getActiveNewsTier();
+  if (_gatePkg.locked) {
+    updateTickerTrackOnly();
+    const lockedChipsHtml = ALL_12_FEED_LABELS.map((s) =>
+      `<span class="gfxc-source-chip" style="opacity:0.42;">🔒 ${escapeHtml(s)}</span>`
+    ).join("");
+    const reasonText = _gatePkg.tier === "pemula"
+      ? "Akun Anda aktif di <b>Paket Pemula</b>. Sesuai ketentuan paket, seluruh fitur <b>News, Kalender, Kalkulator, AI Scanner &amp; SNR/SND terkunci</b>."
+      : "Akun Anda <b>belum berlangganan</b> paket aktif. Silakan aktifkan <b>Paket Pro</b> atau <b>Paket Eksklusif</b> untuk membuka akses News &amp; Keluarga NVIDIA Nemotron.";
+    root.innerHTML = `
+      <section class="gfxc-news-slide" style="padding:16px 14px;border:1px solid rgba(244,63,94,0.42);background:linear-gradient(180deg,rgba(15,23,42,0.97),rgba(9,13,22,0.99));">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;margin-bottom:12px;border-radius:10px;background:rgba(244,63,94,0.15);border:1px solid rgba(244,63,94,0.45);color:#fda4af;font-size:11px;font-weight:800;">
+          <span>🔒 ${escapeHtml(_gatePkg.label)}</span>
+          <span>0 / 12 SUMBER</span>
+        </div>
+        <div style="text-align:center;padding:12px 6px 14px;">
+          <div style="font-size:30px;line-height:1;margin-bottom:8px;">🔒</div>
+          <div style="font-size:15px;font-weight:800;color:#f8fafc;margin-bottom:6px;">Akses News &amp; NVIDIA Nemotron Terkunci</div>
+          <div style="font-size:12px;line-height:1.55;color:#cbd5e1;margin-bottom:14px;">${reasonText}</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+            <button type="button" onclick="window.openPaketCheckout ? window.openPaketCheckout('pro') : document.querySelector('[data-tab=paket]')?.click()" style="padding:10px 10px;border-radius:10px;border:none;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;">Buka Paket Pro<br><span style="font-size:10px;font-weight:600;opacity:0.92;">6 Sumber • Nemotron Stabil</span></button>
+            <button type="button" onclick="window.openPaketCheckout ? window.openPaketCheckout('eksklusif') : document.querySelector('[data-tab=paket]')?.click()" style="padding:10px 10px;border-radius:10px;border:none;background:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a;font-weight:800;font-size:11.5px;cursor:pointer;">Ambil Eksklusif<br><span style="font-size:10px;font-weight:700;opacity:0.92;">12 Sumber • Ultra 550B</span></button>
+          </div>
+        </div>
+        <div style="font-size:10.5px;font-weight:700;color:#94a3b8;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.4px;">12 Sumber Berita Terkunci:</div>
+        <div class="gfxc-source-strip">${lockedChipsHtml}</div>
+      </section>
+    `;
+    return;
+  }
 
     updateTickerTrackOnly();
 

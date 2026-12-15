@@ -468,6 +468,10 @@
   }
 
   function updateBerandaBadge(profile) {
+  if (profile && typeof window.GenzGetUserPackage === 'function') {
+    const _pSync = window.GenzGetUserPackage(profile);
+    window.dispatchEvent(new CustomEvent('gf:package-changed', { detail: _pSync }));
+  }
     const beranda = document.getElementById('view-beranda');
     if (!beranda) return;
     const topCard = beranda.querySelector('.wireframe-box');
