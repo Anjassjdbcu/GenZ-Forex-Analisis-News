@@ -979,13 +979,13 @@
 (() => {
   "use strict";
 
-  if (window.__GFXC_PEPPERSTONE_ENGINE_V3__) return;
-  window.__GFXC_PEPPERSTONE_ENGINE_V3__ = true;
+  if (window.__GFXC_PEPPERSTONE_MT5_916__) return;
+  window.__GFXC_PEPPERSTONE_MT5_916__ = true;
 
   const SB_URL = "https://hirlvprzhpdypjuzfsta.supabase.co";
   const SB_ANON = "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T";
   const FUNCTION_URL = `${SB_URL}/functions/v1/pepperstone-chart`;
-  const ENGINE_STYLE_ID = "gfxc-pepperstone-live-chart-style";
+  const ENGINE_STYLE_ID = "gfxc-pepperstone-mt5-916-style";
 
   const CACHE_TTL_MS = {
     M1: 4000,
@@ -995,6 +995,16 @@
     H1: 30000,
     H4: 45000,
     D1: 90000,
+  };
+
+  const TF_SECONDS = {
+    M1: 60,
+    M5: 300,
+    M15: 900,
+    M30: 1800,
+    H1: 3600,
+    H4: 14400,
+    D1: 86400,
   };
 
   const candleCache = new Map();
@@ -1009,256 +1019,272 @@
       document.head.appendChild(style);
     }
     style.textContent = `
-      .gfxc-chart-receptacle.gfxc-ps-mounted {
+      /* === FULL-BLEED 9:16 MT5 EDGE-TO-EDGE LAYOUT === */
+      #view-chart,
+      [data-tab-panel="chart"],
+      .gfxc-chart-shell,
+      .gfxc-chart-section,
+      .gfxc-chart-viewport,
+      .gfxc-chart-track {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        max-width: 100vw !important;
+        width: 100% !important;
+      }
+
+      #view-chart .gfxc-scanner-banner,
+      #view-chart .gfxc-chart-top-card,
+      [data-tab-panel="chart"] .gfxc-scanner-banner {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        border-radius: 0 !important;
+        border-left: none !important;
+        border-right: none !important;
+      }
+
+      #view-chart .gfxc-chart-cat-bar,
+      [data-tab-panel="chart"] .gfxc-chart-cat-bar {
+        padding-left: 10px !important;
+        padding-right: 10px !important;
+        margin-bottom: 4px !important;
+      }
+
+      .gfxc-chart-slide,
+      .gfxc-chart-card {
         padding: 0 !important;
-        overflow: hidden !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        border-left: none !important;
+        border-right: none !important;
+        background: #000000 !important;
+        box-shadow: none !important;
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+
+      .gfxc-chart-slide > :not(.gfxc-chart-receptacle),
+      .gfxc-chart-card > :not(.gfxc-chart-receptacle) {
+        padding-left: 12px !important;
+        padding-right: 12px !important;
+      }
+
+      .gfxc-chart-receptacle.gfxc-ps-mounted {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border-radius: 0 !important;
+        border-left: none !important;
+        border-right: none !important;
+        border-top: 1px solid #161b22 !important;
+        border-bottom: 1px solid #161b22 !important;
+        background: #000000 !important;
+        /* Rasio portrait 9:16 luas ke bawah mengikuti layar HP */
+        height: clamp(510px, 73dvh, 780px) !important;
+        min-height: 510px !important;
         display: flex !important;
         flex-direction: column !important;
-        justify-content: stretch !important;
-        align-items: stretch !important;
-        border: 1px solid rgba(16, 185, 129, 0.28) !important;
-        background: linear-gradient(180deg, rgba(10, 15, 26, 0.98) 0%, rgba(6, 10, 18, 1) 100%) !important;
-        min-height: 338px !important;
+        overflow: hidden !important;
         position: relative !important;
       }
-      .gfxc-ps-hud {
+
+      .gfxc-mt5-stage {
+        position: relative !important;
+        flex: 1 1 auto !important;
+        width: 100% !important;
+        height: 100% !important;
+        background: #000000 !important;
+        user-select: none !important;
+        -webkit-user-select: none !important;
+        touch-action: pan-y !important;
+        overflow: hidden !important;
+      }
+
+      .gfxc-mt5-canvas {
+        position: absolute !important;
+        inset: 0 !important;
+        display: block !important;
+        width: 100% !important;
+        height: 100% !important;
+        z-index: 1 !important;
+        cursor: grab !important;
+      }
+
+      .gfxc-mt5-canvas:active {
+        cursor: grabbing !important;
+      }
+
+      /* Overlay pojok kiri atas persis seperti MT5 (tanpa bar navigasi tambahan) */
+      .gfxc-mt5-topleft {
+        position: absolute !important;
+        top: 8px !important;
+        left: 10px !important;
+        z-index: 2 !important;
+        pointer-events: none !important;
         display: flex !important;
         flex-direction: column !important;
-        gap: 5px !important;
-        padding: 8px 10px 7px !important;
-        border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
-        background: rgba(15, 23, 42, 0.82) !important;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+        gap: 2px !important;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
         font-variant-numeric: tabular-nums !important;
-        z-index: 2 !important;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9) !important;
       }
-      .gfxc-ps-hud-top {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        gap: 6px !important;
-        min-height: 24px !important;
-      }
-      .gfxc-ps-hud-left {
+
+      .gfxc-mt5-title-row {
         display: flex !important;
         align-items: center !important;
         gap: 6px !important;
-        min-width: 0 !important;
-        overflow: hidden !important;
       }
-      .gfxc-ps-hud-right {
-        display: flex !important;
-        align-items: center !important;
-        gap: 4px !important;
-        flex-shrink: 0 !important;
-      }
-      .gfxc-ps-live-dot {
-        width: 7px !important;
-        height: 7px !important;
+
+      .gfxc-mt5-dot {
+        width: 6px !important;
+        height: 6px !important;
         border-radius: 999px !important;
-        background: #10b981 !important;
-        box-shadow: 0 0 8px #10b981 !important;
-        display: inline-block !important;
+        background: #00c853 !important;
+        box-shadow: 0 0 6px #00c853 !important;
         flex-shrink: 0 !important;
-        transition: background-color 0.2s ease, box-shadow 0.2s ease !important;
       }
-      .gfxc-ps-live-dot.is-loading {
+
+      .gfxc-mt5-dot.is-loading {
         background: #f59e0b !important;
-        box-shadow: 0 0 8px #f59e0b !important;
+        box-shadow: 0 0 6px #f59e0b !important;
       }
-      .gfxc-ps-live-dot.is-error {
-        background: #ef4444 !important;
-        box-shadow: 0 0 8px #ef4444 !important;
+
+      .gfxc-mt5-dot.is-error {
+        background: #ff3b30 !important;
+        box-shadow: 0 0 6px #ff3b30 !important;
       }
-      .gfxc-ps-sym {
+
+      .gfxc-mt5-sym {
+        font-size: 13px !important;
         font-weight: 700 !important;
-        font-size: 11.5px !important;
-        color: #f8fafc !important;
-        letter-spacing: 0.01em !important;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
+        color: #f3f4f6 !important;
+        letter-spacing: 0.02em !important;
       }
-      .gfxc-ps-tf {
-        padding: 1px 5px !important;
-        border-radius: 4px !important;
-        background: rgba(56, 189, 248, 0.16) !important;
-        color: #38bdf8 !important;
-        font-weight: 700 !important;
-        font-size: 10px !important;
+
+      .gfxc-mt5-tf {
+        font-size: 12px !important;
+        font-weight: 600 !important;
+        color: #d1d5db !important;
+      }
+
+      .gfxc-mt5-sub {
+        font-size: 10.5px !important;
+        color: #8b949e !important;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
         line-height: 1.3 !important;
-        flex-shrink: 0 !important;
       }
-      .gfxc-ps-subrow {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        gap: 6px !important;
-        flex-wrap: wrap !important;
-      }
-      .gfxc-ps-price-wrap {
-        display: flex !important;
-        align-items: center !important;
-        gap: 5px !important;
-        flex-shrink: 0 !important;
-      }
-      .gfxc-ps-price {
-        font-weight: 800 !important;
-        font-size: 11.5px !important;
-        color: #f8fafc !important;
-        padding: 1px 5px !important;
-        border-radius: 4px !important;
-        background: rgba(30, 41, 59, 0.75) !important;
-        white-space: nowrap !important;
-        transition: background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1), color 0.28s ease !important;
-      }
-      .gfxc-ps-price.tick-up {
-        background: rgba(16, 185, 129, 0.25) !important;
-        color: #34d399 !important;
-      }
-      .gfxc-ps-price.tick-down {
-        background: rgba(239, 68, 68, 0.25) !important;
-        color: #f87171 !important;
-      }
-      .gfxc-ps-chg {
-        font-size: 10px !important;
-        font-weight: 700 !important;
-        white-space: nowrap !important;
-      }
-      .gfxc-ps-chg.up { color: #34d399 !important; }
-      .gfxc-ps-chg.down { color: #f87171 !important; }
-      .gfxc-ps-ohlc {
-        display: flex !important;
-        align-items: center !important;
-        gap: 5px !important;
-        font-size: 9.8px !important;
-        color: #94a3b8 !important;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-      }
-      .gfxc-ps-ohlc b {
-        color: #e2e8f0 !important;
+
+      .gfxc-mt5-sub b {
+        color: #d1d5db !important;
         font-weight: 600 !important;
       }
-      .gfxc-ps-btn {
+
+      /* Kontrol mini mengambang di pojok kiri bawah agar chart tetap penuh 9:16 */
+      .gfxc-mt5-tools {
+        position: absolute !important;
+        left: 8px !important;
+        bottom: 26px !important;
+        z-index: 3 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 4px !important;
+      }
+
+      .gfxc-mt5-tool-btn {
         appearance: none !important;
         display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
-        height: 23px !important;
-        min-height: 23px !important;
-        max-height: 23px !important;
-        min-width: 24px !important;
+        height: 24px !important;
+        min-height: 24px !important;
+        max-height: 24px !important;
+        min-width: 26px !important;
         padding: 0 7px !important;
         margin: 0 !important;
-        border: 1px solid rgba(148, 163, 184, 0.22) !important;
-        background: rgba(30, 41, 59, 0.88) !important;
-        color: #cbd5e1 !important;
+        border: 1px solid rgba(255, 255, 255, 0.14) !important;
+        background: rgba(13, 17, 23, 0.78) !important;
+        color: #9ca3af !important;
         border-radius: 5px !important;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
         font-size: 10px !important;
         font-weight: 700 !important;
         line-height: 1 !important;
         cursor: pointer !important;
-        transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, border-color 0.16s ease !important;
+        backdrop-filter: blur(4px) !important;
+        transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), color 0.15s ease, border-color 0.15s ease !important;
       }
-      .gfxc-ps-btn:active {
-        transform: scale(0.93) !important;
+
+      .gfxc-mt5-tool-btn:active {
+        transform: scale(0.92) !important;
       }
-      .gfxc-ps-btn.is-active {
-        border-color: rgba(56, 189, 248, 0.58) !important;
-        background: rgba(14, 165, 233, 0.22) !important;
-        color: #7dd3fc !important;
+
+      .gfxc-mt5-tool-btn.is-active {
+        color: #38bdf8 !important;
+        border-color: rgba(56, 189, 248, 0.45) !important;
       }
-      .gfxc-ps-canvas-wrap {
-        position: relative !important;
-        flex: 1 1 auto !important;
-        width: 100% !important;
-        height: 274px !important;
-        min-height: 274px !important;
-        user-select: none !important;
-        -webkit-user-select: none !important;
-        touch-action: pan-y !important;
-      }
-      .gfxc-ps-canvas {
-        position: relative !important;
-        z-index: 1 !important;
-        display: block !important;
-        opacity: 1 !important;
-        visibility: visible !important;
-        width: 100% !important;
-        height: 274px !important;
-        cursor: grab !important;
-      }
-      .gfxc-ps-canvas:active {
-        cursor: grabbing !important;
-      }
-      .gfxc-ps-jump-live {
+
+      .gfxc-mt5-jump {
         position: absolute !important;
-        right: 70px !important;
-        bottom: 28px !important;
-        z-index: 2 !important;
+        right: 72px !important;
+        bottom: 26px !important;
+        z-index: 3 !important;
         display: inline-flex !important;
         align-items: center !important;
-        gap: 4px !important;
+        justify-content: center !important;
         height: 24px !important;
         min-height: 24px !important;
         padding: 0 9px !important;
         border-radius: 999px !important;
-        border: 1px solid rgba(56, 189, 248, 0.45) !important;
-        background: rgba(15, 23, 42, 0.92) !important;
+        border: 1px solid rgba(56, 189, 248, 0.42) !important;
+        background: rgba(13, 17, 23, 0.88) !important;
         color: #7dd3fc !important;
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
         font-size: 10px !important;
         font-weight: 700 !important;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4) !important;
         opacity: 0 !important;
         transform: translateY(6px) scale(0.95) !important;
         pointer-events: none !important;
         transition: opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1), transform 0.18s cubic-bezier(0.22, 1, 0.36, 1) !important;
       }
-      .gfxc-ps-jump-live.is-visible {
+
+      .gfxc-mt5-jump.is-visible {
         opacity: 1 !important;
         transform: translateY(0) scale(1) !important;
         pointer-events: auto !important;
       }
-      .gfxc-ps-hint {
-        position: absolute !important;
-        left: 10px !important;
-        bottom: 26px !important;
-        z-index: 2 !important;
-        font-size: 9.5px !important;
-        color: rgba(148, 163, 184, 0.58) !important;
-        pointer-events: none !important;
-        font-family: system-ui, -apple-system, sans-serif !important;
-      }
-      .gfxc-ps-overlay {
+
+      .gfxc-mt5-overlay {
         position: absolute !important;
         inset: 0 !important;
+        z-index: 4 !important;
         display: flex !important;
         flex-direction: column !important;
         align-items: center !important;
         justify-content: center !important;
-        gap: 8px !important;
-        padding: 16px !important;
+        gap: 10px !important;
+        padding: 20px !important;
         text-align: center !important;
-        background: rgba(6, 10, 18, 0.84) !important;
-        color: #cbd5e1 !important;
+        background: rgba(0, 0, 0, 0.84) !important;
+        color: #d1d5db !important;
         font-size: 12px !important;
-        z-index: 4 !important;
         transition: opacity 0.2s ease !important;
       }
-      .gfxc-ps-overlay.is-hidden {
+
+      .gfxc-mt5-overlay.is-hidden {
         opacity: 0 !important;
         pointer-events: none !important;
       }
-      .gfxc-ps-retry {
-        height: 28px !important;
-        min-height: 28px !important;
-        border: 1px solid rgba(16, 185, 129, 0.5) !important;
-        background: rgba(16, 185, 129, 0.16) !important;
-        color: #6ee7b7 !important;
+
+      .gfxc-mt5-retry {
+        height: 30px !important;
+        min-height: 30px !important;
+        padding: 0 14px !important;
         border-radius: 6px !important;
-        padding: 0 12px !important;
+        border: 1px solid rgba(0, 200, 83, 0.5) !important;
+        background: rgba(0, 200, 83, 0.16) !important;
+        color: #69f0ae !important;
         font-size: 11px !important;
         font-weight: 700 !important;
         cursor: pointer !important;
@@ -1269,22 +1295,31 @@
   function formatPrice(val, digits) {
     if (!Number.isFinite(val)) return "-";
     const d = Number.isFinite(digits) ? Math.min(Math.max(digits, 0), 8) : 2;
-    return val.toLocaleString("en-US", {
-      minimumFractionDigits: d,
-      maximumFractionDigits: d,
-    });
+    return val.toFixed(d);
   }
 
-  function formatCompactTime(unixSec, timeframe, includeDate = false) {
+  function formatMt5Time(unixSec, timeframe) {
     const dt = new Date(unixSec * 1000);
     const pad = (n) => String(n).padStart(2, "0");
-    const day = pad(dt.getDate());
-    const mon = pad(dt.getMonth() + 1);
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const day = dt.getDate();
+    const mon = months[dt.getMonth()] || "Jan";
     const hr = pad(dt.getHours());
     const min = pad(dt.getMinutes());
-    if (timeframe === "D1") return `${day}/${mon}`;
-    if (includeDate) return `${day}/${mon} ${hr}:${min}`;
-    return `${hr}:${min}`;
+    if (timeframe === "D1") return `${day} ${mon}`;
+    return `${day} ${mon} ${hr}:${min}`;
+  }
+
+  function formatBarCountdown(timeframe) {
+    const tfSec = TF_SECONDS[timeframe] || 3600;
+    const nowSec = Math.floor(Date.now() / 1000);
+    const rem = Math.max(0, tfSec - (nowSec % tfSec));
+    const pad = (n) => String(n).padStart(2, "0");
+    const hrs = Math.floor(rem / 3600);
+    const mins = Math.floor((rem % 3600) / 60);
+    const secs = rem % 60;
+    if (hrs > 0) return `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+    return `${pad(mins)}:${pad(secs)}`;
   }
 
   function computeEMA(candles, period) {
@@ -1302,7 +1337,7 @@
     return out;
   }
 
-  async function fetchPepperstoneCandles(symbol, timeframe, count = 180, forceRefresh = false) {
+  async function fetchPepperstoneCandles(symbol, timeframe, count = 200, forceRefresh = false) {
     const cleanSym = String(symbol || "BTC/USD").trim();
     const cleanTf = String(timeframe || "H1").trim().toUpperCase();
     const cacheKey = `${cleanSym}__${cleanTf}`;
@@ -1347,8 +1382,8 @@
     pills.forEach((pill) => {
       if (isLive) {
         pill.textContent = "PEPPERSTONE • LIVE";
-        pill.style.borderColor = "rgba(16, 185, 129, 0.55)";
-        pill.style.color = "#34d399";
+        pill.style.borderColor = "rgba(0, 200, 83, 0.55)";
+        pill.style.color = "#00c853";
       }
     });
     if (symbol && timeframe) {
@@ -1363,8 +1398,8 @@
     const state = {
       symbol: slotEl.getAttribute("data-symbol") || "BTC/USD",
       timeframe: (slotEl.getAttribute("data-timeframe") || "H1").toUpperCase(),
-      visibleCount: 54,
-      targetVisibleCount: 54,
+      visibleCount: 52,
+      targetVisibleCount: 52,
       viewOffset: 0,
       targetViewOffset: 0,
       panVelocity: 0,
@@ -1372,14 +1407,13 @@
       animMaxP: null,
       animLastClose: null,
       targetLastClose: null,
-      showEma: true,
+      showEma: false, // Default bersih seperti MT5, bisa diaktifkan 1 ketuk
       scrubActive: false,
       scrubX: -1,
       scrubY: -1,
       payload: null,
       ema20: [],
       ema50: [],
-      lastCloseRecord: null,
       isVisible: false,
       pollTimer: null,
       rafId: null,
@@ -1387,37 +1421,26 @@
 
     slotEl.classList.add("gfxc-ps-mounted");
     slotEl.innerHTML = `
-      <div class="gfxc-ps-hud">
-        <div class="gfxc-ps-hud-top">
-          <div class="gfxc-ps-hud-left">
-            <span class="gfxc-ps-live-dot is-loading" data-role="dot"></span>
-            <span class="gfxc-ps-sym" data-role="sym">${state.symbol}</span>
-            <span class="gfxc-ps-tf" data-role="tf">${state.timeframe}</span>
+      <div class="gfxc-mt5-stage">
+        <canvas class="gfxc-mt5-canvas"></canvas>
+        <div class="gfxc-mt5-topleft">
+          <div class="gfxc-mt5-title-row">
+            <span class="gfxc-mt5-dot is-loading" data-role="dot"></span>
+            <span class="gfxc-mt5-sym" data-role="sym">${state.symbol}</span>
+            <span class="gfxc-mt5-tf" data-role="tf">${state.timeframe}</span>
           </div>
-          <div class="gfxc-ps-hud-right">
-            <button type="button" class="gfxc-ps-btn is-active" data-act="ema">EMA</button>
-            <button type="button" class="gfxc-ps-btn" data-act="zoom-in">+</button>
-            <button type="button" class="gfxc-ps-btn" data-act="zoom-out">−</button>
-            <button type="button" class="gfxc-ps-btn" data-act="refresh">↻</button>
-          </div>
+          <div class="gfxc-mt5-sub" data-role="sub">Pepperstone Live • Memuat data...</div>
         </div>
-        <div class="gfxc-ps-subrow">
-          <div class="gfxc-ps-price-wrap">
-            <span class="gfxc-ps-price" data-role="price">--</span>
-            <span class="gfxc-ps-chg" data-role="chg"></span>
-          </div>
-          <div class="gfxc-ps-ohlc" data-role="ohlc">
-            <span>Menghubungkan...</span>
-          </div>
+        <div class="gfxc-mt5-tools">
+          <button type="button" class="gfxc-mt5-tool-btn" data-act="ema">EMA</button>
+          <button type="button" class="gfxc-mt5-tool-btn" data-act="zoom-in">+</button>
+          <button type="button" class="gfxc-mt5-tool-btn" data-act="zoom-out">−</button>
+          <button type="button" class="gfxc-mt5-tool-btn" data-act="refresh">↻</button>
         </div>
-      </div>
-      <div class="gfxc-ps-canvas-wrap">
-        <canvas class="gfxc-ps-canvas"></canvas>
-        <div class="gfxc-ps-hint">Geser 1 jari • Cubit zoom • Tahan crosshair</div>
-        <button type="button" class="gfxc-ps-jump-live" data-act="jump-live">Ke Terkini »</button>
-        <div class="gfxc-ps-overlay" data-role="overlay">
-          <div data-role="overlay-msg">Menarik candlestick ${state.symbol} (${state.timeframe})...</div>
-          <button type="button" class="gfxc-ps-retry" data-act="retry" style="display:none;">Muat Ulang</button>
+        <button type="button" class="gfxc-mt5-jump" data-act="jump-live">»</button>
+        <div class="gfxc-mt5-overlay" data-role="overlay">
+          <div data-role="overlay-msg">Menghubungkan ${state.symbol} (${state.timeframe})...</div>
+          <button type="button" class="gfxc-mt5-retry" data-act="retry" style="display:none;">Muat Ulang</button>
         </div>
       </div>
     `;
@@ -1425,44 +1448,36 @@
     const dotEl = slotEl.querySelector('[data-role="dot"]');
     const symEl = slotEl.querySelector('[data-role="sym"]');
     const tfEl = slotEl.querySelector('[data-role="tf"]');
-    const priceEl = slotEl.querySelector('[data-role="price"]');
-    const chgEl = slotEl.querySelector('[data-role="chg"]');
-    const ohlcEl = slotEl.querySelector('[data-role="ohlc"]');
+    const subEl = slotEl.querySelector('[data-role="sub"]');
     const jumpLiveBtn = slotEl.querySelector('[data-act="jump-live"]');
     const overlayEl = slotEl.querySelector('[data-role="overlay"]');
     const overlayMsgEl = slotEl.querySelector('[data-role="overlay-msg"]');
     const retryBtnEl = slotEl.querySelector('[data-act="retry"]');
-    const canvasWrap = slotEl.querySelector(".gfxc-ps-canvas-wrap");
+    const stageEl = slotEl.querySelector(".gfxc-mt5-stage");
     const canvas = slotEl.querySelector("canvas");
     const ctx = canvas.getContext("2d");
 
-    let lastOhlcKey = "";
-    function updateOhlcBar(candle, digits, timeframe, isScrubbing) {
+    let lastSubKey = "";
+    function updateTopLeftOhlc(candle, digits, timeframe, brokerSymbol) {
       if (!candle) return;
-      const key = `${candle.time}_${candle.close}_${isScrubbing ? 1 : 0}`;
-      if (key === lastOhlcKey) return;
-      lastOhlcKey = key;
+      const key = `${candle.time}_${candle.close}_${brokerSymbol || ""}`;
+      if (key === lastSubKey) return;
+      lastSubKey = key;
 
       const isUp = candle.close >= candle.open;
-      const col = isUp ? "#34d399" : "#f87171";
-      const timeLabel = formatCompactTime(candle.time, timeframe, false);
-      ohlcEl.innerHTML = `
-        <span>${timeLabel}</span>
-        <span>O:<b>${formatPrice(candle.open, digits)}</b></span>
-        <span>H:<b>${formatPrice(candle.high, digits)}</b></span>
-        <span>L:<b>${formatPrice(candle.low, digits)}</b></span>
-        <span>C:<b style="color:${col}">${formatPrice(candle.close, digits)}</b></span>
-      `;
+      const col = isUp ? "#00c853" : "#ff3b30";
+      const label = brokerSymbol && brokerSymbol !== state.symbol ? `${brokerSymbol} • ` : "Pepperstone • ";
+      subEl.innerHTML = `${label}O:<b>${formatPrice(candle.open, digits)}</b> H:<b>${formatPrice(candle.high, digits)}</b> L:<b>${formatPrice(candle.low, digits)}</b> C:<b style="color:${col}">${formatPrice(candle.close, digits)}</b>`;
     }
 
     function clampViewport() {
       const total = state.payload?.candles?.length || 60;
-      state.targetVisibleCount = Math.min(Math.max(state.targetVisibleCount, 18), Math.min(160, Math.max(total, 24)));
-      const maxOffset = Math.max(0, total - Math.floor(state.targetVisibleCount * 0.55));
+      state.targetVisibleCount = Math.min(Math.max(state.targetVisibleCount, 18), Math.min(180, Math.max(total, 24)));
+      const maxOffset = Math.max(0, total - Math.floor(state.targetVisibleCount * 0.5));
       state.targetViewOffset = Math.min(Math.max(state.targetViewOffset, 0), maxOffset);
     }
 
-    function renderFrame(nowMs) {
+    function renderFrame() {
       state.rafId = requestAnimationFrame(renderFrame);
       if (!state.isVisible || !state.payload || !Array.isArray(state.payload.candles) || state.payload.candles.length === 0) {
         return;
@@ -1485,9 +1500,9 @@
       jumpLiveBtn.classList.toggle("is-visible", state.viewOffset > 2.2);
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const rect = canvas.getBoundingClientRect();
-      const width = Math.max(Math.floor(rect.width), 260);
-      const height = Math.max(Math.floor(rect.height), 250);
+      const rect = stageEl.getBoundingClientRect();
+      const width = Math.max(Math.floor(rect.width), 280);
+      const height = Math.max(Math.floor(rect.height), 480);
 
       if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
         canvas.width = Math.round(width * dpr);
@@ -1503,16 +1518,18 @@
       if (state.animLastClose === null) state.animLastClose = rawLast.close;
       state.animLastClose += (state.targetLastClose - state.animLastClose) * 0.22;
 
-      const padTop = 12;
+      const padTop = 44;
       const padBottom = 22;
-      const padLeft = 8;
+      const padLeft = 4;
       const padRight = 64;
-      const plotW = Math.max(width - padLeft - padRight, 80);
-      const plotH = Math.max(height - padTop - padBottom, 80);
+      const plotW = Math.max(width - padLeft - padRight, 100);
+      const plotH = Math.max(height - padTop - padBottom, 200);
 
+      // MT5 right-side chart shift (~14% empty space to the right of latest bar)
       const visCount = state.visibleCount;
+      const shiftCandles = visCount * 0.14;
       const stepX = plotW / visCount;
-      const rightEdgeIndex = totalLen - 1 - state.viewOffset;
+      const rightEdgeIndex = totalLen - 1 + shiftCandles - state.viewOffset;
       const leftEdgeIndex = rightEdgeIndex - visCount + 1;
 
       const firstVisIdx = Math.max(0, Math.floor(leftEdgeIndex) - 1);
@@ -1520,7 +1537,6 @@
 
       let targetMinP = Infinity;
       let targetMaxP = -Infinity;
-      let maxVol = 0;
 
       for (let i = firstVisIdx; i <= lastVisIdx; i++) {
         const c = allCandles[i];
@@ -1531,7 +1547,6 @@
 
         if (cLow < targetMinP) targetMinP = cLow;
         if (cHigh > targetMaxP) targetMaxP = cHigh;
-        if (c.volume > maxVol) maxVol = c.volume;
 
         if (state.showEma) {
           const e20 = state.ema20[i];
@@ -1546,8 +1561,8 @@
       if (!Number.isFinite(targetMinP) || !Number.isFinite(targetMaxP)) return;
 
       const rawRange = Math.max(targetMaxP - targetMinP, Math.pow(10, -digits) * 4);
-      targetMinP -= rawRange * 0.08;
-      targetMaxP += rawRange * 0.08;
+      targetMinP -= rawRange * 0.12;
+      targetMaxP += rawRange * 0.12;
 
       if (state.animMinP === null || state.animMaxP === null) {
         state.animMinP = targetMinP;
@@ -1563,52 +1578,50 @@
       const priceToY = (p) => padTop + ((maxP - p) / totalRange) * plotH;
       const indexToX = (idx) => padLeft + (idx - leftEdgeIndex + 0.5) * stepX;
 
-      // Reset transform cleanly every frame so scale never compounds
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, width, height);
 
-      // Horizontal price grid + Y-axis labels
-      ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
+      // Right Y-axis separator & bottom X-axis hairline (MT5 style)
+      ctx.strokeStyle = "#181d24";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padLeft + plotW, 0);
+      ctx.lineTo(padLeft + plotW, height - padBottom);
+      ctx.moveTo(0, height - padBottom);
+      ctx.lineTo(width, height - padBottom);
+      ctx.stroke();
+
+      // Dense MT5-like Y-axis price ticks (14 levels across tall 9:16 canvas)
+      ctx.font = "10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      const gridSteps = 4;
+      const gridSteps = 14;
       for (let g = 0; g <= gridSteps; g++) {
         const ratio = g / gridSteps;
         const y = padTop + ratio * plotH;
         const pVal = maxP - ratio * totalRange;
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.1)";
+
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.035)";
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(padLeft, y);
         ctx.lineTo(padLeft + plotW, y);
         ctx.stroke();
 
-        ctx.fillStyle = "#64748b";
+        ctx.fillStyle = "#d1d5db";
         ctx.fillText(formatPrice(pVal, digits), padLeft + plotW + 6, y);
       }
 
-      // Clip plot area
+      // Clip plot region
       ctx.save();
       ctx.beginPath();
-      ctx.rect(padLeft, padTop, plotW, plotH);
+      ctx.rect(padLeft, 0, plotW, height - padBottom);
       ctx.clip();
 
-      const bodyW = Math.max(Math.min(stepX * 0.66, 14), 2);
+      const bodyW = Math.max(Math.min(stepX * 0.68, 14), 2);
 
-      // Volume bars
-      if (maxVol > 0) {
-        const volMaxH = plotH * 0.15;
-        for (let i = firstVisIdx; i <= lastVisIdx; i++) {
-          const c = allCandles[i];
-          const xCenter = indexToX(i);
-          const vH = (c.volume / maxVol) * volMaxH;
-          const isUp = (i === totalLen - 1 ? state.animLastClose : c.close) >= c.open;
-          ctx.fillStyle = isUp ? "rgba(16, 185, 129, 0.13)" : "rgba(239, 68, 68, 0.13)";
-          ctx.fillRect(xCenter - bodyW / 2, padTop + plotH - vH, bodyW, vH);
-        }
-      }
-
-      // Candlesticks
+      // MT5 Candlesticks
       for (let i = firstVisIdx; i <= lastVisIdx; i++) {
         const c = allCandles[i];
         const isLiveBar = i === totalLen - 1;
@@ -1618,7 +1631,7 @@
 
         const xCenter = indexToX(i);
         const isUp = cClose >= c.open;
-        const color = isUp ? "#10b981" : "#ef4444";
+        const color = isUp ? "#00c853" : "#ff3b30";
 
         const yHigh = priceToY(cHigh);
         const yLow = priceToY(cLow);
@@ -1626,23 +1639,23 @@
         const yClose = priceToY(cClose);
 
         ctx.strokeStyle = color;
-        ctx.lineWidth = 1.25;
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
         ctx.moveTo(xCenter, yHigh);
         ctx.lineTo(xCenter, yLow);
         ctx.stroke();
 
         const topY = Math.min(yOpen, yClose);
-        const rectH = Math.max(Math.abs(yClose - yOpen), 1.6);
+        const rectH = Math.max(Math.abs(yClose - yOpen), 1.5);
         ctx.fillStyle = color;
         ctx.fillRect(xCenter - bodyW / 2, topY, bodyW, rectH);
       }
 
-      // EMA 20 & EMA 50
+      // Optional EMA 20 / 50
       if (state.showEma) {
         const drawLine = (series, strokeColor) => {
           ctx.strokeStyle = strokeColor;
-          ctx.lineWidth = 1.45;
+          ctx.lineWidth = 1.35;
           ctx.beginPath();
           let started = false;
           for (let i = firstVisIdx; i <= lastVisIdx; i++) {
@@ -1663,102 +1676,81 @@
         drawLine(state.ema50, "#f59e0b");
       }
 
-      // Live Price Line + Pulsing Beacon
+      // MT5 Horizontal Bid / Current Price Line across entire chart width
       const liveClose = state.animLastClose;
-      const liveY = Math.min(Math.max(priceToY(liveClose), padTop + 8), padTop + plotH - 8);
+      const liveY = Math.min(Math.max(priceToY(liveClose), 14), height - padBottom - 26);
       const isLastUp = liveClose >= rawLast.open;
-      const badgeBg = isLastUp ? "#10b981" : "#ef4444";
+      const lineCol = isLastUp ? "#6b7280" : "#b91c1c";
 
-      ctx.save();
-      ctx.setLineDash([3, 3]);
-      ctx.strokeStyle = badgeBg;
+      ctx.strokeStyle = lineCol;
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(padLeft, liveY);
+      ctx.moveTo(0, liveY);
       ctx.lineTo(padLeft + plotW, liveY);
       ctx.stroke();
-      ctx.restore();
 
-      const liveX = indexToX(totalLen - 1);
-      if (liveX >= padLeft && liveX <= padLeft + plotW) {
-        const pulse = (Math.sin(nowMs / 260) + 1) * 0.5;
-        ctx.fillStyle = isLastUp
-          ? `rgba(16, 185, 129, ${0.15 + pulse * 0.25})`
-          : `rgba(239, 68, 68, ${0.15 + pulse * 0.25})`;
-        ctx.beginPath();
-        ctx.arc(liveX, liveY, 4 + pulse * 4, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = badgeBg;
-        ctx.beginPath();
-        ctx.arc(liveX, liveY, 2.6, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Crosshair when scrubbing
+      // Crosshair when holding finger / hovering
       let activeCandle = rawLast;
-      if (state.scrubActive && state.scrubX >= padLeft && state.scrubX <= padLeft + plotW) {
+      if (state.scrubActive && state.scrubX >= 0 && state.scrubX <= padLeft + plotW) {
         const rawIdx = Math.round((state.scrubX - padLeft) / stepX - 0.5 + leftEdgeIndex);
         const clampedIdx = Math.min(Math.max(rawIdx, 0), totalLen - 1);
         activeCandle = allCandles[clampedIdx];
         const snapX = indexToX(clampedIdx);
         const snapY = priceToY(clampedIdx === totalLen - 1 ? liveClose : activeCandle.close);
 
-        ctx.save();
-        ctx.setLineDash([2, 2]);
-        ctx.strokeStyle = "rgba(226, 232, 240, 0.55)";
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(snapX, padTop);
-        ctx.lineTo(snapX, padTop + plotH);
-        ctx.moveTo(padLeft, snapY);
+        ctx.moveTo(snapX, 0);
+        ctx.lineTo(snapX, height - padBottom);
+        ctx.moveTo(0, snapY);
         ctx.lineTo(padLeft + plotW, snapY);
         ctx.stroke();
-        ctx.restore();
-
-        ctx.fillStyle = "#f8fafc";
-        ctx.beginPath();
-        ctx.arc(snapX, snapY, 3.2, 0, Math.PI * 2);
-        ctx.fill();
       }
 
       ctx.restore(); // end plot clip
 
-      // Live Price Badge on right Y-axis
-      ctx.fillStyle = badgeBg;
-      ctx.fillRect(padLeft + plotW + 2, liveY - 8, padRight - 4, 16);
-      ctx.fillStyle = "#041014";
-      ctx.font = "bold 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+      // MT5 Right Y-axis Current Price Pill + Candle Countdown Timer right underneath
+      const pillBg = isLastUp ? "#00897b" : "#00897b";
+      const boxW = padRight - 2;
+      ctx.fillStyle = pillBg;
+      ctx.fillRect(padLeft + plotW + 1, liveY - 8, boxW, 15);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
       ctx.fillText(formatPrice(liveClose, digits), padLeft + plotW + 5, liveY);
 
-      // Non-overlapping X-axis time labels
-      ctx.fillStyle = "#64748b";
-      ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
+      // Countdown box right below price (e.g. 00:43 just like MT5)
+      const countdownStr = formatBarCountdown(state.timeframe);
+      ctx.fillStyle = "#161b22";
+      ctx.fillRect(padLeft + plotW + 1, liveY + 7, boxW, 13);
+      ctx.fillStyle = "#9ca3af";
+      ctx.font = "9.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+      ctx.fillText(countdownStr, padLeft + plotW + 5, liveY + 13.5);
+
+      // MT5 Bottom X-axis timestamps (non-overlapping)
+      ctx.fillStyle = "#9ca3af";
+      ctx.font = "10px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
       ctx.textAlign = "center";
-      ctx.textBaseline = "top";
-      const minGapPx = 74;
+      ctx.textBaseline = "middle";
+      const minGapPx = 88;
       const stepCandles = Math.max(1, Math.ceil(minGapPx / stepX));
       const alignedStart = Math.floor(firstVisIdx / stepCandles) * stepCandles;
       let lastLabelRight = -Infinity;
-      let prevDay = -1;
 
       for (let i = Math.max(0, alignedStart); i <= lastVisIdx; i += stepCandles) {
         const x = indexToX(i);
-        if (x < padLeft + 24 || x > padLeft + plotW - 24) continue;
-        const dt = new Date(allCandles[i].time * 1000);
-        const dayNum = dt.getDate();
-        const showDate = state.timeframe === "D1" || (prevDay !== -1 && dayNum !== prevDay);
-        prevDay = dayNum;
-        const label = formatCompactTime(allCandles[i].time, state.timeframe, showDate);
+        if (x < 34 || x > padLeft + plotW - 34) continue;
+        const label = formatMt5Time(allCandles[i].time, state.timeframe);
         const halfW = ctx.measureText(label).width / 2;
-        if (x - halfW < lastLabelRight + 8) continue;
+        if (x - halfW < lastLabelRight + 10) continue;
         lastLabelRight = x + halfW;
-        ctx.fillText(label, x, padTop + plotH + 5);
+        ctx.fillText(label, x, height - padBottom / 2);
       }
 
-      updateOhlcBar(activeCandle, digits, state.timeframe, state.scrubActive);
+      updateTopLeftOhlc(activeCandle, digits, state.timeframe, state.payload.brokerSymbol);
     }
 
     async function loadAndRender(forceRefresh = false) {
@@ -1780,14 +1772,14 @@
         state.animMaxP = null;
         state.animLastClose = null;
         state.targetLastClose = null;
-        dotEl.className = "gfxc-ps-live-dot is-loading";
-        overlayMsgEl.textContent = `Menarik candlestick ${currentSym} (${currentTf})...`;
+        dotEl.className = "gfxc-mt5-dot is-loading";
+        overlayMsgEl.textContent = `Memuat chart ${currentSym} (${currentTf})...`;
         retryBtnEl.style.display = "none";
         overlayEl.classList.remove("is-hidden");
       }
 
       try {
-        const data = await fetchPepperstoneCandles(currentSym, currentTf, 180, forceRefresh);
+        const data = await fetchPepperstoneCandles(currentSym, currentTf, 200, forceRefresh);
         if ((slotEl.getAttribute("data-symbol") || state.symbol) !== currentSym) return;
 
         state.payload = data;
@@ -1796,34 +1788,16 @@
         state.ema50 = computeEMA(candles, 50);
 
         const last = candles[candles.length - 1];
-        const first = candles[0];
-        const digits = Number.isFinite(data.digits) ? data.digits : 2;
-
-        dotEl.className = "gfxc-ps-live-dot";
+        dotEl.className = "gfxc-mt5-dot";
         overlayEl.classList.add("is-hidden");
 
         if (last) {
           state.targetLastClose = last.close;
-          priceEl.textContent = formatPrice(last.close, digits);
-          if (state.lastCloseRecord !== null && last.close !== state.lastCloseRecord) {
-            const cls = last.close > state.lastCloseRecord ? "tick-up" : "tick-down";
-            priceEl.classList.remove("tick-up", "tick-down");
-            void priceEl.offsetWidth;
-            priceEl.classList.add(cls);
-          }
-          state.lastCloseRecord = last.close;
-
-          if (first && first.open > 0) {
-            const pct = ((last.close - first.open) / first.open) * 100;
-            const sign = pct >= 0 ? "+" : "";
-            chgEl.textContent = `${sign}${pct.toFixed(2)}%`;
-            chgEl.className = `gfxc-ps-chg ${pct >= 0 ? "up" : "down"}`;
-          }
         }
 
         updateGlobalScannerStatus(true, currentSym, currentTf);
       } catch (err) {
-        dotEl.className = "gfxc-ps-live-dot is-error";
+        dotEl.className = "gfxc-mt5-dot is-error";
         overlayMsgEl.textContent = err instanceof Error ? err.message : "Gagal memuat data Pepperstone.";
         retryBtnEl.style.display = "inline-block";
         overlayEl.classList.remove("is-hidden");
@@ -1867,7 +1841,7 @@
     let lastMoveTime = 0;
     let startViewOffset = 0;
     let pinchStartDist = 0;
-    let pinchStartVisible = 54;
+    let pinchStartVisible = 52;
     let holdTimer = null;
     let lastTapTime = 0;
 
@@ -1882,7 +1856,8 @@
       }
     }
 
-    canvasWrap.addEventListener("touchstart", (e) => {
+    stageEl.addEventListener("touchstart", (e) => {
+      if (e.target.closest("button")) return;
       if (!state.payload) return;
       clearHoldTimer();
       state.panVelocity = 0;
@@ -1902,7 +1877,7 @@
         const now = Date.now();
         if (now - lastTapTime < 260) {
           state.targetViewOffset = 0;
-          state.targetVisibleCount = 54;
+          state.targetVisibleCount = 52;
           state.scrubActive = false;
           lastTapTime = 0;
           return;
@@ -1916,7 +1891,7 @@
         lastMoveTime = now;
         startViewOffset = state.targetViewOffset;
 
-        const rect = canvas.getBoundingClientRect();
+        const rect = stageEl.getBoundingClientRect();
         holdTimer = setTimeout(() => {
           if (gestureMode === "pending") {
             gestureMode = "scrub";
@@ -1928,7 +1903,7 @@
       }
     }, { passive: false });
 
-    canvasWrap.addEventListener("touchmove", (e) => {
+    stageEl.addEventListener("touchmove", (e) => {
       if (!state.payload) return;
 
       if (e.touches.length === 2 && gestureMode === "pinch") {
@@ -1959,8 +1934,8 @@
       if (gestureMode === "pan") {
         e.preventDefault();
         e.stopPropagation();
-        const rect = canvas.getBoundingClientRect();
-        const plotW = Math.max(rect.width - 72, 80);
+        const rect = stageEl.getBoundingClientRect();
+        const plotW = Math.max(rect.width - 68, 100);
         const stepX = plotW / state.visibleCount;
         const deltaCandles = dx / Math.max(stepX, 2);
         state.targetViewOffset = startViewOffset + deltaCandles;
@@ -1975,7 +1950,7 @@
       } else if (gestureMode === "scrub") {
         e.preventDefault();
         e.stopPropagation();
-        const rect = canvas.getBoundingClientRect();
+        const rect = stageEl.getBoundingClientRect();
         state.scrubX = t.clientX - rect.left;
         state.scrubY = t.clientY - rect.top;
       }
@@ -1988,10 +1963,10 @@
       }
       gestureMode = "none";
     };
-    canvasWrap.addEventListener("touchend", endTouch, { passive: true });
-    canvasWrap.addEventListener("touchcancel", endTouch, { passive: true });
+    stageEl.addEventListener("touchend", endTouch, { passive: true });
+    stageEl.addEventListener("touchcancel", endTouch, { passive: true });
 
-    // Desktop mouse drag & wheel zoom
+    // Desktop drag & wheel zoom
     let mouseDragging = false;
     let mouseStartX = 0;
     let mouseStartOffset = 0;
@@ -2004,14 +1979,14 @@
     });
     window.addEventListener("mousemove", (e) => {
       if (mouseDragging) {
-        const rect = canvas.getBoundingClientRect();
-        const plotW = Math.max(rect.width - 72, 80);
+        const rect = stageEl.getBoundingClientRect();
+        const plotW = Math.max(rect.width - 68, 100);
         const stepX = plotW / state.visibleCount;
         state.targetViewOffset = mouseStartOffset + (e.clientX - mouseStartX) / Math.max(stepX, 2);
         clampViewport();
         return;
       }
-      const rect = canvas.getBoundingClientRect();
+      const rect = stageEl.getBoundingClientRect();
       if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
         state.scrubActive = true;
         state.scrubX = e.clientX - rect.left;
@@ -2030,7 +2005,7 @@
       clampViewport();
     }, { passive: false });
 
-    // Toolbar buttons
+    // Floating mini toolbar buttons
     slotEl.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-act]");
       if (!btn) return;
