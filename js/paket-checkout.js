@@ -1,0 +1,266 @@
+(() => {
+  "use strict";
+
+  const MERCHANT_WALLET = "0xf58c530f18706a5963e07a1bf002caa5a2b20c0a";
+  const PLANS = {
+    pemula: { id: "pemula", name: "Paket Pemula", usdt: "1.64", idr: "Rp 27.000" },
+    pro: { id: "pro", name: "Paket Pro", usdt: "16.30", idr: "Rp 269.000" },
+    eksklusif: { id: "eksklusif", name: "Paket Eksklusif", usdt: "29.88", idr: "Rp 493.000" },
+  };
+
+  let activePlan = null;
+  let sbClient = null;
+
+  function getSupabaseConfig() {
+    const cfg = window.APP_CONFIG?.supabase || {};
+    return {
+      url: String(cfg.url || "https://hirlvprzhpdypjuzfsta.supabase.co").replace(/\/+$/, ""),
+      anonKey: String(cfg.anonKey || ""),
+    };
+  }
+
+  function getSupabaseClient() {
+    if (sbClient) return sbClient;
+    if (window.supabaseClient) {
+      sbClient = window.supabaseClient;
+      return sbClient;
+    }
+    const { url, anonKey } = getSupabaseConfig();
+    if (window.supabase?.createClient && url && anonKey) {
+      sbClient = window.supabase.createClient(url, anonKey);
+    }
+    return sbClient;
+  }
+
+  async function resolveCurrentUser() {
+    try {
+      const client = getSupabaseClient();
+      if (client?.auth) {
+        const { data } = await client.auth.getSession();
+        const session = data?.session;
+        if (session?.user?.id) {
+          return { userId: session.user.id, token: session.access_token || "" };
+        }
+      }
+    } catch (_) {}
+
+    if (window.currentUser?.id) return { userId: String(window.currentUser.id), token: "" };
+    if (window.currentUser?.uid) return { userId: String(window.currentUser.uid), token: "" };
+
+    try {
+      const fbUser = window.firebase?.auth?.()?.currentUser;
+      if (fbUser?.uid) return { userId: String(fbUser.uid), token: "" };
+    } catch (_) {}
+
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || "";
+        if (!k.includes("auth-token") && !k.includes("user")) continue;
+        const raw = localStorage.getItem(k);
+        if (!raw || raw[0] !== "{") continue;
+        const parsed = JSON.parse(raw);
+        const uid = parsed?.user?.id || parsed?.currentSession?.user?.id || parsed?.id || parsed?.uid;
+        const token = parsed?.access_token || parsed?.currentSession?.access_token || "";
+        if (uid) return { userId: String(uid), token: String(token) };
+      }
+    } catch (_) {}
+
+    return { userId: "", token: "" };
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard?.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+    return Promise.resolve();
+  }
+
+  function setStatus(state, message) {
+    const el = document.getElementById("gfPayStatus");
+    if (!el) return;
+    el.dataset.state = state || "";
+    el.textContent = message || "";
+  }
+
+  function ensureModal() {
+    let backdrop = document.getElementById("gfPayBackdrop");
+    if (backdrop) return backdrop;
+
+    backdrop = document.createElement("div");
+    backdrop.id = "gfPayBackdrop";
+    backdrop.className = "gf-pay-backdrop";
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+    backdrop.innerHTML = `
+      <div class="gf-pay-sheet">
+        <div class="gf-pay-header">
+          <h3 class="gf-pay-title" id="gfPayPlanName">Checkout Paket</h3>
+          <button type="button" class="gf-pay-close" id="gfPayCloseBtn" aria-label="Tutup">&times;</button>
+        </div>
+
+        <div class="gf-pay-summary">
+          <div>
+            <div style="font-size:0.75rem;opacity:0.75;">Total Transfer (Jaringan BEP20)</div>
+            <div class="gf-pay-usdt" id="gfPayUsdt">0.00 USDT</div>
+          </div>
+          <div class="gf-pay-idr" id="gfPayIdr">Rp 0</div>
+        </div>
+
+        <div class="gf-pay-box">
+          <label class="gf-pay-label">1. Kirim USDT (BNB Smart Chain / BEP20) ke alamat:</label>
+          <div class="gf-pay-wallet-row">
+            <span class="gf-pay-wallet-text" id="gfPayWallet">${MERCHANT_WALLET}</span>
+            <button type="button" class="gf-pay-copy-btn" id="gfPayCopyBtn">Salin</button>
+          </div>
+        </div>
+
+        <div class="gf-pay-box">
+          <label class="gf-pay-label" for="gfPayTxInput">2. Tempel Transaction Hash (TXID) bukti transfer:</label>
+          <input
+            type="text"
+            id="gfPayTxInput"
+            class="gf-pay-input"
+            placeholder="0x..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+
+        <button type="button" class="gf-pay-submit" id="gfPaySubmitBtn">Verifikasi Pembayaran</button>
+        <div class="gf-pay-status" id="gfPayStatus" aria-live="polite"></div>
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) closeCheckout();
+    });
+    document.getElementById("gfPayCloseBtn")?.addEventListener("click", closeCheckout);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && backdrop.dataset.open === "true") closeCheckout();
+    });
+
+    document.getElementById("gfPayCopyBtn")?.addEventListener("click", async () => {
+      const btn = document.getElementById("gfPayCopyBtn");
+      await copyText(MERCHANT_WALLET);
+      if (btn) {
+        btn.textContent = "Tersalin";
+        setTimeout(() => {
+          btn.textContent = "Salin";
+        }, 1800);
+      }
+    });
+
+    document.getElementById("gfPaySubmitBtn")?.addEventListener("click", handleVerifySubmit);
+    return backdrop;
+  }
+
+  function openCheckout(planKey) {
+    const plan = PLANS[planKey];
+    if (!plan) return;
+    activePlan = plan;
+
+    const backdrop = ensureModal();
+    const nameEl = document.getElementById("gfPayPlanName");
+    const usdtEl = document.getElementById("gfPayUsdt");
+    const idrEl = document.getElementById("gfPayIdr");
+    const inputEl = document.getElementById("gfPayTxInput");
+
+    if (nameEl) nameEl.textContent = `Aktivasi ${plan.name}`;
+    if (usdtEl) usdtEl.textContent = `${plan.usdt} USDT`;
+    if (idrEl) idrEl.textContent = `Setara ${plan.idr}`;
+    if (inputEl) inputEl.value = "";
+    setStatus("", "");
+
+    backdrop.dataset.open = "true";
+  }
+
+  function closeCheckout() {
+    const backdrop = document.getElementById("gfPayBackdrop");
+    if (backdrop) backdrop.dataset.open = "false";
+  }
+
+  async function handleVerifySubmit() {
+    if (!activePlan) return;
+    const submitBtn = document.getElementById("gfPaySubmitBtn");
+    const inputEl = document.getElementById("gfPayTxInput");
+    const txHash = String(inputEl?.value || "").trim();
+
+    if (!/^0x[a-fA-F0-9]{64}$/.test(txHash)) {
+      setStatus("error", "TXID harus diawali 0x dan terdiri dari 66 karakter.");
+      return;
+    }
+
+    const { userId, token } = await resolveCurrentUser();
+    if (!userId) {
+      setStatus("error", "Silakan login ke akun kamu terlebih dahulu sebelum verifikasi.");
+      return;
+    }
+
+    const { url, anonKey } = getSupabaseConfig();
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Memverifikasi di BSC...";
+    }
+    setStatus("", "Mengecek transaksi di jaringan BNB Smart Chain...");
+
+    try {
+      const headers = { "Content-Type": "application/json" };
+      if (anonKey) headers["apikey"] = anonKey;
+      if (token || anonKey) headers["Authorization"] = `Bearer ${token || anonKey}`;
+
+      const res = await fetch(`${url}/functions/v1/verify-payment`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          tx_hash: txHash,
+          plan_id: activePlan.id,
+          user_id: userId,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setStatus("error", data.message || "Verifikasi gagal. Periksa kembali TXID dan jaringan BEP20.");
+        return;
+      }
+
+      setStatus("success", data.message || `Paket ${activePlan.name} berhasil diaktifkan!`);
+      try {
+        localStorage.setItem("gf_active_plan", activePlan.id);
+      } catch (_) {}
+      window.dispatchEvent(new CustomEvent("gf:plan-activated", { detail: { planId: activePlan.id } }));
+    } catch (_) {
+      setStatus("error", "Gagal terhubung ke server verifikasi. Coba beberapa saat lagi.");
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Verifikasi Pembayaran";
+      }
+    }
+  }
+
+  document.addEventListener(
+    "click",
+    (e) => {
+      const target = e.target instanceof Element ? e.target.closest("[data-gf-select]") : null;
+      if (!target) return;
+      const key = String(target.getAttribute("data-gf-select") || "").trim().toLowerCase();
+      if (!PLANS[key]) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      openCheckout(key);
+    },
+    true
+  );
+
+  window.openPaketCheckout = openCheckout;
+})();
