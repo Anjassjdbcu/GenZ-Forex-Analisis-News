@@ -90,6 +90,68 @@
     el.textContent = message || "";
   }
 
+  function renderWalletQr() {
+    const box = document.getElementById("gfPayQrBox");
+    if (!box) return;
+
+    const applySvg = () => {
+      if (typeof window.qrcode !== "function") return false;
+      const qr = window.qrcode(0, "M");
+      qr.addData(MERCHANT_WALLET);
+      qr.make();
+      box.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 0, scalable: true });
+      return true;
+    };
+
+    if (applySvg()) return;
+
+    const fallbackUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=6&data=${encodeURIComponent(MERCHANT_WALLET)}`;
+    box.innerHTML = `<img src="${fallbackUrl}" alt="QR Wallet USDT BEP20" crossorigin="anonymous" />`;
+
+    if (!document.getElementById("gfQrLibScript")) {
+      const s = document.createElement("script");
+      s.id = "gfQrLibScript";
+      s.src = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js";
+      s.async = true;
+      s.onload = () => { applySvg(); };
+      document.head.appendChild(s);
+    }
+  }
+
+  function downloadWalletQr() {
+    const box = document.getElementById("gfPayQrBox");
+    if (!box) return;
+    const svg = box.querySelector("svg");
+    if (svg) {
+      const xml = new XMLSerializer().serializeToString(svg);
+      const svgBlob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(svgBlob);
+      const img = new Image();
+      img.onload = () => {
+        const size = 320;
+        const pad = 24;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, size, size);
+        ctx.drawImage(img, pad, pad, size - pad * 2, size - pad * 2);
+        URL.revokeObjectURL(url);
+        const a = document.createElement("a");
+        a.download = "QR-USDT-BEP20-GenZForex.png";
+        a.href = canvas.toDataURL("image/png");
+        a.click();
+      };
+      img.src = url;
+      return;
+    }
+    const imgEl = box.querySelector("img");
+    if (imgEl?.src) {
+      window.open(imgEl.src, "_blank", "noopener");
+    }
+  }
+
   function ensureModal() {
     let backdrop = document.getElementById("gfPayBackdrop");
     if (backdrop) return backdrop;
@@ -159,7 +221,9 @@
       }
     });
 
+    document.getElementById("gfPaySaveQrBtn")?.addEventListener("click", downloadWalletQr);
     document.getElementById("gfPaySubmitBtn")?.addEventListener("click", handleVerifySubmit);
+    renderWalletQr();
     return backdrop;
   }
 
