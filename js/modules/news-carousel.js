@@ -141,13 +141,8 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
     { key: "AMZN", name: "AMZN (Amazon)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
 
     // 6. STOCK INTERNASIONAL - UK, ASX, JERMAN, PRANCIS (9)
-    { key: "SHELUK", name: "SHEL.UK (Shell)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "£" },
-    { key: "AZNUK", name: "AZN.UK (AstraZeneca)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "£" },
-    { key: "HSBAUK", name: "HSBA.UK (HSBC)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "£" },
     { key: "BHPAU", name: "BHP.AU (BHP Group)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "A$" },
     { key: "CBAAU", name: "CBA.AU (CommBank)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "A$" },
-    { key: "SAPDE", name: "SAP.DE (SAP)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "€" },
-    { key: "SIEDE", name: "SIE.DE (Siemens)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "€" },
     { key: "MCFR", name: "MC.FR (LVMH)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "€" },
     { key: "TTEFR", name: "TTE.FR (TotalEnergies)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "€" },
 
@@ -175,9 +170,6 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
     // 10. ALT COIN & MEME COIN (6)
     { key: "SOLUSDT", name: "SOL (Solana)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
     { key: "ADAUSDT", name: "ADA (Cardano)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 4, prefix: "$" },
-    { key: "DOGEUSDT", name: "DOGE (Dogecoin)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 5, prefix: "$" },
-    { key: "SHIBUSDT", name: "SHIB (Shiba Inu)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 8, prefix: "$" },
-    { key: "PEPEUSDT", name: price: "Memuat...", pct: 0, changeText: "0.00%", digits: 8, prefix: "$" },
     { key: "LINKUSDT", name: "LINK", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "$" },
 
     // 11. CURRENCY INDEX (EURX & GBPX + USDX di atas)
