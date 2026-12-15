@@ -712,44 +712,24 @@
       "label": "PAKET PEMULA • TERKUNCI",
       "unlimited": false,
       "locked": true,
-      "total_sources": 2,
-      "allowed_sources": [
-        "Investing.com",
-        "MarketWatch"
-      ],
-      "nemotron_models": [
-        "nvidia/nemotron-3.5-bolt-e4b"
-      ],
+      "total_sources": 0,
+      "allowed_sources": [],
+      "nemotron_models": [],
       "desks": [],
-      "all_nvidia_summary": {
-        "model_label": "Ringkasan Normal Standar (Pemula)",
-        "updated_time": "",
-        "total_sources": 2,
-        "dxy": {
-          "bias": "NETRAL",
-          "analysis": "Ringkasan normal standar aktif. Upgrade ke Paket Pro atau Eksklusif untuk membuka analisis mendalam Keluarga NVIDIA Nemotron."
-        },
-        "gold": {
-          "bias": "NETRAL",
-          "analysis": "Pratinjau arah XAU/USD standar. Buka Paket Pro/Eksklusif untuk akses 12 sumber berita real-time."
-        },
-        "main_impact": {
-          "title": "Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens",
-          "dxy_tag": "STANDAR",
-          "gold_tag": "PEMULA",
-          "explanation": "Akses penuh 12 sumber berita dan ringkasan Keluarga NVIDIA Nemotron tersedia mulai Paket Pro & Eksklusif."
-        }
-      },
-      "articles": [
-        {
-          "source": "INVESTING.COM • FOREX & MACRO",
-          "impact": "BERITA MAKRO",
-          "currency": "14:02 WIB",
-          "title": "Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens",
-          "summary": "Laporan pasar dari Investing.com: Asian currencies mixed as kiwi extends gains after RBNZ hike; yen weakens.",
-          "isGeopolitical": false
-        }
-      ]
+      "all_nvidia_summary": {},
+      "articles": []
+    },
+    "unsubscribed": {
+      "tier": "unsubscribed",
+      "label": "BELUM BERLANGGANAN • TERKUNCI",
+      "unlimited": false,
+      "locked": true,
+      "total_sources": 0,
+      "allowed_sources": [],
+      "nemotron_models": [],
+      "desks": [],
+      "all_nvidia_summary": {},
+      "articles": []
     }
   }
 }

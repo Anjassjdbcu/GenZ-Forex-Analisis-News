@@ -610,17 +610,21 @@ def build_tier_packages(report):
     if not pro_articles:
         pro_articles = articles[:12]
 
-    pemula_articles = [
-        a for a in articles
-        if any(s.lower() in str(a.get("source", "")).lower() for s in PEMULA_ALLOWED_SOURCES)
-    ][:1]
-    if not pemula_articles:
-        pemula_articles = articles[:1]
-
     pro_desks = [
         d for d in desks
         if any(k in str(d.get("model", "")).lower() for k in ["49b", "lightning", "nano", "bolt"])
     ] or desks[:2]
+
+    locked_template = {
+        "unlimited": False,
+        "locked": True,
+        "total_sources": 0,
+        "allowed_sources": [],
+        "nemotron_models": [],
+        "desks": [],
+        "all_nvidia_summary": {},
+        "articles": [],
+    }
 
     return {
         "developer": {
@@ -681,32 +685,12 @@ def build_tier_packages(report):
         "pemula": {
             "tier": "pemula",
             "label": "PAKET PEMULA • TERKUNCI",
-            "unlimited": False,
-            "locked": True,
-            "total_sources": len(PEMULA_ALLOWED_SOURCES),
-            "allowed_sources": PEMULA_ALLOWED_SOURCES,
-            "nemotron_models": ["nvidia/nemotron-3.5-bolt-e4b"],
-            "desks": [],
-            "all_nvidia_summary": {
-                "model_label": "Ringkasan Normal Standar (Pemula)",
-                "updated_time": full_summary.get("updated_time", ""),
-                "total_sources": len(PEMULA_ALLOWED_SOURCES),
-                "dxy": {
-                    "bias": full_summary.get("dxy", {}).get("bias", "NETRAL"),
-                    "analysis": "Ringkasan normal standar aktif. Upgrade ke Paket Pro atau Eksklusif untuk membuka analisis mendalam Keluarga NVIDIA Nemotron.",
-                },
-                "gold": {
-                    "bias": full_summary.get("gold", {}).get("bias", "NETRAL"),
-                    "analysis": "Pratinjau arah XAU/USD standar. Buka Paket Pro/Eksklusif untuk akses 12 sumber berita real-time.",
-                },
-                "main_impact": {
-                    "title": (pemula_articles[0].get("title") if pemula_articles else "Pratinjau Berita Pasar"),
-                    "dxy_tag": "STANDAR",
-                    "gold_tag": "PEMULA",
-                    "explanation": "Akses penuh 12 sumber berita dan ringkasan Keluarga NVIDIA Nemotron tersedia mulai Paket Pro & Eksklusif.",
-                },
-            },
-            "articles": pemula_articles,
+            **locked_template,
+        },
+        "unsubscribed": {
+            "tier": "unsubscribed",
+            "label": "BELUM BERLANGGANAN • TERKUNCI",
+            **locked_template,
         },
     }
 

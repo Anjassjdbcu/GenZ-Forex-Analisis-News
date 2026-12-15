@@ -2073,46 +2073,24 @@
       "label": "PAKET PEMULA • TERKUNCI",
       "unlimited": false,
       "locked": true,
-      "total_sources": 2,
-      "allowed_sources": [
-        "Investing.com",
-        "MarketWatch"
-      ],
-      "nemotron_models": [
-        "nvidia/nemotron-3.5-bolt-e4b"
-      ],
+      "total_sources": 0,
+      "allowed_sources": [],
+      "nemotron_models": [],
       "desks": [],
-      "all_nvidia_summary": {
-        "model_label": "Ringkasan Normal Standar (Pemula)",
-        "updated_time": "15.43 WIB",
-        "total_sources": 2,
-        "dxy": {
-          "bias": "NETRAL / KONSOLIDASI",
-          "analysis": "Ringkasan normal standar aktif. Upgrade ke Paket Pro atau Eksklusif untuk membuka analisis mendalam Keluarga NVIDIA Nemotron."
-        },
-        "gold": {
-          "bias": "GOOD FOR GOLD (Cenderung Didukung)",
-          "analysis": "Pratinjau arah XAU/USD standar. Buka Paket Pro/Eksklusif untuk akses 12 sumber berita real-time."
-        },
-        "main_impact": {
-          "title": "Oil prices little changed amid US crude stocks rise, shipping risks",
-          "dxy_tag": "STANDAR",
-          "gold_tag": "PEMULA",
-          "explanation": "Akses penuh 12 sumber berita dan ringkasan Keluarga NVIDIA Nemotron tersedia mulai Paket Pro & Eksklusif."
-        }
-      },
-      "articles": [
-        {
-          "title": "Oil prices little changed amid US crude stocks rise, shipping risks",
-          "summary": "",
-          "source": "Investing Energy",
-          "desk": "super",
-          "category": "BRENT & WTI",
-          "url": "https://www.investing.com/news/commodities-news/oil-edges-lower-as-us-crude-and-fuel-inventories-rise-5075188",
-          "published_at": "2026-12-09 15:43 WIB",
-          "timestamp": 1796805798
-        }
-      ]
+      "all_nvidia_summary": {},
+      "articles": []
+    },
+    "unsubscribed": {
+      "tier": "unsubscribed",
+      "label": "BELUM BERLANGGANAN • TERKUNCI",
+      "unlimited": false,
+      "locked": true,
+      "total_sources": 0,
+      "allowed_sources": [],
+      "nemotron_models": [],
+      "desks": [],
+      "all_nvidia_summary": {},
+      "articles": []
     }
   }
 }

@@ -503,7 +503,7 @@ function gfResolveUserPackage(profile) {
     ? (window.GenzDB.getAccessStatus(p) || {})
     : {};
   const rawRole = String(
-    p.subscription_tier || p.paket || p.plan || p.tier || p.role || dbStatus.role || cachedPlan || "pemula"
+    p.subscription_tier || p.paket || p.plan || p.tier || p.role || dbStatus.role || cachedPlan || ""
   ).trim().toLowerCase();
 
   if (email === GF_DEV_EMAIL || rawRole === "developer" || rawRole === "dev") {
@@ -542,14 +542,26 @@ function gfResolveUserPackage(profile) {
       email,
     };
   }
+  if (rawRole.includes("pemula") || rawRole.includes("starter") || rawRole.includes("basic")) {
+    return {
+      tier: "pemula",
+      label: "PAKET PEMULA • TERKUNCI",
+      unlimited: false,
+      locked: true,
+      maxSources: 0,
+      maxArticles: 0,
+      nemotronLevel: "locked",
+      email,
+    };
+  }
   return {
-    tier: "pemula",
-    label: "PAKET PEMULA • TERKUNCI",
+    tier: "unsubscribed",
+    label: "BELUM BERLANGGANAN • TERKUNCI",
     unlimited: false,
     locked: true,
-    maxSources: 2,
-    maxArticles: 1,
-    nemotronLevel: "basic",
+    maxSources: 0,
+    maxArticles: 0,
+    nemotronLevel: "locked",
     email,
   };
 }
