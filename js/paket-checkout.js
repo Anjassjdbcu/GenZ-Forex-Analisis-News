@@ -3,9 +3,9 @@
 
   const MERCHANT_WALLET = "0xf58c530f18706a5963e07a1bf002caa5a2b20c0a";
   const PLANS = {
-    pemula: { id: "pemula", name: "Paket Pemula", usdt: "1.64", idr: "Rp 27.000" },
-    pro: { id: "pro", name: "Paket Pro", usdt: "16.30", idr: "Rp 269.000" },
-    eksklusif: { id: "eksklusif", name: "Paket Eksklusif", usdt: "29.88", idr: "Rp 493.000" },
+    pemula: { id: "pemula", name: "Paket Pemula", usdt: "1.64", idr: "Rp 30.000" },
+    pro: { id: "pro", name: "Paket Pro", usdt: "16.30", idr: "Rp 300.000" },
+    eksklusif: { id: "eksklusif", name: "Paket Eksklusif", usdt: "29.88", idr: "Rp 550.000" },
   };
 
   let activePlan = null;
