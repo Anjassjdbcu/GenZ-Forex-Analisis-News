@@ -709,7 +709,7 @@
     },
     "pemula": {
       "tier": "pemula",
-      "label": "PAKET PEMULA / TRIAL • TERKUNCI",
+      "label": "PAKET PEMULA • TERKUNCI",
       "unlimited": false,
       "locked": true,
       "total_sources": 2,

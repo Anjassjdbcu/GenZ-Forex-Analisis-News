@@ -67,7 +67,7 @@ function getActiveNewsTier() {
   }
   return {
     tier: "pemula",
-    label: "PAKET PEMULA / TRIAL • TERKUNCI",
+    label: "PAKET PEMULA • TERKUNCI",
     unlimited: false,
     locked: true,
     maxSources: 2,
@@ -2091,7 +2091,7 @@ Balas HANYA JSON valid persis seperti struktur ini:
     if (pkgLimit.tier === "pemula") {
       return cardsHtml + `<div style="margin-top:10px;padding:12px;border-radius:12px;background:rgba(15,23,42,0.9);border:1px dashed rgba(56,189,248,0.45);text-align:center;">
         <div style="font-size:12px;font-weight:800;color:#f8fafc;margin-bottom:4px;">🔒 10 Sumber Berita & Keluarga NVIDIA Nemotron Terkunci</div>
-        <div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">Akun Anda saat ini memakai <b>Paket Pemula / Trial</b>. Aktifkan <b>Paket Pro</b> (6 Sumber + Nemotron Stabil) atau <b>Eksklusif</b> (12 Sumber Real-Time + Ultra 550B).</div>
+        <div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">Akun Anda saat ini memakai <b>Paket Pemula</b>. Aktifkan <b>Paket Pro</b> (6 Sumber + Nemotron Stabil) atau <b>Eksklusif</b> (12 Sumber Real-Time + Ultra 550B).</div>
         <button type="button" onclick="window.openPaketCheckout ? window.openPaketCheckout('pro') : document.querySelector('[data-tab=paket]')?.click()" style="padding:7px 14px;border-radius:9px;border:none;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;">Upgrade Paket Sekarang</button>
       </div>`;
     }

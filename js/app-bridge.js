@@ -544,7 +544,7 @@ function gfResolveUserPackage(profile) {
   }
   return {
     tier: "pemula",
-    label: "PAKET PEMULA / TRIAL • TERKUNCI",
+    label: "PAKET PEMULA • TERKUNCI",
     unlimited: false,
     locked: true,
     maxSources: 2,

@@ -680,7 +680,7 @@ def build_tier_packages(report):
         },
         "pemula": {
             "tier": "pemula",
-            "label": "PAKET PEMULA / TRIAL • TERKUNCI",
+            "label": "PAKET PEMULA • TERKUNCI",
             "unlimited": False,
             "locked": True,
             "total_sources": len(PEMULA_ALLOWED_SOURCES),
