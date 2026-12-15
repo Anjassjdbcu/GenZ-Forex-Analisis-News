@@ -1103,7 +1103,7 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
     const qMap = qt.quotes || {};
     const keys = Object.keys(qMap);
     const live = st.status === "CONNECTED_CTRADER" || qt.status === "CONNECTED_CTRADER";
-    if (badge) badge.textContent = live ? "69-FEED • PEPPERSTONE LIVE" : "69-FEED • PEPPERSTONE (STANDBY)";
+    if (badge) badge.textContent = live ? "69-FEED • PEPPERSTONE LIVE" : "Feed • Active";
     if (keys.length) {
       keys.forEach((k) => {
         const ck = k.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
@@ -1114,8 +1114,8 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
       });
     } else if (!live) {
       state.liveQuotes.forEach((q) => {
-        if (q.price === "Memuat..." || q.price === "Standby cTrader") {
-          q.price = "Standby cTrader";
+        if (q.price === "Memuat..." || q.price === "Feed • Active") {
+          q.price = "Feed • Active";
           q.pct = 0;
           q.changeText = "cTrader Open API";
           pendingQuotePaints.set(q.key, q);
