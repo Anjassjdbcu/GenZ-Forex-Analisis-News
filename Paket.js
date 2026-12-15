@@ -4,6 +4,7 @@
   const MODULE_NAME = "paket";
   const VIEW_ID = "view-paket";
   const STYLE_ID = "gf-paket-scoped-style";
+  const BANNER_VIDEO_SRC = "assets/genz-forex-banner.mp4";
   const EASE_OUT_EXPO = "cubic-bezier(0.22, 1, 0.36, 1)";
 
   const PAKET_CATALOG = {
@@ -32,6 +33,19 @@
       network: "BEP20"
     }
   };
+
+  const VIDEO_POSTER_FALLBACK =
+    "data:image/svg+xml;utf8," +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">' +
+        '<defs><radialGradient id="g" cx="50%" cy="50%" r="60%">' +
+        '<stop offset="0%" stop-color="#0f2942"/><stop offset="100%" stop-color="#05080f"/>' +
+        "</radialGradient></defs>" +
+        '<rect width="1280" height="720" fill="url(#g)"/>' +
+        '<text x="640" y="340" text-anchor="middle" fill="#67e8f9" font-family="sans-serif" font-weight="900" font-size="96" letter-spacing="4">GenZ</text>' +
+        '<text x="640" y="445" text-anchor="middle" fill="#facc15" font-family="sans-serif" font-weight="900" font-size="96" letter-spacing="4">Forex</text>' +
+      "</svg>"
+    );
 
   const FALLBACK_ICONS = {
     blockchain:
@@ -94,7 +108,7 @@
       box-sizing: border-box;
     }
 
-    /* Ruang Kosong 16:9 Full-Bleed Bergaris Hitam di Atas GenZ Forex */
+    /* Slot Video 16:9 Permanen Full-Bleed di Atas GenZ Forex */
     #${VIEW_ID} .gf-top-slot-16x9 {
       position: relative;
       display: block;
@@ -103,11 +117,19 @@
       margin: 0;
       padding: 0;
       overflow: hidden;
-      background: rgba(0, 0, 0, 0.45);
-      border: 2.5px solid #000000;
-      box-shadow:
-        inset 0 0 0 1px rgba(255, 255, 255, 0.16),
-        0 1px 0 rgba(255, 255, 255, 0.12);
+      background: #05080f;
+      border-bottom: 1px solid rgba(56, 242, 151, 0.24);
+    }
+
+    #${VIEW_ID} .gf-banner-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+      pointer-events: none;
     }
 
     #${VIEW_ID} .gf-paket-wrap {
@@ -649,7 +671,20 @@
   `;
 
   const PAKET_MARKUP = `
-    <div class="gf-top-slot-16x9" id="gfPaketTopSlot" data-gf-slot="16:9"></div>
+    <div class="gf-top-slot-16x9" id="gfPaketTopSlot" data-gf-slot="16:9">
+      <video
+        class="gf-banner-video"
+        id="gfPaketBannerVideo"
+        src="${BANNER_VIDEO_SRC}"
+        poster="${VIDEO_POSTER_FALLBACK}"
+        autoplay
+        muted
+        loop
+        playsinline
+        preload="auto"
+        aria-label="GenZ Forex Intro Banner"
+      ></video>
+    </div>
     <div class="gf-paket-wrap">
       <header class="gf-paket-hero">
         <h1 class="gf-paket-title">GENZ FOREX • HUB PAKET TRADING</h1>
@@ -875,6 +910,29 @@
     );
   }
 
+  function syncBannerPlayback(sec) {
+    const targetSec = sec || document.getElementById(VIEW_ID);
+    const video = targetSec ? targetSec.querySelector("#gfPaketBannerVideo") : null;
+    if (!video) return;
+
+    video.muted = true;
+    video.playsInline = true;
+
+    if (targetSec.classList.contains("hidden")) {
+      try {
+        video.pause();
+      } catch (_) {}
+      return;
+    }
+
+    try {
+      const p = video.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {});
+      }
+    } catch (_) {}
+  }
+
   function clearActiveAnimations() {
     activeAnimations.forEach((anim) => {
       try {
@@ -886,6 +944,8 @@
 
   function runScaleInEntrance(sec) {
     if (!sec || sec.classList.contains("hidden")) return;
+    syncBannerPlayback(sec);
+
     if (prefersReducedMotion() || typeof sec.animate !== "function") return;
 
     const now = performance.now();
@@ -1031,6 +1091,8 @@
       const isHidden = sec.classList.contains("hidden");
       if (wasHidden && !isHidden) {
         requestAnimationFrame(() => runScaleInEntrance(sec));
+      } else if (!wasHidden && isHidden) {
+        syncBannerPlayback(sec);
       }
       wasHidden = isHidden;
     });
@@ -1067,6 +1129,7 @@
 
     bindSectionEvents(sec);
     observeVisibility(sec);
+    syncBannerPlayback(sec);
 
     if (!sec.classList.contains("hidden")) {
       requestAnimationFrame(() => runScaleInEntrance(sec));
@@ -1089,6 +1152,8 @@
       window.GenZHub.on("tab:changed", (payload) => {
         if (payload && payload.tab === MODULE_NAME) {
           requestAnimationFrame(() => runScaleInEntrance(document.getElementById(VIEW_ID) || sec));
+        } else {
+          syncBannerPlayback(document.getElementById(VIEW_ID) || sec);
         }
       });
     }
