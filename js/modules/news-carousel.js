@@ -764,7 +764,7 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
             <span class="gfxc-bb-dot"></span>
             <span>BLOOMBERG</span>
           </div>
-          <div class="gfxc-bb-badge-sub">69-FEED &bull; PEPPERSTONE</div>
+          <div class="gfxc-bb-badge-sub">69-FEED &bull; ACTIVE</div>
         </div>
         <div class="gfxc-bb-viewport">
           <div class="gfxc-bb-track">
@@ -1091,39 +1091,162 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
     } catch (_) {}
   }
 
-  async function fetchLiveBloombergTickerQuotes() {
-  const badge = document.querySelector(".gfxc-bb-badge-sub");
-  try {
-    const [r1, r2] = await Promise.allSettled([
-      fetchWithTimeout("./data/ctrader_status.json?t=" + Math.floor(Date.now() / 15000), {}, 5000),
-      fetchWithTimeout("./data/pepperstone_quotes.json?t=" + Math.floor(Date.now() / 10000), {}, 5000),
-    ]);
-    const st = r1.status === "fulfilled" && r1.value.ok ? await r1.value.json() : {};
-    const qt = r2.status === "fulfilled" && r2.value.ok ? await r2.value.json() : {};
-    const qMap = qt.quotes || {};
-    const keys = Object.keys(qMap);
-    const live = st.status === "CONNECTED_CTRADER" || qt.status === "CONNECTED_CTRADER";
-    if (badge) badge.textContent = live ? "69-FEED • PEPPERSTONE LIVE" : "Feed • Active";
-    if (keys.length) {
-      keys.forEach((k) => {
-        const ck = k.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
-        const v = qMap[k];
-        const p = typeof v === "number" ? v : parseFloat(v?.mid ?? v?.price ?? v?.bid);
-        const pct = typeof v === "object" && v?.pct != null ? parseFloat(v.pct) : 0;
-        if (!isNaN(p) && p > 0) updateQuoteEntry(ck, p, isNaN(pct) ? 0 : pct);
-      });
-    } else if (!live) {
-      state.liveQuotes.forEach((q) => {
-        if (q.price === "Memuat..." || q.price === "Feed • Active") {
-          q.price = "Feed • Active";
-          q.pct = 0;
-          q.changeText = "cTrader Open API";
-          pendingQuotePaints.set(q.key, q);
-        }
-      });
-      if (!paintTimer) paintTimer = setTimeout(flushQuoteDomPaints, 120);
+  const GFXC_PS_URL = "https://hirlvprzhpdypjuzfsta.supabase.co/functions/v1/pepperstone-chart";
+const GFXC_PS_ANON = "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T";
+const GFXC_PS_SYMBOLS = ["BTC/USD", "ETH/USD", "LTC/USD", "XRP/USD", "BCH/USD", "EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD", "USD/CHF", "NZD/USD", "USD/CAD", "EUR/GBP", "EUR/JPY", "GBP/JPY", "AUD/NZD", "CHF/JPY", "USD/IDR", "USD/SGD", "USD/MXN", "USD/ZAR", "EUR/TRY", "AAPL", "TSLA", "NVDA", "MSFT", "AMZN", "XAU/USD", "XAG/USD", "XPT/USD", "XPD/USD", "BRENT", "WTI", "NATGAS", "COCOA", "COFFEE", "COTTON", "SUGAR", "CORN", "WHEAT", "BHP.AU", "CBA.AU", "MC.FR", "TTE.FR", "SPY", "QQQ", "US500", "NAS100", "US30", "UK100", "GER40", "AUS200", "HK50", "JPN225", "SOL", "ADA", "LINK", "USDX", "EURX"];
+let gfxcPsStreamsStarted = false;
+
+function resolvePepperstoneSymbol(q) {
+  const rawKey = String(q.key || "").trim();
+  const normKey = rawKey.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  const labelHead = String(q.name || "").split("(")[0].trim();
+  const normLabel = labelHead.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+
+  for (const sym of GFXC_PS_SYMBOLS) {
+    if (sym.toUpperCase() === rawKey.toUpperCase() || sym.toUpperCase() === labelHead.toUpperCase()) return sym;
+    const normSym = sym.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+    if (normSym === normKey || (normLabel && normSym === normLabel)) return sym;
+  }
+
+  if (normKey.endsWith("USDT")) {
+    const base = normKey.slice(0, -4);
+    for (const sym of GFXC_PS_SYMBOLS) {
+      const normSym = sym.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+      if (normSym === base || normSym === base + "USD") return sym;
     }
-  } catch (_) {}
+  }
+  return labelHead || rawKey;
+}
+
+async function fetchOnePepperstoneQuote(psSym) {
+  const headers = {
+    apikey: GFXC_PS_ANON,
+    Authorization: `Bearer ${GFXC_PS_ANON}`,
+    "Content-Type": "application/json",
+  };
+
+  for (const tf of ["D1", "M1"]) {
+    try {
+      const url = `${GFXC_PS_URL}?symbol=${encodeURIComponent(psSym)}&timeframe=${tf}&count=2`;
+      const res = await fetchWithTimeout(url, { method: "GET", headers }, 6500);
+      if (!res.ok) continue;
+      const json = await res.json();
+      const list = Array.isArray(json)
+        ? json
+        : Array.isArray(json?.candles)
+        ? json.candles
+        : Array.isArray(json?.data)
+        ? json.data
+        : Array.isArray(json?.bars)
+        ? json.bars
+        : [];
+
+      if (list.length > 0) {
+        const lastBar = list[list.length - 1];
+        const prevBar = list.length > 1 ? list[list.length - 2] : lastBar;
+        const lastPrice = parseFloat(lastBar.close ?? lastBar.c ?? lastBar.bid ?? lastBar.price);
+        const refPrice = parseFloat(
+          list.length > 1
+            ? (prevBar.close ?? prevBar.c ?? prevBar.open ?? prevBar.o)
+            : (lastBar.open ?? lastBar.o ?? lastPrice)
+        );
+        if (!isNaN(lastPrice) && lastPrice > 0) {
+          const pct = !isNaN(refPrice) && refPrice > 0 ? ((lastPrice - refPrice) / refPrice) * 100 : 0;
+          return { price: lastPrice, pct };
+        }
+      }
+
+      const directPrice = parseFloat(json?.bid ?? json?.price ?? json?.last ?? json?.close);
+      if (!isNaN(directPrice) && directPrice > 0) {
+        const directPct = parseFloat(json?.pct ?? json?.changePct ?? 0);
+        return { price: directPrice, pct: isNaN(directPct) ? 0 : directPct };
+      }
+    } catch (_) {}
+  }
+  return null;
+}
+
+function startPepperstoneTickerStreams() {
+  if (gfxcPsStreamsStarted) return;
+  gfxcPsStreamsStarted = true;
+
+  const priorityPairs = ["XAU/USD", "EUR/USD", "GBP/USD", "USD/JPY", "BTC/USD"];
+  priorityPairs.forEach((psSym) => {
+    const targetItem = state.liveQuotes.find((q) => resolvePepperstoneSymbol(q).toUpperCase() === psSym);
+    if (!targetItem) return;
+
+    const openSse = async () => {
+      try {
+        const streamUrl = `${GFXC_PS_URL}?action=stream&symbol=${encodeURIComponent(psSym)}`;
+        const res = await fetch(streamUrl, {
+          method: "GET",
+          headers: {
+            apikey: GFXC_PS_ANON,
+            Authorization: `Bearer ${GFXC_PS_ANON}`,
+            Accept: "text/event-stream",
+          },
+        });
+        if (!res.ok || !res.body) {
+          setTimeout(openSse, 8000);
+          return;
+        }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buf = "";
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true });
+          const lines = buf.split("\n");
+          buf = lines.pop() || "";
+          for (const raw of lines) {
+            const line = raw.trim();
+            if (!line.startsWith("data:")) continue;
+            try {
+              const evt = JSON.parse(line.slice(5).trim());
+              if (evt && evt.ok && evt.type === "tick" && typeof evt.bid === "number" && evt.bid > 0) {
+                updateQuoteEntry(targetItem.key, evt.bid, targetItem.pct || 0);
+              }
+            } catch (_) {}
+          }
+        }
+      } catch (_) {}
+      setTimeout(openSse, 6000);
+    };
+
+    openSse();
+  });
+}
+
+async function fetchLiveBloombergTickerQuotes() {
+  document.querySelectorAll(".gfxc-bb-badge-sub").forEach((el) => {
+    el.textContent = "69-FEED • ACTIVE";
+  });
+
+  state.liveQuotes.forEach((q) => {
+    if (q.price === "Memuat..." || q.price === "Feed • Active" || q.changeText === "cTrader Open API") {
+      q.changeText = "Pepperstone Live";
+      pendingQuotePaints.set(q.key, q);
+    }
+  });
+  if (!paintTimer) paintTimer = setTimeout(flushQuoteDomPaints, 120);
+
+  startPepperstoneTickerStreams();
+
+  const queue = [...state.liveQuotes];
+  const workers = Array.from({ length: 6 }, async () => {
+    while (queue.length > 0) {
+      const q = queue.shift();
+      if (!q) break;
+      const psSym = resolvePepperstoneSymbol(q);
+      const quote = await fetchOnePepperstoneQuote(psSym);
+      if (quote && quote.price > 0) {
+        updateQuoteEntry(q.key, quote.price, quote.pct);
+      }
+    }
+  });
+
+  await Promise.allSettled(workers);
 }
 
 function buildBloombergTickerInnerHtml() {
