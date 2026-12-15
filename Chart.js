@@ -979,8 +979,8 @@
 (() => {
   "use strict";
 
-  if (window.__GFXC_PEPPERSTONE_MT5_STREAM_V5__) return;
-  window.__GFXC_PEPPERSTONE_MT5_STREAM_V5__ = true;
+  if (window.__GFXC_PEPPERSTONE_MT5_STREAM_V6__) return;
+  window.__GFXC_PEPPERSTONE_MT5_STREAM_V6__ = true;
 
   const SB_URL = "https://hirlvprzhpdypjuzfsta.supabase.co";
   const SB_ANON = "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T";
@@ -1019,7 +1019,7 @@
       document.head.appendChild(style);
     }
     style.textContent = `
-      /* === FULL-BLEED 9:16 MT5 EDGE-TO-EDGE LAYOUT === */
+      /* === FULL-BLEED 9:16 MT5 / TRADINGVIEW EDGE-TO-EDGE LAYOUT === */
       #view-chart,
       [data-tab-panel="chart"],
       .gfxc-chart-shell,
@@ -1126,7 +1126,7 @@
         gap: 2px !important;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
         font-variant-numeric: tabular-nums !important;
-        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92) !important;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.94) !important;
       }
 
       .gfxc-mt5-title-row {
@@ -1411,10 +1411,13 @@
       viewOffset: 0,
       targetViewOffset: 0,
       panVelocity: 0,
+      lockedMinP: null,
+      lockedMaxP: null,
       animMinP: null,
       animMaxP: null,
       animLastClose: null,
       targetLastClose: null,
+      liveAsk: null,
       lastBrokerTs: 0,
       lastTickDir: 0,
       tickFlashUntil: 0,
@@ -1436,8 +1439,7 @@
       streamGen: 0,
     };
 
-    slotEl.classList.add("gfxc-ps-mounted");
-    slotEl.innerHTML = `
+    const STAGE_HTML = `
       <div class="gfxc-mt5-stage">
         <canvas class="gfxc-mt5-canvas"></canvas>
         <div class="gfxc-mt5-topleft">
@@ -1463,6 +1465,9 @@
       </div>
     `;
 
+    slotEl.classList.add("gfxc-ps-mounted");
+    slotEl.innerHTML = STAGE_HTML;
+
     const dotEl = slotEl.querySelector('[data-role="dot"]');
     const symEl = slotEl.querySelector('[data-role="sym"]');
     const tfEl = slotEl.querySelector('[data-role="tf"]');
@@ -1476,6 +1481,15 @@
     const canvas = slotEl.querySelector("canvas");
     const ctx = canvas.getContext("2d");
 
+    // Proteksi agar skrip simulasi lama tidak bisa menimpa wadah chart Pepperstone
+    const domGuard = new MutationObserver(() => {
+      if (!slotEl.contains(stageEl)) {
+        slotEl.innerHTML = "";
+        slotEl.appendChild(stageEl);
+      }
+    });
+    domGuard.observe(slotEl, { childList: true });
+
     let lastSubKey = "";
     function updateTopLeftOhlc(candle, digits, brokerSymbol) {
       if (!candle) return;
@@ -1484,21 +1498,25 @@
       lastSubKey = key;
 
       const isUp = candle.close >= candle.open;
-      const col = isUp ? "#00c853" : "#ff3b30";
+      const col = isUp ? "#089981" : "#f23645";
       const label = brokerSymbol && brokerSymbol !== state.symbol ? `${brokerSymbol} • ` : "";
       subEl.innerHTML = `${label}O:<b>${formatPrice(candle.open, digits)}</b> H:<b>${formatPrice(candle.high, digits)}</b> L:<b>${formatPrice(candle.low, digits)}</b> C:<b style="color:${col}">${formatPrice(candle.close, digits)}</b>`;
     }
 
-    function applyLiveTick(bidPrice, tickTsMs) {
+    function applyLiveTick(bidPrice, tickTsMs, askPrice = null) {
       if (!state.payload || !Array.isArray(state.payload.candles) || state.payload.candles.length === 0) return;
       if (!Number.isFinite(bidPrice) || bidPrice <= 0) return;
 
       const validTs = Number.isFinite(tickTsMs) && tickTsMs > 0 ? tickTsMs : Date.now();
-      if (state.lastBrokerTs > 0 && validTs < state.lastBrokerTs - 150) {
-        return; // Abaikan paket terlambat yang datang di luar urutan
+      if (state.lastBrokerTs > 0 && validTs < state.lastBrokerTs - 120) {
+        return;
       }
       if (validTs > state.lastBrokerTs) {
         state.lastBrokerTs = validTs;
+      }
+
+      if (Number.isFinite(askPrice) && askPrice > 0) {
+        state.liveAsk = askPrice;
       }
 
       const candles = state.payload.candles;
@@ -1511,10 +1529,10 @@
 
       if (bidPrice > prevPrice) {
         state.lastTickDir = 1;
-        state.tickFlashUntil = performance.now() + 360;
+        state.tickFlashUntil = performance.now() + 300;
       } else if (bidPrice < prevPrice) {
         state.lastTickDir = -1;
-        state.tickFlashUntil = performance.now() + 360;
+        state.tickFlashUntil = performance.now() + 300;
       }
 
       if (bucketSec > lastBar.time) {
@@ -1562,7 +1580,6 @@
       }
     }
 
-    // Dual-Stream Zero-Gap Handover: stream cadangan mulai membuka sebelum stream lama tutup
     function openStreamConnection(isStandby = false) {
       if (!state.isVisible) return;
       const gen = state.streamGen;
@@ -1580,7 +1597,6 @@
         }
         state.activeAbort = abortCtrl;
         if (state.handoverTimer) clearTimeout(state.handoverTimer);
-        // Mulai buka stream baru di detik ke-112 (sebelum batas 130s server)
         state.handoverTimer = setTimeout(() => {
           if (gen === state.streamGen && state.isVisible) {
             openStreamConnection(true);
@@ -1627,7 +1643,6 @@
               try {
                 const evt = JSON.parse(jsonStr);
                 if (evt.ok && evt.type === "tick" && typeof evt.bid === "number") {
-                  // Jika ini stream cadangan dan tick pertama sudah tiba, ambil alih tanpa jeda!
                   if (!promoted) {
                     promoted = true;
                     const oldActive = state.activeAbort;
@@ -1645,7 +1660,7 @@
                   }
                   dotEl.className = "gfxc-mt5-dot";
                   streamBadgeEl.textContent = "TICK LIVE";
-                  applyLiveTick(evt.bid, evt.ts);
+                  applyLiveTick(evt.bid, evt.ts, typeof evt.ask === "number" ? evt.ask : null);
                 }
               } catch (_) {}
             }
@@ -1689,9 +1704,14 @@
       const dt = state.prevFrameMs > 0 ? Math.min(Math.max((nowMs - state.prevFrameMs) / 1000, 0.004), 0.05) : 0.0167;
       state.prevFrameMs = nowMs;
 
-      // Kurva delta-time presisi: konsisten di layar 60Hz, 90Hz, maupun 120Hz (< 45ms tracking)
-      const tickAlpha = 1 - Math.exp(-dt * 42);
+      // Pelacakan 1:1 sub-detik identik dengan TradingView & MT5 (< 20ms time constant)
+      const tickAlpha = 1 - Math.exp(-dt * 58);
       const viewAlpha = 1 - Math.exp(-dt * 18);
+
+      const isUserAdjustingView =
+        Math.abs(state.panVelocity) > 0.002 ||
+        Math.abs(state.targetVisibleCount - state.visibleCount) > 0.05 ||
+        Math.abs(state.targetViewOffset - state.viewOffset) > 0.05;
 
       if (Math.abs(state.panVelocity) > 0.002) {
         state.targetViewOffset += state.panVelocity * (dt * 60);
@@ -1747,8 +1767,8 @@
       const firstVisIdx = Math.max(0, Math.floor(leftEdgeIndex) - 1);
       const lastVisIdx = Math.min(totalLen - 1, Math.ceil(rightEdgeIndex) + 1);
 
-      let targetMinP = Infinity;
-      let targetMaxP = -Infinity;
+      let rawMinP = Infinity;
+      let rawMaxP = -Infinity;
 
       for (let i = firstVisIdx; i <= lastVisIdx; i++) {
         const c = allCandles[i];
@@ -1757,31 +1777,44 @@
         const cHigh = isLiveBar ? Math.max(c.high, cClose) : c.high;
         const cLow = isLiveBar ? Math.min(c.low, cClose) : c.low;
 
-        if (cLow < targetMinP) targetMinP = cLow;
-        if (cHigh > targetMaxP) targetMaxP = cHigh;
+        if (cLow < rawMinP) rawMinP = cLow;
+        if (cHigh > rawMaxP) rawMaxP = cHigh;
 
         if (state.showEma) {
           const e20 = state.ema20[i];
           const e50 = state.ema50[i];
-          if (e20 !== null && e20 < targetMinP) targetMinP = e20;
-          if (e20 !== null && e20 > targetMaxP) targetMaxP = e20;
-          if (e50 !== null && e50 < targetMinP) targetMinP = e50;
-          if (e50 !== null && e50 > targetMaxP) targetMaxP = e50;
+          if (e20 !== null && e20 < rawMinP) rawMinP = e20;
+          if (e20 !== null && e20 > rawMaxP) rawMaxP = e20;
+          if (e50 !== null && e50 < rawMinP) rawMinP = e50;
+          if (e50 !== null && e50 > rawMaxP) rawMaxP = e50;
         }
       }
 
-      if (!Number.isFinite(targetMinP) || !Number.isFinite(targetMaxP)) return;
+      if (!Number.isFinite(rawMinP) || !Number.isFinite(rawMaxP)) return;
 
-      const rawRange = Math.max(targetMaxP - targetMinP, Math.pow(10, -digits) * 4);
-      targetMinP -= rawRange * 0.12;
-      targetMaxP += rawRange * 0.12;
+      const rawRange = Math.max(rawMaxP - rawMinP, Math.pow(10, -digits) * 4);
+      const paddedMinP = rawMinP - rawRange * 0.12;
+      const paddedMaxP = rawMaxP + rawRange * 0.12;
 
-      if (state.animMinP === null || state.animMaxP === null) {
-        state.animMinP = targetMinP;
-        state.animMaxP = targetMaxP;
+      // Kunci sumbu Y saat tick normal (identik MT5 & TradingView agar layar tidak memantul)
+      if (state.lockedMinP === null || state.lockedMaxP === null) {
+        state.lockedMinP = paddedMinP;
+        state.lockedMaxP = paddedMaxP;
+        state.animMinP = paddedMinP;
+        state.animMaxP = paddedMaxP;
       } else {
-        state.animMinP += (targetMinP - state.animMinP) * viewAlpha;
-        state.animMaxP += (targetMaxP - state.animMaxP) * viewAlpha;
+        const curLockSpan = Math.max(state.lockedMaxP - state.lockedMinP, 1e-9);
+        const brokeEdges =
+          rawMinP < state.lockedMinP + curLockSpan * 0.04 ||
+          rawMaxP > state.lockedMaxP - curLockSpan * 0.04;
+        const overZoomedOut = rawRange < curLockSpan * 0.42;
+
+        if (isUserAdjustingView || brokeEdges || overZoomedOut) {
+          state.lockedMinP = paddedMinP;
+          state.lockedMaxP = paddedMaxP;
+        }
+        state.animMinP += (state.lockedMinP - state.animMinP) * viewAlpha;
+        state.animMaxP += (state.lockedMaxP - state.animMaxP) * viewAlpha;
       }
 
       const minP = state.animMinP;
@@ -1839,7 +1872,7 @@
 
         const xCenter = indexToX(i);
         const isUp = cClose >= c.open;
-        const color = isUp ? "#00c853" : "#ff3b30";
+        const color = isUp ? "#089981" : "#f23645";
 
         const yHigh = priceToY(cHigh);
         const yLow = priceToY(cLow);
@@ -1884,14 +1917,27 @@
       }
 
       const liveClose = state.animLastClose;
-      const liveY = Math.min(Math.max(priceToY(liveClose), 14), height - padBottom - 26);
-      const isFlashing = nowMs < state.tickFlashUntil;
+      const liveY = Math.min(Math.max(priceToY(liveClose), 16), height - padBottom - 26);
       const isBullish = liveClose >= rawLast.open;
-      const lineCol = isBullish ? "rgba(0, 200, 83, 0.72)" : "rgba(255, 59, 48, 0.78)";
+      const badgeColor = isBullish ? "#089981" : "#f23645";
 
+      // Garis Ask tipis ala MT5 jika tersedia
+      if (Number.isFinite(state.liveAsk) && state.liveAsk > liveClose) {
+        const askY = priceToY(state.liveAsk);
+        if (askY >= 10 && askY <= height - padBottom - 10) {
+          ctx.strokeStyle = "rgba(242, 54, 69, 0.38)";
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(0, askY);
+          ctx.lineTo(padLeft + plotW, askY);
+          ctx.stroke();
+        }
+      }
+
+      // Garis harga aktif horizontal putus-putus ala TradingView
       ctx.save();
       ctx.setLineDash([2, 2]);
-      ctx.strokeStyle = lineCol;
+      ctx.strokeStyle = badgeColor;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(0, liveY);
@@ -1919,25 +1965,22 @@
 
       ctx.restore();
 
-      const pillBg = isFlashing
-        ? (state.lastTickDir >= 0 ? "#00c853" : "#ff3b30")
-        : (isBullish ? "#089981" : "#f23645");
+      // Kotak harga + countdown menyatu di sumbu Y kanan persis seperti TradingView
       const boxW = padRight - 2;
-      ctx.fillStyle = pillBg;
-      ctx.fillRect(padLeft + plotW + 1, liveY - 8, boxW, 15);
+      const boxTop = liveY - 12;
+      ctx.fillStyle = badgeColor;
+      ctx.fillRect(padLeft + plotW + 1, boxTop, boxW, 25);
 
       ctx.fillStyle = "#ffffff";
       ctx.font = "bold 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      ctx.fillText(formatPrice(liveClose, digits), padLeft + plotW + 5, liveY);
+      ctx.fillText(formatPrice(liveClose, digits), padLeft + plotW + 5, boxTop + 7.5);
 
       const countdownStr = formatBarCountdown(state.timeframe);
-      ctx.fillStyle = "#161b22";
-      ctx.fillRect(padLeft + plotW + 1, liveY + 7, boxW, 13);
-      ctx.fillStyle = "#9ca3af";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
       ctx.font = "9.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
-      ctx.fillText(countdownStr, padLeft + plotW + 5, liveY + 13.5);
+      ctx.fillText(countdownStr, padLeft + plotW + 5, boxTop + 18.5);
 
       ctx.fillStyle = "#9ca3af";
       ctx.font = "10px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
@@ -1976,10 +2019,13 @@
         state.viewOffset = 0;
         state.targetViewOffset = 0;
         state.panVelocity = 0;
+        state.lockedMinP = null;
+        state.lockedMaxP = null;
         state.animMinP = null;
         state.animMaxP = null;
         state.animLastClose = null;
         state.targetLastClose = null;
+        state.liveAsk = null;
         state.lastBrokerTs = 0;
         dotEl.className = "gfxc-mt5-dot is-loading";
         overlayMsgEl.textContent = `Memuat chart ${currentSym} (${currentTf})...`;
@@ -1993,7 +2039,6 @@
 
         const incomingCandles = Array.isArray(data.candles) ? data.candles : [];
 
-        // Non-destructive merge: jangan timpa High/Low/Close candle aktif yang sedang bergerak live
         if (!changed && state.payload && Array.isArray(state.payload.candles) && state.payload.candles.length > 0 && incomingCandles.length > 0) {
           const curBars = state.payload.candles;
           const curLast = curBars[curBars.length - 1];
@@ -2054,7 +2099,7 @@
           }
           if (document.visibilityState !== "visible" || !state.isVisible) return;
           loadInitialCandles(true);
-        }, 25000);
+        }, 30000);
       }
     }
 
@@ -2114,6 +2159,8 @@
         if (now - lastTapTime < 260) {
           state.targetViewOffset = 0;
           state.targetVisibleCount = 52;
+          state.lockedMinP = null;
+          state.lockedMaxP = null;
           state.scrubActive = false;
           lastTapTime = 0;
           return;
@@ -2246,6 +2293,8 @@
       const act = btn.getAttribute("data-act");
       if (act === "ema") {
         state.showEma = !state.showEma;
+        state.lockedMinP = null;
+        state.lockedMaxP = null;
         btn.classList.toggle("is-active", state.showEma);
       } else if (act === "zoom-in") {
         state.targetVisibleCount -= 14;
@@ -2256,7 +2305,11 @@
       } else if (act === "jump-live") {
         state.targetViewOffset = 0;
         state.panVelocity = 0;
+        state.lockedMinP = null;
+        state.lockedMaxP = null;
       } else if (act === "refresh" || act === "retry") {
+        state.lockedMinP = null;
+        state.lockedMaxP = null;
         loadInitialCandles(true);
         startTickStream();
       }
