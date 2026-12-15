@@ -542,3 +542,108 @@
     }
   });
 })();
+
+/* === GENZ FOREX: ROLE & PACKAGE RESOLVER (DEVELOPER UNLIMITED + TIERS) === */
+(function () {
+  const DEV_EMAIL = "anjassghhbv@gmail.com";
+
+  function resolveTierFromProfile(profile) {
+    const p = profile || window.__GF_LAST_PROFILE__ || {};
+    let cachedEmail = "";
+    let cachedPlan = "";
+    try {
+      cachedEmail = (localStorage.getItem("gf_user_email") || localStorage.getItem("userEmail") || "").trim().toLowerCase();
+      cachedPlan = (localStorage.getItem("gf_active_plan") || "").trim().toLowerCase();
+    } catch (_) {}
+
+    const email = String(p.email || p.user_email || cachedEmail || "").trim().toLowerCase();
+    const rawRole = String(
+      p.subscription_tier || p.paket || p.plan || p.tier || p.role || cachedPlan || "pemula"
+    ).trim().toLowerCase();
+
+    if (email === DEV_EMAIL || rawRole === "developer" || rawRole === "dev") {
+      return {
+        tier: "developer",
+        label: "DEVELOPER • UNLIMITED",
+        unlimited: true,
+        locked: false,
+        maxSources: 12,
+        maxArticles: 36,
+        nemotronLevel: "unlimited",
+        email,
+      };
+    }
+
+    if (rawRole.includes("eksklusif") || rawRole.includes("exclusive")) {
+      return {
+        tier: "eksklusif",
+        label: "PAKET EKSKLUSIF • 12 SUMBER",
+        unlimited: false,
+        locked: false,
+        maxSources: 12,
+        maxArticles: 36,
+        nemotronLevel: "ultra",
+        email,
+      };
+    }
+
+    if (rawRole.includes("pro")) {
+      return {
+        tier: "pro",
+        label: "PAKET PRO • NEMOTRON STABIL",
+        unlimited: false,
+        locked: false,
+        maxSources: 6,
+        maxArticles: 12,
+        nemotronLevel: "standard",
+        email,
+      };
+    }
+
+    return {
+      tier: "pemula",
+      label: "PAKET PEMULA / TRIAL • TERKUNCI",
+      unlimited: false,
+      locked: true,
+      maxSources: 2,
+      maxArticles: 1,
+      nemotronLevel: "basic",
+      email,
+    };
+  }
+
+  window.GenzGetUserPackage = function (profileOverride) {
+    const info = resolveTierFromProfile(profileOverride);
+    window.GenzActivePackage = info;
+    return info;
+  };
+
+  const origUnlockApp = window.unlockApp;
+  if (typeof origUnlockApp === "function") {
+    window.unlockApp = function (profile) {
+      if (profile && typeof profile === "object") {
+        window.__GF_LAST_PROFILE__ = profile;
+        try {
+          if (profile.email) localStorage.setItem("gf_user_email", String(profile.email).trim().toLowerCase());
+          const r = profile.subscription_tier || profile.paket || profile.plan || profile.role;
+          if (r) localStorage.setItem("gf_active_plan", String(r).trim().toLowerCase());
+        } catch (_) {}
+      }
+      const pkg = window.GenzGetUserPackage(profile);
+      const res = origUnlockApp.apply(this, arguments);
+      window.dispatchEvent(new CustomEvent("gf:package-changed", { detail: pkg }));
+      return res;
+    };
+  }
+
+  window.addEventListener("gf:plan-activated", function (ev) {
+    const planId = ev?.detail?.planId || "";
+    if (planId) {
+      try { localStorage.setItem("gf_active_plan", String(planId).toLowerCase()); } catch (_) {}
+    }
+    const pkg = window.GenzGetUserPackage();
+    window.dispatchEvent(new CustomEvent("gf:package-changed", { detail: pkg }));
+  });
+
+  window.GenzGetUserPackage();
+})();

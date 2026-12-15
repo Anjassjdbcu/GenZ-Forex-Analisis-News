@@ -46,7 +46,44 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
     return isTwoHourRuleActive(nowTs) ? "Auto 2 Jam" : "Auto 2 Jam";
   }
 
-  const ALL_12_FEED_LABELS = [
+  
+const GF_PRO_SOURCES = new Set([
+  "investing.com",
+  "bloomberg feed",
+  "cme group",
+  "cnbc",
+  "fxstreet",
+  "marketwatch",
+]);
+
+const GF_PEMULA_SOURCES = new Set([
+  "investing.com",
+  "marketwatch",
+]);
+
+function getActiveNewsTier() {
+  if (typeof window.GenzGetUserPackage === "function") {
+    return window.GenzGetUserPackage();
+  }
+  return {
+    tier: "pemula",
+    label: "PAKET PEMULA / TRIAL • TERKUNCI",
+    unlimited: false,
+    locked: true,
+    maxSources: 2,
+    maxArticles: 1,
+    nemotronLevel: "basic",
+  };
+}
+
+function isSourceAllowedForTier(sourceLabel, pkg) {
+  const norm = String(sourceLabel || "").trim().toLowerCase();
+  if (!pkg || pkg.unlimited || pkg.tier === "developer" || pkg.tier === "eksklusif") return true;
+  if (pkg.tier === "pro") return GF_PRO_SOURCES.has(norm);
+  return GF_PEMULA_SOURCES.has(norm);
+}
+
+const ALL_12_FEED_LABELS = [
     "Investing.com",
     "Bloomberg Technoz",
     "Bloomberg Feed",
@@ -1737,7 +1774,12 @@ function buildBloombergTickerInnerHtml() {
         snap.aiSlides.every((s) => s.engineUsed && !/python-filter|pending|fallback/i.test(s.engineUsed))
       );
 
-      if (hasFullAi) {
+      const _pkgSnap = getActiveNewsTier();
+    const _tierPack = snap?.tier_packages?.[_pkgSnap.tier];
+    if (_tierPack && Array.isArray(_tierPack.articles) && _tierPack.articles.length) {
+      state.rawMacroNews = _tierPack.articles.slice(0, _pkgSnap.maxArticles);
+    }
+    if (hasFullAi) {
         state.aiSlides = snap.aiSlides;
         if (snap.masterSlide) Object.assign(state.masterSlide, snap.masterSlide);
         state.lastUpdatedTs = snap.generatedAtTs;
@@ -1754,6 +1796,13 @@ function buildBloombergTickerInnerHtml() {
 
   async function runScheduledAllNvidiaUpdate(force = false) {
     if (state.loading) return;
+  const _activePkg = getActiveNewsTier();
+  if (_activePkg.tier === "pemula" && !force) {
+    try { await tryLoadPythonAiSnapshot(getActiveUpdateIntervalMs()); } catch (_) {}
+    await fetchLiveBloombergTickerQuotes();
+    renderCarouselContent();
+    return;
+  }
     const activeIntervalMs = getActiveUpdateIntervalMs();
     if (
       !force &&
@@ -2283,3 +2332,10 @@ Balas HANYA JSON valid persis seperti struktur ini:
 
 /* Keep News.js v112 as primary owner of #view-news */
 if (window.GenZNewsModule && window.GenZNewsModule.ready) { window.GenZNewsCarousel = window.GenZNewsModule; }
+
+window.addEventListener("gf:package-changed", function () {
+  try {
+    renderCarouselContent();
+    runScheduledAllNvidiaUpdate(true);
+  } catch (_) {}
+});

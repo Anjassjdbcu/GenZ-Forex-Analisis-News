@@ -527,6 +527,189 @@ def generate_nemotron_family_report(api_key, news_items, active_sources):
     return clean_slop_payload(report)
 
 
+
+# === GENZ FOREX: SINKRONISASI PAKET USER & PEMBAGIAN KELUARGA NEMOTRON ===
+DEVELOPER_EMAILS = {"anjassghhbv@gmail.com"}
+
+PRO_ALLOWED_SOURCES = [
+    "Investing.com",
+    "Bloomberg Feed",
+    "CME Group",
+    "CNBC",
+    "FXStreet",
+    "MarketWatch",
+]
+
+PEMULA_ALLOWED_SOURCES = [
+    "Investing.com",
+    "MarketWatch",
+]
+
+def fetch_supabase_subscriber_tiers():
+    """Membaca status paket pengguna dari Supabase agar Python menyiapkan fitur sesuai paket aktif."""
+    sb_url = os.environ.get("SUPABASE_URL", "https://hirlvprzhpdypjuzfsta.supabase.co").rstrip("/")
+    sb_key = (
+        os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+        or os.environ.get("SUPABASE_ANON_KEY")
+        or "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T"
+    )
+    summary = {
+        "developer": ["anjassghhbv@gmail.com"],
+        "eksklusif": [],
+        "pro": [],
+        "pemula": [],
+        "source": "supabase_profiles",
+    }
+    try:
+        req = urllib.request.Request(
+            f"{sb_url}/rest/v1/profiles?select=email,role,plan,paket,subscription_tier,trial_expires_at",
+            headers={
+                "apikey": sb_key,
+                "Authorization": f"Bearer {sb_key}",
+                "Accept": "application/json",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            rows = json.loads(resp.read().decode("utf-8", errors="ignore") or "[]")
+            if isinstance(rows, list):
+                for row in rows:
+                    if not isinstance(row, dict):
+                        continue
+                    email = str(row.get("email") or "").strip().lower()
+                    raw_role = str(
+                        row.get("subscription_tier")
+                        or row.get("paket")
+                        or row.get("plan")
+                        or row.get("role")
+                        or "pemula"
+                    ).strip().lower()
+                    if email in DEVELOPER_EMAILS or raw_role == "developer":
+                        if email and email not in summary["developer"]:
+                            summary["developer"].append(email)
+                    elif "eksklusif" in raw_role or "exclusive" in raw_role:
+                        summary["eksklusif"].append(email or "subscriber")
+                    elif "pro" in raw_role:
+                        summary["pro"].append(email or "subscriber")
+                    else:
+                        summary["pemula"].append(email or "trial_user")
+    except Exception as exc:
+        summary["note"] = f"fallback_default_tiers ({exc.__class__.__name__})"
+    return summary
+
+def build_tier_packages(report):
+    """Menyusun paket output Keluarga NVIDIA Nemotron & 12 Sumber sesuai level langganan."""
+    all_sources = report.get("all_sources") or [f["source"] for f in NEMOTRON_FEEDS]
+    desks = report.get("desks") or []
+    full_summary = report.get("all_nvidia_summary") or {}
+    articles = report.get("articles") or []
+
+    pro_articles = [
+        a for a in articles
+        if any(s.lower() in str(a.get("source", "")).lower() for s in PRO_ALLOWED_SOURCES)
+    ][:12]
+    if not pro_articles:
+        pro_articles = articles[:12]
+
+    pemula_articles = [
+        a for a in articles
+        if any(s.lower() in str(a.get("source", "")).lower() for s in PEMULA_ALLOWED_SOURCES)
+    ][:1]
+    if not pemula_articles:
+        pemula_articles = articles[:1]
+
+    pro_desks = [
+        d for d in desks
+        if any(k in str(d.get("model", "")).lower() for k in ["49b", "lightning", "nano", "bolt"])
+    ] or desks[:2]
+
+    return {
+        "developer": {
+            "tier": "developer",
+            "label": "DEVELOPER • UNLIMITED",
+            "unlimited": True,
+            "locked": False,
+            "total_sources": len(all_sources),
+            "allowed_sources": all_sources,
+            "nemotron_models": [
+                "nvidia/nemotron-3-ultra-550b-a55b",
+                "nvidia/nemotron-3.5-super-v1-120b-a12b",
+                "nvidia/llama-3.3-nemotron-super-49b-v1.5",
+                "nvidia/nemotron-3.5-lightning-30b-a3b",
+                "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+                "nvidia/nemotron-3.5-bolt-e4b",
+            ],
+            "desks": desks,
+            "all_nvidia_summary": full_summary,
+            "articles": articles[:36],
+        },
+        "eksklusif": {
+            "tier": "eksklusif",
+            "label": "PAKET EKSKLUSIF • 12 SUMBER",
+            "unlimited": False,
+            "locked": False,
+            "total_sources": len(all_sources),
+            "allowed_sources": all_sources,
+            "nemotron_models": [
+                "nvidia/nemotron-3-ultra-550b-a55b",
+                "nvidia/nemotron-3.5-super-v1-120b-a12b",
+                "nvidia/llama-3.3-nemotron-super-49b-v1.5",
+            ],
+            "desks": desks,
+            "all_nvidia_summary": full_summary,
+            "articles": articles[:36],
+        },
+        "pro": {
+            "tier": "pro",
+            "label": "PAKET PRO • NEMOTRON STABIL",
+            "unlimited": False,
+            "locked": False,
+            "total_sources": len(PRO_ALLOWED_SOURCES),
+            "allowed_sources": PRO_ALLOWED_SOURCES,
+            "nemotron_models": [
+                "nvidia/llama-3.3-nemotron-super-49b-v1.5",
+                "nvidia/nemotron-3.5-lightning-30b-a3b",
+                "nvidia/nemotron-3.5-bolt-e4b",
+            ],
+            "desks": pro_desks,
+            "all_nvidia_summary": {
+                **full_summary,
+                "model_label": "llama-3.3-nemotron-super-49b-v1.5 (Pro Stabil)",
+                "total_sources": len(PRO_ALLOWED_SOURCES),
+            },
+            "articles": pro_articles,
+        },
+        "pemula": {
+            "tier": "pemula",
+            "label": "PAKET PEMULA / TRIAL • TERKUNCI",
+            "unlimited": False,
+            "locked": True,
+            "total_sources": len(PEMULA_ALLOWED_SOURCES),
+            "allowed_sources": PEMULA_ALLOWED_SOURCES,
+            "nemotron_models": ["nvidia/nemotron-3.5-bolt-e4b"],
+            "desks": [],
+            "all_nvidia_summary": {
+                "model_label": "Ringkasan Normal Standar (Pemula)",
+                "updated_time": full_summary.get("updated_time", ""),
+                "total_sources": len(PEMULA_ALLOWED_SOURCES),
+                "dxy": {
+                    "bias": full_summary.get("dxy", {}).get("bias", "NETRAL"),
+                    "analysis": "Ringkasan normal standar aktif. Upgrade ke Paket Pro atau Eksklusif untuk membuka analisis mendalam Keluarga NVIDIA Nemotron.",
+                },
+                "gold": {
+                    "bias": full_summary.get("gold", {}).get("bias", "NETRAL"),
+                    "analysis": "Pratinjau arah XAU/USD standar. Buka Paket Pro/Eksklusif untuk akses 12 sumber berita real-time.",
+                },
+                "main_impact": {
+                    "title": (pemula_articles[0].get("title") if pemula_articles else "Pratinjau Berita Pasar"),
+                    "dxy_tag": "STANDAR",
+                    "gold_tag": "PEMULA",
+                    "explanation": "Akses penuh 12 sumber berita dan ringkasan Keluarga NVIDIA Nemotron tersedia mulai Paket Pro & Eksklusif.",
+                },
+            },
+            "articles": pemula_articles,
+        },
+    }
+
 def run():
     os.makedirs("data", exist_ok=True)
     api_key = discover_nvidia_api_key()
@@ -534,7 +717,10 @@ def run():
     news_items, active_sources = collect_all_realtime_news()
     print(f"[2/3] Terkumpul {len(news_items)} berita segar terverifikasi dari {len(active_sources)} sumber aktif.")
 
+    subscriber_sync = fetch_supabase_subscriber_tiers()
     report = generate_nemotron_family_report(api_key, news_items, active_sources)
+    report["subscriber_sync"] = subscriber_sync
+    report["tier_packages"] = build_tier_packages(report)
 
     with open("data/nemotron_family.json", "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
@@ -547,12 +733,25 @@ def run():
         "nemotron_desks": report["desks"],
         "all_nvidia_summary": report["all_nvidia_summary"],
         "articles": report["articles"],
+        "subscriber_sync": report.get("subscriber_sync", {}),
+        "tier_packages": report.get("tier_packages", {}),
         "news": report["articles"],
     }
     with open("data/news.json", "w", encoding="utf-8") as f:
         json.dump(news_payload, f, ensure_ascii=False, indent=2)
 
     print(f"[3/3] Sukses! Keluarga Nemotron X Python diperbarui ({report['updated_at']}) -> data/nemotron_family.json & data/news.json")
+    if os.path.isfile("data/latest_news.json"):
+        try:
+            with open("data/latest_news.json", "r", encoding="utf-8") as lf:
+                latest_obj = json.load(lf)
+            if isinstance(latest_obj, dict):
+                latest_obj["tier_packages"] = report.get("tier_packages", {})
+                latest_obj["subscriber_sync"] = report.get("subscriber_sync", {})
+                with open("data/latest_news.json", "w", encoding="utf-8") as lf:
+                    json.dump(latest_obj, lf, ensure_ascii=False, indent=2)
+        except Exception:
+            pass
     return report
 
 
