@@ -959,8 +959,8 @@
 (() => {
   "use strict";
 
-  if (window.__GFXC_PEPPERSTONE_ENGINE_LOADED__) return;
-  window.__GFXC_PEPPERSTONE_ENGINE_LOADED__ = true;
+  if (window.__GFXC_PEPPERSTONE_ENGINE_V2__) return;
+  window.__GFXC_PEPPERSTONE_ENGINE_V2__ = true;
 
   const SB_URL = "https://hirlvprzhpdypjuzfsta.supabase.co";
   const SB_ANON = "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T";
@@ -968,13 +968,13 @@
   const ENGINE_STYLE_ID = "gfxc-pepperstone-live-chart-style";
 
   const CACHE_TTL_MS = {
-    M1: 6000,
-    M5: 12000,
-    M15: 20000,
-    M30: 25000,
-    H1: 35000,
-    H4: 60000,
-    D1: 120000,
+    M1: 4000,
+    M5: 8000,
+    M15: 15000,
+    M30: 20000,
+    H1: 30000,
+    H4: 45000,
+    D1: 90000,
   };
 
   const candleCache = new Map();
@@ -982,9 +982,12 @@
   const slotControllers = new Map();
 
   function injectStyles() {
-    if (document.getElementById(ENGINE_STYLE_ID)) return;
-    const style = document.createElement("style");
-    style.id = ENGINE_STYLE_ID;
+    let style = document.getElementById(ENGINE_STYLE_ID);
+    if (!style) {
+      style = document.createElement("style");
+      style.id = ENGINE_STYLE_ID;
+      document.head.appendChild(style);
+    }
     style.textContent = `
       .gfxc-chart-receptacle.gfxc-ps-mounted {
         padding: 0 !important;
@@ -993,156 +996,240 @@
         flex-direction: column !important;
         justify-content: stretch !important;
         align-items: stretch !important;
-        border-style: solid !important;
-        border-color: rgba(16, 185, 129, 0.28) !important;
-        background: linear-gradient(180deg, rgba(10, 15, 26, 0.96) 0%, rgba(7, 11, 19, 0.99) 100%) !important;
-        min-height: 315px !important;
+        border: 1px solid rgba(16, 185, 129, 0.28) !important;
+        background: linear-gradient(180deg, rgba(10, 15, 26, 0.98) 0%, rgba(6, 10, 18, 1) 100%) !important;
+        min-height: 332px !important;
         position: relative !important;
-        touch-action: pan-y;
       }
       .gfxc-ps-hud {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 6px;
-        padding: 8px 10px 6px;
-        border-bottom: 1px solid rgba(148, 163, 184, 0.12);
-        background: rgba(15, 23, 42, 0.72);
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 11px;
-        z-index: 2;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 4px !important;
+        padding: 7px 10px 6px !important;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
+        background: rgba(15, 23, 42, 0.78) !important;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+        font-variant-numeric: tabular-nums !important;
+        z-index: 2 !important;
       }
-      .gfxc-ps-hud-left, .gfxc-ps-hud-right {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        flex-wrap: wrap;
+      .gfxc-ps-hud-top {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 6px !important;
+        min-height: 24px !important;
+      }
+      .gfxc-ps-hud-left {
+        display: flex !important;
+        align-items: center !important;
+        gap: 5px !important;
+        min-width: 0 !important;
+        flex: 1 1 auto !important;
+      }
+      .gfxc-ps-hud-right {
+        display: flex !important;
+        align-items: center !important;
+        gap: 4px !important;
+        flex-shrink: 0 !important;
       }
       .gfxc-ps-live-dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 999px;
-        background: #10b981;
-        box-shadow: 0 0 8px #10b981;
-        display: inline-block;
-        flex-shrink: 0;
+        width: 7px !important;
+        height: 7px !important;
+        border-radius: 999px !important;
+        background: #10b981 !important;
+        box-shadow: 0 0 8px #10b981 !important;
+        display: inline-block !important;
+        flex-shrink: 0 !important;
+        transition: background-color 0.2s ease, box-shadow 0.2s ease !important;
       }
       .gfxc-ps-live-dot.is-loading {
-        background: #f59e0b;
-        box-shadow: 0 0 8px #f59e0b;
+        background: #f59e0b !important;
+        box-shadow: 0 0 8px #f59e0b !important;
       }
       .gfxc-ps-live-dot.is-error {
-        background: #ef4444;
-        box-shadow: 0 0 8px #ef4444;
+        background: #ef4444 !important;
+        box-shadow: 0 0 8px #ef4444 !important;
       }
       .gfxc-ps-sym {
-        font-weight: 700;
-        color: #f8fafc;
-        letter-spacing: 0.02em;
+        font-weight: 700 !important;
+        font-size: 11px !important;
+        color: #f8fafc !important;
+        letter-spacing: 0.01em !important;
+        white-space: nowrap !important;
       }
       .gfxc-ps-tf {
-        padding: 1px 5px;
-        border-radius: 4px;
-        background: rgba(56, 189, 248, 0.16);
-        color: #38bdf8;
-        font-weight: 700;
-        font-size: 10px;
+        padding: 1px 5px !important;
+        border-radius: 4px !important;
+        background: rgba(56, 189, 248, 0.16) !important;
+        color: #38bdf8 !important;
+        font-weight: 700 !important;
+        font-size: 10px !important;
+        line-height: 1.3 !important;
+        flex-shrink: 0 !important;
       }
       .gfxc-ps-price {
-        font-weight: 800;
-        font-size: 12px;
-        color: #f8fafc;
-        padding: 1px 6px;
-        border-radius: 4px;
-        transition: background-color 0.25s ease, color 0.25s ease;
+        font-weight: 800 !important;
+        font-size: 11.5px !important;
+        color: #f8fafc !important;
+        padding: 1px 5px !important;
+        border-radius: 4px !important;
+        white-space: nowrap !important;
+        transition: background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1), color 0.28s ease !important;
       }
       .gfxc-ps-price.tick-up {
-        background: rgba(16, 185, 129, 0.24);
-        color: #34d399;
+        background: rgba(16, 185, 129, 0.25) !important;
+        color: #34d399 !important;
       }
       .gfxc-ps-price.tick-down {
-        background: rgba(239, 68, 68, 0.24);
-        color: #f87171;
+        background: rgba(239, 68, 68, 0.25) !important;
+        color: #f87171 !important;
       }
       .gfxc-ps-chg {
-        font-size: 10px;
-        font-weight: 700;
+        font-size: 10px !important;
+        font-weight: 700 !important;
+        white-space: nowrap !important;
       }
-      .gfxc-ps-chg.up { color: #34d399; }
-      .gfxc-ps-chg.down { color: #f87171; }
+      .gfxc-ps-chg.up { color: #34d399 !important; }
+      .gfxc-ps-chg.down { color: #f87171 !important; }
       .gfxc-ps-ohlc {
-        width: 100%;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        font-size: 10px;
-        color: #94a3b8;
-        padding-top: 2px;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 6px !important;
+        font-size: 10px !important;
+        color: #94a3b8 !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+      }
+      .gfxc-ps-ohlc-vals {
+        display: flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+        overflow: hidden !important;
       }
       .gfxc-ps-ohlc b {
-        color: #e2e8f0;
-        font-weight: 600;
+        color: #e2e8f0 !important;
+        font-weight: 600 !important;
       }
       .gfxc-ps-btn {
-        appearance: none;
-        border: 1px solid rgba(148, 163, 184, 0.24);
-        background: rgba(30, 41, 59, 0.8);
-        color: #cbd5e1;
-        border-radius: 5px;
-        padding: 2px 6px;
-        font-size: 10px;
-        font-weight: 700;
-        cursor: pointer;
-        line-height: 1.3;
+        appearance: none !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        height: 23px !important;
+        min-height: 23px !important;
+        max-height: 23px !important;
+        min-width: 24px !important;
+        padding: 0 7px !important;
+        margin: 0 !important;
+        border: 1px solid rgba(148, 163, 184, 0.22) !important;
+        background: rgba(30, 41, 59, 0.85) !important;
+        color: #cbd5e1 !important;
+        border-radius: 5px !important;
+        font-size: 10px !important;
+        font-weight: 700 !important;
+        line-height: 1 !important;
+        cursor: pointer !important;
+        transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, border-color 0.16s ease !important;
+      }
+      .gfxc-ps-btn:active {
+        transform: scale(0.93) !important;
       }
       .gfxc-ps-btn.is-active {
-        border-color: rgba(56, 189, 248, 0.6);
-        background: rgba(14, 165, 233, 0.2);
-        color: #7dd3fc;
+        border-color: rgba(56, 189, 248, 0.58) !important;
+        background: rgba(14, 165, 233, 0.22) !important;
+        color: #7dd3fc !important;
       }
       .gfxc-ps-canvas-wrap {
-        position: relative;
-        flex: 1 1 auto;
-        width: 100%;
-        min-height: 255px;
+        position: relative !important;
+        flex: 1 1 auto !important;
+        width: 100% !important;
+        min-height: 274px !important;
+        user-select: none !important;
+        -webkit-user-select: none !important;
+        touch-action: pan-y !important;
       }
       .gfxc-ps-canvas {
-        display: block;
-        width: 100%;
-        height: 255px;
-        cursor: crosshair;
+        display: block !important;
+        width: 100% !important;
+        height: 274px !important;
+        cursor: grab !important;
+      }
+      .gfxc-ps-canvas:active {
+        cursor: grabbing !important;
+      }
+      .gfxc-ps-jump-live {
+        position: absolute !important;
+        right: 70px !important;
+        bottom: 28px !important;
+        z-index: 2 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 4px !important;
+        height: 24px !important;
+        min-height: 24px !important;
+        padding: 0 9px !important;
+        border-radius: 999px !important;
+        border: 1px solid rgba(56, 189, 248, 0.45) !important;
+        background: rgba(15, 23, 42, 0.92) !important;
+        color: #7dd3fc !important;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+        font-size: 10px !important;
+        font-weight: 700 !important;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4) !important;
+        opacity: 0 !important;
+        transform: translateY(6px) scale(0.95) !important;
+        pointer-events: none !important;
+        transition: opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1), transform 0.18s cubic-bezier(0.22, 1, 0.36, 1) !important;
+      }
+      .gfxc-ps-jump-live.is-visible {
+        opacity: 1 !important;
+        transform: translateY(0) scale(1) !important;
+        pointer-events: auto !important;
+      }
+      .gfxc-ps-hint {
+        position: absolute !important;
+        left: 10px !important;
+        bottom: 26px !important;
+        font-size: 9.5px !important;
+        color: rgba(148, 163, 184, 0.55) !important;
+        pointer-events: none !important;
+        font-family: system-ui, -apple-system, sans-serif !important;
       }
       .gfxc-ps-overlay {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        padding: 16px;
-        text-align: center;
-        background: rgba(7, 11, 19, 0.78);
-        color: #cbd5e1;
-        font-size: 12px;
-        z-index: 3;
+        position: absolute !important;
+        inset: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 8px !important;
+        padding: 16px !important;
+        text-align: center !important;
+        background: rgba(6, 10, 18, 0.82) !important;
+        backdrop-filter: blur(3px) !important;
+        color: #cbd5e1 !important;
+        font-size: 12px !important;
+        z-index: 4 !important;
+        transition: opacity 0.2s ease !important;
       }
       .gfxc-ps-overlay.is-hidden {
-        display: none;
+        opacity: 0 !important;
+        pointer-events: none !important;
       }
       .gfxc-ps-retry {
-        border: 1px solid rgba(16, 185, 129, 0.5);
-        background: rgba(16, 185, 129, 0.16);
-        color: #6ee7b7;
-        border-radius: 6px;
-        padding: 5px 12px;
-        font-size: 11px;
-        font-weight: 700;
-        cursor: pointer;
+        height: 28px !important;
+        min-height: 28px !important;
+        border: 1px solid rgba(16, 185, 129, 0.5) !important;
+        background: rgba(16, 185, 129, 0.16) !important;
+        color: #6ee7b7 !important;
+        border-radius: 6px !important;
+        padding: 0 12px !important;
+        font-size: 11px !important;
+        font-weight: 700 !important;
+        cursor: pointer !important;
       }
     `;
-    document.head.appendChild(style);
   }
 
   function formatPrice(val, digits) {
@@ -1154,7 +1241,7 @@
     });
   }
 
-  function formatCandleTime(unixSec, timeframe) {
+  function formatCompactTime(unixSec, timeframe, includeDate = false) {
     const dt = new Date(unixSec * 1000);
     const pad = (n) => String(n).padStart(2, "0");
     const day = pad(dt.getDate());
@@ -1162,7 +1249,8 @@
     const hr = pad(dt.getHours());
     const min = pad(dt.getMinutes());
     if (timeframe === "D1") return `${day}/${mon}`;
-    return `${day}/${mon} ${hr}:${min}`;
+    if (includeDate) return `${day}/${mon} ${hr}:${min}`;
+    return `${hr}:${min}`;
   }
 
   function computeEMA(candles, period) {
@@ -1180,11 +1268,11 @@
     return out;
   }
 
-  async function fetchPepperstoneCandles(symbol, timeframe, count = 140, forceRefresh = false) {
+  async function fetchPepperstoneCandles(symbol, timeframe, count = 180, forceRefresh = false) {
     const cleanSym = String(symbol || "BTC/USD").trim();
     const cleanTf = String(timeframe || "H1").trim().toUpperCase();
     const cacheKey = `${cleanSym}__${cleanTf}`;
-    const ttl = CACHE_TTL_MS[cleanTf] || 25000;
+    const ttl = CACHE_TTL_MS[cleanTf] || 20000;
 
     const cached = candleCache.get(cacheKey);
     if (!forceRefresh && cached && Date.now() - cached.fetchedAt < ttl) {
@@ -1241,39 +1329,60 @@
     const state = {
       symbol: slotEl.getAttribute("data-symbol") || "BTC/USD",
       timeframe: (slotEl.getAttribute("data-timeframe") || "H1").toUpperCase(),
-      visibleCount: 64,
+      // Smooth viewport state
+      visibleCount: 54,
+      targetVisibleCount: 54,
+      viewOffset: 0,        // 0 = latest candle at right edge; > 0 = panned into history
+      targetViewOffset: 0,
+      panVelocity: 0,
+      // Smooth price & Y-scale state
+      animMinP: null,
+      animMaxP: null,
+      animLastClose: null,
+      targetLastClose: null,
+      // Crosshair / Scrubbing
       showEma: true,
-      hoverIndex: -1,
+      scrubActive: false,
+      scrubX: -1,
+      scrubY: -1,
+      // Data & lifecycle
       payload: null,
-      lastClose: null,
+      ema20: [],
+      ema50: [],
+      lastCloseRecord: null,
       isVisible: false,
-      timer: null,
+      pollTimer: null,
+      rafId: null,
     };
 
     slotEl.classList.add("gfxc-ps-mounted");
     slotEl.innerHTML = `
       <div class="gfxc-ps-hud">
-        <div class="gfxc-ps-hud-left">
-          <span class="gfxc-ps-live-dot is-loading" data-role="dot"></span>
-          <span class="gfxc-ps-sym" data-role="sym">${state.symbol}</span>
-          <span class="gfxc-ps-tf" data-role="tf">${state.timeframe}</span>
-          <span class="gfxc-ps-price" data-role="price">--</span>
-          <span class="gfxc-ps-chg" data-role="chg"></span>
-        </div>
-        <div class="gfxc-ps-hud-right">
-          <button type="button" class="gfxc-ps-btn is-active" data-act="ema" title="Toggle EMA 20/50">EMA</button>
-          <button type="button" class="gfxc-ps-btn" data-act="zoom-in" title="Perbesar Candle">+</button>
-          <button type="button" class="gfxc-ps-btn" data-act="zoom-out" title="Perkecil Candle">-</button>
-          <button type="button" class="gfxc-ps-btn" data-act="refresh" title="Segarkan Harga">↻</button>
+        <div class="gfxc-ps-hud-top">
+          <div class="gfxc-ps-hud-left">
+            <span class="gfxc-ps-live-dot is-loading" data-role="dot"></span>
+            <span class="gfxc-ps-sym" data-role="sym">${state.symbol}</span>
+            <span class="gfxc-ps-tf" data-role="tf">${state.timeframe}</span>
+            <span class="gfxc-ps-price" data-role="price">--</span>
+            <span class="gfxc-ps-chg" data-role="chg"></span>
+          </div>
+          <div class="gfxc-ps-hud-right">
+            <button type="button" class="gfxc-ps-btn is-active" data-act="ema">EMA</button>
+            <button type="button" class="gfxc-ps-btn" data-act="zoom-in">+</button>
+            <button type="button" class="gfxc-ps-btn" data-act="zoom-out">−</button>
+            <button type="button" class="gfxc-ps-btn" data-act="refresh">↻</button>
+          </div>
         </div>
         <div class="gfxc-ps-ohlc" data-role="ohlc">
-          <span>Menghubungkan ke server Pepperstone Live...</span>
+          <span>Menghubungkan ke Pepperstone Live...</span>
         </div>
       </div>
       <div class="gfxc-ps-canvas-wrap">
         <canvas class="gfxc-ps-canvas"></canvas>
+        <div class="gfxc-ps-hint">Geser 1 jari • Cubit zoom • Tahan crosshair</div>
+        <button type="button" class="gfxc-ps-jump-live" data-act="jump-live">Ke Terkini »</button>
         <div class="gfxc-ps-overlay" data-role="overlay">
-          <div data-role="overlay-msg">Menarik candlestick real-time ${state.symbol} (${state.timeframe})...</div>
+          <div data-role="overlay-msg">Menarik candlestick ${state.symbol} (${state.timeframe})...</div>
           <button type="button" class="gfxc-ps-retry" data-act="retry" style="display:none;">Muat Ulang</button>
         </div>
       </div>
@@ -1285,53 +1394,85 @@
     const priceEl = slotEl.querySelector('[data-role="price"]');
     const chgEl = slotEl.querySelector('[data-role="chg"]');
     const ohlcEl = slotEl.querySelector('[data-role="ohlc"]');
+    const jumpLiveBtn = slotEl.querySelector('[data-act="jump-live"]');
     const overlayEl = slotEl.querySelector('[data-role="overlay"]');
     const overlayMsgEl = slotEl.querySelector('[data-role="overlay-msg"]');
     const retryBtnEl = slotEl.querySelector('[data-act="retry"]');
+    const canvasWrap = slotEl.querySelector(".gfxc-ps-canvas-wrap");
     const canvas = slotEl.querySelector("canvas");
     const ctx = canvas.getContext("2d");
 
-    function updateOhlcBar(candle, digits, timeframe) {
+    let lastOhlcKey = "";
+    function updateOhlcBar(candle, digits, timeframe, isScrubbing) {
       if (!candle) return;
+      const key = `${candle.time}_${candle.close}_${isScrubbing ? 1 : 0}`;
+      if (key === lastOhlcKey) return;
+      lastOhlcKey = key;
+
       const isUp = candle.close >= candle.open;
       const col = isUp ? "#34d399" : "#f87171";
+      const timeLabel = formatCompactTime(candle.time, timeframe, true);
       ohlcEl.innerHTML = `
-        <span><b>${formatCandleTime(candle.time, timeframe)}</b></span>
-        <span>O:<b>${formatPrice(candle.open, digits)}</b></span>
-        <span>H:<b>${formatPrice(candle.high, digits)}</b></span>
-        <span>L:<b>${formatPrice(candle.low, digits)}</b></span>
-        <span>C:<b style="color:${col}">${formatPrice(candle.close, digits)}</b></span>
+        <div class="gfxc-ps-ohlc-vals">
+          <span><b>${timeLabel}</b></span>
+          <span>O<b>${formatPrice(candle.open, digits)}</b></span>
+          <span>H<b>${formatPrice(candle.high, digits)}</b></span>
+          <span>L<b>${formatPrice(candle.low, digits)}</b></span>
+          <span>C<b style="color:${col}">${formatPrice(candle.close, digits)}</b></span>
+        </div>
       `;
     }
 
-    function drawChart() {
-      const payload = state.payload;
-      if (!payload || !Array.isArray(payload.candles) || payload.candles.length === 0) return;
+    function clampViewport() {
+      const total = state.payload?.candles?.length || 60;
+      state.targetVisibleCount = Math.min(Math.max(state.targetVisibleCount, 18), Math.min(160, Math.max(total, 24)));
+      const maxOffset = Math.max(0, total - Math.floor(state.targetVisibleCount * 0.55));
+      state.targetViewOffset = Math.min(Math.max(state.targetViewOffset, 0), maxOffset);
+    }
 
+    function renderFrame(nowMs) {
+      state.rafId = requestAnimationFrame(renderFrame);
+      if (!state.isVisible || !state.payload || !Array.isArray(state.payload.candles) || state.payload.candles.length === 0) {
+        return;
+      }
+
+      // 1. Kinetic pan inertia & smooth viewport easing (60fps)
+      if (Math.abs(state.panVelocity) > 0.002) {
+        state.targetViewOffset += state.panVelocity;
+        state.panVelocity *= 0.91;
+        clampViewport();
+      } else {
+        state.panVelocity = 0;
+      }
+
+      state.visibleCount += (state.targetVisibleCount - state.visibleCount) * 0.24;
+      state.viewOffset += (state.targetViewOffset - state.viewOffset) * 0.24;
+
+      if (Math.abs(state.targetVisibleCount - state.visibleCount) < 0.01) state.visibleCount = state.targetVisibleCount;
+      if (Math.abs(state.targetViewOffset - state.viewOffset) < 0.01) state.viewOffset = state.targetViewOffset;
+
+      jumpLiveBtn.classList.toggle("is-visible", state.viewOffset > 2.2);
+
+      // 2. Canvas DPI & sizing
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const rect = canvas.getBoundingClientRect();
       const width = Math.max(Math.floor(rect.width), 260);
-      const height = Math.max(Math.floor(rect.height), 240);
+      const height = Math.max(Math.floor(rect.height), 250);
 
       if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
         canvas.width = width * dpr;
         canvas.height = height * dpr;
       }
 
-      ctx.save();
-      ctx.scale(dpr, dpr);
-      ctx.clearRect(0, 0, width, height);
+      const allCandles = state.payload.candles;
+      const totalLen = allCandles.length;
+      const digits = Number.isFinite(state.payload.digits) ? state.payload.digits : 2;
 
-      const allCandles = payload.candles;
-      const ema20All = state.showEma ? computeEMA(allCandles, 20) : [];
-      const ema50All = state.showEma ? computeEMA(allCandles, 50) : [];
-
-      const count = Math.min(state.visibleCount, allCandles.length);
-      const startIdx = allCandles.length - count;
-      const candles = allCandles.slice(startIdx);
-      const ema20 = ema20All.slice(startIdx);
-      const ema50 = ema50All.slice(startIdx);
-      const digits = Number.isFinite(payload.digits) ? payload.digits : 2;
+      // Smoothly interpolate live last close
+      const rawLast = allCandles[totalLen - 1];
+      if (state.targetLastClose === null) state.targetLastClose = rawLast.close;
+      if (state.animLastClose === null) state.animLastClose = rawLast.close;
+      state.animLastClose += (state.targetLastClose - state.animLastClose) * 0.22;
 
       const padTop = 12;
       const padBottom = 22;
@@ -1340,36 +1481,64 @@
       const plotW = Math.max(width - padLeft - padRight, 80);
       const plotH = Math.max(height - padTop - padBottom, 80);
 
-      let minP = Infinity;
-      let maxP = -Infinity;
+      const visCount = state.visibleCount;
+      const stepX = plotW / visCount;
+      const rightEdgeIndex = totalLen - 1 - state.viewOffset;
+      const leftEdgeIndex = rightEdgeIndex - visCount + 1;
+
+      const firstVisIdx = Math.max(0, Math.floor(leftEdgeIndex) - 1);
+      const lastVisIdx = Math.min(totalLen - 1, Math.ceil(rightEdgeIndex) + 1);
+
+      let targetMinP = Infinity;
+      let targetMaxP = -Infinity;
       let maxVol = 0;
 
-      for (let i = 0; i < candles.length; i++) {
-        const c = candles[i];
-        if (c.low < minP) minP = c.low;
-        if (c.high > maxP) maxP = c.high;
+      for (let i = firstVisIdx; i <= lastVisIdx; i++) {
+        const c = allCandles[i];
+        const isLiveBar = i === totalLen - 1;
+        const cClose = isLiveBar ? state.animLastClose : c.close;
+        const cHigh = isLiveBar ? Math.max(c.high, cClose) : c.high;
+        const cLow = isLiveBar ? Math.min(c.low, cClose) : c.low;
+
+        if (cLow < targetMinP) targetMinP = cLow;
+        if (cHigh > targetMaxP) targetMaxP = cHigh;
         if (c.volume > maxVol) maxVol = c.volume;
+
         if (state.showEma) {
-          if (ema20[i] !== null && ema20[i] < minP) minP = ema20[i];
-          if (ema20[i] !== null && ema20[i] > maxP) maxP = ema20[i];
-          if (ema50[i] !== null && ema50[i] < minP) minP = ema50[i];
-          if (ema50[i] !== null && ema50[i] > maxP) maxP = ema50[i];
+          const e20 = state.ema20[i];
+          const e50 = state.ema50[i];
+          if (e20 !== null && e20 < targetMinP) targetMinP = e20;
+          if (e20 !== null && e20 > targetMaxP) targetMaxP = e20;
+          if (e50 !== null && e50 < targetMinP) targetMinP = e50;
+          if (e50 !== null && e50 > targetMaxP) targetMaxP = e50;
         }
       }
 
-      if (!Number.isFinite(minP) || !Number.isFinite(maxP)) {
-        ctx.restore();
-        return;
+      if (!Number.isFinite(targetMinP) || !Number.isFinite(targetMaxP)) return;
+
+      const rawRange = Math.max(targetMaxP - targetMinP, Math.pow(10, -digits) * 4);
+      targetMinP -= rawRange * 0.08;
+      targetMaxP += rawRange * 0.08;
+
+      if (state.animMinP === null || state.animMaxP === null) {
+        state.animMinP = targetMinP;
+        state.animMaxP = targetMaxP;
+      } else {
+        state.animMinP += (targetMinP - state.animMinP) * 0.22;
+        state.animMaxP += (targetMaxP - state.animMaxP) * 0.22;
       }
 
-      const range = Math.max(maxP - minP, Math.pow(10, -digits) * 4);
-      minP -= range * 0.08;
-      maxP += range * 0.08;
-      const totalRange = maxP - minP;
-
+      const minP = state.animMinP;
+      const maxP = state.animMaxP;
+      const totalRange = Math.max(maxP - minP, 1e-9);
       const priceToY = (p) => padTop + ((maxP - p) / totalRange) * plotH;
+      const indexToX = (idx) => padLeft + (idx - leftEdgeIndex + 0.5) * stepX;
 
-      // Grid horizontal + label harga sumbu Y
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, width, height);
+
+      // Horizontal price grid + Y-axis labels
       ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
@@ -1378,7 +1547,7 @@
         const ratio = g / gridSteps;
         const y = padTop + ratio * plotH;
         const pVal = maxP - ratio * totalRange;
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.11)";
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.1)";
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(padLeft, y);
@@ -1389,59 +1558,68 @@
         ctx.fillText(formatPrice(pVal, digits), padLeft + plotW + 6, y);
       }
 
-      const stepX = plotW / candles.length;
-      const bodyW = Math.max(Math.min(stepX * 0.66, 12), 2);
+      // Clip plot area so panned candles never bleed into Y-axis
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(padLeft, padTop, plotW, plotH);
+      ctx.clip();
 
-      // Volume bars halus di dasar grafik
+      const bodyW = Math.max(Math.min(stepX * 0.66, 14), 2);
+
+      // Volume bars
       if (maxVol > 0) {
-        const volMaxH = plotH * 0.16;
-        for (let i = 0; i < candles.length; i++) {
-          const c = candles[i];
-          const xCenter = padLeft + (i + 0.5) * stepX;
+        const volMaxH = plotH * 0.15;
+        for (let i = firstVisIdx; i <= lastVisIdx; i++) {
+          const c = allCandles[i];
+          const xCenter = indexToX(i);
           const vH = (c.volume / maxVol) * volMaxH;
-          ctx.fillStyle = c.close >= c.open
-            ? "rgba(16, 185, 129, 0.14)"
-            : "rgba(239, 68, 68, 0.14)";
+          const isUp = (i === totalLen - 1 ? state.animLastClose : c.close) >= c.open;
+          ctx.fillStyle = isUp ? "rgba(16, 185, 129, 0.13)" : "rgba(239, 68, 68, 0.13)";
           ctx.fillRect(xCenter - bodyW / 2, padTop + plotH - vH, bodyW, vH);
         }
       }
 
-      // Candlestick wicks & bodies
-      for (let i = 0; i < candles.length; i++) {
-        const c = candles[i];
-        const xCenter = padLeft + (i + 0.5) * stepX;
-        const isUp = c.close >= c.open;
+      // Candlesticks
+      for (let i = firstVisIdx; i <= lastVisIdx; i++) {
+        const c = allCandles[i];
+        const isLiveBar = i === totalLen - 1;
+        const cClose = isLiveBar ? state.animLastClose : c.close;
+        const cHigh = isLiveBar ? Math.max(c.high, cClose) : c.high;
+        const cLow = isLiveBar ? Math.min(c.low, cClose) : c.low;
+
+        const xCenter = indexToX(i);
+        const isUp = cClose >= c.open;
         const color = isUp ? "#10b981" : "#ef4444";
 
-        const yHigh = priceToY(c.high);
-        const yLow = priceToY(c.low);
+        const yHigh = priceToY(cHigh);
+        const yLow = priceToY(cLow);
         const yOpen = priceToY(c.open);
-        const yClose = priceToY(c.close);
+        const yClose = priceToY(cClose);
 
         ctx.strokeStyle = color;
-        ctx.lineWidth = 1.2;
+        ctx.lineWidth = 1.25;
         ctx.beginPath();
         ctx.moveTo(xCenter, yHigh);
         ctx.lineTo(xCenter, yLow);
         ctx.stroke();
 
         const topY = Math.min(yOpen, yClose);
-        const rectH = Math.max(Math.abs(yClose - yOpen), 1.5);
+        const rectH = Math.max(Math.abs(yClose - yOpen), 1.6);
         ctx.fillStyle = color;
         ctx.fillRect(xCenter - bodyW / 2, topY, bodyW, rectH);
       }
 
-      // Garis EMA 20 & EMA 50
+      // EMA 20 & EMA 50 smooth lines
       if (state.showEma) {
         const drawLine = (series, strokeColor) => {
           ctx.strokeStyle = strokeColor;
-          ctx.lineWidth = 1.4;
+          ctx.lineWidth = 1.45;
           ctx.beginPath();
           let started = false;
-          for (let i = 0; i < series.length; i++) {
+          for (let i = firstVisIdx; i <= lastVisIdx; i++) {
             const v = series[i];
-            if (v === null) continue;
-            const x = padLeft + (i + 0.5) * stepX;
+            if (v === null || v === undefined) continue;
+            const x = indexToX(i);
             const y = priceToY(v);
             if (!started) {
               ctx.moveTo(x, y);
@@ -1452,24 +1630,14 @@
           }
           ctx.stroke();
         };
-        drawLine(ema20, "#38bdf8");
-        drawLine(ema50, "#f59e0b");
+        drawLine(state.ema20, "#38bdf8");
+        drawLine(state.ema50, "#f59e0b");
       }
 
-      // Label waktu sumbu X
-      ctx.fillStyle = "#64748b";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "top";
-      const labelEvery = Math.max(Math.floor(candles.length / 4), 1);
-      for (let i = 0; i < candles.length; i += labelEvery) {
-        const x = padLeft + (i + 0.5) * stepX;
-        ctx.fillText(formatCandleTime(candles[i].time, state.timeframe), x, padTop + plotH + 5);
-      }
-
-      // Garis harga terakhir (Live Price Line)
-      const last = candles[candles.length - 1];
-      const lastY = Math.min(Math.max(priceToY(last.close), padTop + 6), padTop + plotH - 6);
-      const isLastUp = last.close >= last.open;
+      // Live Price Line + Pulsing Beacon
+      const liveClose = state.animLastClose;
+      const liveY = Math.min(Math.max(priceToY(liveClose), padTop + 8), padTop + plotH - 8);
+      const isLastUp = liveClose >= rawLast.open;
       const badgeBg = isLastUp ? "#10b981" : "#ef4444";
 
       ctx.save();
@@ -1477,43 +1645,89 @@
       ctx.strokeStyle = badgeBg;
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(padLeft, lastY);
-      ctx.lineTo(padLeft + plotW, lastY);
+      ctx.moveTo(padLeft, liveY);
+      ctx.lineTo(padLeft + plotW, liveY);
       ctx.stroke();
       ctx.restore();
 
-      ctx.fillStyle = badgeBg;
-      ctx.fillRect(padLeft + plotW + 2, lastY - 8, padRight - 4, 16);
-      ctx.fillStyle = "#041014";
-      ctx.font = "bold 10px ui-monospace, SFMono-Regular, Menlo, monospace";
-      ctx.textAlign = "left";
-      ctx.textBaseline = "middle";
-      ctx.fillText(formatPrice(last.close, digits), padLeft + plotW + 5, lastY);
+      const liveX = indexToX(totalLen - 1);
+      if (liveX >= padLeft && liveX <= padLeft + plotW) {
+        const pulse = (Math.sin(nowMs / 260) + 1) * 0.5;
+        ctx.fillStyle = isLastUp ? `rgba(16, 185, 129, ${0.15 + pulse * 0.25})` : `rgba(239, 68, 68, ${0.15 + pulse * 0.25})`;
+        ctx.beginPath();
+        ctx.arc(liveX, liveY, 4 + pulse * 4, 0, Math.PI * 2);
+        ctx.fill();
 
-      // Crosshair sentuh/hover
-      if (state.hoverIndex >= 0 && state.hoverIndex < candles.length) {
-        const hc = candles[state.hoverIndex];
-        const hx = padLeft + (state.hoverIndex + 0.5) * stepX;
-        const hy = priceToY(hc.close);
+        ctx.fillStyle = badgeBg;
+        ctx.beginPath();
+        ctx.arc(liveX, liveY, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Crosshair & active candle highlight when scrubbing
+      let activeCandle = rawLast;
+      if (state.scrubActive && state.scrubX >= padLeft && state.scrubX <= padLeft + plotW) {
+        const rawIdx = Math.round((state.scrubX - padLeft) / stepX - 0.5 + leftEdgeIndex);
+        const clampedIdx = Math.min(Math.max(rawIdx, 0), totalLen - 1);
+        activeCandle = allCandles[clampedIdx];
+        const snapX = indexToX(clampedIdx);
+        const snapY = priceToY(clampedIdx === totalLen - 1 ? liveClose : activeCandle.close);
 
         ctx.save();
         ctx.setLineDash([2, 2]);
         ctx.strokeStyle = "rgba(226, 232, 240, 0.55)";
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(hx, padTop);
-        ctx.lineTo(hx, padTop + plotH);
-        ctx.moveTo(padLeft, hy);
-        ctx.lineTo(padLeft + plotW, hy);
+        ctx.moveTo(snapX, padTop);
+        ctx.lineTo(snapX, padTop + plotH);
+        ctx.moveTo(padLeft, snapY);
+        ctx.lineTo(padLeft + plotW, snapY);
         ctx.stroke();
         ctx.restore();
 
-        updateOhlcBar(hc, digits, state.timeframe);
-      } else {
-        updateOhlcBar(last, digits, state.timeframe);
+        ctx.fillStyle = "#f8fafc";
+        ctx.beginPath();
+        ctx.arc(snapX, snapY, 3.2, 0, Math.PI * 2);
+        ctx.fill();
       }
 
-      ctx.restore();
+      ctx.restore(); // end plot clip
+
+      // Live Price Badge on right Y-axis
+      ctx.fillStyle = badgeBg;
+      ctx.fillRect(padLeft + plotW + 2, liveY - 8, padRight - 4, 16);
+      ctx.fillStyle = "#041014";
+      ctx.font = "bold 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(formatPrice(liveClose, digits), padLeft + plotW + 5, liveY);
+
+      // Non-overlapping X-axis time labels (minimum 72px spacing)
+      ctx.fillStyle = "#64748b";
+      ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      const minGapPx = 74;
+      const stepCandles = Math.max(1, Math.ceil(minGapPx / stepX));
+      const alignedStart = Math.floor(firstVisIdx / stepCandles) * stepCandles;
+      let lastLabelRight = -Infinity;
+      let prevDay = -1;
+
+      for (let i = Math.max(0, alignedStart); i <= lastVisIdx; i += stepCandles) {
+        const x = indexToX(i);
+        if (x < padLeft + 24 || x > padLeft + plotW - 24) continue;
+        const dt = new Date(allCandles[i].time * 1000);
+        const dayNum = dt.getDate();
+        const showDate = state.timeframe === "D1" || (prevDay !== -1 && dayNum !== prevDay);
+        prevDay = dayNum;
+        const label = formatCompactTime(allCandles[i].time, state.timeframe, showDate);
+        const halfW = ctx.measureText(label).width / 2;
+        if (x - halfW < lastLabelRight + 8) continue;
+        lastLabelRight = x + halfW;
+        ctx.fillText(label, x, padTop + plotH + 5);
+      }
+
+      updateOhlcBar(activeCandle, digits, state.timeframe, state.scrubActive);
     }
 
     async function loadAndRender(forceRefresh = false) {
@@ -1527,19 +1741,29 @@
       tfEl.textContent = currentTf;
 
       if (changed || !state.payload) {
-        state.hoverIndex = -1;
+        state.scrubActive = false;
+        state.viewOffset = 0;
+        state.targetViewOffset = 0;
+        state.panVelocity = 0;
+        state.animMinP = null;
+        state.animMaxP = null;
+        state.animLastClose = null;
+        state.targetLastClose = null;
         dotEl.className = "gfxc-ps-live-dot is-loading";
-        overlayMsgEl.textContent = `Menarik candlestick Pepperstone ${currentSym} (${currentTf})...`;
+        overlayMsgEl.textContent = `Menarik candlestick ${currentSym} (${currentTf})...`;
         retryBtnEl.style.display = "none";
         overlayEl.classList.remove("is-hidden");
       }
 
       try {
-        const data = await fetchPepperstoneCandles(currentSym, currentTf, 150, forceRefresh);
+        const data = await fetchPepperstoneCandles(currentSym, currentTf, 180, forceRefresh);
         if ((slotEl.getAttribute("data-symbol") || state.symbol) !== currentSym) return;
 
         state.payload = data;
         const candles = data.candles || [];
+        state.ema20 = computeEMA(candles, 20);
+        state.ema50 = computeEMA(candles, 50);
+
         const last = candles[candles.length - 1];
         const first = candles[0];
         const digits = Number.isFinite(data.digits) ? data.digits : 2;
@@ -1548,14 +1772,15 @@
         overlayEl.classList.add("is-hidden");
 
         if (last) {
+          state.targetLastClose = last.close;
           priceEl.textContent = formatPrice(last.close, digits);
-          if (state.lastClose !== null && last.close !== state.lastClose) {
-            const cls = last.close > state.lastClose ? "tick-up" : "tick-down";
+          if (state.lastCloseRecord !== null && last.close !== state.lastCloseRecord) {
+            const cls = last.close > state.lastCloseRecord ? "tick-up" : "tick-down";
             priceEl.classList.remove("tick-up", "tick-down");
             void priceEl.offsetWidth;
             priceEl.classList.add(cls);
           }
-          state.lastClose = last.close;
+          state.lastCloseRecord = last.close;
 
           if (first && first.open > 0) {
             const pct = ((last.close - first.open) / first.open) * 100;
@@ -1566,7 +1791,6 @@
         }
 
         updateGlobalScannerStatus(true, currentSym, currentTf);
-        drawChart();
       } catch (err) {
         dotEl.className = "gfxc-ps-live-dot is-error";
         overlayMsgEl.textContent = err instanceof Error ? err.message : "Gagal memuat data Pepperstone.";
@@ -1575,59 +1799,207 @@
       }
     }
 
-    function startPolling() {
-      if (state.timer) return;
-      state.timer = setInterval(() => {
-        if (!document.body.contains(slotEl)) {
-          stopPolling();
+    function startLoopAndPolling() {
+      if (!state.rafId) {
+        state.rafId = requestAnimationFrame(renderFrame);
+      }
+      if (!state.pollTimer) {
+        state.pollTimer = setInterval(() => {
+          if (!document.body.contains(slotEl)) {
+            stopLoopAndPolling();
+            return;
+          }
+          if (document.visibilityState !== "visible" || !state.isVisible) return;
+          const chartView = document.getElementById("view-chart") || document.querySelector('[data-tab-panel="chart"]');
+          if (chartView && chartView.classList.contains("hidden")) return;
+          loadAndRender(true);
+        }, 3500);
+      }
+    }
+
+    function stopLoopAndPolling() {
+      if (state.rafId) {
+        cancelAnimationFrame(state.rafId);
+        state.rafId = null;
+      }
+      if (state.pollTimer) {
+        clearInterval(state.pollTimer);
+        state.pollTimer = null;
+      }
+    }
+
+    // === Mobile & Desktop Gestures: 1-Finger Pan, 2-Finger Pinch Zoom, Hold Crosshair ===
+    let gestureMode = "none"; // "none" | "pending" | "pan" | "pinch" | "scrub"
+    let startX = 0;
+    let startY = 0;
+    let lastMoveX = 0;
+    let lastMoveTime = 0;
+    let startViewOffset = 0;
+    let pinchStartDist = 0;
+    let pinchStartVisible = 54;
+    let holdTimer = null;
+    let lastTapTime = 0;
+
+    function getTouchDist(t1, t2) {
+      return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+    }
+
+    function clearHoldTimer() {
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+      }
+    }
+
+    canvasWrap.addEventListener("touchstart", (e) => {
+      if (!state.payload) return;
+      clearHoldTimer();
+      state.panVelocity = 0;
+
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        e.stopPropagation();
+        gestureMode = "pinch";
+        state.scrubActive = false;
+        pinchStartDist = Math.max(getTouchDist(e.touches[0], e.touches[1]), 10);
+        pinchStartVisible = state.targetVisibleCount;
+        return;
+      }
+
+      if (e.touches.length === 1) {
+        const t = e.touches[0];
+        const now = Date.now();
+        if (now - lastTapTime < 260) {
+          // Double tap -> spring back to live edge
+          state.targetViewOffset = 0;
+          state.targetVisibleCount = 54;
+          state.scrubActive = false;
+          lastTapTime = 0;
           return;
         }
-        if (document.visibilityState !== "visible" || !state.isVisible) return;
-        const chartView = document.getElementById("view-chart") || document.querySelector('[data-tab-panel="chart"]');
-        if (chartView && chartView.classList.contains("hidden")) return;
-        loadAndRender(true);
-      }, 4500);
-    }
+        lastTapTime = now;
 
-    function stopPolling() {
-      if (state.timer) {
-        clearInterval(state.timer);
-        state.timer = null;
+        gestureMode = "pending";
+        startX = t.clientX;
+        startY = t.clientY;
+        lastMoveX = t.clientX;
+        lastMoveTime = now;
+        startViewOffset = state.targetViewOffset;
+
+        const rect = canvas.getBoundingClientRect();
+        holdTimer = setTimeout(() => {
+          if (gestureMode === "pending") {
+            gestureMode = "scrub";
+            state.scrubActive = true;
+            state.scrubX = t.clientX - rect.left;
+            state.scrubY = t.clientY - rect.top;
+          }
+        }, 160);
       }
-    }
+    }, { passive: false });
 
-    // Touch & pointer scrubbing
-    function handlePointer(clientX) {
-      if (!state.payload || !Array.isArray(state.payload.candles)) return;
-      const rect = canvas.getBoundingClientRect();
-      const padLeft = 8;
-      const padRight = 64;
-      const plotW = Math.max(rect.width - padLeft - padRight, 80);
-      const relX = clientX - rect.left - padLeft;
-      const count = Math.min(state.visibleCount, state.payload.candles.length);
-      if (relX < 0 || relX > plotW || count <= 0) {
-        state.hoverIndex = -1;
-      } else {
-        state.hoverIndex = Math.min(Math.max(Math.floor((relX / plotW) * count), 0), count - 1);
+    canvasWrap.addEventListener("touchmove", (e) => {
+      if (!state.payload) return;
+
+      if (e.touches.length === 2 && gestureMode === "pinch") {
+        e.preventDefault();
+        e.stopPropagation();
+        const dist = Math.max(getTouchDist(e.touches[0], e.touches[1]), 10);
+        const scale = pinchStartDist / dist;
+        state.targetVisibleCount = pinchStartVisible * scale;
+        clampViewport();
+        return;
       }
-      drawChart();
-    }
 
-    canvas.addEventListener("mousemove", (e) => handlePointer(e.clientX));
-    canvas.addEventListener("mouseleave", () => {
-      state.hoverIndex = -1;
-      drawChart();
+      if (e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const dx = t.clientX - startX;
+      const dy = t.clientY - startY;
+
+      if (gestureMode === "pending") {
+        if (Math.hypot(dx, dy) < 6) return;
+        clearHoldTimer();
+        if (Math.abs(dy) > Math.abs(dx) * 1.25) {
+          // Vertical page scroll -> release to browser
+          gestureMode = "none";
+          return;
+        }
+        gestureMode = "pan";
+      }
+
+      if (gestureMode === "pan") {
+        e.preventDefault();
+        e.stopPropagation();
+        const rect = canvas.getBoundingClientRect();
+        const plotW = Math.max(rect.width - 72, 80);
+        const stepX = plotW / state.visibleCount;
+        const deltaCandles = dx / Math.max(stepX, 2);
+        state.targetViewOffset = startViewOffset + deltaCandles;
+        clampViewport();
+
+        const now = Date.now();
+        const dt = Math.max(now - lastMoveTime, 8);
+        const stepDelta = (t.clientX - lastMoveX) / Math.max(stepX, 2);
+        state.panVelocity = (stepDelta / dt) * 16;
+        lastMoveX = t.clientX;
+        lastMoveTime = now;
+      } else if (gestureMode === "scrub") {
+        e.preventDefault();
+        e.stopPropagation();
+        const rect = canvas.getBoundingClientRect();
+        state.scrubX = t.clientX - rect.left;
+        state.scrubY = t.clientY - rect.top;
+      }
+    }, { passive: false });
+
+    const endTouch = () => {
+      clearHoldTimer();
+      if (gestureMode === "scrub") {
+        state.scrubActive = false;
+      }
+      gestureMode = "none";
+    };
+    canvasWrap.addEventListener("touchend", endTouch, { passive: true });
+    canvasWrap.addEventListener("touchcancel", endTouch, { passive: true });
+
+    // Desktop mouse drag & wheel zoom
+    let mouseDragging = false;
+    let mouseStartX = 0;
+    let mouseStartOffset = 0;
+
+    canvas.addEventListener("mousedown", (e) => {
+      mouseDragging = true;
+      mouseStartX = e.clientX;
+      mouseStartOffset = state.targetViewOffset;
+      state.panVelocity = 0;
     });
-    canvas.addEventListener("touchstart", (e) => {
-      if (e.touches && e.touches[0]) handlePointer(e.touches[0].clientX);
-    }, { passive: true });
-    canvas.addEventListener("touchmove", (e) => {
-      if (e.touches && e.touches[0]) handlePointer(e.touches[0].clientX);
-    }, { passive: true });
-    canvas.addEventListener("touchend", () => {
-      state.hoverIndex = -1;
-      drawChart();
-    }, { passive: true });
+    window.addEventListener("mousemove", (e) => {
+      if (mouseDragging) {
+        const rect = canvas.getBoundingClientRect();
+        const plotW = Math.max(rect.width - 72, 80);
+        const stepX = plotW / state.visibleCount;
+        state.targetViewOffset = mouseStartOffset + (e.clientX - mouseStartX) / Math.max(stepX, 2);
+        clampViewport();
+        return;
+      }
+      const rect = canvas.getBoundingClientRect();
+      if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+        state.scrubActive = true;
+        state.scrubX = e.clientX - rect.left;
+        state.scrubY = e.clientY - rect.top;
+      }
+    });
+    window.addEventListener("mouseup", () => {
+      mouseDragging = false;
+    });
+    canvas.addEventListener("mouseleave", () => {
+      if (!mouseDragging) state.scrubActive = false;
+    });
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      state.targetVisibleCount += e.deltaY > 0 ? 8 : -8;
+      clampViewport();
+    }, { passive: false });
 
     // Toolbar buttons
     slotEl.addEventListener("click", (e) => {
@@ -1637,13 +2009,15 @@
       if (act === "ema") {
         state.showEma = !state.showEma;
         btn.classList.toggle("is-active", state.showEma);
-        drawChart();
       } else if (act === "zoom-in") {
-        state.visibleCount = Math.max(24, state.visibleCount - 16);
-        drawChart();
+        state.targetVisibleCount -= 14;
+        clampViewport();
       } else if (act === "zoom-out") {
-        state.visibleCount = Math.min(150, state.visibleCount + 16);
-        drawChart();
+        state.targetVisibleCount += 14;
+        clampViewport();
+      } else if (act === "jump-live") {
+        state.targetViewOffset = 0;
+        state.panVelocity = 0;
       } else if (act === "refresh" || act === "retry") {
         loadAndRender(true);
       }
@@ -1660,21 +2034,15 @@
     });
     attrObserver.observe(slotEl, { attributes: true });
 
-    // Responsive redraw
-    if (typeof ResizeObserver !== "undefined") {
-      const ro = new ResizeObserver(() => drawChart());
-      ro.observe(canvas);
-    }
-
     return {
       slotEl,
       setVisible(flag) {
         state.isVisible = Boolean(flag);
         if (state.isVisible) {
           loadAndRender(false);
-          startPolling();
+          startLoopAndPolling();
         } else {
-          stopPolling();
+          stopLoopAndPolling();
         }
       },
       refresh() {
@@ -1708,12 +2076,8 @@
       if (!slotControllers.has(slotEl)) {
         const ctrl = createSlotController(slotEl);
         slotControllers.set(slotEl, ctrl);
-        if (io) {
-          io.observe(slotEl);
-        }
-        if (idx === 0) {
-          ctrl.setVisible(true);
-        }
+        if (io) io.observe(slotEl);
+        if (idx === 0) ctrl.setVisible(true);
       }
     });
   }
@@ -1729,7 +2093,6 @@
       bodyObserver.observe(document.body, { childList: true, subtree: true });
     }
 
-    // Sinkronisasi tambahan saat tombol symbol / timeframe diklik
     document.addEventListener("click", (e) => {
       const pill = e.target.closest("[data-sym], [data-tf], .gfxc-chart-cat-btn");
       if (!pill) return;
