@@ -260,7 +260,7 @@
       /* 2. WORKSPACE CHART FULL MENTOK BAWAH & TERKUNCI */
       #${ROOT_ID} {
         width: 100%;
-        height: calc(100dvh - 122px);
+        height: calc(100dvh - 144px);
         min-height: 460px;
         box-sizing: border-box;
         display: flex;
@@ -782,17 +782,55 @@
     const catTabs = Array.from(root.querySelectorAll(".gfxc-cat-tab"));
     const slides = Array.from(root.querySelectorAll(".gfxc-chart-slide"));
 
-    const measureExactChartViewport = () => {
+    let lastMeasuredVh = 0;
+    const findBottomNavTop = () => {
+      const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      const candidates = Array.from(
+        document.querySelectorAll("nav, [role='navigation'], .bottom-nav, #bottom-nav, .gz-bottom-nav, footer")
+      );
+      for (const el of candidates) {
+        const r = el.getBoundingClientRect();
+        if (r.height >= 44 && r.height <= 96 && r.bottom >= vh - 12 && r.top > 180) {
+          return r.top;
+        }
+      }
+      return vh - 68;
+    };
+
+    const measureExactChartViewport = (forceRedraw = false) => {
       try {
+        const viewEl = document.getElementById("view-chart");
+        if (viewEl && viewEl.classList.contains("hidden")) return;
         const rootRect = root.getBoundingClientRect();
-        const navEl = document.querySelector("nav, .bottom-nav, #bottom-nav, .gz-bottom-nav");
-        const navTop = navEl ? navEl.getBoundingClientRect().top : window.innerHeight - 64;
-        if (rootRect.top > 0 && navTop > rootRect.top + 220) {
-          const exactH = Math.floor(navTop - rootRect.top);
-          root.style.setProperty("--gfxc-exact-vh", `${exactH}px`);
+        if (rootRect.height <= 0 || rootRect.top <= 0) return;
+        const navTop = findBottomNavTop();
+        if (navTop > rootRect.top + 200) {
+          const exactH = Math.floor(navTop - rootRect.top) - 2;
+          if (exactH !== lastMeasuredVh || forceRedraw) {
+            lastMeasuredVh = exactH;
+            root.style.setProperty("--gfxc-exact-vh", `${exactH}px`);
+            requestAnimationFrame(() => {
+              window.dispatchEvent(new Event("resize"));
+            });
+          }
         }
       } catch (_) {}
     };
+
+    const viewChartEl = document.getElementById("view-chart");
+    if (viewChartEl && typeof MutationObserver !== "undefined") {
+      const visObserver = new MutationObserver(() => {
+        if (!viewChartEl.classList.contains("hidden")) {
+          measureExactChartViewport(true);
+          setTimeout(() => measureExactChartViewport(true), 60);
+          setTimeout(() => measureExactChartViewport(true), 220);
+        }
+      });
+      visObserver.observe(viewChartEl, { attributes: true, attributeFilter: ["class", "style"] });
+    }
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", () => measureExactChartViewport(true), { passive: true });
+    }
 
     const closeAllMt5Menus = () => {
       root.querySelectorAll(".gfxc-mt5-popover.is-open").forEach((el) => el.classList.remove("is-open"));
@@ -1699,9 +1737,9 @@ html body.gz-no-top-header #view-chart,
 }
 #view-chart:not(.hidden) #gfxc-chart-workspace-root {
   width: 100% !important;
-  height: var(--gfxc-exact-vh, calc(100dvh - 122px)) !important;
-  min-height: var(--gfxc-exact-vh, calc(100dvh - 122px)) !important;
-  max-height: var(--gfxc-exact-vh, calc(100dvh - 122px)) !important;
+  height: var(--gfxc-exact-vh, calc(100dvh - 144px)) !important;
+  min-height: var(--gfxc-exact-vh, calc(100dvh - 144px)) !important;
+  max-height: var(--gfxc-exact-vh, calc(100dvh - 144px)) !important;
   display: flex !important;
   flex-direction: column !important;
   gap: 0 !important;
