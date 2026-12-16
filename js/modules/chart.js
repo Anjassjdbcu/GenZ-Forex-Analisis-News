@@ -2439,7 +2439,7 @@ html body.gz-no-top-header #view-chart,
       ctx.fillStyle = "#000000";
       ctx.fillRect(0, 0, width, height);
 
-      ctx.strokeStyle = state.manualPriceScale ? "rgba(56, 189, 248, 0.55)" : "#181d24";
+      ctx.strokeStyle = "#181d24";
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(padLeft + plotW, 0);
