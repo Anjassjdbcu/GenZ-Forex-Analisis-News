@@ -2511,7 +2511,7 @@ html body.gz-no-top-header #view-chart,
       ctx.restore();
 
       let activeCandle = rawLast;
-      if (state.scrubActive && state.scrubX >= 0 && state.scrubX <= padLeft + plotW) {
+      if (false && state.scrubActive && state.scrubX >= 0 && state.scrubX <= padLeft + plotW) {
         const rawIdx = Math.round((state.scrubX - padLeft) / stepX - 0.5 + leftEdgeIndex);
         const clampedIdx = Math.min(Math.max(rawIdx, 0), totalLen - 1);
         activeCandle = allCandles[clampedIdx];
@@ -2759,8 +2759,8 @@ html body.gz-no-top-header #view-chart,
         const rect = stageEl.getBoundingClientRect();
         holdTimer = setTimeout(() => {
           if (gestureMode === "pending") {
-            gestureMode = "scrub";
-            state.scrubActive = true;
+            gestureMode = "pan";
+            state.scrubActive = false;
             state.scrubX = t.clientX - rect.left;
             state.scrubY = t.clientY - rect.top;
           }
@@ -2852,7 +2852,7 @@ html body.gz-no-top-header #view-chart,
       }
       const rect = stageEl.getBoundingClientRect();
       if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
-        state.scrubActive = true;
+        state.scrubActive = false;
         state.scrubX = e.clientX - rect.left;
         state.scrubY = e.clientY - rect.top;
       }
