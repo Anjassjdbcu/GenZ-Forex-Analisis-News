@@ -1,0 +1,21 @@
+name: GenZ Forex 2H News Sync
+on:
+  schedule:
+    - cron: '5 */2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python3 backend/news_pipeline.py
+      - run: |
+          git config user.name "GenZ-Forex-Bot"
+          git config user.email "bot@zainstore.my.id"
+          git add data/nemotron_family.json data/latest_news.json data/news.json
+          git diff --cached --quiet || (git commit -m "chore(news): auto-update 2h" && git push)
