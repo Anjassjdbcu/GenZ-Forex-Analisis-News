@@ -716,18 +716,20 @@
       const selectedSym = chartState.selectedSymbols[cat.id] || cat.defaultSymbol;
 
       const symPillsHtml = cat.symbols
-        .map(
-          (sym) => `
+        .map((sym) => {
+          const isSel = sym === selectedSym;
+          return `
             <button
               type="button"
-              class="gfxc-sym-pill ${sym === selectedSym ? "active" : ""}"
+              class="gfxc-sym-pill ${isSel ? "active" : ""}"
               data-cat-id="${escapeHtml(cat.id)}"
               data-symbol="${escapeHtml(sym)}"
             >
-              ${escapeHtml(sym)}
+              <span>${escapeHtml(sym)}</span>
+              <span style="font-size:10px;opacity:${isSel ? "1" : "0.45"};">${isSel ? "✓ AKTIF" : "MT5"}</span>
             </button>
-          `
-        )
+          `;
+        })
         .join("");
 
       const tfPillsHtml = TIMEFRAMES.map(
@@ -744,7 +746,37 @@
 
       return `
         <section class="gfxc-chart-slide" data-category="${escapeHtml(cat.id)}">
-              <div
+          <div class="gfxc-mt5-topbar">
+            <div class="gfxc-mt5-left-group">
+              <span class="gfxc-mt5-slide-pill">${idx + 1}/${SLIDE_CATEGORIES.length} • ${escapeHtml(cat.label)}</span>
+              <button type="button" class="gfxc-mt5-picker-btn" data-mt5-toggle="pair" data-cat-id="${escapeHtml(cat.id)}">
+                <span class="gfxc-mt5-dollar-icon">$</span>
+                <span class="gfxc-mt5-active-sym">${escapeHtml(selectedSym)}</span>
+                <span style="font-size:9px;opacity:0.75;">▼</span>
+              </button>
+            </div>
+            <div class="gfxc-mt5-right-group">
+              <button type="button" class="gfxc-mt5-picker-btn gfxc-mt5-tf-trigger" data-mt5-toggle="tf" data-cat-id="${escapeHtml(cat.id)}">
+                <span class="gfxc-mt5-active-tf">${escapeHtml(chartState.activeTimeframe)}</span>
+                <span style="font-size:9px;opacity:0.8;">▼</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="gfxc-mt5-popover gfxc-mt5-pair-popover" data-mt5-menu="pair">
+            <div class="gfxc-mt5-pop-header">Daftar Pair • ${escapeHtml(cat.label)} (${cat.symbols.length})</div>
+            <div class="gfxc-mt5-pair-list">${symPillsHtml}</div>
+          </div>
+
+          <div class="gfxc-mt5-popover gfxc-mt5-tf-popover" data-mt5-menu="tf">
+            <div class="gfxc-mt5-pop-header" style="text-align:center;">Timeframe MT5</div>
+            <div class="gfxc-mt5-wheel-grid">
+              <div class="gfxc-mt5-wheel-center">${escapeHtml(chartState.activeTimeframe)}</div>
+              ${tfPillsHtml}
+            </div>
+          </div>
+
+          <div
             id="${escapeHtml(cat.slotId)}"
             class="gfxc-chart-receptacle"
             data-source="pepperstone"
@@ -754,23 +786,9 @@
           >
             <span class="gfxc-receptacle-tag">PEPPERSTONE • ${escapeHtml(selectedSym)} • ${escapeHtml(chartState.activeTimeframe)}</span>
             <div class="gfxc-receptacle-main">[ ${escapeHtml(cat.desc)} ]</div>
-            <div class="gfxc-receptacle-meta">
-              Container ID: <code>#${escapeHtml(cat.slotId)}</code> • Siap diisi mesin candlestick &amp; indikator Pepperstone pada tahap berikutnya.
-            </div>
+            <div class="gfxc-receptacle-meta">Memuat chart real-time Pepperstone...</div>
           </div>
-              <div class="gfxc-chart-slide-head">
-            <div>
-              <div class="gfxc-chart-slide-title">GFXC • ${escapeHtml(cat.label)} (${idx + 1}/${SLIDE_CATEGORIES.length})</div>
-              <div class="gfxc-chart-slide-sub">Sumber: Pepperstone • Geser kiri/kanan →</div>
-            </div>
-            <span class="gfxc-pepperstone-badge">${escapeHtml(cat.badge)}</span>
-          </div>
-
-          <div class="gfxc-toolbar-row">
-            <div class="gfxc-pill-group">${symPillsHtml}</div>
-            <div class="gfxc-pill-group">${tfPillsHtml}</div>
-          </div>
-            </section>
+        </section>
       `;
     }).join("");
 
@@ -796,47 +814,135 @@
     const track = root.querySelector("#gfxc-chart-slides-track");
     const catTabs = Array.from(root.querySelectorAll(".gfxc-cat-tab"));
 
+    const closeAllMt5Menus = () => {
+      root.querySelectorAll(".gfxc-mt5-popover.is-open").forEach((el) => el.classList.remove("is-open"));
+    };
+
+    const goToSlide = (targetIdx, smooth = true) => {
+      const clamped = Math.max(0, Math.min(SLIDE_CATEGORIES.length - 1, targetIdx));
+      chartState.activeSlideIndex = clamped;
+      programmaticScrollLockUntil = Date.now() + 450;
+      closeAllMt5Menus();
+      syncActiveCategoryTab(true);
+      updateScannerInfoBar();
+      if (track && track.children[clamped]) {
+        track.scrollTo({
+          left: track.children[clamped].offsetLeft,
+          behavior: smooth ? "smooth" : "auto",
+        });
+      }
+    };
+
     catTabs.forEach((btn) => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const idx = Number(btn.getAttribute("data-slide-idx") || 0);
-        chartState.activeSlideIndex = idx;
-        programmaticScrollLockUntil = Date.now() + 450;
-        syncActiveCategoryTab(true);
-        updateScannerInfoBar();
-        if (track) {
-          const slideEl = track.children[idx];
-          if (slideEl) {
-            track.scrollTo({ left: slideEl.offsetLeft, behavior: "smooth" });
-          }
-        }
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.getAttribute("data-slide-idx")) || 0;
+        goToSlide(idx, true);
       });
     });
 
     if (track) {
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let touchStartScrollLeft = 0;
+      let gestureAxis = null;
+
+      track.addEventListener(
+        "touchstart",
+        (e) => {
+          if (!e.touches || e.touches.length !== 1) return;
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+          touchStartScrollLeft = track.scrollLeft;
+          gestureAxis = null;
+        },
+        { passive: true }
+      );
+
+      track.addEventListener(
+        "touchmove",
+        (e) => {
+          if (!e.touches || e.touches.length !== 1) return;
+          const dx = e.touches[0].clientX - touchStartX;
+          const dy = e.touches[0].clientY - touchStartY;
+          if (!gestureAxis && (Math.abs(dx) > 7 || Math.abs(dy) > 7)) {
+            gestureAxis = Math.abs(dy) >= Math.abs(dx) * 0.72 ? "vertical" : "horizontal";
+          }
+          if (gestureAxis === "vertical") {
+            track.scrollLeft = touchStartScrollLeft;
+          }
+        },
+        { passive: true }
+      );
+
+      track.addEventListener(
+        "touchend",
+        (e) => {
+          const endX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : touchStartX;
+          const dx = endX - touchStartX;
+          if (gestureAxis === "vertical") {
+            track.scrollLeft = touchStartScrollLeft;
+            gestureAxis = null;
+            return;
+          }
+          if (gestureAxis === "horizontal" && Math.abs(dx) >= 48) {
+            goToSlide(chartState.activeSlideIndex + (dx < 0 ? 1 : -1), true);
+          } else {
+            goToSlide(chartState.activeSlideIndex, true);
+          }
+          gestureAxis = null;
+        },
+        { passive: true }
+      );
+
       let scrollDebounce = null;
       track.addEventListener(
         "scroll",
         () => {
+          if (gestureAxis === "vertical") {
+            track.scrollLeft = touchStartScrollLeft;
+            return;
+          }
           if (Date.now() < programmaticScrollLockUntil) return;
           clearTimeout(scrollDebounce);
           scrollDebounce = setTimeout(() => {
             const firstSlide = track.children[0];
-            const stepWidth = firstSlide ? firstSlide.offsetWidth + 10 : track.clientWidth || 1;
+            const stepWidth = firstSlide ? firstSlide.offsetWidth : track.clientWidth || 1;
             const idx = Math.min(
               SLIDE_CATEGORIES.length - 1,
               Math.max(0, Math.round(track.scrollLeft / stepWidth))
             );
             if (idx !== chartState.activeSlideIndex) {
               chartState.activeSlideIndex = idx;
+              closeAllMt5Menus();
               syncActiveCategoryTab(true);
               updateScannerInfoBar();
             }
-          }, 60);
+          }, 80);
         },
         { passive: true }
       );
     }
+
+    root.querySelectorAll("[data-mt5-toggle]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const kind = btn.getAttribute("data-mt5-toggle");
+        const slideEl = btn.closest(".gfxc-chart-slide");
+        if (!slideEl) return;
+        const targetMenu = slideEl.querySelector(`[data-mt5-menu="${kind}"]`);
+        const wasOpen = targetMenu && targetMenu.classList.contains("is-open");
+        closeAllMt5Menus();
+        if (targetMenu && !wasOpen) {
+          targetMenu.classList.add("is-open");
+        }
+      });
+    });
+
+    root.addEventListener("click", (e) => {
+      if (!e.target.closest(".gfxc-mt5-popover") && !e.target.closest("[data-mt5-toggle]")) {
+        closeAllMt5Menus();
+      }
+    });
 
     root.querySelectorAll(".gfxc-sym-pill").forEach((btn) => {
       btn.addEventListener("click", (e) => {
@@ -845,6 +951,12 @@
         const sym = btn.getAttribute("data-symbol");
         if (!catId || !sym) return;
         chartState.selectedSymbols[catId] = sym;
+        const slideEl = btn.closest(".gfxc-chart-slide");
+        if (slideEl) {
+          const symLabel = slideEl.querySelector(".gfxc-mt5-active-sym");
+          if (symLabel) symLabel.textContent = sym;
+        }
+        closeAllMt5Menus();
         applySelectionInPlace();
       });
     });
@@ -855,10 +967,15 @@
         const tf = btn.getAttribute("data-tf");
         if (!tf) return;
         chartState.activeTimeframe = tf;
+        root.querySelectorAll(".gfxc-mt5-active-tf, .gfxc-mt5-wheel-center").forEach((el) => {
+          el.textContent = tf;
+        });
+        closeAllMt5Menus();
         applySelectionInPlace();
       });
     });
   }
+
 
   function findChartContainer() {
     const existingHost = document.querySelector('[data-gfxc-chart-host="1"]');
@@ -1284,6 +1401,244 @@
         opacity: 0 !important;
         pointer-events: none !important;
       }
+
+      
+/* === MT5 FULL-HEIGHT & AXIS-LOCK UPGRADE (SLIDE 1-11) === */
+html body.gz-no-top-header #view-chart,
+#view-chart:not(.hidden) {
+  height: calc(100dvh - 64px) !important;
+  min-height: calc(100dvh - 64px) !important;
+  max-height: calc(100dvh - 64px) !important;
+  overflow: hidden !important;
+  padding-bottom: 0 !important;
+}
+#view-chart:not(.hidden) #gfxc-chart-workspace-root {
+  height: 100% !important;
+  min-height: 100% !important;
+  max-height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+#view-chart:not(.hidden) #gfxc-chart-slides-track,
+#view-chart:not(.hidden) .gfxc-chart-slides-track {
+  flex: 1 1 auto !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scroll-snap-type: none !important;
+  touch-action: pan-y !important;
+  overscroll-behavior-x: contain !important;
+}
+#view-chart:not(.hidden) #gfxc-chart-slides-track > section,
+#view-chart:not(.hidden) .gfxc-chart-slide {
+  position: relative !important;
+  flex: 0 0 100% !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 100% !important;
+  max-height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+}
+.gfxc-mt5-topbar {
+  flex: 0 0 38px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  padding: 0 8px !important;
+  background: linear-gradient(180deg, #0d1320 0%, #090e18 100%) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
+  z-index: 20 !important;
+}
+.gfxc-mt5-left-group,
+.gfxc-mt5-right-group {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+}
+.gfxc-mt5-slide-pill {
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.3px !important;
+  color: #38bdf8 !important;
+  background: rgba(56, 189, 248, 0.12) !important;
+  border: 1px solid rgba(56, 189, 248, 0.32) !important;
+  padding: 3px 7px !important;
+  border-radius: 6px !important;
+  white-space: nowrap !important;
+}
+.gfxc-mt5-picker-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  height: 27px !important;
+  padding: 0 9px !important;
+  border-radius: 7px !important;
+  border: 1px solid rgba(148, 163, 184, 0.28) !important;
+  background: rgba(15, 23, 42, 0.92) !important;
+  color: #f8fafc !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+}
+.gfxc-mt5-picker-btn:active {
+  transform: scale(0.96) !important;
+}
+.gfxc-mt5-dollar-icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 15px !important;
+  height: 15px !important;
+  border-radius: 4px !important;
+  background: rgba(16, 185, 129, 0.18) !important;
+  color: #34d399 !important;
+  font-size: 10px !important;
+  font-weight: 900 !important;
+}
+.gfxc-mt5-tf-trigger {
+  border-color: rgba(56, 189, 248, 0.38) !important;
+  color: #7dd3fc !important;
+}
+#view-chart:not(.hidden) .gfxc-chart-receptacle {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  height: calc(100dvh - 140px) !important;
+  min-height: calc(100dvh - 140px) !important;
+  max-height: none !important;
+  border-radius: 0 !important;
+  border-left: none !important;
+  border-right: none !important;
+  border-bottom: none !important;
+}
+.gfxc-mt5-popover {
+  position: absolute !important;
+  top: 42px !important;
+  z-index: 45 !important;
+  background: rgba(10, 15, 26, 0.97) !important;
+  border: 1px solid rgba(56, 189, 248, 0.36) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.68) !important;
+  backdrop-filter: blur(10px) !important;
+  padding: 8px !important;
+  display: none !important;
+}
+.gfxc-mt5-popover.is-open {
+  display: block !important;
+}
+.gfxc-mt5-pair-popover {
+  left: 8px !important;
+  width: 215px !important;
+  max-height: 62dvh !important;
+  overflow-y: auto !important;
+}
+.gfxc-mt5-pop-header {
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  color: #94a3b8 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.5px !important;
+  padding: 4px 8px 6px !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+  margin-bottom: 5px !important;
+}
+.gfxc-mt5-pair-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+}
+.gfxc-mt5-pair-list .gfxc-sym-pill {
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 8px 10px !important;
+  border-radius: 8px !important;
+  border: 1px solid transparent !important;
+  background: rgba(15, 23, 42, 0.65) !important;
+  color: #e2e8f0 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  text-align: left !important;
+}
+.gfxc-mt5-pair-list .gfxc-sym-pill.active {
+  background: rgba(16, 185, 129, 0.16) !important;
+  border-color: rgba(16, 185, 129, 0.45) !important;
+  color: #6ee7b7 !important;
+}
+.gfxc-mt5-tf-popover {
+  right: 8px !important;
+  width: 224px !important;
+  padding: 10px !important;
+}
+.gfxc-mt5-wheel-grid {
+  position: relative !important;
+  width: 196px !important;
+  height: 196px !important;
+  margin: 4px auto 2px !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle, rgba(15, 23, 42, 0.96) 26%, rgba(30, 41, 59, 0.88) 27%, rgba(15, 23, 42, 0.96) 72%) !important;
+  border: 2px solid rgba(56, 189, 248, 0.35) !important;
+  box-shadow: inset 0 0 22px rgba(56, 189, 248, 0.14) !important;
+}
+.gfxc-mt5-wheel-center {
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  width: 54px !important;
+  height: 54px !important;
+  border-radius: 50% !important;
+  background: #0b1120 !important;
+  border: 1px solid rgba(56, 189, 248, 0.45) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 11px !important;
+  font-weight: 900 !important;
+  color: #38bdf8 !important;
+  pointer-events: none !important;
+}
+.gfxc-mt5-wheel-grid .gfxc-tf-pill {
+  position: absolute !important;
+  width: 42px !important;
+  height: 42px !important;
+  border-radius: 50% !important;
+  border: 1px solid rgba(148, 163, 184, 0.28) !important;
+  background: rgba(15, 23, 42, 0.94) !important;
+  color: #f8fafc !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transform: translate(-50%, -50%) !important;
+  padding: 0 !important;
+}
+.gfxc-mt5-wheel-grid .gfxc-tf-pill.active {
+  background: linear-gradient(135deg, #0ea5e9, #0284c7) !important;
+  border-color: #7dd3fc !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 12px rgba(14, 165, 233, 0.6) !important;
+}
+.gfxc-mt5-wheel-grid .gfxc-tf-pill[data-tf="M1"]  { top: 17%; left: 50%; }
+.gfxc-mt5-wheel-grid .gfxc-tf-pill[data-tf="M5"]  { top: 30%; left: 79%; }
+.gfxc-mt5-wheel-grid .gfxc-tf-pill[data-tf="M15"] { top: 61%; left: 82%; }
+.gfxc-mt5-wheel-grid .gfxc-tf-pill[data-tf="M30"] { top: 83%; left: 64%; }
+.gfxc-mt5-wheel-grid .gfxc-tf-pill[data-tf="H1"]  { top: 83%; left: 36%; }
+.gfxc-mt5-wheel-grid .gfxc-tf-pill[data-tf="H4"]  { top: 61%; left: 18%; }
+.gfxc-mt5-wheel-grid .gfxc-tf-pill[data-tf="D1"]  { top: 30%; left: 21%; }
 
       .gfxc-mt5-retry {
         height: 30px !important;
