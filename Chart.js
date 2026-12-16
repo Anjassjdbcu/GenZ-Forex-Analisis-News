@@ -715,6 +715,7 @@
     const slidesHtml = SLIDE_CATEGORIES.map((cat, idx) => {
       const selectedSym = chartState.selectedSymbols[cat.id] || cat.defaultSymbol;
 
+      const isInitialActive = idx === chartState.activeSlideIndex;
       const symPillsHtml = cat.symbols
         .map((sym) => {
           const isSel = sym === selectedSym;
@@ -726,7 +727,7 @@
               data-symbol="${escapeHtml(sym)}"
             >
               <span>${escapeHtml(sym)}</span>
-              <span style="font-size:10px;opacity:${isSel ? "1" : "0.45"};">${isSel ? "✓ AKTIF" : "MT5"}</span>
+              <span style="font-size:9.5px;opacity:${isSel ? "1" : "0.5"};">${isSel ? "✓" : "MT5"}</span>
             </button>
           `;
         })
@@ -745,31 +746,35 @@
       ).join("");
 
       return `
-        <section class="gfxc-chart-slide" data-category="${escapeHtml(cat.id)}">
+        <section class="gfxc-chart-slide ${isInitialActive ? "is-active" : ""}" data-category="${escapeHtml(cat.id)}" data-slide-idx="${idx}">
           <div class="gfxc-mt5-topbar">
             <div class="gfxc-mt5-left-group">
-              <span class="gfxc-mt5-slide-pill">${idx + 1}/${SLIDE_CATEGORIES.length} • ${escapeHtml(cat.label)}</span>
+              <button type="button" class="gfxc-mt5-nav-arrow" data-slide-step="-1" title="Slide Sebelumnya">◀</button>
+              <span class="gfxc-mt5-slide-pill">${idx + 1}/${SLIDE_CATEGORIES.length}</span>
               <button type="button" class="gfxc-mt5-picker-btn" data-mt5-toggle="pair" data-cat-id="${escapeHtml(cat.id)}">
                 <span class="gfxc-mt5-dollar-icon">$</span>
                 <span class="gfxc-mt5-active-sym">${escapeHtml(selectedSym)}</span>
-                <span style="font-size:9px;opacity:0.75;">▼</span>
+                <span style="font-size:8.5px;opacity:0.75;">▼</span>
               </button>
+              <button type="button" class="gfxc-mt5-nav-arrow" data-slide-step="1" title="Slide Berikutnya">▶</button>
             </div>
             <div class="gfxc-mt5-right-group">
+              <button type="button" class="gfxc-mt5-picker-btn" data-proxy-act="crosshair" title="Crosshair MT5">+</button>
+              <button type="button" class="gfxc-mt5-picker-btn" data-proxy-act="ema" title="Indikator EMA">EMA</button>
               <button type="button" class="gfxc-mt5-picker-btn gfxc-mt5-tf-trigger" data-mt5-toggle="tf" data-cat-id="${escapeHtml(cat.id)}">
                 <span class="gfxc-mt5-active-tf">${escapeHtml(chartState.activeTimeframe)}</span>
-                <span style="font-size:9px;opacity:0.8;">▼</span>
+                <span style="font-size:8.5px;opacity:0.8;">▼</span>
               </button>
+              <button type="button" class="gfxc-mt5-picker-btn" data-proxy-act="refresh" title="Reset ke Harga Live">↻</button>
             </div>
           </div>
 
           <div class="gfxc-mt5-popover gfxc-mt5-pair-popover" data-mt5-menu="pair">
-            <div class="gfxc-mt5-pop-header">Daftar Pair • ${escapeHtml(cat.label)} (${cat.symbols.length})</div>
+            <div class="gfxc-mt5-pop-header">${escapeHtml(cat.label)} (${cat.symbols.length} Pair)</div>
             <div class="gfxc-mt5-pair-list">${symPillsHtml}</div>
           </div>
 
           <div class="gfxc-mt5-popover gfxc-mt5-tf-popover" data-mt5-menu="tf">
-            <div class="gfxc-mt5-pop-header" style="text-align:center;">Timeframe MT5</div>
             <div class="gfxc-mt5-wheel-grid">
               <div class="gfxc-mt5-wheel-center">${escapeHtml(chartState.activeTimeframe)}</div>
               ${tfPillsHtml}
@@ -813,115 +818,61 @@
 
     const track = root.querySelector("#gfxc-chart-slides-track");
     const catTabs = Array.from(root.querySelectorAll(".gfxc-cat-tab"));
+    const slides = Array.from(root.querySelectorAll(".gfxc-chart-slide"));
+
+    const measureExactChartViewport = () => {
+      try {
+        const rootRect = root.getBoundingClientRect();
+        const navEl = document.querySelector("nav, .bottom-nav, #bottom-nav, .gz-bottom-nav");
+        const navTop = navEl ? navEl.getBoundingClientRect().top : window.innerHeight - 64;
+        if (rootRect.top > 0 && navTop > rootRect.top + 220) {
+          const exactH = Math.floor(navTop - rootRect.top);
+          root.style.setProperty("--gfxc-exact-vh", `${exactH}px`);
+        }
+      } catch (_) {}
+    };
 
     const closeAllMt5Menus = () => {
       root.querySelectorAll(".gfxc-mt5-popover.is-open").forEach((el) => el.classList.remove("is-open"));
     };
 
-    const goToSlide = (targetIdx, smooth = true) => {
-      const clamped = Math.max(0, Math.min(SLIDE_CATEGORIES.length - 1, targetIdx));
+    const showOnlySlide = (targetIdx) => {
+      const clamped = ((targetIdx % SLIDE_CATEGORIES.length) + SLIDE_CATEGORIES.length) % SLIDE_CATEGORIES.length;
       chartState.activeSlideIndex = clamped;
-      programmaticScrollLockUntil = Date.now() + 450;
       closeAllMt5Menus();
+      if (track) track.scrollLeft = 0;
+      slides.forEach((sec, i) => {
+        if (i === clamped) {
+          sec.classList.add("is-active");
+        } else {
+          sec.classList.remove("is-active");
+        }
+      });
       syncActiveCategoryTab(true);
       updateScannerInfoBar();
-      if (track && track.children[clamped]) {
-        track.scrollTo({
-          left: track.children[clamped].offsetLeft,
-          behavior: smooth ? "smooth" : "auto",
-        });
-      }
+      measureExactChartViewport();
+      window.dispatchEvent(new Event("resize"));
     };
+
+    measureExactChartViewport();
+    window.addEventListener("resize", measureExactChartViewport, { passive: true });
+    setTimeout(measureExactChartViewport, 120);
+    setTimeout(measureExactChartViewport, 450);
 
     catTabs.forEach((btn) => {
       btn.addEventListener("click", () => {
         const idx = Number(btn.getAttribute("data-slide-idx")) || 0;
-        goToSlide(idx, true);
+        showOnlySlide(idx);
       });
     });
 
-    if (track) {
-      let touchStartX = 0;
-      let touchStartY = 0;
-      let touchStartScrollLeft = 0;
-      let gestureAxis = null;
-
-      track.addEventListener(
-        "touchstart",
-        (e) => {
-          if (!e.touches || e.touches.length !== 1) return;
-          touchStartX = e.touches[0].clientX;
-          touchStartY = e.touches[0].clientY;
-          touchStartScrollLeft = track.scrollLeft;
-          gestureAxis = null;
-        },
-        { passive: true }
-      );
-
-      track.addEventListener(
-        "touchmove",
-        (e) => {
-          if (!e.touches || e.touches.length !== 1) return;
-          const dx = e.touches[0].clientX - touchStartX;
-          const dy = e.touches[0].clientY - touchStartY;
-          if (!gestureAxis && (Math.abs(dx) > 7 || Math.abs(dy) > 7)) {
-            gestureAxis = Math.abs(dy) >= Math.abs(dx) * 0.72 ? "vertical" : "horizontal";
-          }
-          if (gestureAxis === "vertical") {
-            track.scrollLeft = touchStartScrollLeft;
-          }
-        },
-        { passive: true }
-      );
-
-      track.addEventListener(
-        "touchend",
-        (e) => {
-          const endX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : touchStartX;
-          const dx = endX - touchStartX;
-          if (gestureAxis === "vertical") {
-            track.scrollLeft = touchStartScrollLeft;
-            gestureAxis = null;
-            return;
-          }
-          if (gestureAxis === "horizontal" && Math.abs(dx) >= 48) {
-            goToSlide(chartState.activeSlideIndex + (dx < 0 ? 1 : -1), true);
-          } else {
-            goToSlide(chartState.activeSlideIndex, true);
-          }
-          gestureAxis = null;
-        },
-        { passive: true }
-      );
-
-      let scrollDebounce = null;
-      track.addEventListener(
-        "scroll",
-        () => {
-          if (gestureAxis === "vertical") {
-            track.scrollLeft = touchStartScrollLeft;
-            return;
-          }
-          if (Date.now() < programmaticScrollLockUntil) return;
-          clearTimeout(scrollDebounce);
-          scrollDebounce = setTimeout(() => {
-            const firstSlide = track.children[0];
-            const stepWidth = firstSlide ? firstSlide.offsetWidth : track.clientWidth || 1;
-            const idx = Math.min(
-              SLIDE_CATEGORIES.length - 1,
-              Math.max(0, Math.round(track.scrollLeft / stepWidth))
-            );
-            if (idx !== chartState.activeSlideIndex) {
-              chartState.activeSlideIndex = idx;
-              closeAllMt5Menus();
-              syncActiveCategoryTab(true);
-              updateScannerInfoBar();
-            }
-          }, 80);
-        },
-        { passive: true }
-      );
-    }
+    root.querySelectorAll("[data-slide-step]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const step = Number(btn.getAttribute("data-slide-step")) || 0;
+        showOnlySlide(chartState.activeSlideIndex + step);
+      });
+    });
 
     root.querySelectorAll("[data-mt5-toggle]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
@@ -937,6 +888,64 @@
         }
       });
     });
+
+    root.querySelectorAll("[data-proxy-act]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const act = btn.getAttribute("data-proxy-act");
+        const slideEl = btn.closest(".gfxc-chart-slide");
+        if (!slideEl) return;
+        if (act === "crosshair") {
+          const isOn = btn.classList.toggle("is-on");
+          const stage = slideEl.querySelector(".gfxc-mt5-stage");
+          if (stage) stage.setAttribute("data-crosshair-lock", isOn ? "1" : "0");
+          return;
+        }
+        const innerBtn = slideEl.querySelector(`.gfxc-mt5-tool-btn[data-act="${act}"]`);
+        if (innerBtn) {
+          innerBtn.click();
+          if (act === "ema") {
+            btn.classList.toggle("is-on", innerBtn.classList.contains("is-active"));
+          }
+        }
+      });
+    });
+
+    // Ketuk singkat di tengah kanvas chart akan membuka roda Timeframe MT5 (persis aplikasi MT5)
+    let tapStartX = 0;
+    let tapStartY = 0;
+    let tapStartTime = 0;
+    root.addEventListener(
+      "touchstart",
+      (e) => {
+        if (!e.touches || e.touches.length !== 1) return;
+        tapStartX = e.touches[0].clientX;
+        tapStartY = e.touches[0].clientY;
+        tapStartTime = Date.now();
+      },
+      { passive: true }
+    );
+    root.addEventListener(
+      "touchend",
+      (e) => {
+        const dt = Date.now() - tapStartTime;
+        const endT = e.changedTouches && e.changedTouches[0];
+        if (!endT || dt > 240) return;
+        const moved = Math.hypot(endT.clientX - tapStartX, endT.clientY - tapStartY);
+        if (moved > 8) return;
+        if (e.target.closest(".gfxc-mt5-popover, .gfxc-mt5-topbar, .gfxc-chart-cat-bar, button")) return;
+        const activeSlide = root.querySelector(".gfxc-chart-slide.is-active");
+        if (!activeSlide) return;
+        const tfMenu = activeSlide.querySelector('[data-mt5-menu="tf"]');
+        const pairMenu = activeSlide.querySelector('[data-mt5-menu="pair"]');
+        if ((tfMenu && tfMenu.classList.contains("is-open")) || (pairMenu && pairMenu.classList.contains("is-open"))) {
+          closeAllMt5Menus();
+          return;
+        }
+        if (tfMenu) tfMenu.classList.add("is-open");
+      },
+      { passive: true }
+    );
 
     root.addEventListener("click", (e) => {
       if (!e.target.closest(".gfxc-mt5-popover") && !e.target.closest("[data-mt5-toggle]")) {
@@ -975,6 +984,7 @@
       });
     });
   }
+
 
 
   function findChartContainer() {
@@ -1403,220 +1413,277 @@
       }
 
       
-/* === MT5 FULL-HEIGHT & AXIS-LOCK UPGRADE (SLIDE 1-11) === */
+
+/* === MT5 1-SLIDE-1-CONTAINER FULL-HEIGHT & NO-BLEED UPGRADE === */
 html body.gz-no-top-header #view-chart,
 #view-chart:not(.hidden) {
-  height: calc(100dvh - 64px) !important;
-  min-height: calc(100dvh - 64px) !important;
-  max-height: calc(100dvh - 64px) !important;
   overflow: hidden !important;
   padding-bottom: 0 !important;
+  box-sizing: border-box !important;
 }
 #view-chart:not(.hidden) #gfxc-chart-workspace-root {
-  height: 100% !important;
-  min-height: 100% !important;
-  max-height: 100% !important;
+  width: 100% !important;
+  height: var(--gfxc-exact-vh, calc(100dvh - 126px)) !important;
+  min-height: var(--gfxc-exact-vh, calc(100dvh - 126px)) !important;
+  max-height: var(--gfxc-exact-vh, calc(100dvh - 126px)) !important;
   display: flex !important;
   flex-direction: column !important;
   overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+#view-chart:not(.hidden) .gfxc-chart-cat-bar {
+  flex: 0 0 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 0 8px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  background: #080c14 !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+}
+#view-chart:not(.hidden) .gfxc-chart-cat-bar::-webkit-scrollbar {
+  display: none !important;
+}
+#view-chart:not(.hidden) .gfxc-cat-tab {
+  flex: 0 0 auto !important;
+  height: 25px !important;
+  padding: 0 9px !important;
+  font-size: 10.5px !important;
+  border-radius: 6px !important;
 }
 #view-chart:not(.hidden) #gfxc-chart-slides-track,
 #view-chart:not(.hidden) .gfxc-chart-slides-track {
-  flex: 1 1 auto !important;
+  flex: 1 1 0% !important;
+  width: 100% !important;
   height: 100% !important;
   min-height: 0 !important;
   max-height: 100% !important;
-  overflow-x: auto !important;
-  overflow-y: hidden !important;
-  scroll-snap-type: none !important;
-  touch-action: pan-y !important;
-  overscroll-behavior-x: contain !important;
+  display: block !important;
+  overflow: hidden !important;
+  position: relative !important;
+  padding: 0 !important;
+  margin: 0 !important;
 }
 #view-chart:not(.hidden) #gfxc-chart-slides-track > section,
 #view-chart:not(.hidden) .gfxc-chart-slide {
-  position: relative !important;
-  flex: 0 0 100% !important;
+  display: none !important;
   width: 100% !important;
   height: 100% !important;
-  min-height: 100% !important;
+  min-height: 0 !important;
   max-height: 100% !important;
-  display: flex !important;
-  flex-direction: column !important;
   padding: 0 !important;
   margin: 0 !important;
   overflow: hidden !important;
+  position: relative !important;
+}
+#view-chart:not(.hidden) #gfxc-chart-slides-track > section.is-active,
+#view-chart:not(.hidden) .gfxc-chart-slide.is-active {
+  display: flex !important;
+  flex-direction: column !important;
 }
 .gfxc-mt5-topbar {
-  flex: 0 0 38px !important;
-  height: 38px !important;
-  min-height: 38px !important;
+  flex: 0 0 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
   gap: 6px !important;
   padding: 0 8px !important;
-  background: linear-gradient(180deg, #0d1320 0%, #090e18 100%) !important;
+  background: #0b101b !important;
   border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
-  z-index: 20 !important;
+  z-index: 25 !important;
 }
 .gfxc-mt5-left-group,
 .gfxc-mt5-right-group {
   display: flex !important;
   align-items: center !important;
-  gap: 6px !important;
+  gap: 5px !important;
   min-width: 0 !important;
+}
+.gfxc-mt5-nav-arrow {
+  width: 24px !important;
+  height: 26px !important;
+  border-radius: 6px !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  background: rgba(15, 23, 42, 0.9) !important;
+  color: #cbd5e1 !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  padding: 0 !important;
 }
 .gfxc-mt5-slide-pill {
   font-size: 10px !important;
   font-weight: 800 !important;
-  letter-spacing: 0.3px !important;
   color: #38bdf8 !important;
   background: rgba(56, 189, 248, 0.12) !important;
-  border: 1px solid rgba(56, 189, 248, 0.32) !important;
-  padding: 3px 7px !important;
-  border-radius: 6px !important;
+  border: 1px solid rgba(56, 189, 248, 0.3) !important;
+  padding: 3px 6px !important;
+  border-radius: 5px !important;
   white-space: nowrap !important;
 }
 .gfxc-mt5-picker-btn {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 5px !important;
-  height: 27px !important;
-  padding: 0 9px !important;
-  border-radius: 7px !important;
+  gap: 4px !important;
+  height: 26px !important;
+  padding: 0 8px !important;
+  border-radius: 6px !important;
   border: 1px solid rgba(148, 163, 184, 0.28) !important;
-  background: rgba(15, 23, 42, 0.92) !important;
+  background: rgba(15, 23, 42, 0.95) !important;
   color: #f8fafc !important;
-  font-size: 11.5px !important;
+  font-size: 11px !important;
   font-weight: 800 !important;
   cursor: pointer !important;
   white-space: nowrap !important;
 }
-.gfxc-mt5-picker-btn:active {
-  transform: scale(0.96) !important;
+.gfxc-mt5-picker-btn.is-on {
+  border-color: #38bdf8 !important;
+  background: rgba(14, 165, 233, 0.22) !important;
+  color: #7dd3fc !important;
 }
 .gfxc-mt5-dollar-icon {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 15px !important;
-  height: 15px !important;
-  border-radius: 4px !important;
-  background: rgba(16, 185, 129, 0.18) !important;
+  width: 14px !important;
+  height: 14px !important;
+  border-radius: 3px !important;
+  background: rgba(16, 185, 129, 0.2) !important;
   color: #34d399 !important;
   font-size: 10px !important;
   font-weight: 900 !important;
 }
 .gfxc-mt5-tf-trigger {
-  border-color: rgba(56, 189, 248, 0.38) !important;
+  border-color: rgba(56, 189, 248, 0.42) !important;
   color: #7dd3fc !important;
 }
 #view-chart:not(.hidden) .gfxc-chart-receptacle {
-  flex: 1 1 auto !important;
+  flex: 1 1 0% !important;
   width: 100% !important;
-  height: calc(100dvh - 140px) !important;
-  min-height: calc(100dvh - 140px) !important;
-  max-height: none !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
   border-radius: 0 !important;
-  border-left: none !important;
-  border-right: none !important;
-  border-bottom: none !important;
+  border: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+#view-chart:not(.hidden) .gfxc-mt5-stage {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+}
+#view-chart:not(.hidden) .gfxc-mt5-tools {
+  display: none !important;
 }
 .gfxc-mt5-popover {
   position: absolute !important;
-  top: 42px !important;
-  z-index: 45 !important;
-  background: rgba(10, 15, 26, 0.97) !important;
-  border: 1px solid rgba(56, 189, 248, 0.36) !important;
-  border-radius: 12px !important;
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.68) !important;
+  z-index: 60 !important;
+  background: rgba(11, 16, 28, 0.96) !important;
+  border: 1px solid rgba(56, 189, 248, 0.38) !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.78) !important;
   backdrop-filter: blur(10px) !important;
-  padding: 8px !important;
   display: none !important;
 }
 .gfxc-mt5-popover.is-open {
   display: block !important;
 }
 .gfxc-mt5-pair-popover {
+  top: 40px !important;
   left: 8px !important;
-  width: 215px !important;
-  max-height: 62dvh !important;
+  width: 188px !important;
+  max-height: 64% !important;
   overflow-y: auto !important;
+  border-radius: 10px !important;
+  padding: 6px !important;
 }
 .gfxc-mt5-pop-header {
-  font-size: 10px !important;
+  font-size: 9.5px !important;
   font-weight: 800 !important;
   color: #94a3b8 !important;
   text-transform: uppercase !important;
-  letter-spacing: 0.5px !important;
-  padding: 4px 8px 6px !important;
+  letter-spacing: 0.4px !important;
+  padding: 3px 7px 5px !important;
   border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
-  margin-bottom: 5px !important;
+  margin-bottom: 4px !important;
 }
 .gfxc-mt5-pair-list {
   display: flex !important;
   flex-direction: column !important;
-  gap: 3px !important;
+  gap: 2px !important;
 }
 .gfxc-mt5-pair-list .gfxc-sym-pill {
   width: 100% !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  padding: 8px 10px !important;
-  border-radius: 8px !important;
+  padding: 7px 9px !important;
+  border-radius: 6px !important;
   border: 1px solid transparent !important;
-  background: rgba(15, 23, 42, 0.65) !important;
-  color: #e2e8f0 !important;
-  font-size: 12px !important;
-  font-weight: 700 !important;
+  background: rgba(15, 23, 42, 0.6) !important;
+  color: #38bdf8 !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
   text-align: left !important;
 }
 .gfxc-mt5-pair-list .gfxc-sym-pill.active {
-  background: rgba(16, 185, 129, 0.16) !important;
-  border-color: rgba(16, 185, 129, 0.45) !important;
+  background: rgba(16, 185, 129, 0.18) !important;
+  border-color: rgba(16, 185, 129, 0.5) !important;
   color: #6ee7b7 !important;
 }
 .gfxc-mt5-tf-popover {
-  right: 8px !important;
-  width: 224px !important;
-  padding: 10px !important;
+  top: 50% !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translate(-50%, -50%) !important;
+  width: 226px !important;
+  height: 226px !important;
+  border-radius: 50% !important;
+  padding: 0 !important;
+  background: radial-gradient(circle, rgba(10, 15, 26, 0.96) 27%, rgba(24, 34, 52, 0.95) 28%, rgba(12, 18, 30, 0.97) 73%) !important;
+  border: 2px solid rgba(56, 189, 248, 0.45) !important;
 }
 .gfxc-mt5-wheel-grid {
   position: relative !important;
-  width: 196px !important;
-  height: 196px !important;
-  margin: 4px auto 2px !important;
-  border-radius: 50% !important;
-  background: radial-gradient(circle, rgba(15, 23, 42, 0.96) 26%, rgba(30, 41, 59, 0.88) 27%, rgba(15, 23, 42, 0.96) 72%) !important;
-  border: 2px solid rgba(56, 189, 248, 0.35) !important;
-  box-shadow: inset 0 0 22px rgba(56, 189, 248, 0.14) !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
 }
 .gfxc-mt5-wheel-center {
   position: absolute !important;
   top: 50% !important;
   left: 50% !important;
   transform: translate(-50%, -50%) !important;
-  width: 54px !important;
-  height: 54px !important;
+  width: 58px !important;
+  height: 58px !important;
   border-radius: 50% !important;
-  background: #0b1120 !important;
-  border: 1px solid rgba(56, 189, 248, 0.45) !important;
+  background: #070b14 !important;
+  border: 1.5px solid rgba(56, 189, 248, 0.5) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 900 !important;
   color: #38bdf8 !important;
   pointer-events: none !important;
 }
 .gfxc-mt5-wheel-grid .gfxc-tf-pill {
   position: absolute !important;
-  width: 42px !important;
-  height: 42px !important;
+  width: 44px !important;
+  height: 44px !important;
   border-radius: 50% !important;
-  border: 1px solid rgba(148, 163, 184, 0.28) !important;
-  background: rgba(15, 23, 42, 0.94) !important;
+  border: 1px solid rgba(148, 163, 184, 0.3) !important;
+  background: rgba(15, 23, 42, 0.96) !important;
   color: #f8fafc !important;
   font-size: 11px !important;
   font-weight: 800 !important;
@@ -1630,15 +1697,17 @@ html body.gz-no-top-header #view-chart,
   background: linear-gradient(135deg, #0ea5e9, #0284c7) !important;
   border-color: #7dd3fc !important;
   color: #ffffff !important;
-  box-shadow: 0 0 12px rgba(14, 165, 233, 0.6) !important;
+  box-shadow: 0 0 14px rgba(14, 165, 233, 0.65) !important;
 }
-.gfxc-mt5-wheel-grid .gfxc-tf-pill[data-tf="M1"]  { top: 17%; left: 50%; }
-.gfxc-mt5-wheel-grid .gfxc-tf-pill[data-tf="M5"]  { top: 30%; left: 79%; }
-.gfxc-mt5-wheel-grid .gfxc-tf-pill[data-tf="M15"] { top: 61%; left: 82%; }
-.gfxc-mt5-wheel-grid .gfxc-tf-pill[data-tf="M30"] { top: 83%; left: 64%; }
-.gfxc-mt5-wheel-grid .gfxc-tf-pill[data-tf="H1"]  { top: 83%; left: 36%; }
-.gfxc-mt5-wheel-grid .gfxc-tf-pill[data-tf="H4"]  { top: 61%; left: 18%; }
-.gfxc-mt5-wheel-grid .gfxc-tf-pill[data-tf="D1"]  { top: 30%; left: 21%; }
+.gfxc-mt5-wheel-grid .gfxc-tf-pill[data-tf="M1"]  { top: 16%; left: 50%; }
+.gfxc-mt5-wheel-grid .gfxc-tf-pill[data-tf="M5"]  { top: 29%; left: 80%; }
+.gfxc-mt5-wheel-grid .gfxc-tf-pill[data-tf="M15"] { top: 61%; left: 83%; }
+.gfxc-mt5-wheel-grid .gfxc-tf-pill[data-tf="M30"] { top: 84%; left: 65%; }
+.gfxc-mt5-wheel-grid .gfxc-tf-pill[data-tf="H1"]  { top: 84%; left: 35%; }
+.gfxc-mt5-wheel-grid .gfxc-tf-pill[data-tf="H4"]  { top: 61%; left: 17%; }
+.gfxc-mt5-wheel-grid .gfxc-tf-pill[data-tf="D1"]  { top: 29%; left: 20%; }
+
+
 
       .gfxc-mt5-retry {
         height: 30px !important;
