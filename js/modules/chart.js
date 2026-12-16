@@ -577,33 +577,32 @@
   }
 
   let layoutSyncTimer = null;
-  let tabSwitchObserverBound = false;
+  let scannerVisibilityWatcherBound = false;
 
-  function bindImmediateTabVisibilityGuard() {
-    if (tabSwitchObserverBound || typeof MutationObserver === "undefined") return;
-    tabSwitchObserverBound = true;
-    const instantSync = () => syncChartFlushLayout();
-    const classObs = new MutationObserver(instantSync);
-    if (document.body) {
-      classObs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
-    }
+  function bindScannerVisibilityWatcher() {
+    if (scannerVisibilityWatcherBound || typeof MutationObserver === "undefined") return;
     const viewEl = document.getElementById("view-chart");
+    const navChart = document.getElementById("nav-chart");
+    if (!viewEl && !navChart) return;
+    scannerVisibilityWatcherBound = true;
+    const syncNow = () => syncChartFlushLayout();
+    const obs = new MutationObserver(syncNow);
     if (viewEl) {
-      classObs.observe(viewEl, { attributes: true, attributeFilter: ["class", "style", "hidden"] });
+      obs.observe(viewEl, { attributes: true, attributeFilter: ["class", "style", "hidden"] });
     }
-    const navChartBtn = document.getElementById("nav-chart");
-    if (navChartBtn) {
-      classObs.observe(navChartBtn, { attributes: true, attributeFilter: ["class", "aria-selected"] });
+    if (navChart) {
+      obs.observe(navChart, { attributes: true, attributeFilter: ["class", "aria-selected"] });
     }
     document.addEventListener("click", (e) => {
       if (e.target && e.target.closest(".liquid-tab, [data-view], nav button")) {
-        requestAnimationFrame(instantSync);
+        requestAnimationFrame(syncNow);
+        setTimeout(syncNow, 60);
       }
     }, true);
   }
 
   function scheduleSyncChartLayout() {
-    bindImmediateTabVisibilityGuard();
+    bindScannerVisibilityWatcher();
     if (layoutRafScheduled || layoutSyncTimer) return;
     layoutSyncTimer = setTimeout(() => {
       layoutSyncTimer = null;
@@ -617,17 +616,15 @@
   }
 
   function syncChartFlushLayout() {
-    bindImmediateTabVisibilityGuard();
+    bindScannerVisibilityWatcher();
     const scannerBar = ensureFixedScannerBar();
     const chartPanel = document.querySelector('[data-gfxc-chart-host="1"]');
     const root = document.getElementById(ROOT_ID);
     const viewEl = document.getElementById("view-chart");
-    const activeAttr = document.body ? document.body.getAttribute("data-active-tab") : null;
-    const isViewOpen = Boolean(viewEl && !viewEl.classList.contains("hidden") && (!activeAttr || activeAttr === "chart"));
-    const isChartActive = Boolean(isViewOpen && chartPanel && chartPanel.offsetParent !== null && root);
-    if (document.body) {
-      document.body.classList.toggle("gz-tab-chart-active", isChartActive);
-    }
+    const navChart = document.getElementById("nav-chart");
+    const isViewVisible = Boolean(viewEl && !viewEl.classList.contains("hidden") && viewEl.offsetParent !== null);
+    const isNavActive = navChart ? navChart.classList.contains("active") : true;
+    const isChartActive = Boolean(isViewVisible && isNavActive && chartPanel && chartPanel.offsetParent !== null && root);
     if (!isChartActive) {
       scannerBar.style.setProperty("display", "none", "important");
       return;
