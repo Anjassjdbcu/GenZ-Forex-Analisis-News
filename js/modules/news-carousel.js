@@ -2427,3 +2427,139 @@ window.addEventListener("gf:package-changed", function () {
     runScheduledAllNvidiaUpdate(true);
   } catch (_) {}
 });
+
+/* GFXC_REALTIME_4REPO_NEMOTRON_BRIDGE_V1 */
+(() => {
+  const SLIDE_KEYS = [
+    "nemotron_1_ultra",
+    "nemotron_2_lightning",
+    "nemotron_3_super",
+    "nemotron_4_bolt_nano"
+  ];
+
+  function escHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function badgeColor(tag) {
+    const t = String(tag || "").toUpperCase();
+    if (t.includes("GOOD")) return "background:rgba(8,153,129,0.22);color:#34d399;border:1px solid rgba(52,211,153,0.45);";
+    if (t.includes("BAD")) return "background:rgba(242,54,69,0.22);color:#fb7185;border:1px solid rgba(251,113,133,0.45);";
+    return "background:rgba(148,163,184,0.18);color:#cbd5e1;border:1px solid rgba(148,163,184,0.35);";
+  }
+
+  function purgeOldSlotCaches(currentSlot) {
+    try {
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("gfxc_news_") && !k.includes(currentSlot)) {
+          localStorage.removeItem(k);
+        }
+      }
+    } catch (_) {}
+  }
+
+  async function syncRealtimeNemotronSlides() {
+    const root = document.getElementById("gfxc-news-swiper-root") || document.getElementById("view-news");
+    if (!root) return;
+    const slot = typeof gfxcGetWib2hSlotKey === "function" ? gfxcGetWib2hSlotKey() : String(Math.floor(Date.now() / 7200000));
+    purgeOldSlotCaches(slot);
+
+    let payload = null;
+    try {
+      const res = await fetch(`./data/nemotron_family.json?slot=${encodeURIComponent(slot)}&t=${Date.now()}`, { cache: "no-store" });
+      if (res.ok) payload = await res.json();
+    } catch (_) {}
+
+    if (!payload || !payload.slides) return;
+
+    const slideNodes = Array.from(root.querySelectorAll(".swiper-slide, [data-nemotron-slide]"));
+    if (!slideNodes.length) return;
+
+    // Isi Slide #1 - #4 masing-masing dengan berita khusus repo-nya (anti duplikasi)
+    SLIDE_KEYS.forEach((key, idx) => {
+      const slideEl = slideNodes[idx];
+      const bucket = payload.slides[key];
+      if (!slideEl || !bucket || !Array.isArray(bucket.items) || !bucket.items.length) return;
+
+      let host = slideEl.querySelector("[data-gfxc-realtime-list='1']");
+      if (!host) {
+        // Sembunyikan kartu fallback statis lama di dalam slide ini
+        Array.from(slideEl.children).forEach((ch) => {
+          const txt = (ch.textContent || "").toLowerCase();
+          if (txt.includes("swiss national bank") || txt.includes("0.8890 francs") || txt.includes("uk inflation")) {
+            ch.style.display = "none";
+          }
+        });
+        host = document.createElement("div");
+        host.setAttribute("data-gfxc-realtime-list", "1");
+        host.style.cssText = "display:flex;flex-direction:column;gap:10px;margin-top:10px;";
+        slideEl.appendChild(host);
+      }
+
+      host.innerHTML = bucket.items.map((item) => `
+        <article style="padding:12px 14px;border-radius:14px;background:rgba(15,23,42,0.84);border:1px solid rgba(56,189,248,0.22);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+            <span style="font-size:10px;font-weight:800;letter-spacing:0.4px;color:#38bdf8;text-transform:uppercase;">${escHtml(item.pillar || bucket.subtitle)}</span>
+            <span style="font-size:10px;color:#94a3b8;">${escHtml(item.published_wib || payload.slot_label)}</span>
+          </div>
+          <h4 style="margin:0 0 6px 0;font-size:13.5px;font-weight:700;line-height:1.38;color:#f8fafc;">${escHtml(item.title)}</h4>
+          <p style="margin:0 0 8px 0;font-size:12px;line-height:1.48;color:#cbd5e1;">${escHtml(item.summary)}</p>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+            <span style="font-size:10px;color:#94a3b8;">Sumber: ${escHtml(item.source)}</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <span style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;${badgeColor(item.usd_impact)}">${escHtml(item.usd_impact)}</span>
+              <span style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;${badgeColor(item.gold_impact)}">${escHtml(item.gold_impact)}</span>
+            </div>
+          </div>
+        </article>
+      `).join("");
+    });
+
+    // Isi Slide #5 (All-NVIDIA) dengan Arah Emas & Arah USD Real-Time Hari Ini
+    const consensusSlide = slideNodes[4] || slideNodes[slideNodes.length - 1];
+    const cons = payload.consensus || payload.slides.nemotron_5_consensus;
+    if (consensusSlide && cons && cons.gold && cons.usd) {
+      let cHost = consensusSlide.querySelector("[data-gfxc-realtime-consensus='1']");
+      if (!cHost) {
+        cHost = document.createElement("div");
+        cHost.setAttribute("data-gfxc-realtime-consensus", "1");
+        cHost.style.cssText = "display:flex;flex-direction:column;gap:10px;margin-top:10px;";
+        consensusSlide.appendChild(cHost);
+      }
+      cHost.innerHTML = `
+        <div style="padding:13px 14px;border-radius:14px;background:rgba(15,23,42,0.9);border:1px solid rgba(250,204,21,0.35);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+            <strong style="font-size:12px;letter-spacing:0.5px;color:#facc15;">ARAH EMAS (XAU/USD) • REAL-TIME HARI INI</strong>
+            <span style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;${badgeColor(cons.gold.verdict)}">${escHtml(cons.gold.verdict)}</span>
+          </div>
+          <div style="font-size:11px;font-weight:700;color:#e2e8f0;margin-bottom:4px;">Bias: ${escHtml(cons.gold.bias)} • Slot ${escHtml(cons.slot_label || "")}</div>
+          <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escHtml(cons.gold.explanation)}</p>
+        </div>
+        <div style="padding:13px 14px;border-radius:14px;background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.35);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+            <strong style="font-size:12px;letter-spacing:0.5px;color:#38bdf8;">ARAH DOLAR AS (USD / DXY) • REAL-TIME HARI INI</strong>
+            <span style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;${badgeColor(cons.usd.verdict)}">${escHtml(cons.usd.verdict)}</span>
+          </div>
+          <div style="font-size:11px;font-weight:700;color:#e2e8f0;margin-bottom:4px;">Bias: ${escHtml(cons.usd.bias)} • Update ${escHtml(cons.updated_at_wib || "")}</div>
+          <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escHtml(cons.usd.explanation)}</p>
+        </div>
+      `;
+    }
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    setTimeout(syncRealtimeNemotronSlides, 450);
+    setInterval(syncRealtimeNemotronSlides, 120000);
+  });
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.closest("#nav-news, [data-view='news'], .liquid-tab")) {
+      setTimeout(syncRealtimeNemotronSlides, 250);
+    }
+  }, true);
+})();
+
