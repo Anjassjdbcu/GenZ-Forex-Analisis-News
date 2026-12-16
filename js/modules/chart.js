@@ -622,7 +622,8 @@
     const chartPanel = document.querySelector('[data-gfxc-chart-host="1"]');
     const root = document.getElementById(ROOT_ID);
     const viewEl = document.getElementById("view-chart");
-    const isViewOpen = Boolean(viewEl && !viewEl.classList.contains("hidden") && viewEl.offsetParent !== null);
+    const activeAttr = document.body ? document.body.getAttribute("data-active-tab") : null;
+    const isViewOpen = Boolean(viewEl && !viewEl.classList.contains("hidden") && (!activeAttr || activeAttr === "chart"));
     const isChartActive = Boolean(isViewOpen && chartPanel && chartPanel.offsetParent !== null && root);
     if (document.body) {
       document.body.classList.toggle("gz-tab-chart-active", isChartActive);

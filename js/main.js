@@ -542,6 +542,7 @@ function __applyGzTopBarState(tabName) {
 window.switchTab = function(selectedTab, animateCards = true, playSound = true) {
   const __isChartTab = selectedTab === 'chart';
   if (document.body) {
+    document.body.setAttribute('data-active-tab', selectedTab);
     document.body.classList.toggle('gz-tab-chart-active', __isChartTab);
   }
   const __scanBar = document.getElementById('gfxc-ai-pattern-scanner-fixed');
@@ -571,12 +572,17 @@ window.switchTab = function(selectedTab, animateCards = true, playSound = true) 
 
   let activeSection = null;
   TABS.forEach((tab) => {
-        if (view) {
+    const view = document.getElementById('view-' + tab);
+    if (view) {
       const isTarget = tab === selectedTab;
       view.classList.toggle('hidden', !isTarget);
+      view.style.display = isTarget ? '' : 'none';
       if (isTarget) activeSection = view;
     }
   });
+  if (selectedTab === 'chart') {
+    requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+  }
 
   highlightFloatingTab(idx, false);
   animatePillToIndex(idx, animateCards);
@@ -601,7 +607,9 @@ window.addEventListener('DOMContentLoaded', () => {
 /* BERANDA_NO_BLANK_AFTER_SPLASH */
 (function() {
   function revealHomeIfIdle() {
-    const activeTab = (document.body && document.body.getAttribute('data-active-tab')) || 'home';
+    const activeTab = (document.body && document.body.getAttribute('data-active-tab')) || 'beranda';
+    const otherVisibleView = document.querySelector('section[id^="view-"]:not(#view-beranda):not(#view-home):not(.hidden)');
+    if (otherVisibleView) return;
     if (activeTab !== 'home' && activeTab !== 'beranda') return;
     const homeSec = document.getElementById('view-home') || document.getElementById('view-beranda');
     if (homeSec && homeSec.classList.contains('hidden')) {
