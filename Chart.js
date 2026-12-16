@@ -570,7 +570,8 @@
           <span class="gfxc-scanner-slot-sub">11 Slide Siap</span>
         </div>
       `;
-      document.body.appendChild(bar);
+      bar.style.setProperty("display", "none", "important");
+    document.body.appendChild(bar);
     }
     return bar;
   }
@@ -621,16 +622,11 @@
     const chartPanel = document.querySelector('[data-gfxc-chart-host="1"]');
     const root = document.getElementById(ROOT_ID);
     const viewEl = document.getElementById("view-chart");
-    const navChartBtn = document.getElementById("nav-chart");
-    const isViewOpen = viewEl ? !viewEl.classList.contains("hidden") : true;
-    const isNavChartActive = navChartBtn ? navChartBtn.classList.contains("active") : true;
-    const isChartActive = Boolean(
-      isViewOpen &&
-      isNavChartActive &&
-      chartPanel &&
-      chartPanel.offsetParent !== null &&
-      root
-    );
+    const isViewOpen = Boolean(viewEl && !viewEl.classList.contains("hidden") && viewEl.offsetParent !== null);
+    const isChartActive = Boolean(isViewOpen && chartPanel && chartPanel.offsetParent !== null && root);
+    if (document.body) {
+      document.body.classList.toggle("gz-tab-chart-active", isChartActive);
+    }
     if (!isChartActive) {
       scannerBar.style.setProperty("display", "none", "important");
       return;

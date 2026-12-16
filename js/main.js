@@ -540,6 +540,14 @@ function __applyGzTopBarState(tabName) {
 }
 // [/GZ-TOPNAV]
 window.switchTab = function(selectedTab, animateCards = true, playSound = true) {
+  const __isChartTab = selectedTab === 'chart';
+  if (document.body) {
+    document.body.classList.toggle('gz-tab-chart-active', __isChartTab);
+  }
+  const __scanBar = document.getElementById('gfxc-ai-pattern-scanner-fixed');
+  if (__scanBar) {
+    __scanBar.style.setProperty('display', __isChartTab ? 'flex' : 'none', 'important');
+  }
   __applyGzTopBarState(selectedTab);
 /* CLEAN_PROFIL_SWITCH */
     if (typeof arguments[0] === "string") {
