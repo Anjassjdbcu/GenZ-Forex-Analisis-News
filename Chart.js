@@ -576,7 +576,33 @@
   }
 
   let layoutSyncTimer = null;
+  let tabSwitchObserverBound = false;
+
+  function bindImmediateTabVisibilityGuard() {
+    if (tabSwitchObserverBound || typeof MutationObserver === "undefined") return;
+    tabSwitchObserverBound = true;
+    const instantSync = () => syncChartFlushLayout();
+    const classObs = new MutationObserver(instantSync);
+    if (document.body) {
+      classObs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    }
+    const viewEl = document.getElementById("view-chart");
+    if (viewEl) {
+      classObs.observe(viewEl, { attributes: true, attributeFilter: ["class", "style", "hidden"] });
+    }
+    const navChartBtn = document.getElementById("nav-chart");
+    if (navChartBtn) {
+      classObs.observe(navChartBtn, { attributes: true, attributeFilter: ["class", "aria-selected"] });
+    }
+    document.addEventListener("click", (e) => {
+      if (e.target && e.target.closest(".liquid-tab, [data-view], nav button")) {
+        requestAnimationFrame(instantSync);
+      }
+    }, true);
+  }
+
   function scheduleSyncChartLayout() {
+    bindImmediateTabVisibilityGuard();
     if (layoutRafScheduled || layoutSyncTimer) return;
     layoutSyncTimer = setTimeout(() => {
       layoutSyncTimer = null;
@@ -584,28 +610,35 @@
       layoutRafScheduled = true;
       requestAnimationFrame(() => {
         layoutRafScheduled = false;
-        const viewEl = document.getElementById("view-chart");
-        if (viewEl && viewEl.classList.contains("hidden")) return;
         syncChartFlushLayout();
       });
-    }, 120);
+    }, 90);
   }
 
   function syncChartFlushLayout() {
+    bindImmediateTabVisibilityGuard();
     const scannerBar = ensureFixedScannerBar();
     const chartPanel = document.querySelector('[data-gfxc-chart-host="1"]');
     const root = document.getElementById(ROOT_ID);
-
-    const isChartActive = Boolean(chartPanel && chartPanel.offsetParent !== null && root);
+    const viewEl = document.getElementById("view-chart");
+    const navChartBtn = document.getElementById("nav-chart");
+    const isViewOpen = viewEl ? !viewEl.classList.contains("hidden") : true;
+    const isNavChartActive = navChartBtn ? navChartBtn.classList.contains("active") : true;
+    const isChartActive = Boolean(
+      isViewOpen &&
+      isNavChartActive &&
+      chartPanel &&
+      chartPanel.offsetParent !== null &&
+      root
+    );
     if (!isChartActive) {
-      if (scannerBar.style.display !== "none") scannerBar.style.display = "none";
+      scannerBar.style.setProperty("display", "none", "important");
       return;
     }
-
     const _topHdr = document.querySelector('.app-header, [data-gz-full-topbar="1"]');
-    const _isTopHdrHidden = document.body.classList.contains('gz-no-top-header') || !_topHdr || _topHdr.offsetParent === null || getComputedStyle(_topHdr).display === 'none';
+    const _isTopHdrHidden = document.body.classList.contains('gz-no-top-header') || !_topHdr || _topHdr.offsetParent === null || _topHdr.getBoundingClientRect().height < 4;
     const headerBottom = _isTopHdrHidden ? 0 : getTopHeaderBottom();
-    if (scannerBar.style.display !== "flex") scannerBar.style.display = "flex";
+    scannerBar.style.setProperty("display", "flex", "important");
     const desiredScannerTop = `${headerBottom}px`;
     if (scannerBar.style.top !== desiredScannerTop) {
       scannerBar.style.top = desiredScannerTop;
