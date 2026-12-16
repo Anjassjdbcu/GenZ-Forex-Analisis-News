@@ -2810,8 +2810,6 @@ html body.gz-no-top-header #view-chart,
           axisDragZone = (t.clientX - rect.left) >= (rect.width - 76);
           startLockedMinP = state.animMinP !== null ? state.animMinP : state.lockedMinP;
           startLockedMaxP = state.animMaxP !== null ? state.animMaxP : state.lockedMaxP;
-
-        const rect = stageEl.getBoundingClientRect();
         holdTimer = setTimeout(() => {
           if (gestureMode === "pending") {
             gestureMode = "pan";

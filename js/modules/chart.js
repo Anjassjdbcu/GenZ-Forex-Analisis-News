@@ -1,3 +1,23 @@
+/* === MODUL MANDIRI CHART.JS (TERISOLASI VIA GENZHUB) === */
+(() => {
+  const ensureChartSection = (host) => {
+    if (document.getElementById("view-chart")) return document.getElementById("view-chart");
+    const main = host || document.querySelector("main") || document.getElementById("view-beranda")?.parentElement || document.body;
+    main.insertAdjacentHTML("beforeend", "<section id=\"view-chart\" class=\"hidden\">\n      \n      <div class=\"wireframe-box anim-card space-y-2.5\">\n        <div class=\"text-[11px] font-bold uppercase tracking-wider theme-muted\">GFXC • GENZ FOREX CHART</div>\n        <div class=\"wireframe-slot h-72 flex items-center justify-center\">[ Wadah Chart Kosong (Siap Dibangun)</div>\n      </div>\n      <div class=\"wireframe-box anim-card space-y-2.5\">\n        <div class=\"text-[11px] font-bold uppercase tracking-wider theme-muted\">AI Chart Pattern Scanner</div>\n        <div class=\"wireframe-slot h-24 flex items-center justify-center\">[ Slot Deteksi Pola Chart AI ]</div>\n      </div>\n    </section>");
+    return document.getElementById("view-chart");
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => ensureChartSection());
+  } else {
+    ensureChartSection();
+  }
+  if (window.GenZHub) {
+    window.GenZHub.register("chart", { ensureView: ensureChartSection });
+  }
+})();
+
+/* === MODUL MANDIRI CHART.JS (TERISOLASI DARI BERANDA & TAB LAIN) === */
+(() => {
 (() => {
   "use strict";
 
@@ -512,8 +532,6 @@
   }
 
   function getTopHeaderBottom() {
-  const _hdr = document.querySelector('.app-header, [data-gz-full-topbar="1"]');
-  if (document.body.classList.contains('gz-no-top-header') || !_hdr || _hdr.offsetParent === null || getComputedStyle(_hdr).display === 'none') return 0;
     const candidates = Array.from(document.querySelectorAll("header, nav, div"));
     const matches = candidates.filter((el) => {
       if (el.id === SCANNER_BAR_ID) return false;
@@ -594,40 +612,40 @@
     }
 
     // Kunci semua wrapper agar rapat tanpa celah di atas slide 1-11
-  let p = root.parentElement;
-  while (p && p !== document.body) {
-    p.style.setProperty("padding-top", "0px", "important");
-    p.style.setProperty("margin-top", "0px", "important");
-    if (p.scrollTop !== 0) p.scrollTop = 0;
-    p = p.parentElement;
-  }
+    let p = root.parentElement;
+    while (p && p !== document.body) {
+      p.style.setProperty("padding-top", "0px", "important");
+      p.style.setProperty("margin-top", "0px", "important");
+      if (p.scrollTop !== 0) p.scrollTop = 0;
+      p = p.parentElement;
+    }
 
-  const scannerBottom = Math.ceil(scannerBar.getBoundingClientRect().bottom || (headerBottom + SCANNER_HEIGHT));
-  root.style.setProperty("padding-top", "0px", "important");
-  root.style.setProperty("top", "0px", "important");
-  root.style.setProperty("transform", "none", "important");
-  root.style.setProperty("justify-content", "flex-start", "important");
+    const scannerBottom = Math.ceil(scannerBar.getBoundingClientRect().bottom || (headerBottom + SCANNER_HEIGHT));
+    root.style.setProperty("padding-top", "0px", "important");
+    root.style.setProperty("top", "0px", "important");
+    root.style.setProperty("transform", "none", "important");
+    root.style.setProperty("justify-content", "flex-start", "important");
 
-  const catBar = root.querySelector(".gfxc-chart-cat-bar");
-  if (catBar) {
-    catBar.style.setProperty("margin-top", "0px", "important");
-    catBar.style.setProperty("top", "0px", "important");
-    catBar.style.setProperty("transform", "none", "important");
-  }
+    const catBar = root.querySelector(".gfxc-chart-cat-bar");
+    if (catBar) {
+      catBar.style.setProperty("margin-top", "0px", "important");
+      catBar.style.setProperty("top", "0px", "important");
+      catBar.style.setProperty("transform", "none", "important");
+    }
 
-  const anchorEl = catBar || root;
-  const currentMarginTop = parseFloat(window.getComputedStyle(root).marginTop || "0") || 0;
-  const currentAnchorTop = anchorEl.getBoundingClientRect().top;
-  const delta = Math.round(scannerBottom - currentAnchorTop);
+    const anchorEl = catBar || root;
+    const currentMarginTop = parseFloat(window.getComputedStyle(root).marginTop || "0") || 0;
+    const currentAnchorTop = anchorEl.getBoundingClientRect().top;
+    const delta = Math.round(scannerBottom - currentAnchorTop);
 
-  if (Math.abs(delta) >= 1) {
-    root.style.setProperty("margin-top", `${currentMarginTop + delta}px`, "important");
-  }
+    if (Math.abs(delta) >= 1) {
+      root.style.setProperty("margin-top", `${currentMarginTop + delta}px`, "important");
+    }
 
-  const fullHeight = `${Math.max(440, Math.floor(window.innerHeight - scannerBottom))}px`;
-  if (root.style.height !== fullHeight) {
-    root.style.setProperty("height", fullHeight, "important");
-  }
+    const fullHeight = `${Math.max(440, Math.floor(window.innerHeight - scannerBottom))}px`;
+    if (root.style.height !== fullHeight) {
+      root.style.setProperty("height", fullHeight, "important");
+    }
   }
 
   function updateScannerInfoBar() {
@@ -954,7 +972,17 @@
           closeAllMt5Menus();
           return;
         }
-        if (tfMenu) tfMenu.classList.add("is-open");
+        if (tfMenu) {
+          const slideRect = activeSlide.getBoundingClientRect();
+          if (endT.clientX >= slideRect.right - 74) return;
+          const halfW = 113;
+          const pad = 10;
+          const clampedX = Math.max(halfW + pad, Math.min(slideRect.width - halfW - pad, endT.clientX - slideRect.left));
+          const clampedY = Math.max(halfW + pad, Math.min(slideRect.height - halfW - pad, endT.clientY - slideRect.top));
+          tfMenu.style.setProperty("--wheel-x", `${Math.round(clampedX)}px`);
+          tfMenu.style.setProperty("--wheel-y", `${Math.round(clampedY)}px`);
+          tfMenu.classList.add("is-open");
+        }
       },
       { passive: true }
     );
@@ -977,7 +1005,17 @@
         const tfMenu = activeSlide && activeSlide.querySelector('[data-mt5-menu="tf"]');
         const wasOpen = tfMenu && tfMenu.classList.contains("is-open");
         closeAllMt5Menus();
-        if (tfMenu && !wasOpen) tfMenu.classList.add("is-open");
+        if (tfMenu && !wasOpen) {
+          const slideRect = activeSlide.getBoundingClientRect();
+          const trRect = tfTrigger.getBoundingClientRect();
+          const halfW = 113;
+          const pad = 10;
+          const clampedX = Math.max(halfW + pad, Math.min(slideRect.width - halfW - pad, trRect.left - slideRect.left + 42));
+          const clampedY = Math.max(halfW + pad, Math.min(slideRect.height - halfW - pad, trRect.bottom - slideRect.top + halfW + 10));
+          tfMenu.style.setProperty("--wheel-x", `${Math.round(clampedX)}px`);
+          tfMenu.style.setProperty("--wheel-y", `${Math.round(clampedY)}px`);
+          tfMenu.classList.add("is-open");
+        }
         return;
       }
       if (!e.target.closest(".gfxc-mt5-popover") && !e.target.closest("[data-mt5-toggle]")) {
@@ -1131,6 +1169,8 @@
   } else {
     init();
   }
+})();
+
 })();
 
 /* === GFXC_PEPPERSTONE_LIVE_CHART_ENGINE_V1_START === */
@@ -1673,8 +1713,8 @@ html body.gz-no-top-header #view-chart,
   color: #6ee7b7 !important;
 }
 .gfxc-mt5-tf-popover {
-  top: 50% !important;
-  left: 50% !important;
+  top: var(--wheel-y, 50%) !important;
+  left: var(--wheel-x, 50%) !important;
   right: auto !important;
   transform: translate(-50%, -50%) !important;
   width: 226px !important;
@@ -1683,6 +1723,11 @@ html body.gz-no-top-header #view-chart,
   padding: 0 !important;
   background: radial-gradient(circle, rgba(10, 15, 26, 0.96) 27%, rgba(24, 34, 52, 0.95) 28%, rgba(12, 18, 30, 0.97) 73%) !important;
   border: 2px solid rgba(56, 189, 248, 0.45) !important;
+  animation: gfxcWheelPop 0.14s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+@keyframes gfxcWheelPop {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.84); }
+  to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
 .gfxc-mt5-wheel-grid {
   position: relative !important;
@@ -1978,6 +2023,8 @@ html body.gz-no-top-header #view-chart,
       panVelocity: 0,
       lockedMinP: null,
       lockedMaxP: null,
+      manualPriceScale: false,
+      isDraggingAxis: false,
       animMinP: null,
       animMaxP: null,
       animLastClose: null,
@@ -2374,7 +2421,7 @@ html body.gz-no-top-header #view-chart,
           rawMaxP > state.lockedMaxP - curLockSpan * 0.04;
         const overZoomedOut = rawRange < curLockSpan * 0.42;
 
-        if (isUserAdjustingView || brokeEdges || overZoomedOut) {
+        if (!state.manualPriceScale && (isUserAdjustingView || brokeEdges || overZoomedOut)) {
           state.lockedMinP = paddedMinP;
           state.lockedMaxP = paddedMaxP;
         }
@@ -2392,7 +2439,7 @@ html body.gz-no-top-header #view-chart,
       ctx.fillStyle = "#000000";
       ctx.fillRect(0, 0, width, height);
 
-      ctx.strokeStyle = "#181d24";
+      ctx.strokeStyle = state.manualPriceScale ? "rgba(56, 189, 248, 0.55)" : "#181d24";
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(padLeft + plotW, 0);
@@ -2586,6 +2633,7 @@ html body.gz-no-top-header #view-chart,
         state.panVelocity = 0;
         state.lockedMinP = null;
         state.lockedMaxP = null;
+        state.manualPriceScale = false;
         state.animMinP = null;
         state.animMaxP = null;
         state.animLastClose = null;
@@ -2674,7 +2722,7 @@ html body.gz-no-top-header #view-chart,
         stopAllStreams();
         return;
       }
-      const isBusy = state.scrubActive || Math.abs(state.panVelocity) > 0.02 || now < state.tickFlashUntil;
+      const isBusy = state.isDraggingAxis || state.scrubActive || Math.abs(state.panVelocity) > 0.02 || now < state.tickFlashUntil;
       const minFrameGap = isBusy ? 30 : 220;
       if (state.prevFrameMs && (now - state.prevFrameMs) < minFrameGap) {
         state.rafId = requestAnimationFrame(renderFrame);
@@ -2703,6 +2751,9 @@ html body.gz-no-top-header #view-chart,
     let lastMoveX = 0;
     let lastMoveTime = 0;
     let startViewOffset = 0;
+    let axisDragZone = false;
+    let startLockedMinP = null;
+    let startLockedMaxP = null;
     let pinchStartDist = 0;
     let pinchStartVisible = 52;
     let holdTimer = null;
@@ -2736,27 +2787,29 @@ html body.gz-no-top-header #view-chart,
       }
 
       if (e.touches.length === 1) {
-        const t = e.touches[0];
-        const now = Date.now();
-        if (now - lastTapTime < 260) {
-          state.targetViewOffset = 0;
-          state.targetVisibleCount = 52;
-          state.lockedMinP = null;
-          state.lockedMaxP = null;
-          state.scrubActive = false;
-          lastTapTime = 0;
-          return;
-        }
-        lastTapTime = now;
-
-        gestureMode = "pending";
-        startX = t.clientX;
-        startY = t.clientY;
-        lastMoveX = t.clientX;
-        lastMoveTime = now;
-        startViewOffset = state.targetViewOffset;
-
-        const rect = stageEl.getBoundingClientRect();
+          const t = e.touches[0];
+          const now = Date.now();
+          if (now - lastTapTime < 260) {
+            state.targetViewOffset = 0;
+            state.targetVisibleCount = 52;
+            state.lockedMinP = null;
+            state.lockedMaxP = null;
+            state.manualPriceScale = false;
+            state.scrubActive = false;
+            lastTapTime = 0;
+            return;
+          }
+          lastTapTime = now;
+          gestureMode = "pending";
+          startX = t.clientX;
+          startY = t.clientY;
+          lastMoveX = t.clientX;
+          lastMoveTime = now;
+          startViewOffset = state.targetViewOffset;
+          const rect = stageEl.getBoundingClientRect();
+          axisDragZone = (t.clientX - rect.left) >= (rect.width - 76);
+          startLockedMinP = state.animMinP !== null ? state.animMinP : state.lockedMinP;
+          startLockedMaxP = state.animMaxP !== null ? state.animMaxP : state.lockedMaxP;
         holdTimer = setTimeout(() => {
           if (gestureMode === "pending") {
             gestureMode = "pan";
@@ -2784,35 +2837,64 @@ html body.gz-no-top-header #view-chart,
       if (e.touches.length !== 1) return;
       const t = e.touches[0];
       const dx = t.clientX - startX;
-      const dy = t.clientY - startY;
-
-      if (gestureMode === "pending") {
-        if (Math.hypot(dx, dy) < 6) return;
-        clearHoldTimer();
-        if (Math.abs(dy) > Math.abs(dx) * 1.25) {
-          gestureMode = "none";
+        const dy = t.clientY - startY;
+        if (gestureMode === "pending") {
+          if (Math.hypot(dx, dy) < 6) return;
+          clearHoldTimer();
+          if (axisDragZone) {
+            gestureMode = "yaxis";
+            state.manualPriceScale = true;
+            state.isDraggingAxis = true;
+          } else if (Math.abs(dy) > Math.abs(dx) * 1.25 && !state.manualPriceScale) {
+            gestureMode = "none";
+            return;
+          } else {
+            gestureMode = "pan";
+            state.isDraggingAxis = true;
+          }
+        }
+        if (gestureMode === "yaxis") {
+          e.preventDefault();
+          e.stopPropagation();
+          const rect = stageEl.getBoundingClientRect();
+          const plotH = Math.max(rect.height - 28, 120);
+          if (startLockedMinP !== null && startLockedMaxP !== null) {
+            const baseSpan = Math.max(startLockedMaxP - startLockedMinP, 1e-9);
+            const midP = (startLockedMinP + startLockedMaxP) * 0.5;
+            const zoomFactor = Math.min(Math.max(Math.exp((dy / plotH) * 2.4), 0.15), 8.0);
+            const halfSpan = baseSpan * zoomFactor * 0.5;
+            state.lockedMinP = midP - halfSpan;
+            state.lockedMaxP = midP + halfSpan;
+            state.animMinP = state.lockedMinP;
+            state.animMaxP = state.lockedMaxP;
+          }
           return;
         }
-        gestureMode = "pan";
-      }
-
-      if (gestureMode === "pan") {
-        e.preventDefault();
-        e.stopPropagation();
-        const rect = stageEl.getBoundingClientRect();
-        const plotW = Math.max(rect.width - 68, 100);
-        const stepX = plotW / state.visibleCount;
-        const deltaCandles = dx / Math.max(stepX, 2);
-        state.targetViewOffset = startViewOffset + deltaCandles;
-        clampViewport();
-
-        const now = Date.now();
-        const dt = Math.max(now - lastMoveTime, 8);
-        const stepDelta = (t.clientX - lastMoveX) / Math.max(stepX, 2);
-        state.panVelocity = (stepDelta / dt) * 16;
-        lastMoveX = t.clientX;
-        lastMoveTime = now;
-      } else if (gestureMode === "scrub") {
+        if (gestureMode === "pan") {
+          e.preventDefault();
+          e.stopPropagation();
+          const rect = stageEl.getBoundingClientRect();
+          const plotW = Math.max(rect.width - 68, 100);
+          const stepX = plotW / state.visibleCount;
+          const deltaCandles = dx / Math.max(stepX, 2);
+          state.targetViewOffset = startViewOffset + deltaCandles;
+          clampViewport();
+          if (state.manualPriceScale && startLockedMinP !== null && startLockedMaxP !== null) {
+            const plotH = Math.max(rect.height - 28, 120);
+            const span = Math.max(startLockedMaxP - startLockedMinP, 1e-9);
+            const deltaPrice = (dy / plotH) * span;
+            state.lockedMinP = startLockedMinP + deltaPrice;
+            state.lockedMaxP = startLockedMaxP + deltaPrice;
+            state.animMinP = state.lockedMinP;
+            state.animMaxP = state.lockedMaxP;
+          }
+          const now = Date.now();
+          const dt = Math.max(now - lastMoveTime, 8);
+          const stepDelta = (t.clientX - lastMoveX) / Math.max(stepX, 2);
+          state.panVelocity = (stepDelta / dt) * 16;
+          lastMoveX = t.clientX;
+          lastMoveTime = now;
+        } else if (gestureMode === "scrub") {
         e.preventDefault();
         e.stopPropagation();
         const rect = stageEl.getBoundingClientRect();
@@ -2826,6 +2908,7 @@ html body.gz-no-top-header #view-chart,
       if (gestureMode === "scrub") {
         state.scrubActive = false;
       }
+      state.isDraggingAxis = false;
       gestureMode = "none";
     };
     stageEl.addEventListener("touchend", endTouch, { passive: true });
