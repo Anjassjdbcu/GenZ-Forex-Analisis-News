@@ -71,7 +71,8 @@
     label: "Stock Intl",
     badge: "PEPPERSTONE • INTL STOCK",
     slotId: "gfxc-chart-slot-stock-intl",
-    defaultSymbol: symbols: ["BHP.AU", "CBA.AU", "MC.FR", "TTE.FR"],
+    defaultSymbol: "BHP.AU",
+      symbols: ["BHP.AU", "CBA.AU", "MC.FR", "TTE.FR"],
     desc: "Wadah Chart Stock Internasional UK, ASX, Jerman & Prancis (Pepperstone Feed) — Siap Dibangun"
   },
   {
@@ -967,14 +968,14 @@
   const ENGINE_STYLE_ID = "gfxc-pepperstone-mt5-916-style";
 
   const CACHE_TTL_MS = {
-    M1: 4000,
-    M5: 8000,
-    M15: 15000,
-    M30: 20000,
-    H1: 30000,
-    H4: 45000,
-    D1: 90000,
-  };
+      M1: 1500,
+      M5: 3000,
+      M15: 6000,
+      M30: 8000,
+      H1: 10000,
+      H4: 15000,
+      D1: 20000,
+    };
 
   const TF_SECONDS = {
     M1: 60,
@@ -1328,7 +1329,7 @@
     const cleanSym = String(symbol || "BTC/USD").trim();
     const cleanTf = String(timeframe || "H1").trim().toUpperCase();
     const cacheKey = `${cleanSym}__${cleanTf}`;
-    const ttl = CACHE_TTL_MS[cleanTf] || 20000;
+    const ttl = CACHE_TTL_MS[cleanTf] || 8000;
 
     const cached = candleCache.get(cacheKey);
     if (!forceRefresh && cached && Date.now() - cached.fetchedAt < ttl) {
@@ -1487,7 +1488,7 @@
       if (!Number.isFinite(bidPrice) || bidPrice <= 0) return;
 
       const validTs = Number.isFinite(tickTsMs) && tickTsMs > 0 ? tickTsMs : Date.now();
-      if (state.lastBrokerTs > 0 && validTs < state.lastBrokerTs - 120) {
+      if (state.lastBrokerTs > 0 && validTs < state.lastBrokerTs - 1500) {
         return;
       }
       if (validTs > state.lastBrokerTs) {
