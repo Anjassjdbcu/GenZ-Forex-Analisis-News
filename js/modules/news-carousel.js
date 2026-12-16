@@ -2454,10 +2454,21 @@ window.addEventListener("gf:package-changed", function () {
 
   function purgeOldSlotCaches(currentSlot) {
     try {
-      for (let i = localStorage.length - 1; i >= 0; i--) {
-        const k = localStorage.key(i);
-        if (k && k.startsWith("gfxc_news_") && !k.includes(currentSlot)) {
-          localStorage.removeItem(k);
+      const legacyKeys = [
+        "gfxc_news_all_nvidia_cache_v21",
+        "gfxc_news_all_nvidia_cache_v22",
+        "gfxc_news_all_nvidia_cache_v23",
+        "gfxc_news_all_nvidia_cache_v24",
+        "gfxc_news_all_nvidia_cache_v25"
+      ];
+      legacyKeys.forEach((k) => {
+        try { localStorage.removeItem(k); } catch (_) {}
+      });
+      const rawActive = localStorage.getItem(CACHE_KEY);
+      if (rawActive) {
+        const parsedActive = JSON.parse(rawActive);
+        if (parsedActive && parsedActive.slotKey && parsedActive.slotKey !== currentSlot) {
+          localStorage.removeItem(CACHE_KEY);
         }
       }
     } catch (_) {}
@@ -2550,6 +2561,19 @@ window.addEventListener("gf:package-changed", function () {
         </div>
       `;
     }
+
+    try {
+      const existingRaw = localStorage.getItem(CACHE_KEY);
+      const existing = existingRaw ? JSON.parse(existingRaw) : null;
+      if (!existing || existing.slotKey !== slot) {
+        localStorage.setItem("gfxc_last_auto2h_slot", slot);
+        if (typeof saveCache === "function") {
+          state.slotKey = slot;
+          state.lastUpdatedTs = Date.now();
+          saveCache();
+        }
+      }
+    } catch (_) {}
   }
 
   window.addEventListener("DOMContentLoaded", () => {
