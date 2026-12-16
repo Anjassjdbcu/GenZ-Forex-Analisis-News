@@ -557,14 +557,20 @@
     return bar;
   }
 
+  let layoutSyncTimer = null;
   function scheduleSyncChartLayout() {
-    enableChartBottomScroll();
-    if (layoutRafScheduled) return;
-    layoutRafScheduled = true;
-    requestAnimationFrame(() => {
-      layoutRafScheduled = false;
-      syncChartFlushLayout();
-    });
+    if (layoutRafScheduled || layoutSyncTimer) return;
+    layoutSyncTimer = setTimeout(() => {
+      layoutSyncTimer = null;
+      if (layoutRafScheduled) return;
+      layoutRafScheduled = true;
+      requestAnimationFrame(() => {
+        layoutRafScheduled = false;
+        const viewEl = document.getElementById("view-chart");
+        if (viewEl && viewEl.classList.contains("hidden")) return;
+        syncChartFlushLayout();
+      });
+    }, 120);
   }
 
   function syncChartFlushLayout() {
@@ -652,29 +658,25 @@
   function applySelectionInPlace() {
     const root = document.getElementById(ROOT_ID);
     if (!root) return;
-
-    SLIDE_CATEGORIES.forEach((cat) => {
-      const selectedSym = chartState.selectedSymbols[cat.id] || cat.defaultSymbol;
-
-      root.querySelectorAll(`.gfxc-sym-pill[data-cat-id="${cat.id}"]`).forEach((btn) => {
+    const activeCat = SLIDE_CATEGORIES[chartState.activeSlideIndex] || SLIDE_CATEGORIES[0];
+    if (activeCat) {
+      const selectedSym = chartState.selectedSymbols[activeCat.id] || activeCat.defaultSymbol;
+      root.querySelectorAll(`.gfxc-sym-pill[data-cat-id="${activeCat.id}"]`).forEach((btn) => {
         btn.classList.toggle("active", btn.getAttribute("data-symbol") === selectedSym);
       });
-
-      const slot = document.getElementById(cat.slotId);
+      const slot = document.getElementById(activeCat.slotId);
       if (slot) {
-        slot.setAttribute("data-symbol", selectedSym);
-        slot.setAttribute("data-timeframe", chartState.activeTimeframe);
-        const tag = slot.querySelector(".gfxc-receptacle-tag");
-        if (tag) {
-          tag.textContent = `PEPPERSTONE • ${selectedSym} • ${chartState.activeTimeframe}`;
+        if (slot.getAttribute("data-symbol") !== selectedSym) {
+          slot.setAttribute("data-symbol", selectedSym);
+        }
+        if (slot.getAttribute("data-timeframe") !== chartState.activeTimeframe) {
+          slot.setAttribute("data-timeframe", chartState.activeTimeframe);
         }
       }
-    });
-
+    }
     root.querySelectorAll(".gfxc-tf-pill").forEach((btn) => {
       btn.classList.toggle("active", btn.getAttribute("data-tf") === chartState.activeTimeframe);
     });
-
     updateScannerInfoBar();
   }
 
@@ -844,10 +846,20 @@
       slides.forEach((sec, i) => {
         if (i === clamped) {
           sec.classList.add("is-active");
+          const cat = SLIDE_CATEGORIES[i];
+          const slot = cat && document.getElementById(cat.slotId);
+          if (slot) {
+            const sym = chartState.selectedSymbols[cat.id] || cat.defaultSymbol;
+            if (slot.getAttribute("data-symbol") !== sym) slot.setAttribute("data-symbol", sym);
+            if (slot.getAttribute("data-timeframe") !== chartState.activeTimeframe) {
+              slot.setAttribute("data-timeframe", chartState.activeTimeframe);
+            }
+          }
         } else {
           sec.classList.remove("is-active");
         }
       });
+      window.dispatchEvent(new CustomEvent("gfxc:slide-changed"));
       syncActiveCategoryTab(true);
       updateScannerInfoBar();
       measureExactChartViewport();
@@ -992,6 +1004,7 @@
 
     root.querySelectorAll(".gfxc-tf-pill").forEach((btn) => {
       btn.addEventListener("click", (e) => {
+        e.preventDefault();
         e.stopPropagation();
         const tf = btn.getAttribute("data-tf");
         if (!tf) return;
@@ -2281,7 +2294,7 @@ html body.gz-no-top-header #view-chart,
 
       jumpLiveBtn.classList.toggle("is-visible", state.viewOffset > 2.2);
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(Math.min(window.devicePixelRatio || 1, 2), 2);
       const rect = stageEl.getBoundingClientRect();
       const width = Math.max(Math.floor(rect.width), 280);
       const height = Math.max(Math.floor(rect.height), 480);
@@ -2649,7 +2662,24 @@ html body.gz-no-top-header #view-chart,
             deactivateController();
             return;
           }
-          if (document.visibilityState !== "visible" || !state.isVisible) return;
+          if (document.visibilityState !== "visible" || !state.isVisible) {
+        state.rafId = 0;
+        return;
+      }
+      const parentSlide = slotEl.closest(".gfxc-chart-slide");
+      const viewEl = document.getElementById("view-chart");
+      if ((parentSlide && !parentSlide.classList.contains("is-active")) || (viewEl && viewEl.classList.contains("hidden"))) {
+        state.isVisible = false;
+        state.rafId = 0;
+        stopAllStreams();
+        return;
+      }
+      const isBusy = state.scrubActive || Math.abs(state.panVelocity) > 0.02 || now < state.tickFlashUntil;
+      const minFrameGap = isBusy ? 30 : 220;
+      if (state.prevFrameMs && (now - state.prevFrameMs) < minFrameGap) {
+        state.rafId = requestAnimationFrame(renderFrame);
+        return;
+      }
           loadInitialCandles(true);
         }, 30000);
       }
@@ -2881,8 +2911,15 @@ html body.gz-no-top-header #view-chart,
       slotEl,
       setVisible(flag) {
         const next = Boolean(flag);
-        if (next === state.isVisible) return;
-        state.isVisible = next;
+        const parentSlide = slotEl.closest(".gfxc-chart-slide");
+        const viewEl = document.getElementById("view-chart");
+        const strictlyActive = Boolean(
+          next &&
+          (!parentSlide || parentSlide.classList.contains("is-active")) &&
+          (!viewEl || !viewEl.classList.contains("hidden"))
+        );
+        if (strictlyActive === state.isVisible) return;
+        state.isVisible = strictlyActive;
         if (state.isVisible) {
           activateController();
         } else {
