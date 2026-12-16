@@ -747,27 +747,7 @@
 
       return `
         <section class="gfxc-chart-slide ${isInitialActive ? "is-active" : ""}" data-category="${escapeHtml(cat.id)}" data-slide-idx="${idx}">
-          <div class="gfxc-mt5-topbar">
-            <div class="gfxc-mt5-left-group">
-              <button type="button" class="gfxc-mt5-nav-arrow" data-slide-step="-1" title="Slide Sebelumnya">◀</button>
-              <span class="gfxc-mt5-slide-pill">${idx + 1}/${SLIDE_CATEGORIES.length}</span>
-              <button type="button" class="gfxc-mt5-picker-btn" data-mt5-toggle="pair" data-cat-id="${escapeHtml(cat.id)}">
-                <span class="gfxc-mt5-dollar-icon">$</span>
-                <span class="gfxc-mt5-active-sym">${escapeHtml(selectedSym)}</span>
-                <span style="font-size:8.5px;opacity:0.75;">▼</span>
-              </button>
-              <button type="button" class="gfxc-mt5-nav-arrow" data-slide-step="1" title="Slide Berikutnya">▶</button>
-            </div>
-            <div class="gfxc-mt5-right-group">
-              <button type="button" class="gfxc-mt5-picker-btn" data-proxy-act="crosshair" title="Crosshair MT5">+</button>
-              <button type="button" class="gfxc-mt5-picker-btn" data-proxy-act="ema" title="Indikator EMA">EMA</button>
-              <button type="button" class="gfxc-mt5-picker-btn gfxc-mt5-tf-trigger" data-mt5-toggle="tf" data-cat-id="${escapeHtml(cat.id)}">
-                <span class="gfxc-mt5-active-tf">${escapeHtml(chartState.activeTimeframe)}</span>
-                <span style="font-size:8.5px;opacity:0.8;">▼</span>
-              </button>
-              <button type="button" class="gfxc-mt5-picker-btn" data-proxy-act="refresh" title="Reset ke Harga Live">↻</button>
-            </div>
-          </div>
+          
 
           <div class="gfxc-mt5-popover gfxc-mt5-pair-popover" data-mt5-menu="pair">
             <div class="gfxc-mt5-pop-header">${escapeHtml(cat.label)} (${cat.symbols.length} Pair)</div>
@@ -948,6 +928,26 @@
     );
 
     root.addEventListener("click", (e) => {
+      const symTrigger = e.target.closest('[data-role="sym"], .gfxc-mt5-sym');
+      if (symTrigger) {
+        e.stopPropagation();
+        const activeSlide = root.querySelector(".gfxc-chart-slide.is-active");
+        const pairMenu = activeSlide && activeSlide.querySelector('[data-mt5-menu="pair"]');
+        const wasOpen = pairMenu && pairMenu.classList.contains("is-open");
+        closeAllMt5Menus();
+        if (pairMenu && !wasOpen) pairMenu.classList.add("is-open");
+        return;
+      }
+      const tfTrigger = e.target.closest('[data-role="tf"], .gfxc-mt5-tf');
+      if (tfTrigger) {
+        e.stopPropagation();
+        const activeSlide = root.querySelector(".gfxc-chart-slide.is-active");
+        const tfMenu = activeSlide && activeSlide.querySelector('[data-mt5-menu="tf"]');
+        const wasOpen = tfMenu && tfMenu.classList.contains("is-open");
+        closeAllMt5Menus();
+        if (tfMenu && !wasOpen) tfMenu.classList.add("is-open");
+        return;
+      }
       if (!e.target.closest(".gfxc-mt5-popover") && !e.target.closest("[data-mt5-toggle]")) {
         closeAllMt5Menus();
       }
@@ -1709,6 +1709,116 @@ html body.gz-no-top-header #view-chart,
 
 
 
+      
+/* === CLEAN MT5 DESIGN: NO OHLC, NO EXTRA BAR, FLUSH TO SLIDE 1-11 === */
+html body.gz-no-top-header #view-chart,
+#view-chart:not(.hidden) {
+  overflow: hidden !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+#view-chart:not(.hidden) #gfxc-chart-workspace-root {
+  width: 100% !important;
+  height: var(--gfxc-exact-vh, calc(100dvh - 122px)) !important;
+  min-height: var(--gfxc-exact-vh, calc(100dvh - 122px)) !important;
+  max-height: var(--gfxc-exact-vh, calc(100dvh - 122px)) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+}
+#view-chart:not(.hidden) .gfxc-chart-cat-bar {
+  flex: 0 0 42px !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  margin: 0 !important;
+  padding: 5px 8px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  background: #070b13 !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+}
+#view-chart:not(.hidden) #gfxc-chart-slides-track,
+#view-chart:not(.hidden) .gfxc-chart-slides-track,
+#view-chart:not(.hidden) .gfxc-chart-slide,
+#view-chart:not(.hidden) .gfxc-chart-receptacle,
+#view-chart:not(.hidden) .gfxc-mt5-stage {
+  margin: 0 !important;
+  padding: 0 !important;
+  border-top: none !important;
+  border-radius: 0 !important;
+}
+#view-chart:not(.hidden) #gfxc-chart-slides-track,
+#view-chart:not(.hidden) .gfxc-chart-slides-track {
+  flex: 1 1 0% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  display: block !important;
+  overflow: hidden !important;
+}
+#view-chart:not(.hidden) .gfxc-chart-slide {
+  display: none !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+}
+#view-chart:not(.hidden) .gfxc-chart-slide.is-active {
+  display: flex !important;
+  flex-direction: column !important;
+}
+.gfxc-mt5-topbar,
+.gfxc-mt5-tools,
+[data-role="sub"],
+.gfxc-mt5-sub,
+[data-role="dot"],
+.gfxc-mt5-dot,
+[data-role="stream-badge"],
+.gfxc-mt5-stream-badge {
+  display: none !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+#view-chart:not(.hidden) .gfxc-mt5-topleft {
+  top: 12px !important;
+  left: 14px !important;
+  gap: 0 !important;
+  pointer-events: auto !important;
+  z-index: 25 !important;
+}
+#view-chart:not(.hidden) .gfxc-mt5-title-row {
+  display: flex !important;
+  align-items: baseline !important;
+  gap: 6px !important;
+}
+#view-chart:not(.hidden) [data-role="sym"],
+#view-chart:not(.hidden) .gfxc-mt5-sym {
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  color: #f8fafc !important;
+  letter-spacing: 0.2px !important;
+  cursor: pointer !important;
+}
+#view-chart:not(.hidden) [data-role="tf"],
+#view-chart:not(.hidden) .gfxc-mt5-tf {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: #94a3b8 !important;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  cursor: pointer !important;
+}
+.gfxc-mt5-pair-popover {
+  top: 36px !important;
+  left: 12px !important;
+}
+
       .gfxc-mt5-retry {
         height: 30px !important;
         min-height: 30px !important;
@@ -1915,7 +2025,7 @@ html body.gz-no-top-header #view-chart,
     domGuard.observe(slotEl, { childList: true });
 
     let lastSubKey = "";
-    function updateTopLeftOhlc(candle, digits, brokerSymbol) {
+    function updateTopLeftOhlc(candle, digits, brokerSymbol) { if (typeof subEl !== "undefined" && subEl) { subEl.textContent = ""; subEl.style.display = "none"; } return;
       if (!candle) return;
       const key = `${candle.time}_${candle.open}_${candle.high}_${candle.low}_${candle.close}_${brokerSymbol || ""}`;
       if (key === lastSubKey) return;
