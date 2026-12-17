@@ -1,9 +1,9 @@
-/* GenZ Forex - Chart & AI Chart Pattern Scanner Tier Guard V1
- * - Hanya mengatur halaman Chart (News, Bloomberg & halaman lain TIDAK disentuh)
- * - Membaca aturan tunggal dari ./data/tier_policy.json (diekspor oleh backend/tier_engine.py)
- * - Verifikasi sesi & users_profile langsung ke Supabase Auth/REST (anti spoof localStorage)
- * - Menyediakan adapter siap pakai window.GFXC_AI_SCANNER_ADAPTER untuk 9 struktur AI:
- *   FVG, SNR, SND, +OB, -OB, RBS, SBR, BOS, CHoCH
+/* GenZ Forex - Chart & AI Chart Pattern Scanner Tier Guard V2
+ * - Mount overlay & pill sebagai position:fixed (z-index: 9000) di document.body
+ *   agar TIDAK tertutup layer Chart.js (z-index 45/60) maupun fixed header.
+ * - Berhenti tepat di atas bottom nav agar Beranda/News/Paket tetap bisa diklik.
+ * - News, bilah Bloomberg & Chart.js tidak diubah.
+ * - Verifikasi sesi & users_profile langsung ke Supabase Auth/REST.
  */
 (() => {
   "use strict";
@@ -26,7 +26,6 @@
     "RBS": "RBS", "SBR": "SBR", "BOS": "BOS", "CHOCH": "CHoCH", "CH0CH": "CHoCH"
   };
 
-  // Urutan terpanjang lebih dulu agar "soft comoditi" != "comoditi" dan "stock intl" != "stock"
   const CATEGORY_MATCHERS = [
     ["soft-comoditi", ["soft-comoditi", "soft comoditi", "soft commodities", "soft co"]],
     ["stock-intl", ["stock-intl", "stock intl", "saham intl", "international stock"]],
@@ -42,12 +41,8 @@
   ];
 
   const TF_ALIAS = {
-    "1M": "M1", "M1": "M1",
-    "5M": "M5", "M5": "M5",
-    "15M": "M15", "M15": "M15",
-    "30M": "M30", "M30": "M30",
-    "1H": "H1", "H1": "H1",
-    "4H": "H4", "H4": "H4",
+    "1M": "M1", "M1": "M1", "5M": "M5", "M5": "M5", "15M": "M15", "M15": "M15",
+    "30M": "M30", "M30": "M30", "1H": "H1", "H1": "H1", "4H": "H4", "H4": "H4",
     "1D": "D1", "D1": "D1"
   };
 
@@ -126,6 +121,7 @@
 
   let policyTiers = Object.assign({}, DEFAULT_TIERS);
   let activeEntitlement = cloneEnt(DEFAULT_TIERS.unsubscribed);
+  let lastReason = "verifying";
   let lastVerifiedUser = null;
   let lastVerifyTs = 0;
   let verifyingPromise = null;
@@ -134,8 +130,9 @@
   let guardTimer = null;
   let toastTimer = null;
   let observer = null;
-  let observedRoot = null;
+  let pillExpanded = false;
   let autoSwitchedOnceForTier = "";
+  let initialized = false;
 
   function cloneEnt(e) {
     return Object.assign({}, e, {
@@ -220,88 +217,101 @@
     const style = document.createElement("style");
     style.id = "gfxc-tier-guard-styles";
     style.textContent = `
-      .gfxc-tier-bar {
-        display: flex; align-items: center; justify-content: space-between; gap: 8px;
-        flex-wrap: wrap; padding: 8px 12px; margin: 6px 8px;
-        border-radius: 12px; background: rgba(15, 23, 42, 0.86);
-        border: 1px solid rgba(52, 211, 153, 0.28);
-        font-size: 11px; color: #e2e8f0;
+      #gfxc-tier-bar {
+        position: fixed; left: 8px; z-index: 9001;
+        max-width: calc(100vw - 74px);
+        display: flex; flex-direction: column; gap: 6px;
+        pointer-events: auto;
+        font-family: inherit;
       }
-      .gfxc-tier-bar.is-locked { border-color: rgba(251, 113, 133, 0.45); }
-      .gfxc-tier-bar.is-dev { border-color: rgba(56, 189, 248, 0.55); }
-      .gfxc-tier-pill {
-        display: inline-flex; align-items: center; gap: 5px;
-        font-size: 10px; font-weight: 800; letter-spacing: 0.4px;
-        padding: 3px 9px; border-radius: 999px;
-        background: rgba(8, 153, 129, 0.2); color: #34d399;
-        border: 1px solid rgba(52, 211, 153, 0.45);
+      .gfxc-tier-toggle {
+        display: inline-flex; align-items: center; gap: 6px;
+        width: fit-content; max-width: 100%;
+        padding: 4px 10px; border-radius: 999px;
+        background: rgba(15, 23, 42, 0.92);
+        border: 1px solid rgba(52, 211, 153, 0.5);
+        color: #6ee7b7; font-size: 10px; font-weight: 800;
+        letter-spacing: 0.3px; cursor: pointer;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+        backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
       }
-      .gfxc-tier-bar.is-locked .gfxc-tier-pill {
-        background: rgba(242, 54, 69, 0.2); color: #fb7185;
-        border-color: rgba(251, 113, 133, 0.45);
+      #gfxc-tier-bar.is-dev .gfxc-tier-toggle {
+        border-color: rgba(56, 189, 248, 0.65); color: #38bdf8;
       }
-      .gfxc-tier-bar.is-dev .gfxc-tier-pill {
-        background: rgba(14, 165, 233, 0.22); color: #38bdf8;
-        border-color: rgba(56, 189, 248, 0.55);
+      #gfxc-tier-bar.is-pemula .gfxc-tier-toggle {
+        border-color: rgba(251, 191, 36, 0.55); color: #fde68a;
       }
-      .gfxc-pattern-chips {
-        display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+      .gfxc-pattern-drawer {
+        display: flex; flex-wrap: wrap; gap: 4px;
+        padding: 7px 9px; border-radius: 12px;
+        background: rgba(2, 6, 23, 0.94);
+        border: 1px solid rgba(52, 211, 153, 0.35);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
       }
       .gfxc-pat-chip {
         font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
-        border: 1px solid rgba(52, 211, 153, 0.4); color: #6ee7b7;
-        background: rgba(6, 78, 59, 0.45);
+        border: 1px solid rgba(52, 211, 153, 0.45); color: #6ee7b7;
+        background: rgba(6, 78, 59, 0.5);
       }
       .gfxc-pat-chip.is-locked {
         border-color: rgba(148, 163, 184, 0.3); color: #94a3b8;
-        background: rgba(30, 41, 59, 0.7); opacity: 0.75;
+        background: rgba(30, 41, 59, 0.78); opacity: 0.8;
       }
       [data-gfxc-locked="1"] {
-        opacity: 0.45 !important;
-        filter: grayscale(0.55) !important;
+        opacity: 0.4 !important;
+        filter: grayscale(0.75) !important;
         position: relative !important;
       }
       [data-gfxc-locked="1"]::after {
-        content: "🔒";
+        content: " 🔒";
         font-size: 9px;
-        margin-left: 4px;
-        vertical-align: middle;
       }
       #gfxc-tier-lock-overlay {
-        position: absolute; inset: 0; z-index: 40;
+        position: fixed; left: 0; right: 0; top: 0; bottom: 84px;
+        z-index: 9000;
         display: flex; flex-direction: column; align-items: center; justify-content: center;
-        text-align: center; padding: 24px 18px; gap: 12px;
-        background: rgba(2, 6, 23, 0.88);
-        backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+        text-align: center; padding: 20px 16px;
+        background: rgba(2, 6, 23, 0.92);
+        backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+        overflow-y: auto; pointer-events: auto;
       }
       #gfxc-tier-lock-overlay .gfxc-lock-card {
-        max-width: 340px; width: 100%; padding: 22px 18px;
-        border-radius: 18px; background: rgba(15, 23, 42, 0.96);
-        border: 1px solid rgba(52, 211, 153, 0.35);
-        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+        max-width: 340px; width: 100%; padding: 24px 18px;
+        border-radius: 18px; background: rgba(15, 23, 42, 0.98);
+        border: 1px solid rgba(251, 113, 133, 0.45);
+        box-shadow: 0 20px 44px rgba(0, 0, 0, 0.65);
+      }
+      #gfxc-tier-lock-overlay .gfxc-lock-badge {
+        display: inline-block; font-size: 10px; font-weight: 800;
+        letter-spacing: 0.5px; padding: 3px 10px; border-radius: 999px;
+        background: rgba(242, 54, 69, 0.2); color: #fb7185;
+        border: 1px solid rgba(251, 113, 133, 0.45); margin-bottom: 10px;
       }
       #gfxc-tier-lock-overlay h3 {
-        margin: 8px 0 6px; font-size: 16px; font-weight: 800; color: #f8fafc;
+        margin: 6px 0 8px; font-size: 17px; font-weight: 800; color: #f8fafc;
       }
       #gfxc-tier-lock-overlay p {
         margin: 0 0 14px; font-size: 12.5px; line-height: 1.5; color: #cbd5e1;
       }
+      .gfxc-lock-meta {
+        font-size: 10.5px; color: #94a3b8; margin-bottom: 14px;
+      }
       .gfxc-lock-cta {
         display: inline-flex; align-items: center; justify-content: center;
-        border: none; cursor: pointer; font-weight: 800; font-size: 12.5px;
-        padding: 10px 18px; border-radius: 12px;
+        border: none; cursor: pointer; font-weight: 800; font-size: 13px;
+        padding: 11px 18px; border-radius: 12px;
         background: linear-gradient(135deg, #10b981, #059669);
         color: #022c22; width: 100%;
       }
-      .gfxc-tier-toast {
-        position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%);
-        z-index: 9999; max-width: 90vw; padding: 10px 14px;
-        border-radius: 12px; background: rgba(15, 23, 42, 0.96);
-        border: 1px solid rgba(251, 191, 36, 0.5); color: #f8fafc;
+      #gfxc-tier-toast {
+        position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%);
+        z-index: 9010; max-width: 92vw; padding: 10px 14px;
+        border-radius: 12px; background: rgba(15, 23, 42, 0.98);
+        border: 1px solid rgba(251, 191, 36, 0.55); color: #f8fafc;
         font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 10px;
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
       }
-      .gfxc-tier-toast button {
+      #gfxc-tier-toast button {
         border: none; border-radius: 8px; padding: 5px 10px;
         background: #10b981; color: #022c22; font-weight: 800; font-size: 11px;
         white-space: nowrap; cursor: pointer;
@@ -310,15 +320,86 @@
     document.head.appendChild(style);
   }
 
+  function getBottomNavHeight() {
+    const navChart = document.getElementById("nav-chart");
+    if (navChart) {
+      const bar = navChart.closest("nav, footer, .bottom-nav, .liquid-nav") || navChart.parentElement;
+      if (bar) {
+        const rect = bar.getBoundingClientRect();
+        if (rect.height > 20 && rect.top > window.innerHeight * 0.4) {
+          return Math.max(56, Math.round(window.innerHeight - rect.top));
+        }
+      }
+    }
+    return 84;
+  }
+
+  function isElementDisplayed(el) {
+    if (!el || el.hidden) return false;
+    if (el.classList && (el.classList.contains("hidden") || el.classList.contains("d-none") || el.classList.contains("is-hidden"))) {
+      return false;
+    }
+    const cs = window.getComputedStyle(el);
+    if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity || "1") < 0.05) {
+      return false;
+    }
+    return true;
+  }
+
+  function isChartViewActive() {
+    const navChart = document.getElementById("nav-chart");
+    const isTabActive = (el) => {
+      if (!el) return false;
+      return (
+        el.classList.contains("active") ||
+        el.classList.contains("is-active") ||
+        el.getAttribute("aria-selected") === "true" ||
+        el.getAttribute("aria-current") === "page"
+      );
+    };
+    if (navChart) {
+      if (isTabActive(navChart)) return true;
+      const otherTabs = Array.from(document.querySelectorAll(".liquid-tab, [id^='nav-']"));
+      if (otherTabs.some((t) => t !== navChart && isTabActive(t))) return false;
+    }
+
+    const viewEl = document.getElementById("view-chart");
+    if (viewEl && isElementDisplayed(viewEl)) {
+      const rect = viewEl.getBoundingClientRect();
+      if (rect.height > 40 && rect.width > 40) return true;
+    }
+
+    const wsEl = document.getElementById("gfxc-chart-workspace-root");
+    if (wsEl && isElementDisplayed(wsEl)) {
+      const rect = wsEl.getBoundingClientRect();
+      if (rect.height > 80 && rect.width > 80) return true;
+    }
+
+    return false;
+  }
+
+  function getChartContainers() {
+    const ids = ["view-chart", "gfxc-chart-workspace-root"];
+    const found = [];
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (el && !found.includes(el)) found.push(el);
+    }
+    Array.from(document.querySelectorAll("[aria-label='AI Chart Pattern Scanner']")).forEach((el) => {
+      if (!found.includes(el)) found.push(el);
+    });
+    return found;
+  }
+
   function showToast(msg) {
     injectStyles();
     let el = document.getElementById("gfxc-tier-toast");
     if (!el) {
       el = document.createElement("div");
       el.id = "gfxc-tier-toast";
-      el.className = "gfxc-tier-toast";
       document.body.appendChild(el);
     }
+    el.style.bottom = (getBottomNavHeight() + 10) + "px";
     el.innerHTML = `<span>${escHtml(msg)}</span><button type="button" id="gfxc-toast-upgrade">Lihat Paket</button>`;
     const btn = el.querySelector("#gfxc-toast-upgrade");
     if (btn) btn.onclick = () => { el.remove(); goToPaket(); };
@@ -327,7 +408,7 @@
   }
 
   function goToPaket() {
-    const navBtn = document.querySelector("#nav-paket, [data-view='paket'], [data-tab='paket']");
+    const navBtn = document.getElementById("nav-paket") || document.querySelector("[data-view='paket'], [data-tab='paket']");
     if (navBtn) { navBtn.click(); return; }
     const candidates = Array.from(document.querySelectorAll("nav button, nav a, footer button, [role='tab']"));
     const found = candidates.find((el) => /^paket$/i.test((el.textContent || "").trim()));
@@ -349,7 +430,14 @@
       } catch (_) {}
     }
     const url = String(cfg.url || window.SUPABASE_URL || (client && client.supabaseUrl) || DEFAULT_SB_URL).replace(/\/+$/, "");
-    const anonKey = String(cfg.anonKey || window.SUPABASE_ANON_KEY || (client && client.supabaseKey) || "");
+    const anonKey = String(
+      cfg.anonKey ||
+      window.SUPABASE_ANON_KEY ||
+      window.SUPABASE_KEY ||
+      (client && client.supabaseKey) ||
+      (client && client.rest && client.rest.headers && client.rest.headers.apikey) ||
+      ""
+    );
     return { client, url, anonKey };
   }
 
@@ -401,7 +489,6 @@
 
       if (!accessToken) accessToken = readTokenFromStorage();
 
-      // Verifikasi JWT ke Supabase Auth server (tidak percaya email/plan di localStorage)
       if (accessToken && anonKey) {
         try {
           const uRes = await fetch(`${url}/auth/v1/user`, {
@@ -418,6 +505,7 @@
 
       if (!authUser || !authUser.email) {
         lastVerifiedUser = null;
+        lastReason = accessToken ? "sesi_tidak_valid" : "belum_login";
         lastVerifyTs = Date.now();
         activeEntitlement = getEntitlementByTier("unsubscribed");
         activePatterns = [];
@@ -430,6 +518,7 @@
       lastVerifiedUser = { id: uid, email };
 
       if (email === DEV_EMAIL) {
+        lastReason = "dev_email";
         lastVerifyTs = Date.now();
         activeEntitlement = getEntitlementByTier("developer");
         applyChartGuards();
@@ -437,6 +526,7 @@
       }
 
       let profile = { id: uid, email };
+      let foundProfile = false;
       if (accessToken && anonKey) {
         const headers = { apikey: anonKey, Authorization: `Bearer ${accessToken}`, Accept: "application/json" };
         for (const [col, val] of [["id", uid], ["user_id", uid], ["email", email]]) {
@@ -450,6 +540,7 @@
               const rows = await pRes.json();
               if (Array.isArray(rows) && rows.length) {
                 profile = Object.assign({ id: uid, email }, rows[0]);
+                foundProfile = true;
                 break;
               }
             }
@@ -460,14 +551,17 @@
           const q = await client.from("users_profile").select("*").eq("id", uid).limit(1);
           if (q && Array.isArray(q.data) && q.data.length) {
             profile = Object.assign({ id: uid, email }, q.data[0]);
+            foundProfile = true;
           }
         } catch (_) {}
       }
 
       const resolvedTier = resolveTierFromProfile(profile);
+      lastReason = foundProfile
+        ? `profile:${profile.active_plan || profile.role || "kosong"}`
+        : "profil_tidak_ditemukan";
       lastVerifyTs = Date.now();
       activeEntitlement = getEntitlementByTier(resolvedTier);
-      // Saring ulang pola aktif bila tier berubah
       activePatterns = filterPatternsInternal(activePatterns).patterns;
       applyChartGuards();
       return activeEntitlement;
@@ -480,77 +574,38 @@
     }
   }
 
-  function findChartRoot() {
-    const direct =
-      document.getElementById("view-chart") ||
-      document.querySelector("[data-view='chart']") ||
-      document.querySelector(".gfxc-chart-view");
-    if (direct) return direct;
-
-    // Fallback: cari container section yang membungkus judul AI CHART PATTERN SCANNER
-    const all = Array.from(document.querySelectorAll("section, div"));
-    for (const el of all) {
-      if (el.id === "view-news" || el.id === "gfxc-bloomberg-fixed-bar") continue;
-      const txt = el.textContent || "";
-      if (txt.includes("AI CHART PATTERN SCANNER") && el.querySelector("canvas")) {
-        const tag = el.tagName.toLowerCase();
-        if (tag === "section" || (el.className && /view|chart|panel|hub/i.test(String(el.className)))) {
-          return el;
-        }
-      }
-    }
-    return null;
+  function removeOverlays() {
+    const ov = document.getElementById("gfxc-tier-lock-overlay");
+    if (ov) ov.remove();
+    const bar = document.getElementById("gfxc-tier-bar");
+    if (bar) bar.remove();
   }
 
-  function renderTierStatusBar(root) {
-    let bar = root.querySelector("#gfxc-tier-bar");
-    if (!bar) {
-      bar = document.createElement("div");
-      bar.id = "gfxc-tier-bar";
-      bar.className = "gfxc-tier-bar";
-      const firstChild = root.firstElementChild;
-      if (firstChild) root.insertBefore(bar, firstChild);
-      else root.appendChild(bar);
-    }
-
-    bar.classList.toggle("is-locked", !activeEntitlement.chart_unlocked);
-    bar.classList.toggle("is-dev", activeEntitlement.tier === "developer");
-
-    const allowedSet = new Set(activeEntitlement.allowed_patterns);
-    const chipsHtml = ALL_AI_PATTERNS.map((pat) => {
-      const ok = activeEntitlement.scanner_enabled && allowedSet.has(pat);
-      const count = ok ? activePatterns.filter((p) => p.type === pat).length : 0;
-      const countTxt = count > 0 ? ` (${count})` : "";
-      return `<span class="gfxc-pat-chip ${ok ? "" : "is-locked"}">${ok ? "" : "🔒 "}${escHtml(pat)}${countTxt}</span>`;
-    }).join("");
-
-    bar.innerHTML = `
-      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-        <span class="gfxc-tier-pill">${escHtml(activeEntitlement.label)}</span>
-        <span style="font-size:10px;color:#94a3b8;">Mode AI: ${escHtml(activeEntitlement.scanner_mode.toUpperCase())}</span>
-      </div>
-      <div class="gfxc-pattern-chips">${chipsHtml}</div>
-    `;
-  }
-
-  function applyFullLockOverlay(root, show) {
-    let ov = root.querySelector("#gfxc-tier-lock-overlay");
-    if (!show) {
-      if (ov) ov.remove();
-      return;
-    }
-    const cs = window.getComputedStyle(root);
-    if (cs.position === "static") root.style.position = "relative";
+  function renderFullLockOverlay(navH) {
+    let ov = document.getElementById("gfxc-tier-lock-overlay");
     if (!ov) {
       ov = document.createElement("div");
       ov.id = "gfxc-tier-lock-overlay";
-      root.appendChild(ov);
+      document.body.appendChild(ov);
     }
+    ov.style.bottom = navH + "px";
+
+    const statusText = lastReason === "belum_login"
+      ? "Status: Belum login"
+      : lastReason === "verifying"
+      ? "Status: Memeriksa paket aktif..."
+      : `Status: ${lastReason.replace(/^profile:/, "Paket ")}`;
+    const sig = `${activeEntitlement.tier}|${statusText}|${activeEntitlement.overlay_message}`;
+    if (ov.dataset.sig === sig) return;
+    ov.dataset.sig = sig;
+
     ov.innerHTML = `
       <div class="gfxc-lock-card">
-        <div style="font-size:30px;">🔒</div>
+        <span class="gfxc-lock-badge">${escHtml(activeEntitlement.label)}</span>
+        <div style="font-size:32px;line-height:1;">🔒</div>
         <h3>Chart & AI Scanner Terkunci</h3>
-        <p>${escHtml(activeEntitlement.overlay_message || "Silakan berlangganan paket aktif untuk membuka Chart dan AI Chart Pattern Scanner.")}</p>
+        <p>${escHtml(activeEntitlement.overlay_message || "Pilih paket Pemula, Pro, atau Eksklusif untuk membuka akses.")}</p>
+        <div class="gfxc-lock-meta">${escHtml(statusText)}</div>
         <button type="button" class="gfxc-lock-cta" id="gfxc-lock-go-paket">Pilih Paket Langganan</button>
       </div>
     `;
@@ -558,39 +613,74 @@
     if (btn) btn.onclick = goToPaket;
   }
 
-  function clearLocks(root) {
-    root.querySelectorAll("[data-gfxc-locked='1']").forEach((el) => {
-      el.removeAttribute("data-gfxc-locked");
-      el.removeAttribute("data-gfxc-lock-reason");
+  function renderFloatingPill(navH) {
+    let bar = document.getElementById("gfxc-tier-bar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "gfxc-tier-bar";
+      document.body.appendChild(bar);
+    }
+    bar.style.bottom = (navH + 26) + "px";
+    bar.classList.toggle("is-dev", activeEntitlement.tier === "developer");
+    bar.classList.toggle("is-pemula", activeEntitlement.tier === "pemula");
+
+    const allowedSet = new Set(activeEntitlement.allowed_patterns);
+    const patKey = activePatterns.map((p) => p.type).join(",");
+    const sig = `${activeEntitlement.tier}|${pillExpanded ? 1 : 0}|${patKey}`;
+    if (bar.dataset.sig === sig) return;
+    bar.dataset.sig = sig;
+
+    const arrow = pillExpanded ? "▾" : "▸";
+    const countOk = activeEntitlement.scanner_enabled ? activeEntitlement.allowed_patterns.length : 0;
+    const chipsHtml = pillExpanded
+      ? `<div class="gfxc-pattern-drawer">${ALL_AI_PATTERNS.map((pat) => {
+          const ok = activeEntitlement.scanner_enabled && allowedSet.has(pat);
+          const cnt = ok ? activePatterns.filter((p) => p.type === pat).length : 0;
+          return `<span class="gfxc-pat-chip ${ok ? "" : "is-locked"}">${ok ? "" : "🔒 "}${escHtml(pat)}${cnt ? " (" + cnt + ")" : ""}</span>`;
+        }).join("")}</div>`
+      : "";
+
+    bar.innerHTML = `${chipsHtml}<button type="button" class="gfxc-tier-toggle" id="gfxc-tier-toggle-btn">${escHtml(activeEntitlement.label)} • ${countOk}/9 Pola ${arrow}</button>`;
+    const tBtn = bar.querySelector("#gfxc-tier-toggle-btn");
+    if (tBtn) {
+      tBtn.onclick = (e) => {
+        e.stopPropagation();
+        pillExpanded = !pillExpanded;
+        renderFloatingPill(getBottomNavHeight());
+      };
+    }
+  }
+
+  function clearLocks(containers) {
+    containers.forEach((root) => {
+      root.querySelectorAll("[data-gfxc-locked='1']").forEach((el) => {
+        el.removeAttribute("data-gfxc-locked");
+        el.removeAttribute("data-gfxc-lock-reason");
+      });
     });
   }
 
   function applyChartGuards() {
     injectStyles();
-    const root = findChartRoot();
-    if (!root) return;
-
-    if (observer && observedRoot !== root) {
-      observer.disconnect();
-      observer = null;
-    }
-    if (!observer) {
-      observedRoot = root;
-      observer = new MutationObserver(() => {
-        clearTimeout(guardTimer);
-        guardTimer = setTimeout(applyChartGuards, 120);
-      });
-      observer.observe(root, { childList: true, subtree: true });
-    }
-
-    renderTierStatusBar(root);
-    clearLocks(root);
-
-    if (!activeEntitlement.chart_unlocked) {
-      applyFullLockOverlay(root, true);
+    if (!isChartViewActive()) {
+      removeOverlays();
       return;
     }
-    applyFullLockOverlay(root, false);
+
+    const navH = getBottomNavHeight();
+    const containers = getChartContainers();
+    clearLocks(containers);
+
+    if (!activeEntitlement.chart_unlocked) {
+      const bar = document.getElementById("gfxc-tier-bar");
+      if (bar) bar.remove();
+      renderFullLockOverlay(navH);
+      return;
+    }
+
+    const ov = document.getElementById("gfxc-tier-lock-overlay");
+    if (ov) ov.remove();
+    renderFloatingPill(navH);
 
     if (activeEntitlement.unlimited || activeEntitlement.tier === "developer") {
       return;
@@ -598,46 +688,50 @@
 
     const allowedCats = new Set(activeEntitlement.allowed_categories);
     const allowedTfs = new Set(activeEntitlement.allowed_timeframes);
-    const controls = Array.from(root.querySelectorAll("button, [role='tab'], [data-category], [data-slot]"));
     let firstAllowedCatBtn = null;
     let activeCatIsLocked = false;
     const pairButtons = [];
 
-    for (const el of controls) {
-      if (el.closest("#gfxc-tier-bar, #gfxc-tier-lock-overlay")) continue;
-      const attrCat = el.getAttribute("data-category") || el.getAttribute("data-cat") || el.getAttribute("data-slot") || "";
-      const rawTxt = (el.textContent || "").trim();
-      const catId = normalizeCategoryText(attrCat) || normalizeCategoryText(rawTxt);
+    const seen = new Set();
+    for (const root of containers) {
+      const controls = root.querySelectorAll("button, [role='tab'], [data-category], [data-slot]");
+      for (const el of controls) {
+        if (seen.has(el) || el.closest("#gfxc-tier-bar, #gfxc-tier-lock-overlay")) continue;
+        seen.add(el);
 
-      if (catId) {
-        if (!allowedCats.has(catId)) {
-          el.setAttribute("data-gfxc-locked", "1");
-          el.setAttribute(
-            "data-gfxc-lock-reason",
-            `Slot ini terkunci di ${activeEntitlement.label}. Upgrade paket untuk membuka ${catId.toUpperCase()}.`
-          );
-          if (el.getAttribute("aria-selected") === "true" || /\b(active|selected)\b/i.test(el.className || "")) {
-            activeCatIsLocked = true;
+        const attrCat = el.getAttribute("data-category") || el.getAttribute("data-cat") || el.getAttribute("data-slot") || "";
+        const rawTxt = (el.textContent || "").trim();
+        const catId = normalizeCategoryText(attrCat) || normalizeCategoryText(rawTxt);
+
+        if (catId) {
+          if (!allowedCats.has(catId)) {
+            el.setAttribute("data-gfxc-locked", "1");
+            el.setAttribute(
+              "data-gfxc-lock-reason",
+              `Slot ${catId.toUpperCase()} terkunci di ${activeEntitlement.label}. Upgrade paket untuk membukanya.`
+            );
+            if (el.getAttribute("aria-selected") === "true" || /\b(active|selected)\b/i.test(el.className || "")) {
+              activeCatIsLocked = true;
+            }
+          } else if (!firstAllowedCatBtn) {
+            firstAllowedCatBtn = el;
           }
-        } else if (!firstAllowedCatBtn) {
-          firstAllowedCatBtn = el;
+          continue;
         }
-        continue;
-      }
 
-      const tf = normalizeTimeframeText(el.getAttribute("data-tf") || el.getAttribute("data-timeframe") || rawTxt);
-      if (tf && !allowedTfs.has(tf)) {
-        el.setAttribute("data-gfxc-locked", "1");
-        el.setAttribute("data-gfxc-lock-reason", `Timeframe ${tf} terkunci pada paket aktif Anda.`);
-        continue;
-      }
+        const tf = normalizeTimeframeText(el.getAttribute("data-tf") || el.getAttribute("data-timeframe") || rawTxt);
+        if (tf && !allowedTfs.has(tf)) {
+          el.setAttribute("data-gfxc-locked", "1");
+          el.setAttribute("data-gfxc-lock-reason", `Timeframe ${tf} terkunci pada paket aktif Anda.`);
+          continue;
+        }
 
-      if (/^[A-Z]{2,6}\s*\/\s*[A-Z]{2,5}$/i.test(rawTxt.replace(/🔒/g, "").trim())) {
-        pairButtons.push(el);
+        if (/^[A-Z]{2,6}\s*\/\s*[A-Z]{2,5}$/i.test(rawTxt.replace(/🔒/g, "").trim())) {
+          pairButtons.push(el);
+        }
       }
     }
 
-    // Batasi 1 pair khusus paket Pemula
     const maxPairs = activeEntitlement.max_pairs_per_category;
     if (typeof maxPairs === "number" && maxPairs > 0 && pairButtons.length > maxPairs) {
       pairButtons.slice(maxPairs).forEach((el) => {
@@ -646,7 +740,6 @@
       });
     }
 
-    // Otomatis pindahkan tab aktif ke kategori yang diizinkan jika masih berada di tab terkunci
     if (activeCatIsLocked && firstAllowedCatBtn && autoSwitchedOnceForTier !== activeEntitlement.tier) {
       autoSwitchedOnceForTier = activeEntitlement.tier;
       setTimeout(() => { try { firstAllowedCatBtn.click(); } catch (_) {} }, 80);
@@ -681,19 +774,33 @@
     };
   }
 
-  // Blokir klik elemen terkunci di dalam Chart sebelum handler Chart.js berjalan
+  function scheduleApply(delay) {
+    clearTimeout(guardTimer);
+    guardTimer = setTimeout(applyChartGuards, delay || 120);
+  }
+
   document.addEventListener("click", (e) => {
     const target = e.target && e.target.closest ? e.target.closest("[data-gfxc-locked='1']") : null;
-    if (!target) return;
-    const root = findChartRoot();
-    if (!root || !root.contains(target)) return;
-    e.preventDefault();
-    e.stopPropagation();
-    e.stopImmediatePropagation();
-    showToast(target.getAttribute("data-gfxc-lock-reason") || "Fitur ini terkunci pada paket Anda saat ini.");
+    if (target) {
+      const containers = getChartContainers();
+      if (containers.some((c) => c.contains(target))) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        showToast(target.getAttribute("data-gfxc-lock-reason") || "Fitur ini terkunci pada paket Anda saat ini.");
+        return;
+      }
+    }
+
+    if (e.target && e.target.closest && e.target.closest(".liquid-tab, [id^='nav-']")) {
+      setTimeout(() => {
+        applyChartGuards();
+        if (isChartViewActive()) verifyEntitlementFromSupabase(true);
+      }, 60);
+      setTimeout(applyChartGuards, 260);
+    }
   }, true);
 
-  // API publik siap pakai untuk AI Chart Pattern Scanner Anda nanti
   window.GFXC_AI_SCANNER_ADAPTER = {
     getConfig() {
       return {
@@ -715,16 +822,15 @@
     applyPatterns(rawPatterns, meta) {
       const res = filterPatternsInternal(rawPatterns);
       activePatterns = res.patterns;
-      const root = findChartRoot();
-      if (root) renderTierStatusBar(root);
+      if (isChartViewActive() && activeEntitlement.chart_unlocked) {
+        renderFloatingPill(getBottomNavHeight());
+      }
       window.dispatchEvent(new CustomEvent("gfxc:ai-patterns-updated", { detail: Object.assign({}, res, meta || {}) }));
       return res;
     },
     async runScan(context) {
       await verifyEntitlementFromSupabase(false);
-      if (!activeEntitlement.scanner_enabled) {
-        return filterPatternsInternal([]);
-      }
+      if (!activeEntitlement.scanner_enabled) return filterPatternsInternal([]);
       if (typeof registeredAiEngine !== "function") {
         return Object.assign(filterPatternsInternal([]), { pending_ai_engine: true });
       }
@@ -732,19 +838,19 @@
       const raw = await registeredAiEngine(Object.assign({}, context || {}, cfg));
       return this.applyPatterns(raw, context);
     },
-    getActivePatterns() {
-      return activePatterns.slice();
-    },
+    getActivePatterns: () => activePatterns.slice(),
     clearPatterns() {
       activePatterns = [];
-      const root = findChartRoot();
-      if (root) renderTierStatusBar(root);
+      if (isChartViewActive() && activeEntitlement.chart_unlocked) {
+        renderFloatingPill(getBottomNavHeight());
+      }
       window.dispatchEvent(new CustomEvent("gfxc:ai-patterns-updated", { detail: filterPatternsInternal([]) }));
     }
   };
 
   window.GenzChartAccess = {
     getEntitlement: () => cloneEnt(activeEntitlement),
+    getDebug: () => ({ tier: activeEntitlement.tier, reason: lastReason, chartActive: isChartViewActive(), navH: getBottomNavHeight() }),
     refreshEntitlement: (force) => verifyEntitlementFromSupabase(Boolean(force)),
     canAccessCategory: (catId) => activeEntitlement.unlimited || activeEntitlement.allowed_categories.includes(normalizeCategoryText(catId) || catId),
     canAccessTimeframe: (tf) => activeEntitlement.unlimited || activeEntitlement.allowed_timeframes.includes(normalizeTimeframeText(tf) || tf),
@@ -752,7 +858,6 @@
     goToPaket
   };
 
-  // Sinkronkan properti chart tanpa merusak behavior News/modul lama
   const origGetPkg = window.GenzGetUserPackage;
   if (typeof origGetPkg === "function") {
     window.GenzGetUserPackage = function (profileOverride) {
@@ -761,20 +866,43 @@
     };
   }
 
-  window.addEventListener("gfxc:plan-updated", () => verifyEntitlementFromSupabase(true));
-  window.addEventListener("DOMContentLoaded", () => {
+  function startObserver() {
+    if (observer || !document.body) return;
+    observer = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        const tgt = m.target;
+        if (tgt && tgt.closest && tgt.closest("#gfxc-tier-bar, #gfxc-tier-lock-overlay, #gfxc-tier-toast")) {
+          continue;
+        }
+        if (m.type === "childList" && (m.addedNodes.length || m.removedNodes.length)) {
+          scheduleApply(120);
+          return;
+        }
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+
+  function init() {
+    if (initialized) return;
+    initialized = true;
+    startObserver();
+    applyChartGuards();
     verifyEntitlementFromSupabase(true);
-    setTimeout(applyChartGuards, 400);
-  });
-  document.addEventListener("click", (e) => {
-    if (e.target && e.target.closest("#nav-chart, [data-view='chart'], [data-tab='chart']")) {
-      setTimeout(() => verifyEntitlementFromSupabase(true), 150);
-    }
-  }, true);
-  // Cek ulang berkala tiap 60 detik jika tab Chart sedang terbuka
+    setTimeout(applyChartGuards, 350);
+    setTimeout(applyChartGuards, 900);
+  }
+
+  window.addEventListener("gfxc:plan-updated", () => verifyEntitlementFromSupabase(true));
+  window.addEventListener("resize", () => scheduleApply(100));
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+
   setInterval(() => {
-    const root = findChartRoot();
-    if (root && root.offsetParent !== null) {
+    if (isChartViewActive()) {
       verifyEntitlementFromSupabase(false);
     }
   }, 60000);
