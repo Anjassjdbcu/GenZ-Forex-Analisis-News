@@ -1,10 +1,10 @@
-/* GenZ Forex - Chart & AI Chart Pattern Scanner Tier Guard V4
- * - Zero-delay lock: html[data-gfxc-chart-locked="1"] menyembunyikan Chart via CSS
- *   sehingga candlestick tidak pernah bocor/delay saat pindah ke tab Chart.
- * - Overlay tampil & hilang instan (0ms, tanpa blur GPU berat / fade lag).
- * - goToPaket() mengirim rangkaian pointer/mouse lengkap agar liquid glass ikut pindah.
+/* GenZ Forex - Chart & AI Chart Pattern Scanner Tier Guard V5
+ * - Fix 2x klik / layar gelap kosong saat masuk ke tab Chart:
+ *   MutationObserver TIDAK lagi menimpa activeNavOverride atau menghapus overlay.
+ * - Whitelist ketat 7 tab navigasi & kelas aktif asli (tanpa scrape kelas umum).
+ * - Zero-delay lock (0ms) + liquid glass goToPaket() tetap mulus.
  * - Teks kunci terbaru, tanpa baris Status trial, tanpa pill status untuk semua akun.
- * - News, bilah Bloomberg & Chart.js tidak diubah.
+ * - News, bilah Bloomberg, Beranda, Paket & Chart.js tidak diubah.
  */
 (() => {
   "use strict";
@@ -13,22 +13,27 @@
   const DEFAULT_SB_URL = "https://hirlvprzhpdypjuzfsta.supabase.co";
   const DEFAULT_LOCK_MSG = "Chart & AI pattern scanner terkunci karna akun anda belum berlangganan paket yang aktif, Silahkan aktifkan Paket Pemula, pro ataupun eksklusif untuk membuka akses Chart & Ai pattern scanner";
 
-  const EXTRA_ACTIVE_CLASSES = ["is-active"];
-  const EXTRA_NON_CHART_VIEW_IDS = ["view-beranda", "view-news", "view-profil"];
+  const TAB_ALIAS = {
+    beranda: "beranda",
+    home: "beranda",
+    chart: "chart",
+    news: "news",
+    calendar: "calendar",
+    kalender: "calendar",
+    paket: "paket",
+    cs: "cs",
+    profil: "profil",
+    profile: "profil"
+  };
 
-  const ACTIVE_CLASSES = Array.from(new Set([
+  const ACTIVE_CLASSES = [
     "active", "is-active", "selected", "is-selected",
-    "current", "is-current", "on", "tab-active",
-    "active-tab", "nav-active", "is-open"
-  ].concat(EXTRA_ACTIVE_CLASSES)));
+    "current", "is-current", "active-tab", "nav-active", "tab-active"
+  ];
 
   const VIEW_ACTIVE_CLASSES = [
     "active", "is-active", "show", "view-active", "active-view", "is-visible", "open"
   ];
-
-  const KNOWN_TABS = new Set([
-    "beranda", "home", "chart", "news", "calendar", "paket", "cs", "profil", "profile"
-  ]);
 
   const ALL_CATEGORIES = [
     "crypto", "forex", "stock", "comoditi", "energi", "soft-comoditi",
@@ -150,8 +155,8 @@
   let guardTimer = null;
   let toastTimer = null;
   let activeNavOverride = null;
+  let navOverrideTs = 0;
   let domObserver = null;
-  const observedAttrNodes = new WeakSet();
   let autoSwitchedOnceForTier = "";
   let initialized = false;
 
@@ -267,12 +272,13 @@
       #gfxc-tier-lock-overlay {
         position: fixed; left: 0; right: 0; top: 0; bottom: 84px;
         z-index: 9000;
-        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        display: flex !important; flex-direction: column; align-items: center; justify-content: center;
         text-align: center; padding: 20px 16px;
         background: #030712;
         overflow-y: auto;
-        opacity: 1;
-        pointer-events: auto;
+        opacity: 1 !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
       }
       #gfxc-tier-lock-overlay .gfxc-lock-card {
         max-width: 340px; width: 100%; padding: 24px 18px;
@@ -320,12 +326,17 @@
     document.head.appendChild(style);
   }
 
-  // Fail-closed seketika sejak skrip dimuat agar Chart tidak pernah bocor/delay
   injectStyles();
   syncChartLockAttr();
 
+  function runMicrotask(fn) {
+    if (typeof queueMicrotask === "function") queueMicrotask(fn);
+    else Promise.resolve().then(fn);
+  }
+
   function setNavOverride(key) {
     activeNavOverride = key;
+    navOverrideTs = Date.now();
   }
 
   function getBottomNavKey(el) {
@@ -336,17 +347,13 @@
     const id = String(el.id || "").toLowerCase();
     if (id.startsWith("nav-")) {
       const k = id.slice(4);
-      if (k) return k === "home" ? "beranda" : k === "profile" ? "profil" : k;
+      if (Object.prototype.hasOwnProperty.call(TAB_ALIAS, k)) return TAB_ALIAS[k];
     }
     const dataTab = String(el.getAttribute("data-view") || el.getAttribute("data-tab") || "").toLowerCase().trim();
-    if (KNOWN_TABS.has(dataTab)) {
-      return dataTab === "home" ? "beranda" : dataTab === "profile" ? "profil" : dataTab;
-    }
+    if (Object.prototype.hasOwnProperty.call(TAB_ALIAS, dataTab)) return TAB_ALIAS[dataTab];
     if (el.classList && el.classList.contains("liquid-tab")) {
       const txt = String(el.textContent || "").toLowerCase().trim();
-      if (KNOWN_TABS.has(txt)) {
-        return txt === "home" ? "beranda" : txt === "profile" ? "profil" : txt;
-      }
+      if (Object.prototype.hasOwnProperty.call(TAB_ALIAS, txt)) return TAB_ALIAS[txt];
     }
     return "";
   }
@@ -360,7 +367,6 @@
       el.getAttribute("aria-selected") === "true" ||
       el.getAttribute("aria-current") === "page" ||
       el.getAttribute("aria-current") === "true" ||
-      el.getAttribute("aria-pressed") === "true" ||
       el.getAttribute("data-active") === "true" ||
       el.getAttribute("data-state") === "active"
     );
@@ -386,7 +392,6 @@
     );
   }
 
-  // Mengabaikan visibility/opacity agar tidak bentrok dengan aturan CSS data-gfxc-chart-locked
   function isChartSectionDisplayed(el) {
     if (!el || el.hidden || el.getAttribute("aria-hidden") === "true") return false;
     if (el.classList && (el.classList.contains("hidden") || el.classList.contains("d-none") || el.classList.contains("is-hidden"))) {
@@ -405,7 +410,7 @@
       if (bar) {
         const rect = bar.getBoundingClientRect();
         if (rect.height > 20 && rect.top > window.innerHeight * 0.4) {
-          return Math.max(56, Math.round(window.innerHeight - rect.top));
+          return Math.min(130, Math.max(56, Math.round(window.innerHeight - rect.top)));
         }
       }
     }
@@ -415,20 +420,29 @@
   function getNonChartViewElements() {
     const list = [];
     const seen = new Set();
-    const push = (el) => {
-      if (!el || seen.has(el)) return;
+    document.querySelectorAll("[id^='view-'], [data-view]").forEach((el) => {
+      if (seen.has(el)) return;
       if (el.id === "view-chart" || el.id === "gfxc-chart-workspace-root") return;
       if (el.id === "gfxc-tier-lock-overlay" || el.id === "gfxc-tier-toast") return;
       if (el.closest("#view-chart, #gfxc-chart-workspace-root")) return;
       seen.add(el);
       list.push(el);
-    };
-    EXTRA_NON_CHART_VIEW_IDS.forEach((id) => push(document.getElementById(id)));
-    document.querySelectorAll("[id^='view-'], [data-view]").forEach(push);
+    });
     return list;
   }
 
   function isChartViewActive() {
+    // Hanya lepaskan override "chart" jika aplikasi berpindah view secara programatik
+    // (tanpa klik/hashchange) setelah jeda aman 350ms
+    if (activeNavOverride === "chart" && Date.now() - navOverrideTs > 350) {
+      const viewChart = document.getElementById("view-chart");
+      if (viewChart && !isChartSectionDisplayed(viewChart)) {
+        if (getNonChartViewElements().some(isElementTrulyVisible)) {
+          activeNavOverride = null;
+        }
+      }
+    }
+
     if (activeNavOverride) {
       return activeNavOverride === "chart";
     }
@@ -438,20 +452,14 @@
     for (const tab of navTabs) {
       const key = getBottomNavKey(tab);
       if (!key) continue;
-      if (key === "chart") {
-        chartTabs.push(tab);
-      } else if (isTabActive(tab)) {
-        return false;
-      }
+      if (key === "chart") chartTabs.push(tab);
+      else if (isTabActive(tab)) return false;
     }
-    if (chartTabs.some((t) => isTabActive(t))) {
-      return true;
-    }
+    if (chartTabs.some((t) => isTabActive(t))) return true;
 
     const h = String(window.location.hash || "").toLowerCase().replace(/^#\/?/, "");
-    if (h) {
-      if (h === "chart") return true;
-      if (KNOWN_TABS.has(h)) return false;
+    if (Object.prototype.hasOwnProperty.call(TAB_ALIAS, h)) {
+      return TAB_ALIAS[h] === "chart";
     }
 
     const viewChart = document.getElementById("view-chart");
@@ -549,9 +557,7 @@
       Array.from(document.querySelectorAll("nav button, nav a, footer button, .liquid-tab"))
         .find((el) => /^paket$/i.test((el.textContent || "").trim()));
 
-    if (navBtn) {
-      dispatchRealTap(navBtn);
-    }
+    if (navBtn) dispatchRealTap(navBtn);
 
     try {
       window.scrollTo(0, 0);
@@ -735,7 +741,7 @@
 
     const msg = activeEntitlement.overlay_message || DEFAULT_LOCK_MSG;
     const sig = `${activeEntitlement.tier}|${activeEntitlement.label}|${msg}`;
-    if (ov.dataset.sig === sig) return;
+    if (ov.dataset.sig === sig && ov.querySelector(".gfxc-lock-card")) return;
     ov.dataset.sig = sig;
 
     ov.innerHTML = `
@@ -774,7 +780,6 @@
   function applyChartGuards() {
     injectStyles();
     syncChartLockAttr();
-    observeNavAndViews();
 
     if (!isChartViewActive()) {
       removeOverlaysInstant();
@@ -888,41 +893,7 @@
 
   function scheduleApply(delay) {
     clearTimeout(guardTimer);
-    guardTimer = setTimeout(applyChartGuards, delay || 80);
-  }
-
-  function observeNavAndViews() {
-    const selector = [
-      ".liquid-tab", "[id^='nav-']", "[id^='view-']", "[data-view]"
-    ].concat(EXTRA_NON_CHART_VIEW_IDS.map((id) => `#${id}`)).join(", ");
-
-    let targets = [];
-    try {
-      targets = Array.from(document.querySelectorAll(selector));
-    } catch (_) {
-      targets = Array.from(document.querySelectorAll(".liquid-tab, [id^='nav-'], [id^='view-'], [data-view]"));
-    }
-
-    for (const el of targets) {
-      if (observedAttrNodes.has(el)) continue;
-      observedAttrNodes.add(el);
-      const mo = new MutationObserver(() => {
-        const key = getBottomNavKey(el);
-        if (key && key !== "chart" && isTabActive(el)) {
-          setNavOverride(key);
-          removeOverlaysInstant();
-          return;
-        }
-        scheduleApply(20);
-      });
-      mo.observe(el, {
-        attributes: true,
-        attributeFilter: [
-          "class", "style", "hidden", "aria-selected", "aria-current",
-          "aria-pressed", "aria-hidden", "data-active", "data-state"
-        ]
-      });
-    }
+    guardTimer = setTimeout(applyChartGuards, delay || 60);
   }
 
   function startDomObserver() {
@@ -963,8 +934,9 @@
       if (key) {
         setNavOverride(key);
         if (key === "chart") {
-          // Sinkron 0ms tanpa setTimeout agar overlay muncul di frame yang sama
           applyChartGuards();
+          runMicrotask(applyChartGuards);
+          setTimeout(applyChartGuards, 50);
           verifyEntitlementFromSupabase(true);
         } else {
           removeOverlaysInstant();
@@ -1023,6 +995,7 @@
       reason: lastReason,
       chartLockedAttr: document.documentElement.getAttribute("data-gfxc-chart-locked"),
       chartActive: isChartViewActive(),
+      hasOverlay: Boolean(document.getElementById("gfxc-tier-lock-overlay")),
       navOverride: activeNavOverride,
       navH: getBottomNavHeight()
     }),
@@ -1045,14 +1018,18 @@
     if (initialized) return;
     initialized = true;
     startDomObserver();
-    observeNavAndViews();
     applyChartGuards();
     verifyEntitlementFromSupabase(true);
   }
 
   window.addEventListener("gfxc:plan-updated", () => verifyEntitlementFromSupabase(true));
   window.addEventListener("hashchange", () => {
-    activeNavOverride = null;
+    const h = String(window.location.hash || "").toLowerCase().replace(/^#\/?/, "");
+    if (Object.prototype.hasOwnProperty.call(TAB_ALIAS, h)) {
+      setNavOverride(TAB_ALIAS[h]);
+    } else {
+      activeNavOverride = null;
+    }
     applyChartGuards();
   });
   window.addEventListener("popstate", () => {
