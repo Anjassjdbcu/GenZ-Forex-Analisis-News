@@ -1,0 +1,222 @@
+{
+  "schema_version": "1.0.0",
+  "updated_at_utc": "2026-12-17T12:51:39Z",
+  "all_categories": [
+    "crypto",
+    "forex",
+    "stock",
+    "comoditi",
+    "energi",
+    "soft-comoditi",
+    "stock-intl",
+    "etfs",
+    "indices",
+    "alt-meme",
+    "currency-index"
+  ],
+  "all_timeframes": [
+    "M1",
+    "M5",
+    "M15",
+    "M30",
+    "H1",
+    "H4",
+    "D1"
+  ],
+  "all_ai_patterns": [
+    "FVG",
+    "SNR",
+    "SND",
+    "+OB",
+    "-OB",
+    "RBS",
+    "SBR",
+    "BOS",
+    "CHoCH"
+  ],
+  "tiers": {
+    "unsubscribed": {
+      "tier": "unsubscribed",
+      "label": "BELUM BERLANGGANAN • TERKUNCI",
+      "chart_unlocked": false,
+      "unlimited": false,
+      "allowed_categories": [],
+      "max_pairs_per_category": 0,
+      "allowed_timeframes": [],
+      "scanner_enabled": false,
+      "scanner_mode": "locked",
+      "allowed_patterns": [],
+      "overlay_message": "Chart & AI Chart Pattern Scanner terkunci untuk akun yang belum berlangganan. Pilih paket Pemula, Pro, atau Eksklusif untuk membuka akses.",
+      "locked_patterns": [
+        "FVG",
+        "SNR",
+        "SND",
+        "+OB",
+        "-OB",
+        "RBS",
+        "SBR",
+        "BOS",
+        "CHoCH"
+      ]
+    },
+    "pemula": {
+      "tier": "pemula",
+      "label": "PAKET PEMULA • KOMODITI 1 PAIR",
+      "chart_unlocked": true,
+      "unlimited": false,
+      "allowed_categories": [
+        "comoditi"
+      ],
+      "max_pairs_per_category": 1,
+      "allowed_timeframes": [
+        "M1",
+        "M5",
+        "M15",
+        "M30",
+        "H1",
+        "H4",
+        "D1"
+      ],
+      "scanner_enabled": false,
+      "scanner_mode": "locked",
+      "allowed_patterns": [],
+      "overlay_message": "AI Chart Pattern Scanner terkunci di paket Pemula. Upgrade ke Pro untuk membuka SNR & SND.",
+      "locked_patterns": [
+        "FVG",
+        "SNR",
+        "SND",
+        "+OB",
+        "-OB",
+        "RBS",
+        "SBR",
+        "BOS",
+        "CHoCH"
+      ]
+    },
+    "pro": {
+      "tier": "pro",
+      "label": "PAKET PRO • AI SCANNER SNR & SND",
+      "chart_unlocked": true,
+      "unlimited": false,
+      "allowed_categories": [
+        "comoditi",
+        "forex",
+        "crypto"
+      ],
+      "max_pairs_per_category": null,
+      "allowed_timeframes": [
+        "M1",
+        "M5",
+        "M15",
+        "M30",
+        "H1",
+        "H4",
+        "D1"
+      ],
+      "scanner_enabled": true,
+      "scanner_mode": "standard",
+      "allowed_patterns": [
+        "SNR",
+        "SND"
+      ],
+      "overlay_message": "Upgrade ke Eksklusif untuk membuka FVG, +OB, -OB, RBS, SBR, BOS & CHoCH serta semua 11 slot pair.",
+      "locked_patterns": [
+        "FVG",
+        "+OB",
+        "-OB",
+        "RBS",
+        "SBR",
+        "BOS",
+        "CHoCH"
+      ]
+    },
+    "eksklusif": {
+      "tier": "eksklusif",
+      "label": "PAKET EKSKLUSIF • ALL PAIR & 9 POLA AI",
+      "chart_unlocked": true,
+      "unlimited": false,
+      "allowed_categories": [
+        "crypto",
+        "forex",
+        "stock",
+        "comoditi",
+        "energi",
+        "soft-comoditi",
+        "stock-intl",
+        "etfs",
+        "indices",
+        "alt-meme",
+        "currency-index"
+      ],
+      "max_pairs_per_category": null,
+      "allowed_timeframes": [
+        "M1",
+        "M5",
+        "M15",
+        "M30",
+        "H1",
+        "H4",
+        "D1"
+      ],
+      "scanner_enabled": true,
+      "scanner_mode": "fast",
+      "allowed_patterns": [
+        "FVG",
+        "SNR",
+        "SND",
+        "+OB",
+        "-OB",
+        "RBS",
+        "SBR",
+        "BOS",
+        "CHoCH"
+      ],
+      "overlay_message": "",
+      "locked_patterns": []
+    },
+    "developer": {
+      "tier": "developer",
+      "label": "DEVELOPER • UNLIMITED",
+      "chart_unlocked": true,
+      "unlimited": true,
+      "allowed_categories": [
+        "crypto",
+        "forex",
+        "stock",
+        "comoditi",
+        "energi",
+        "soft-comoditi",
+        "stock-intl",
+        "etfs",
+        "indices",
+        "alt-meme",
+        "currency-index"
+      ],
+      "max_pairs_per_category": null,
+      "allowed_timeframes": [
+        "M1",
+        "M5",
+        "M15",
+        "M30",
+        "H1",
+        "H4",
+        "D1"
+      ],
+      "scanner_enabled": true,
+      "scanner_mode": "unlimited",
+      "allowed_patterns": [
+        "FVG",
+        "SNR",
+        "SND",
+        "+OB",
+        "-OB",
+        "RBS",
+        "SBR",
+        "BOS",
+        "CHoCH"
+      ],
+      "overlay_message": "",
+      "locked_patterns": []
+    }
+  }
+}

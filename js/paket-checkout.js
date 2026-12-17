@@ -309,6 +309,7 @@
       setStatus("success", data.message || `Paket ${activePlan.name} berhasil diaktifkan!`);
       try {
         localStorage.setItem("gf_active_plan", activePlan.id);
+        window.dispatchEvent(new CustomEvent("gfxc:plan-updated", { detail: { plan: activePlan.id } }));
       } catch (_) {}
       window.dispatchEvent(new CustomEvent("gf:plan-activated", { detail: { planId: activePlan.id } }));
     } catch (_) {
