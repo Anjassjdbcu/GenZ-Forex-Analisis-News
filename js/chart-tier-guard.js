@@ -1,7 +1,9 @@
-/* GenZ Forex - Chart & AI Chart Pattern Scanner Tier Guard V3
- * - Perpindahan tab Paket/News/Beranda/Calendar/CS/Profil menutup overlay seketika & mulus.
- * - Deteksi tab aktif & view aktif lengkap (class, aria, data-*, viewport, elementFromPoint).
- * - Teks kunci terbaru, tanpa baris Status trial, dan tanpa pill status untuk semua akun.
+/* GenZ Forex - Chart & AI Chart Pattern Scanner Tier Guard V4
+ * - Zero-delay lock: html[data-gfxc-chart-locked="1"] menyembunyikan Chart via CSS
+ *   sehingga candlestick tidak pernah bocor/delay saat pindah ke tab Chart.
+ * - Overlay tampil & hilang instan (0ms, tanpa blur GPU berat / fade lag).
+ * - goToPaket() mengirim rangkaian pointer/mouse lengkap agar liquid glass ikut pindah.
+ * - Teks kunci terbaru, tanpa baris Status trial, tanpa pill status untuk semua akun.
  * - News, bilah Bloomberg & Chart.js tidak diubah.
  */
 (() => {
@@ -147,10 +149,7 @@
   let registeredAiEngine = null;
   let guardTimer = null;
   let toastTimer = null;
-  let leaveTimer = null;
-  let isLeaving = false;
   let activeNavOverride = null;
-  let overrideTs = 0;
   let domObserver = null;
   const observedAttrNodes = new WeakSet();
   let autoSwitchedOnceForTier = "";
@@ -163,6 +162,16 @@
       allowed_patterns: Array.isArray(e.allowed_patterns) ? e.allowed_patterns.slice() : [],
       locked_patterns: Array.isArray(e.locked_patterns) ? e.locked_patterns.slice() : []
     });
+  }
+
+  function syncChartLockAttr() {
+    const root = document.documentElement;
+    if (!root) return;
+    if (activeEntitlement.chart_unlocked) {
+      root.removeAttribute("data-gfxc-chart-locked");
+    } else {
+      root.setAttribute("data-gfxc-chart-locked", "1");
+    }
   }
 
   function escHtml(v) {
@@ -239,6 +248,13 @@
     const style = document.createElement("style");
     style.id = "gfxc-tier-guard-styles";
     style.textContent = `
+      html[data-gfxc-chart-locked="1"] #view-chart,
+      html[data-gfxc-chart-locked="1"] #gfxc-chart-workspace-root,
+      html[data-gfxc-chart-locked="1"] [aria-label="AI Chart Pattern Scanner"] {
+        opacity: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+      }
       [data-gfxc-locked="1"] {
         opacity: 0.4 !important;
         filter: grayscale(0.75) !important;
@@ -253,27 +269,14 @@
         z-index: 9000;
         display: flex; flex-direction: column; align-items: center; justify-content: center;
         text-align: center; padding: 20px 16px;
-        background: rgba(2, 6, 23, 0.92);
-        backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+        background: #030712;
         overflow-y: auto;
         opacity: 1;
-        transform: translateY(0) scale(1);
-        transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
         pointer-events: auto;
-        will-change: opacity, transform;
-      }
-      #gfxc-tier-lock-overlay.is-entering {
-        opacity: 0;
-        transform: translateY(8px) scale(0.985);
-      }
-      #gfxc-tier-lock-overlay.is-leaving {
-        opacity: 0 !important;
-        transform: translateY(8px) scale(0.985) !important;
-        pointer-events: none !important;
       }
       #gfxc-tier-lock-overlay .gfxc-lock-card {
         max-width: 340px; width: 100%; padding: 24px 18px;
-        border-radius: 18px; background: rgba(15, 23, 42, 0.98);
+        border-radius: 18px; background: #0f172a;
         border: 1px solid rgba(251, 113, 133, 0.45);
         box-shadow: 0 20px 44px rgba(0, 0, 0, 0.65);
       }
@@ -317,9 +320,12 @@
     document.head.appendChild(style);
   }
 
+  // Fail-closed seketika sejak skrip dimuat agar Chart tidak pernah bocor/delay
+  injectStyles();
+  syncChartLockAttr();
+
   function setNavOverride(key) {
     activeNavOverride = key;
-    overrideTs = Date.now();
   }
 
   function getBottomNavKey(el) {
@@ -380,6 +386,18 @@
     );
   }
 
+  // Mengabaikan visibility/opacity agar tidak bentrok dengan aturan CSS data-gfxc-chart-locked
+  function isChartSectionDisplayed(el) {
+    if (!el || el.hidden || el.getAttribute("aria-hidden") === "true") return false;
+    if (el.classList && (el.classList.contains("hidden") || el.classList.contains("d-none") || el.classList.contains("is-hidden"))) {
+      return false;
+    }
+    const cs = window.getComputedStyle(el);
+    if (cs.display === "none") return false;
+    const rect = el.getBoundingClientRect();
+    return rect.height > 60 && rect.width > 60;
+  }
+
   function getBottomNavHeight() {
     const navChart = document.getElementById("nav-chart") || document.getElementById("nav-paket");
     if (navChart) {
@@ -411,12 +429,10 @@
   }
 
   function isChartViewActive() {
-    // 1. Jika pengguna baru klik tab selain Chart (mis. Paket), langsung nonaktifkan overlay
     if (activeNavOverride) {
       return activeNavOverride === "chart";
     }
 
-    // 2. Cek semua tab navigasi bawah (prioritaskan tab non-Chart agar state lama tidak nyangkut)
     const navTabs = Array.from(document.querySelectorAll(".liquid-tab, [id^='nav-']"));
     const chartTabs = [];
     for (const tab of navTabs) {
@@ -432,60 +448,30 @@
       return true;
     }
 
-    // 3. Cek hash URL jika dipakai
     const h = String(window.location.hash || "").toLowerCase().replace(/^#\/?/, "");
     if (h) {
       if (h === "chart") return true;
       if (KNOWN_TABS.has(h)) return false;
     }
 
-    // 4. Cek visibilitas & penumpukan view section asli
     const viewChart = document.getElementById("view-chart");
-    const chartVisible = viewChart ? isElementTrulyVisible(viewChart) : false;
+    const chartDisplayed = viewChart ? isChartSectionDisplayed(viewChart) : false;
     const nonChartVisible = getNonChartViewElements().filter(isElementTrulyVisible);
 
     if (nonChartVisible.length > 0) {
-      if (!chartVisible) return false;
+      if (!chartDisplayed) return false;
       const chartHasViewCls = VIEW_ACTIVE_CLASSES.some((c) => viewChart.classList.contains(c));
       const otherHasViewCls = nonChartVisible.some((el) => VIEW_ACTIVE_CLASSES.some((c) => el.classList.contains(c)));
       if (otherHasViewCls && !chartHasViewCls) return false;
       if (chartHasViewCls && !otherHasViewCls) return true;
-
-      // Uji elemen yang benar-benar tampil di tengah layar
-      const ov = document.getElementById("gfxc-tier-lock-overlay");
-      const prevPE = ov ? ov.style.pointerEvents : "";
-      const prevVis = ov ? ov.style.visibility : "";
-      if (ov) {
-        ov.style.pointerEvents = "none";
-        ov.style.visibility = "hidden";
-      }
-      let topEl = null;
-      try {
-        topEl = document.elementFromPoint(
-          Math.round(window.innerWidth / 2),
-          Math.round(window.innerHeight * 0.45)
-        );
-      } finally {
-        if (ov) {
-          ov.style.pointerEvents = prevPE;
-          ov.style.visibility = prevVis;
-        }
-      }
-      if (topEl) {
-        if (nonChartVisible.some((v) => v === topEl || v.contains(topEl))) return false;
-        if (viewChart && (viewChart === topEl || viewChart.contains(topEl))) return true;
-      }
       return false;
     }
 
-    if (chartVisible) return true;
-
-    // 5. Fallback workspace hanya jika #view-chart memang tidak ada di DOM
+    if (chartDisplayed) return true;
     if (!viewChart) {
       const wsEl = document.getElementById("gfxc-chart-workspace-root");
-      if (wsEl && isElementTrulyVisible(wsEl)) return true;
+      if (wsEl && isChartSectionDisplayed(wsEl)) return true;
     }
-
     return false;
   }
 
@@ -524,36 +510,36 @@
   }
 
   function removeOverlaysInstant() {
-    clearTimeout(leaveTimer);
-    isLeaving = false;
     const ov = document.getElementById("gfxc-tier-lock-overlay");
     if (ov) ov.remove();
     const bar = document.getElementById("gfxc-tier-bar");
     if (bar) bar.remove();
   }
 
-  function hideOverlaysSmooth() {
-    const bar = document.getElementById("gfxc-tier-bar");
-    if (bar) bar.remove();
-    const ov = document.getElementById("gfxc-tier-lock-overlay");
-    if (!ov) {
-      isLeaving = false;
-      return;
-    }
-    if (isLeaving) return;
-    isLeaving = true;
-    ov.classList.remove("is-entering");
-    ov.classList.add("is-leaving");
-    clearTimeout(leaveTimer);
-    leaveTimer = setTimeout(() => {
-      if (isLeaving && ov.parentNode) ov.remove();
-      isLeaving = false;
-    }, 190);
+  function dispatchRealTap(el) {
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const cx = Math.round(rect.left + rect.width / 2);
+    const cy = Math.round(rect.top + rect.height / 2);
+    const base = { bubbles: true, cancelable: true, view: window, clientX: cx, clientY: cy, button: 0 };
+    try {
+      if (typeof PointerEvent === "function") {
+        el.dispatchEvent(new PointerEvent("pointerdown", Object.assign({ pointerId: 1, pointerType: "touch", isPrimary: true }, base)));
+      }
+    } catch (_) {}
+    try { el.dispatchEvent(new MouseEvent("mousedown", base)); } catch (_) {}
+    try {
+      if (typeof PointerEvent === "function") {
+        el.dispatchEvent(new PointerEvent("pointerup", Object.assign({ pointerId: 1, pointerType: "touch", isPrimary: true }, base)));
+      }
+    } catch (_) {}
+    try { el.dispatchEvent(new MouseEvent("mouseup", base)); } catch (_) {}
+    try { el.click(); } catch (_) {}
   }
 
   function goToPaket() {
     setNavOverride("paket");
-    hideOverlaysSmooth();
+    removeOverlaysInstant();
     const toast = document.getElementById("gfxc-tier-toast");
     if (toast) toast.remove();
 
@@ -564,19 +550,16 @@
         .find((el) => /^paket$/i.test((el.textContent || "").trim()));
 
     if (navBtn) {
-      navBtn.click();
+      dispatchRealTap(navBtn);
     }
 
-    setTimeout(() => {
-      try {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        const vp = document.getElementById("view-paket") || document.querySelector("[data-view='paket']");
-        if (vp && vp.scrollTop > 0) vp.scrollTop = 0;
-        const mainEl = document.querySelector("main");
-        if (mainEl && mainEl.scrollTop > 0) mainEl.scrollTop = 0;
-      } catch (_) {}
-      if (!isChartViewActive()) hideOverlaysSmooth();
-    }, 60);
+    try {
+      window.scrollTo(0, 0);
+      const vp = document.getElementById("view-paket") || document.querySelector("[data-view='paket']");
+      if (vp && vp.scrollTop > 0) vp.scrollTop = 0;
+      const mainEl = document.querySelector("main");
+      if (mainEl && mainEl.scrollTop > 0) mainEl.scrollTop = 0;
+    } catch (_) {}
   }
 
   function findSupabaseContext() {
@@ -673,6 +656,7 @@
         lastVerifyTs = Date.now();
         activeEntitlement = getEntitlementByTier("unsubscribed");
         activePatterns = [];
+        syncChartLockAttr();
         applyChartGuards();
         return activeEntitlement;
       }
@@ -685,6 +669,7 @@
         lastReason = "dev_email";
         lastVerifyTs = Date.now();
         activeEntitlement = getEntitlementByTier("developer");
+        syncChartLockAttr();
         applyChartGuards();
         return activeEntitlement;
       }
@@ -727,6 +712,7 @@
       lastVerifyTs = Date.now();
       activeEntitlement = getEntitlementByTier(resolvedTier);
       activePatterns = filterPatternsInternal(activePatterns).patterns;
+      syncChartLockAttr();
       applyChartGuards();
       return activeEntitlement;
     })();
@@ -739,24 +725,11 @@
   }
 
   function renderFullLockOverlay(navH) {
-    clearTimeout(leaveTimer);
-    isLeaving = false;
-
     let ov = document.getElementById("gfxc-tier-lock-overlay");
     if (!ov) {
       ov = document.createElement("div");
       ov.id = "gfxc-tier-lock-overlay";
-      ov.className = "is-entering";
       document.body.appendChild(ov);
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          if (!isLeaving && ov.parentNode) ov.classList.remove("is-entering");
-        });
-      });
-    } else {
-      ov.classList.remove("is-leaving");
-      ov.style.pointerEvents = "";
-      ov.style.visibility = "";
     }
     ov.style.bottom = navH + "px";
 
@@ -800,10 +773,11 @@
 
   function applyChartGuards() {
     injectStyles();
+    syncChartLockAttr();
     observeNavAndViews();
 
     if (!isChartViewActive()) {
-      hideOverlaysSmooth();
+      removeOverlaysInstant();
       return;
     }
 
@@ -817,7 +791,7 @@
       return;
     }
 
-    hideOverlaysSmooth();
+    removeOverlaysInstant();
     renderFloatingPill();
 
     if (activeEntitlement.unlimited || activeEntitlement.tier === "developer") {
@@ -880,7 +854,7 @@
 
     if (activeCatIsLocked && firstAllowedCatBtn && autoSwitchedOnceForTier !== activeEntitlement.tier) {
       autoSwitchedOnceForTier = activeEntitlement.tier;
-      setTimeout(() => { try { firstAllowedCatBtn.click(); } catch (_) {} }, 80);
+      setTimeout(() => { try { firstAllowedCatBtn.click(); } catch (_) {} }, 60);
     }
   }
 
@@ -914,7 +888,7 @@
 
   function scheduleApply(delay) {
     clearTimeout(guardTimer);
-    guardTimer = setTimeout(applyChartGuards, delay || 100);
+    guardTimer = setTimeout(applyChartGuards, delay || 80);
   }
 
   function observeNavAndViews() {
@@ -934,20 +908,12 @@
       observedAttrNodes.add(el);
       const mo = new MutationObserver(() => {
         const key = getBottomNavKey(el);
-        if (key && isTabActive(el)) {
-          if (key === "chart") {
-            if (activeNavOverride && activeNavOverride !== "chart" && Date.now() - overrideTs > 350) {
-              setNavOverride("chart");
-            }
-          } else {
-            if (activeNavOverride !== key) {
-              setNavOverride(key);
-            }
-            hideOverlaysSmooth();
-            return;
-          }
+        if (key && key !== "chart" && isTabActive(el)) {
+          setNavOverride(key);
+          removeOverlaysInstant();
+          return;
         }
-        scheduleApply(40);
+        scheduleApply(20);
       });
       mo.observe(el, {
         attributes: true,
@@ -968,7 +934,7 @@
           continue;
         }
         if (m.type === "childList" && (m.addedNodes.length || m.removedNodes.length)) {
-          scheduleApply(120);
+          scheduleApply(60);
           return;
         }
       }
@@ -995,15 +961,13 @@
     if (navEl) {
       const key = getBottomNavKey(navEl);
       if (key) {
+        setNavOverride(key);
         if (key === "chart") {
-          setNavOverride("chart");
-          setTimeout(() => {
-            applyChartGuards();
-            verifyEntitlementFromSupabase(true);
-          }, 30);
+          // Sinkron 0ms tanpa setTimeout agar overlay muncul di frame yang sama
+          applyChartGuards();
+          verifyEntitlementFromSupabase(true);
         } else {
-          setNavOverride(key);
-          hideOverlaysSmooth();
+          removeOverlaysInstant();
           const toast = document.getElementById("gfxc-tier-toast");
           if (toast) toast.remove();
         }
@@ -1057,9 +1021,9 @@
     getDebug: () => ({
       tier: activeEntitlement.tier,
       reason: lastReason,
+      chartLockedAttr: document.documentElement.getAttribute("data-gfxc-chart-locked"),
       chartActive: isChartViewActive(),
       navOverride: activeNavOverride,
-      isLeaving,
       navH: getBottomNavHeight()
     }),
     refreshEntitlement: (force) => verifyEntitlementFromSupabase(Boolean(force)),
@@ -1084,20 +1048,18 @@
     observeNavAndViews();
     applyChartGuards();
     verifyEntitlementFromSupabase(true);
-    setTimeout(applyChartGuards, 350);
-    setTimeout(applyChartGuards, 900);
   }
 
   window.addEventListener("gfxc:plan-updated", () => verifyEntitlementFromSupabase(true));
   window.addEventListener("hashchange", () => {
     activeNavOverride = null;
-    scheduleApply(30);
+    applyChartGuards();
   });
   window.addEventListener("popstate", () => {
     activeNavOverride = null;
-    scheduleApply(30);
+    applyChartGuards();
   });
-  window.addEventListener("resize", () => scheduleApply(100));
+  window.addEventListener("resize", () => scheduleApply(60));
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);
