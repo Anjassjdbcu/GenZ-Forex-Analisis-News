@@ -586,6 +586,8 @@ const ALL_12_FEED_LABELS = [
       .gfxc-dir-verdict { font-size: 11.5px; font-weight: 800; }
       .gfxc-dir-good .gfxc-dir-verdict { color: #34d399; }
       .gfxc-dir-bad .gfxc-dir-verdict { color: #f87171; }
+.gfxc-dir-neutral { background: #000000; border-color: rgba(255, 255, 255, 0.22); }
+.gfxc-dir-neutral .gfxc-dir-verdict { color: #e2e8f0; }
       .gfxc-dir-reason { font-size: 10.5px; line-height: 1.42; opacity: 0.9; }
       .gfxc-major-events-box {
         background: rgba(15, 23, 42, 0.42);
@@ -2053,10 +2055,20 @@ Balas HANYA JSON valid persis seperti struktur ini:
     }
   }
 
-  function getDirClass(dir) {
-    if (/BULLISH|GOOD/i.test(dir || "")) return "gfxc-dir-good";
-    if (/BEARISH|BAD/i.test(dir || "")) return "gfxc-dir-bad";
-    return "";
+  function getDirClass(dir, verdict) {
+    const classify = (raw) => {
+      const s = String(raw || "").trim();
+      if (!s) return "";
+      const hasGood = /\b(GOOD\s+FOR|MENGUAT|BULLISH)\b/i.test(s);
+      const hasBad = /\b(BAD\s+FOR|MELEMAH|BEARISH|TURUN)\b/i.test(s);
+      if (hasGood && !hasBad) return "gfxc-dir-good";
+      if (hasBad && !hasGood) return "gfxc-dir-bad";
+      if (/\b(NETRAL|NEUTRAL|MIXED|SIDEWAYS|MENYUSUN)\b/i.test(s)) return "gfxc-dir-neutral";
+      if (/\bGOOD\b/i.test(s) && !/\bBAD\b/i.test(s)) return "gfxc-dir-good";
+      if (/\bBAD\b/i.test(s) && !/\bGOOD\b/i.test(s)) return "gfxc-dir-bad";
+      return "";
+    };
+    return classify(verdict) || classify(dir) || "gfxc-dir-neutral";
   }
 
   function getPillClass(txt) {
@@ -2221,12 +2233,12 @@ Balas HANYA JSON valid persis seperti struktur ini:
         </div>
 
         <div class="gfxc-direction-grid">
-          <div class="gfxc-dir-card ${getDirClass(state.masterSlide.usdDirection)}">
+          <div class="gfxc-dir-card ${getDirClass(state.masterSlide.usdDirection, state.masterSlide.usdVerdict)}">
             <div class="gfxc-dir-asset">ARAH DOLAR AS (USD / DXY)</div>
             <div class="gfxc-dir-verdict">${escapeHtml(state.masterSlide.usdVerdict)}</div>
             <div class="gfxc-dir-reason">${formatRichText(state.masterSlide.usdReason)}</div>
           </div>
-          <div class="gfxc-dir-card ${getDirClass(state.masterSlide.goldDirection)}">
+          <div class="gfxc-dir-card ${getDirClass(state.masterSlide.goldDirection, state.masterSlide.goldVerdict)}">
             <div class="gfxc-dir-asset">ARAH EMAS (XAU/USD)</div>
             <div class="gfxc-dir-verdict">${escapeHtml(state.masterSlide.goldVerdict)}</div>
             <div class="gfxc-dir-reason">${formatRichText(state.masterSlide.goldReason)}</div>
