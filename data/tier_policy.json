@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "updated_at_utc": "2026-12-17T12:51:39Z",
+  "updated_at_utc": "2026-12-17T13:24:34Z",
   "all_categories": [
     "crypto",
     "forex",
@@ -46,7 +46,7 @@
       "scanner_enabled": false,
       "scanner_mode": "locked",
       "allowed_patterns": [],
-      "overlay_message": "Chart & AI Chart Pattern Scanner terkunci untuk akun yang belum berlangganan. Pilih paket Pemula, Pro, atau Eksklusif untuk membuka akses.",
+      "overlay_message": "Chart & AI pattern scanner terkunci karna akun anda belum berlangganan paket yang aktif, Silahkan aktifkan Paket Pemula, pro ataupun eksklusif untuk membuka akses Chart & Ai pattern scanner",
       "locked_patterns": [
         "FVG",
         "SNR",

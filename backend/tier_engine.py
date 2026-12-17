@@ -87,10 +87,7 @@ TIER_POLICIES: dict[str, dict[str, Any]] = {
         "scanner_enabled": False,
         "scanner_mode": "locked",
         "allowed_patterns": [],
-        "overlay_message": (
-            "Chart & AI Chart Pattern Scanner terkunci untuk akun yang belum berlangganan. "
-            "Pilih paket Pemula, Pro, atau Eksklusif untuk membuka akses."
-        ),
+        "overlay_message": "Chart & AI pattern scanner terkunci karna akun anda belum berlangganan paket yang aktif, Silahkan aktifkan Paket Pemula, pro ataupun eksklusif untuk membuka akses Chart & Ai pattern scanner",
     },
     "pemula": {
         "tier": "pemula",

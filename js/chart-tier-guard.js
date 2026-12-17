@@ -59,7 +59,7 @@
       scanner_mode: "locked",
       allowed_patterns: [],
       locked_patterns: ALL_AI_PATTERNS.slice(),
-      overlay_message: "Chart & AI Chart Pattern Scanner terkunci untuk akun yang belum berlangganan. Pilih paket Pemula, Pro, atau Eksklusif untuk membuka akses."
+      overlay_message: "Chart & AI pattern scanner terkunci karna akun anda belum berlangganan paket yang aktif, Silahkan aktifkan Paket Pemula, pro ataupun eksklusif untuk membuka akses Chart & Ai pattern scanner"
     },
     pemula: {
       tier: "pemula",
@@ -217,46 +217,7 @@
     const style = document.createElement("style");
     style.id = "gfxc-tier-guard-styles";
     style.textContent = `
-      #gfxc-tier-bar {
-        position: fixed; left: 8px; z-index: 9001;
-        max-width: calc(100vw - 74px);
-        display: flex; flex-direction: column; gap: 6px;
-        pointer-events: auto;
-        font-family: inherit;
-      }
-      .gfxc-tier-toggle {
-        display: inline-flex; align-items: center; gap: 6px;
-        width: fit-content; max-width: 100%;
-        padding: 4px 10px; border-radius: 999px;
-        background: rgba(15, 23, 42, 0.92);
-        border: 1px solid rgba(52, 211, 153, 0.5);
-        color: #6ee7b7; font-size: 10px; font-weight: 800;
-        letter-spacing: 0.3px; cursor: pointer;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
-        backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-      }
-      #gfxc-tier-bar.is-dev .gfxc-tier-toggle {
-        border-color: rgba(56, 189, 248, 0.65); color: #38bdf8;
-      }
-      #gfxc-tier-bar.is-pemula .gfxc-tier-toggle {
-        border-color: rgba(251, 191, 36, 0.55); color: #fde68a;
-      }
-      .gfxc-pattern-drawer {
-        display: flex; flex-wrap: wrap; gap: 4px;
-        padding: 7px 9px; border-radius: 12px;
-        background: rgba(2, 6, 23, 0.94);
-        border: 1px solid rgba(52, 211, 153, 0.35);
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
-      }
-      .gfxc-pat-chip {
-        font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
-        border: 1px solid rgba(52, 211, 153, 0.45); color: #6ee7b7;
-        background: rgba(6, 78, 59, 0.5);
-      }
-      .gfxc-pat-chip.is-locked {
-        border-color: rgba(148, 163, 184, 0.3); color: #94a3b8;
-        background: rgba(30, 41, 59, 0.78); opacity: 0.8;
-      }
+
       [data-gfxc-locked="1"] {
         opacity: 0.4 !important;
         filter: grayscale(0.75) !important;
@@ -293,9 +254,7 @@
       #gfxc-tier-lock-overlay p {
         margin: 0 0 14px; font-size: 12.5px; line-height: 1.5; color: #cbd5e1;
       }
-      .gfxc-lock-meta {
-        font-size: 10.5px; color: #94a3b8; margin-bottom: 14px;
-      }
+
       .gfxc-lock-cta {
         display: inline-flex; align-items: center; justify-content: center;
         border: none; cursor: pointer; font-weight: 800; font-size: 13px;
@@ -604,8 +563,7 @@
         <span class="gfxc-lock-badge">${escHtml(activeEntitlement.label)}</span>
         <div style="font-size:32px;line-height:1;">🔒</div>
         <h3>Chart & AI Scanner Terkunci</h3>
-        <p>${escHtml(activeEntitlement.overlay_message || "Pilih paket Pemula, Pro, atau Eksklusif untuk membuka akses.")}</p>
-        <div class="gfxc-lock-meta">${escHtml(statusText)}</div>
+        <p>${escHtml(activeEntitlement.overlay_message || "Chart & AI pattern scanner terkunci karna akun anda belum berlangganan paket yang aktif, Silahkan aktifkan Paket Pemula, pro ataupun eksklusif untuk membuka akses Chart & Ai pattern scanner")}</p>
         <button type="button" class="gfxc-lock-cta" id="gfxc-lock-go-paket">Pilih Paket Langganan</button>
       </div>
     `;
@@ -613,42 +571,9 @@
     if (btn) btn.onclick = goToPaket;
   }
 
-  function renderFloatingPill(navH) {
-    let bar = document.getElementById("gfxc-tier-bar");
-    if (!bar) {
-      bar = document.createElement("div");
-      bar.id = "gfxc-tier-bar";
-      document.body.appendChild(bar);
-    }
-    bar.style.bottom = (navH + 26) + "px";
-    bar.classList.toggle("is-dev", activeEntitlement.tier === "developer");
-    bar.classList.toggle("is-pemula", activeEntitlement.tier === "pemula");
-
-    const allowedSet = new Set(activeEntitlement.allowed_patterns);
-    const patKey = activePatterns.map((p) => p.type).join(",");
-    const sig = `${activeEntitlement.tier}|${pillExpanded ? 1 : 0}|${patKey}`;
-    if (bar.dataset.sig === sig) return;
-    bar.dataset.sig = sig;
-
-    const arrow = pillExpanded ? "▾" : "▸";
-    const countOk = activeEntitlement.scanner_enabled ? activeEntitlement.allowed_patterns.length : 0;
-    const chipsHtml = pillExpanded
-      ? `<div class="gfxc-pattern-drawer">${ALL_AI_PATTERNS.map((pat) => {
-          const ok = activeEntitlement.scanner_enabled && allowedSet.has(pat);
-          const cnt = ok ? activePatterns.filter((p) => p.type === pat).length : 0;
-          return `<span class="gfxc-pat-chip ${ok ? "" : "is-locked"}">${ok ? "" : "🔒 "}${escHtml(pat)}${cnt ? " (" + cnt + ")" : ""}</span>`;
-        }).join("")}</div>`
-      : "";
-
-    bar.innerHTML = `${chipsHtml}<button type="button" class="gfxc-tier-toggle" id="gfxc-tier-toggle-btn">${escHtml(activeEntitlement.label)} • ${countOk}/9 Pola ${arrow}</button>`;
-    const tBtn = bar.querySelector("#gfxc-tier-toggle-btn");
-    if (tBtn) {
-      tBtn.onclick = (e) => {
-        e.stopPropagation();
-        pillExpanded = !pillExpanded;
-        renderFloatingPill(getBottomNavHeight());
-      };
-    }
+  function renderFloatingPill() {
+    const bar = document.getElementById("gfxc-tier-bar");
+    if (bar) bar.remove();
   }
 
   function clearLocks(containers) {
@@ -680,7 +605,7 @@
 
     const ov = document.getElementById("gfxc-tier-lock-overlay");
     if (ov) ov.remove();
-    renderFloatingPill(navH);
+    renderFloatingPill();
 
     if (activeEntitlement.unlimited || activeEntitlement.tier === "developer") {
       return;
@@ -822,9 +747,6 @@
     applyPatterns(rawPatterns, meta) {
       const res = filterPatternsInternal(rawPatterns);
       activePatterns = res.patterns;
-      if (isChartViewActive() && activeEntitlement.chart_unlocked) {
-        renderFloatingPill(getBottomNavHeight());
-      }
       window.dispatchEvent(new CustomEvent("gfxc:ai-patterns-updated", { detail: Object.assign({}, res, meta || {}) }));
       return res;
     },
@@ -841,9 +763,6 @@
     getActivePatterns: () => activePatterns.slice(),
     clearPatterns() {
       activePatterns = [];
-      if (isChartViewActive() && activeEntitlement.chart_unlocked) {
-        renderFloatingPill(getBottomNavHeight());
-      }
       window.dispatchEvent(new CustomEvent("gfxc:ai-patterns-updated", { detail: filterPatternsInternal([]) }));
     }
   };
