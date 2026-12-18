@@ -2,8 +2,14 @@ name: Calendar Daily Sync
 
 on:
   schedule:
-    # 17:15 UTC = 00:15 WIB (terpisah dari jadwal news)
+    # 17:15 UTC = 00:15 WIB (ganti hari)
     - cron: '15 17 * * *'
+    # 02:15 UTC = 09:15 WIB (sesi Asia)
+    - cron: '15 2 * * *'
+    # 08:15 UTC = 15:15 WIB (sesi Eropa)
+    - cron: '15 8 * * *'
+    # 14:15 UTC = 21:15 WIB (sesi AS)
+    - cron: '15 14 * * *'
   workflow_dispatch:
 
 permissions:
