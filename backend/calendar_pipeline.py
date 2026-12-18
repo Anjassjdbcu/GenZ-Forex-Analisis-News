@@ -406,7 +406,7 @@ def run_calendar_pipeline(force: bool = False):
                 raw_json2 = fetch_json_url(alt_url, headers)
                 requests_made += 1
                 events = normalize_events(extract_event_list(raw_json2), target_info, strict_one_day=True)
-except urllib.error.HTTPError as e:
+             except urllib.error.HTTPError as e:
              err_body = ""
              try:
                  err_body = " ".join(e.read().decode("utf-8", errors="ignore").split())[:240]
