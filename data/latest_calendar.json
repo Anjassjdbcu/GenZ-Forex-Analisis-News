@@ -3,15 +3,15 @@
   "sourceLabel": "Jumat, 18 Des 2026",
   "rapidApiConnected": true,
   "rapidApiRequestsLastRun": 1,
-  "rapidApiRequestsTotal": 2,
+  "rapidApiRequestsTotal": 3,
   "targetIsoDate": "2026-12-18",
   "targetDayName": "Jumat",
   "targetDateFull": "18 Des 2026",
   "targetDayKey": "Jumat, 18 Des 2026",
   "isWeekendPreview": false,
-  "generatedAtTs": 1797600965991,
-  "generatedAtWIB": "2026-12-18 20:36:05 WIB",
-  "totalEvents": 74,
+  "generatedAtTs": 1797605865700,
+  "generatedAtWIB": "2026-12-18 21:57:45 WIB",
+  "totalEvents": 75,
   "events": [
     {
       "id": "cal-0-1797575400000",
@@ -224,21 +224,7 @@
       "previous": "1.2%"
     },
     {
-      "id": "cal-15-1797580800000",
-      "sortTs": 1797580800000,
-      "dayName": "Jumat",
-      "dateFull": "18 Des 2026",
-      "dayKey": "Jumat, 18 Des 2026",
-      "timeWib": "15:00 WIB",
-      "currency": "EUR",
-      "impact": "Low",
-      "title": "Slovak Current Account",
-      "actual": "-139.4M",
-      "forecast": "-",
-      "previous": "-174.0M"
-    },
-    {
-      "id": "cal-16-1797584400000",
+      "id": "cal-15-1797584400000",
       "sortTs": 1797584400000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -252,7 +238,7 @@
       "previous": "12.5B"
     },
     {
-      "id": "cal-17-1797584400000",
+      "id": "cal-16-1797584400000",
       "sortTs": 1797584400000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -266,7 +252,7 @@
       "previous": "27.5B"
     },
     {
-      "id": "cal-18-1797584400000",
+      "id": "cal-17-1797584400000",
       "sortTs": 1797584400000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -280,7 +266,7 @@
       "previous": "2.90%"
     },
     {
-      "id": "cal-19-1797584400000",
+      "id": "cal-18-1797584400000",
       "sortTs": 1797584400000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -294,7 +280,7 @@
       "previous": "5.50%"
     },
     {
-      "id": "cal-20-1797588000000",
+      "id": "cal-19-1797588000000",
       "sortTs": 1797588000000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -308,7 +294,7 @@
       "previous": "0.59%"
     },
     {
-      "id": "cal-21-1797588000000",
+      "id": "cal-20-1797588000000",
       "sortTs": 1797588000000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -322,7 +308,7 @@
       "previous": "-"
     },
     {
-      "id": "cal-22-1797588000000",
+      "id": "cal-21-1797588000000",
       "sortTs": 1797588000000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -336,7 +322,7 @@
       "previous": "-"
     },
     {
-      "id": "cal-23-1797589800000",
+      "id": "cal-22-1797589800000",
       "sortTs": 1797589800000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -350,7 +336,7 @@
       "previous": "14.00%"
     },
     {
-      "id": "cal-24-1797591600000",
+      "id": "cal-23-1797591600000",
       "sortTs": 1797591600000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -364,7 +350,7 @@
       "previous": "1.033B"
     },
     {
-      "id": "cal-25-1797591600000",
+      "id": "cal-24-1797591600000",
       "sortTs": 1797591600000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -378,7 +364,7 @@
       "previous": "-12"
     },
     {
-      "id": "cal-26-1797593400000",
+      "id": "cal-25-1797593400000",
       "sortTs": 1797593400000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -392,7 +378,7 @@
       "previous": "9.09B"
     },
     {
-      "id": "cal-27-1797593400000",
+      "id": "cal-26-1797593400000",
       "sortTs": 1797593400000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -406,7 +392,7 @@
       "previous": "-3.97B"
     },
     {
-      "id": "cal-28-1797593400000",
+      "id": "cal-27-1797593400000",
       "sortTs": 1797593400000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -420,7 +406,7 @@
       "previous": "-"
     },
     {
-      "id": "cal-29-1797593400000",
+      "id": "cal-28-1797593400000",
       "sortTs": 1797593400000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -434,7 +420,7 @@
       "previous": "698.59B"
     },
     {
-      "id": "cal-30-1797595200000",
+      "id": "cal-29-1797595200000",
       "sortTs": 1797595200000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -448,7 +434,7 @@
       "previous": "0.90%"
     },
     {
-      "id": "cal-31-1797595200000",
+      "id": "cal-30-1797595200000",
       "sortTs": 1797595200000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -462,7 +448,7 @@
       "previous": "1.70%"
     },
     {
-      "id": "cal-32-1797595200000",
+      "id": "cal-31-1797595200000",
       "sortTs": 1797595200000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -476,7 +462,7 @@
       "previous": "5.80%"
     },
     {
-      "id": "cal-33-1797595200000",
+      "id": "cal-32-1797595200000",
       "sortTs": 1797595200000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -490,7 +476,7 @@
       "previous": "2.10%"
     },
     {
-      "id": "cal-34-1797595200000",
+      "id": "cal-33-1797595200000",
       "sortTs": 1797595200000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -502,6 +488,20 @@
       "actual": "-",
       "forecast": "-",
       "previous": "-"
+    },
+    {
+      "id": "cal-34-1797595200000",
+      "sortTs": 1797595200000,
+      "dayName": "Jumat",
+      "dateFull": "18 Des 2026",
+      "dayKey": "Jumat, 18 Des 2026",
+      "timeWib": "19:00 WIB",
+      "currency": "BRL",
+      "impact": "Low",
+      "title": "Federal Tax Revenue",
+      "actual": "253.92B",
+      "forecast": "-",
+      "previous": "293.98B"
     },
     {
       "id": "cal-35-1797600600000",
@@ -546,7 +546,7 @@
       "previous": "0.7%"
     },
     {
-      "id": "cal-39-1797602400000",
+      "id": "cal-38-1797602400000",
       "sortTs": 1797602400000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -555,12 +555,12 @@
       "currency": "EUR",
       "impact": "Low",
       "title": "Belgium NBB Business Climate",
-      "actual": "Menunggu",
+      "actual": "-12.4",
       "forecast": "-14.1",
       "previous": "-14.7"
     },
     {
-      "id": "cal-40-1797606000000",
+      "id": "cal-39-1797606000000",
       "sortTs": 1797606000000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -574,7 +574,7 @@
       "previous": "3.7%"
     },
     {
-      "id": "cal-41-1797606000000",
+      "id": "cal-40-1797606000000",
       "sortTs": 1797606000000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -588,7 +588,7 @@
       "previous": "51.5"
     },
     {
-      "id": "cal-42-1797606000000",
+      "id": "cal-41-1797606000000",
       "sortTs": 1797606000000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -602,7 +602,7 @@
       "previous": "3.3%"
     },
     {
-      "id": "cal-43-1797606000000",
+      "id": "cal-42-1797606000000",
       "sortTs": 1797606000000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -616,7 +616,7 @@
       "previous": "49.4"
     },
     {
-      "id": "cal-44-1797606000000",
+      "id": "cal-43-1797606000000",
       "sortTs": 1797606000000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -630,7 +630,7 @@
       "previous": "58.8"
     },
     {
-      "id": "cal-45-1797606000000",
+      "id": "cal-44-1797606000000",
       "sortTs": 1797606000000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
@@ -644,7 +644,7 @@
       "previous": "-0.3%"
     },
     {
-      "id": "cal-46-1797616800000",
+      "id": "cal-45-1797616800000",
       "sortTs": 1797616800000,
       "dayName": "Sabtu",
       "dateFull": "19 Des 2026",
@@ -658,7 +658,7 @@
       "previous": "12.25%"
     },
     {
-      "id": "cal-47-1797616800000",
+      "id": "cal-46-1797616800000",
       "sortTs": 1797616800000,
       "dayName": "Sabtu",
       "dateFull": "19 Des 2026",
@@ -672,7 +672,7 @@
       "previous": "472"
     },
     {
-      "id": "cal-48-1797616800000",
+      "id": "cal-47-1797616800000",
       "sortTs": 1797616800000,
       "dayName": "Sabtu",
       "dateFull": "19 Des 2026",
@@ -684,6 +684,20 @@
       "actual": "Menunggu",
       "forecast": "-",
       "previous": "608"
+    },
+    {
+      "id": "cal-48-1797616800000",
+      "sortTs": 1797616800000,
+      "dayName": "Sabtu",
+      "dateFull": "19 Des 2026",
+      "dayKey": "Sabtu, 19 Des 2026",
+      "timeWib": "01:00 WIB",
+      "currency": "EUR",
+      "impact": "Low",
+      "title": "Slovak Current Account",
+      "actual": "-139.0M",
+      "forecast": "-",
+      "previous": "-174.0M"
     },
     {
       "id": "cal-49-1797616800000",
