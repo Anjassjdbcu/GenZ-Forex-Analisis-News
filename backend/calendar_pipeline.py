@@ -406,16 +406,16 @@ def run_calendar_pipeline(force: bool = False):
                 raw_json2 = fetch_json_url(alt_url, headers)
                 requests_made += 1
                 events = normalize_events(extract_event_list(raw_json2), target_info, strict_one_day=True)
-             except urllib.error.HTTPError as e:
-             err_body = ""
-             try:
-                 err_body = " ".join(e.read().decode("utf-8", errors="ignore").split())[:240]
-                 if api_key and api_key in err_body:
+        except urllib.error.HTTPError as e:
+            err_body = ""
+            try:
+                err_body = " ".join(e.read().decode("utf-8", errors="ignore").split())[:240]
+                if api_key and api_key in err_body:
                     err_body = err_body.replace(api_key, "[MASK]")
-             except Exception:
-                 pass
-             looks_uuid = bool(re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", api_key))
-             print(f"[WARN] HTTP {e.code} dari RapidAPI | url={api_url} | key_len={len(api_key)} | looks_uuid={looks_uuid} | body={err_body}")
+            except Exception:
+                pass
+            looks_uuid = bool(re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", api_key))
+            print(f"[WARN] HTTP {e.code} dari RapidAPI | url={api_url} | key_len={len(api_key)} | looks_uuid={looks_uuid} | body={err_body}")
         except Exception as e:
             print(f"[WARN] Gagal akses RapidAPI ({e}).")
     else:
