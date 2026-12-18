@@ -235,6 +235,94 @@ def extract_event_list(payload):
     return []
 
 
+def _parse_clock_str(s: str):
+    s = s.strip()
+    m12 = re.match(r"^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AP]M)$", s, re.I)
+    if m12:
+        hh, mm, ss = int(m12.group(1)), int(m12.group(2)), int(m12.group(3) or 0)
+        ap = m12.group(4).upper()
+        if ap == "PM" and hh != 12:
+            hh += 12
+        elif ap == "AM" and hh == 12:
+            hh = 0
+        if 0 <= hh <= 23 and 0 <= mm <= 59 and 0 <= ss <= 59:
+            return hh, mm, ss
+    m24 = re.match(r"^(\d{1,2}):(\d{2})(?::(\d{2}))?$", s)
+    if m24:
+        hh, mm, ss = int(m24.group(1)), int(m24.group(2)), int(m24.group(3) or 0)
+        if 0 <= hh <= 23 and 0 <= mm <= 59 and 0 <= ss <= 59:
+            return hh, mm, ss
+    return None
+
+
+def _get_time_field(item: dict) -> str:
+    for k in ("time", "time_utc", "timeUtc", "event_time", "eventTime", "hour"):
+        v = item.get(k)
+        if isinstance(v, str) and v.strip():
+            return v.strip()
+    return ""
+
+
+def _special_time_label(t_str: str):
+    low = t_str.strip().lower()
+    if not low:
+        return None
+    if "tent" in low:
+        return "Tentatif"
+    if "all day" in low or low == "day":
+        return "All Day"
+    return None
+
+
+def resolve_event_dt_wib(item: dict, target_info: dict):
+    t_str = _get_time_field(item)
+    special = _special_time_label(t_str)
+
+    # 1) Prioritaskan datetime / timestamp lengkap (bukan tanggal saja)
+    for k in (
+        "datetime", "dateTime", "date_utc", "dateUtc", "datetime_utc",
+        "timestamp", "time_utc", "timeUtc", "unix", "epoch", "ts",
+        "start_date", "startDate", "release_date", "releaseDate",
+        "release_time", "releaseTime", "released_at", "releasedAt",
+        "date", "time",
+    ):
+        val = item.get(k)
+        if val is None or val == "" or isinstance(val, bool):
+            continue
+        if isinstance(val, str):
+            sv = val.strip()
+            if re.match(r"^\d{4}-\d{2}-\d{2}$", sv) or _parse_clock_str(sv) or _special_time_label(sv):
+                continue
+        dt = parse_to_wib(val)
+        if dt is not None:
+            dt_utc = dt.astimezone(timezone.utc)
+            if k == "date" and dt_utc.hour == 0 and dt_utc.minute == 0 and t_str:
+                continue
+            return dt, None
+
+    # 2) Gabungkan tanggal + jam bila API v2 memisahkan keduanya
+    date_raw = item.get("date") or item.get("day") or target_info.get("isoDate")
+    m_d = re.match(r"^(\d{4}-\d{2}-\d{2})", str(date_raw or "").strip())
+    if m_d:
+        y, mo, da = map(int, m_d.group(1).split("-"))
+        clk = _parse_clock_str(t_str) if t_str else None
+        if clk:
+            hh, mm, ss = clk
+            return datetime(y, mo, da, hh, mm, ss, tzinfo=timezone.utc).astimezone(WIB), None
+        dt_base = datetime(y, mo, da, 0, 0, 0, tzinfo=timezone.utc).astimezone(WIB)
+        return dt_base, (special or "Tentatif")
+
+    # 3) Fallback terakhir
+    for k in ("date", "datetime", "time", "timestamp"):
+        val = item.get(k)
+        if isinstance(val, bool):
+            continue
+        dt = parse_to_wib(val)
+        if dt is not None:
+            return dt, special
+    return None, special
+
+
 def normalize_events(raw_list: list, target_info: dict, strict_one_day: bool = False) -> list:
     normalized = []
     seen = set()
@@ -268,14 +356,7 @@ def normalize_events(raw_list: list, target_info: dict, strict_one_day: bool = F
         )
         impact = normalize_impact(raw_imp)
 
-        dt_wib = parse_to_wib(
-            item.get("date")
-            or item.get("datetime")
-            or item.get("date_utc")
-            or item.get("start_date")
-            or item.get("time")
-            or item.get("timestamp")
-        )
+        dt_wib, forced_time_label = resolve_event_dt_wib(item, target_info)
 
         if dt_wib:
             ev_iso = dt_wib.strftime("%Y-%m-%d")
@@ -284,23 +365,33 @@ def normalize_events(raw_list: list, target_info: dict, strict_one_day: bool = F
             day_name = HARI_ID[dt_wib.weekday()]
             date_full = f"{dt_wib.day} {BULAN_ID[dt_wib.month - 1]} {dt_wib.year}"
             day_key = f"{day_name}, {date_full}"
-            time_wib = f"{dt_wib.strftime('%H:%M')} WIB"
+            time_wib = forced_time_label or f"{dt_wib.strftime('%H:%M')} WIB"
             sort_ts = int(dt_wib.timestamp() * 1000)
         else:
             day_name = target_info["dayName"]
             date_full = target_info["dateFull"]
             day_key = target_info["dayKey"]
-            time_wib = "Tentatif"
+            time_wib = forced_time_label or "Tentatif"
             sort_ts = 0
-
-        raw_act = item.get("actual") if item.get("actual") is not None else item.get("actual_value")
-        actual = str(raw_act).strip() if raw_act not in (None, "") else "Menunggu"
 
         raw_fc = item.get("forecast") or item.get("consensus") or item.get("estimate") or item.get("forecast_value")
         forecast = str(raw_fc).strip() if raw_fc not in (None, "") else "-"
 
         raw_prev = item.get("previous") or item.get("prev") or item.get("previous_value")
         previous = str(raw_prev).strip() if raw_prev not in (None, "") else "-"
+
+        raw_act = None
+        for _k in ("actual", "actual_value", "actualValue"):
+            _v = item.get(_k)
+            if _v not in (None, "", "null", "None") and not isinstance(_v, bool):
+                raw_act = _v
+                break
+        if raw_act is not None:
+            actual = str(raw_act).strip()
+        elif forecast == "-" and previous == "-" and item.get("unit") is None:
+            actual = "-"
+        else:
+            actual = "Menunggu"
 
         fp = f"{day_key}|{time_wib}|{currency}|{title.lower()}"
         if fp in seen:
@@ -382,7 +473,7 @@ def run_calendar_pipeline(force: bool = False):
     api_key, api_host, api_url, clean_base = load_rapidapi_from_supabase(target_info["isoDate"])
 
     events = []
-    source_label = f"RapidAPI • {target_info['dayKey']}"
+    source_label = str(target_info["dayKey"])
     requests_made = 0
 
     if api_key and api_host and api_url:

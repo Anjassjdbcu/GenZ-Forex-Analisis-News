@@ -29,7 +29,7 @@
     impactFilter: "ALL",
     currencyFilter: "ALL",
     lastUpdatedTs: 0,
-    sourceLabel: "RapidAPI • 1 Hari Trading",
+    sourceLabel: "1 Hari Trading",
     targetDayKey: "",
     isWeekendPreview: false,
     generatedAtWIB: "",
@@ -391,7 +391,7 @@
       if (saved && Array.isArray(saved.events) && saved.events.length) {
         state.events = saved.events;
         state.lastUpdatedTs = saved.lastUpdatedTs || 0;
-        state.sourceLabel = saved.sourceLabel || state.sourceLabel;
+        state.sourceLabel = String(saved.sourceLabel || state.sourceLabel).replace(/^RapidAPI\s*[\u2022\u00b7\-|]\s*/i, "").trim() || state.sourceLabel;
         state.targetDayKey = saved.targetDayKey || "";
         state.isWeekendPreview = Boolean(saved.isWeekendPreview);
         state.generatedAtWIB = saved.generatedAtWIB || "";
@@ -448,7 +448,7 @@
         const snap = await res.json();
         if (snap && Array.isArray(snap.events)) {
           state.events = snap.events;
-          state.sourceLabel = snap.sourceLabel || "RapidAPI • 1 Hari Trading";
+          state.sourceLabel = String(snap.sourceLabel || "1 Hari Trading").replace(/^RapidAPI\s*[\u2022\u00b7\-|]\s*/i, "").trim() || "1 Hari Trading";
           state.targetDayKey = snap.targetDayKey || "";
           state.isWeekendPreview = Boolean(snap.isWeekendPreview);
           state.generatedAtWIB = snap.generatedAtWIB || "";
@@ -539,7 +539,7 @@
     if (!filtered.length) {
       listHtml = `
         <div class="gfxc-cal-item" style="text-align:center;padding:18px;">
-          <div class="gfxc-cal-ev-name">${state.loading ? "Memuat jadwal 1 hari dari RapidAPI..." : "Tidak ada jadwal rilis untuk filter ini"}</div>
+          <div class="gfxc-cal-ev-name">${state.loading ? "Memuat jadwal 1 hari..." : "Tidak ada jadwal rilis untuk filter ini"}</div>
           <div style="font-size:10.5px;opacity:0.78;">${state.loading ? "Sinkronisasi Hari, Tanggal, Jam WIB, Forecast, Previous & Actual." : "Pilih \"Semua Dampak\" atau \"Semua Pair\" untuk melihat seluruh rilis hari ini."}</div>
         </div>
       `;
