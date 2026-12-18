@@ -9,8 +9,8 @@
   "targetDateFull": "18 Des 2026",
   "targetDayKey": "Jumat, 18 Des 2026",
   "isWeekendPreview": false,
-  "generatedAtTs": 1797563933717,
-  "generatedAtWIB": "2026-12-18 10:18:53 WIB",
+  "generatedAtTs": 1797567791198,
+  "generatedAtWIB": "2026-12-18 11:23:11 WIB",
   "totalEvents": 22,
   "events": [
     {
@@ -98,12 +98,12 @@
       "previous": "-22"
     },
     {
-      "id": "cal-115-1797564600000",
-      "sortTs": 1797564600000,
+      "id": "cal-115-1797562380000",
+      "sortTs": 1797562380000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
       "dayKey": "Jumat, 18 Des 2026",
-      "timeWib": "10:30 WIB",
+      "timeWib": "09:53 WIB",
       "currency": "JPY",
       "impact": "High",
       "title": "BOJ Policy Rate",
@@ -112,12 +112,12 @@
       "previous": "<1.25%"
     },
     {
-      "id": "cal-116-1797564600000",
-      "sortTs": 1797564600000,
+      "id": "cal-116-1797562380000",
+      "sortTs": 1797562380000,
       "dayName": "Jumat",
       "dateFull": "18 Des 2026",
       "dayKey": "Jumat, 18 Des 2026",
-      "timeWib": "10:30 WIB",
+      "timeWib": "09:53 WIB",
       "currency": "JPY",
       "impact": "High",
       "title": "Monetary Policy Statement",
