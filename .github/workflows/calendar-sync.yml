@@ -10,6 +10,8 @@ on:
     - cron: '15 8 * * *'
     # 14:15 UTC = 21:15 WIB (sesi AS)
     - cron: '15 14 * * *'
+        # 15:20 UTC = 22:20 WIB (lanjutan sesi AS)
+    - cron: '20 15 * * *'
   workflow_dispatch:
 
 permissions:
