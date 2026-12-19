@@ -146,3 +146,33 @@ html body #view-chart .gfxc-chart-cat-bar {
   box-sizing: border-box !important;
 }
 /* === /GFXC CHART FULL-BLEED === */
+
+/* === GFXC CHART TITLE TOP === */
+html body #view-chart .gfxc-chart-slide,
+html body #view-chart .gfxc-chart-receptacle,
+html body [data-tab-panel="chart"] .gfxc-chart-slides-track > section {
+  padding-top: 0 !important;
+}
+
+html body #view-chart:not(.hidden) .gfxc-mt5-topleft,
+html body [data-view="chart"]:not(.hidden) .gfxc-mt5-topleft {
+  top: 2px !important;
+  padding-top: 0 !important;
+  margin-top: 0 !important;
+}
+
+html body #view-chart:not(.hidden) .gfxc-mt5-title-row,
+html body #view-chart:not(.hidden) .gfxc-mt5-sym,
+html body #view-chart:not(.hidden) .gfxc-mt5-tf,
+html body [data-view="chart"]:not(.hidden) .gfxc-mt5-title-row,
+html body [data-view="chart"]:not(.hidden) .gfxc-mt5-sym,
+html body [data-view="chart"]:not(.hidden) .gfxc-mt5-tf {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+html body #view-chart:not(.hidden) .gfxc-mt5-pair-popover,
+html body [data-view="chart"]:not(.hidden) .gfxc-mt5-pair-popover {
+  top: 26px !important;
+}
+/* === /GFXC CHART TITLE TOP === */
