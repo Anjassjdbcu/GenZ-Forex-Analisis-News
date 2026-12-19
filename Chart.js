@@ -706,8 +706,25 @@
     const activeCat = SLIDE_CATEGORIES[chartState.activeSlideIndex] || SLIDE_CATEGORIES[0];
     if (activeCat) {
       const selectedSym = chartState.selectedSymbols[activeCat.id] || activeCat.defaultSymbol;
-      root.querySelectorAll(`.gfxc-sym-pill[data-cat-id="${activeCat.id}"]`).forEach((btn) => {
-        btn.classList.toggle("active", btn.getAttribute("data-symbol") === selectedSym);
+      /* GFXC_SYNC_ALL_PAIR_CHECKS */
+      const _gfxcDefMap = {};
+      SLIDE_CATEGORIES.forEach((c) => { _gfxcDefMap[c.id] = c.defaultSymbol; });
+      root.querySelectorAll(".gfxc-sym-pill").forEach((btn) => {
+        const _cId = btn.getAttribute("data-cat-id");
+        const _bSym = btn.getAttribute("data-symbol");
+        const _cSel = (_cId && chartState.selectedSymbols[_cId]) || _gfxcDefMap[_cId] || "";
+        const _isSel = Boolean(_bSym && _cSel && _bSym === _cSel);
+        btn.classList.toggle("active", _isSel);
+        const _spans = btn.querySelectorAll("span");
+        const _badge = btn.querySelector("[data-pair-check]") || (_spans.length ? _spans[_spans.length - 1] : null);
+        if (_badge) {
+          const _bt = (_badge.textContent || "").trim();
+          if (_badge.hasAttribute("data-pair-check") || _bt === "\u2713" || _bt === "MT5") {
+            _badge.setAttribute("data-pair-check", "1");
+            _badge.textContent = _isSel ? "\u2713" : "MT5";
+            _badge.style.opacity = _isSel ? "1" : "0.5";
+          }
+        }
       });
       const slot = document.getElementById(activeCat.slotId);
       if (slot) {
@@ -756,7 +773,7 @@
               data-symbol="${escapeHtml(sym)}"
             >
               <span>${escapeHtml(sym)}</span>
-              <span style="font-size:9.5px;opacity:${isSel ? "1" : "0.5"};">${isSel ? "✓" : "MT5"}</span>
+              <span data-pair-check="1" style="font-size:9.5px;opacity:${isSel ? "1" : "0.5"};">${isSel ? "✓" : "MT5"}</span>
             </button>
           `;
         })
@@ -993,6 +1010,28 @@
         if (e.target.closest(".gfxc-mt5-popover, .gfxc-mt5-topbar, .gfxc-chart-cat-bar, button")) return;
         const activeSlide = root.querySelector(".gfxc-chart-slide.is-active");
         if (!activeSlide) return;
+        /* GFXC_WHEEL_TOPLEFT_GUARD */
+        const _gfxcEndTarget = endT && endT.target && endT.target.closest ? endT.target : null;
+        const _gfxcInCtrl = _gfxcEndTarget && _gfxcEndTarget.closest(".gfxc-mt5-popover, .gfxc-sym-pill, .gfxc-tf-pill, .gfxc-mt5-tools, .gfxc-mt5-tool-btn, .gfxc-chart-cat-bar, .gfxc-chart-cat-btn, [data-act], [data-mt5-toggle]");
+        let _gfxcHitTopLeft = Boolean(!_gfxcInCtrl && _gfxcEndTarget && _gfxcEndTarget.closest('[data-role="sym"], .gfxc-mt5-sym, [data-role="tf"], .gfxc-mt5-tf, .gfxc-mt5-title-row, .gfxc-mt5-topleft, [data-role="market-closed"], .gfxc-mt5-market-closed'));
+        if (!_gfxcInCtrl && !_gfxcHitTopLeft && endT && Number.isFinite(endT.clientX) && Number.isFinite(endT.clientY)) {
+          const _gfxcTl = activeSlide.querySelector(".gfxc-mt5-topleft");
+          const _gfxcStage = activeSlide.querySelector(".gfxc-mt5-stage") || activeSlide;
+          if (_gfxcTl) {
+            const _tr = _gfxcTl.getBoundingClientRect();
+            const _sr = _gfxcStage.getBoundingClientRect();
+            if (_tr.width > 0 && _tr.height > 0) {
+              const _minX = Math.max(_sr.left, _tr.left - 16);
+              const _maxX = Math.min(_sr.right - 78, _tr.right + 28);
+              const _minY = Math.max(_sr.top, _tr.top - 6);
+              const _maxY = Math.min(_sr.bottom, _tr.bottom + 18);
+              if (endT.clientX >= _minX && endT.clientX <= _maxX && endT.clientY >= _minY && endT.clientY <= _maxY) {
+                _gfxcHitTopLeft = true;
+              }
+            }
+          }
+        }
+        if (_gfxcHitTopLeft) return;
         const tfMenu = activeSlide.querySelector('[data-mt5-menu="tf"]');
         const pairMenu = activeSlide.querySelector('[data-mt5-menu="pair"]');
         if ((tfMenu && tfMenu.classList.contains("is-open")) || (pairMenu && pairMenu.classList.contains("is-open"))) {
@@ -1015,14 +1054,56 @@
     );
 
     root.addEventListener("click", (e) => {
-      const symTrigger = e.target.closest('[data-role="sym"], .gfxc-mt5-sym');
+      /* GFXC_CLICK_TOPLEFT_PAIR_ONLY */
+      const _gfxcClickEl = e.target && e.target.closest ? e.target : null;
+      const _gfxcClickInCtrl = _gfxcClickEl && _gfxcClickEl.closest(".gfxc-mt5-popover, .gfxc-sym-pill, .gfxc-tf-pill, .gfxc-mt5-tools, .gfxc-mt5-tool-btn, .gfxc-chart-cat-bar, .gfxc-chart-cat-btn, [data-act], [data-mt5-toggle]");
+      const activeSlideForPair = root.querySelector(".gfxc-chart-slide.is-active");
+      let symTrigger = Boolean(!_gfxcClickInCtrl && _gfxcClickEl && _gfxcClickEl.closest('[data-role="sym"], .gfxc-mt5-sym, [data-role="tf"], .gfxc-mt5-tf, .gfxc-mt5-title-row, .gfxc-mt5-topleft, [data-role="market-closed"], .gfxc-mt5-market-closed'));
+      if (!_gfxcClickInCtrl && !symTrigger && activeSlideForPair && Number.isFinite(e.clientX) && Number.isFinite(e.clientY) && (e.clientX > 0 || e.clientY > 0)) {
+        const _gfxcTl = activeSlideForPair.querySelector(".gfxc-mt5-topleft");
+        const _gfxcStage = activeSlideForPair.querySelector(".gfxc-mt5-stage") || activeSlideForPair;
+        if (_gfxcTl) {
+          const _tr = _gfxcTl.getBoundingClientRect();
+          const _sr = _gfxcStage.getBoundingClientRect();
+          if (_tr.width > 0 && _tr.height > 0) {
+            const _minX = Math.max(_sr.left, _tr.left - 16);
+            const _maxX = Math.min(_sr.right - 78, _tr.right + 28);
+            const _minY = Math.max(_sr.top, _tr.top - 6);
+            const _maxY = Math.min(_sr.bottom, _tr.bottom + 18);
+            if (e.clientX >= _minX && e.clientX <= _maxX && e.clientY >= _minY && e.clientY <= _maxY) {
+              symTrigger = true;
+            }
+          }
+        }
+      }
       if (symTrigger) {
         e.stopPropagation();
-        const activeSlide = root.querySelector(".gfxc-chart-slide.is-active");
+        const activeSlide = activeSlideForPair;
         const pairMenu = activeSlide && activeSlide.querySelector('[data-mt5-menu="pair"]');
         const wasOpen = pairMenu && pairMenu.classList.contains("is-open");
         closeAllMt5Menus();
-        if (pairMenu && !wasOpen) pairMenu.classList.add("is-open");
+        if (pairMenu && !wasOpen) {
+          const _defMap = {};
+          SLIDE_CATEGORIES.forEach((c) => { _defMap[c.id] = c.defaultSymbol; });
+          pairMenu.querySelectorAll(".gfxc-sym-pill").forEach((_btn) => {
+            const _cId = _btn.getAttribute("data-cat-id");
+            const _bSym = _btn.getAttribute("data-symbol");
+            const _cSel = (_cId && chartState.selectedSymbols[_cId]) || _defMap[_cId] || "";
+            const _isSel = Boolean(_bSym && _cSel && _bSym === _cSel);
+            _btn.classList.toggle("active", _isSel);
+            const _spans = _btn.querySelectorAll("span");
+            const _badge = _btn.querySelector("[data-pair-check]") || (_spans.length ? _spans[_spans.length - 1] : null);
+            if (_badge) {
+              const _bt = (_badge.textContent || "").trim();
+              if (_badge.hasAttribute("data-pair-check") || _bt === "\u2713" || _bt === "MT5") {
+                _badge.setAttribute("data-pair-check", "1");
+                _badge.textContent = _isSel ? "\u2713" : "MT5";
+                _badge.style.opacity = _isSel ? "1" : "0.5";
+              }
+            }
+          });
+          pairMenu.classList.add("is-open");
+        }
         return;
       }
       const tfTrigger = e.target.closest('[data-role="tf"], .gfxc-mt5-tf');
@@ -1057,6 +1138,22 @@
         const sym = btn.getAttribute("data-symbol");
         if (!catId || !sym) return;
         chartState.selectedSymbols[catId] = sym;
+        /* GFXC_INSTANT_PAIR_CHECK */
+        root.querySelectorAll(".gfxc-sym-pill").forEach((_b) => {
+          if (_b.getAttribute("data-cat-id") !== catId) return;
+          const _isSel = _b.getAttribute("data-symbol") === sym;
+          _b.classList.toggle("active", _isSel);
+          const _spans = _b.querySelectorAll("span");
+          const _badge = _b.querySelector("[data-pair-check]") || (_spans.length ? _spans[_spans.length - 1] : null);
+          if (_badge) {
+            const _bt = (_badge.textContent || "").trim();
+            if (_badge.hasAttribute("data-pair-check") || _bt === "\u2713" || _bt === "MT5") {
+              _badge.setAttribute("data-pair-check", "1");
+              _badge.textContent = _isSel ? "\u2713" : "MT5";
+              _badge.style.opacity = _isSel ? "1" : "0.5";
+            }
+          }
+        });
         const slideEl = btn.closest(".gfxc-chart-slide");
         if (slideEl) {
           const symLabel = slideEl.querySelector(".gfxc-mt5-active-sym");
@@ -2143,7 +2240,7 @@ function updateGlobalScannerStatus(isLive, symbol, timeframe, categoryId = "") {
             <span class="gfxc-mt5-tf" data-role="tf">${state.timeframe}</span>
             <span class="gfxc-mt5-stream-badge" data-role="stream-badge">TICK LIVE</span>
           </div>
-          <div class="gfxc-mt5-market-closed" data-role="market-closed" style="display:none;margin-top:2px;font-size:11px;font-weight:600;line-height:1.15;color:rgba(226,232,240,0.9);letter-spacing:0.01em;pointer-events:none;">Pasar ditutup</div>
+          <div class="gfxc-mt5-market-closed" data-role="market-closed" style="display:none;margin-top:2px;font-size:11px;font-weight:600;line-height:1.15;color:rgba(226,232,240,0.9);letter-spacing:0.01em;pointer-events:auto;cursor:pointer;">Pasar ditutup</div>
           <div class="gfxc-mt5-sub" data-role="sub">Pepperstone Live • Memuat data...</div>
         </div>
         <div class="gfxc-mt5-tools">

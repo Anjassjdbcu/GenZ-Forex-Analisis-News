@@ -335,7 +335,7 @@
 
   window.addEventListener("error", (ev) => {
     const src = (ev.filename || "").split("/").pop();
-    if (["Chart.js?v=1797651106", "News.js?v=1797174028957", "Calendar.js?v=1797174028957", "Paket.js?v=1797298688357", "Cs.js?v=108", "menu.js?v=108"].includes(src)) {
+    if (["Chart.js?v=1797653447", "News.js?v=1797174028957", "Calendar.js?v=1797174028957", "Paket.js?v=1797298688357", "Cs.js?v=108", "menu.js?v=108"].includes(src)) {
       console.warn(`[GenZHub Isolated Error] ${src}: ${ev.message}`);
       errors.push({ module: src, message: ev.message, ts: Date.now() });
     }
@@ -374,7 +374,7 @@
   <script src="js/anti-slop.js?v=1797174028957"></script>
   <script src="js/ui-ux-pro-max.js?v=1797174028957" defer></script>
   <script src="js/modules/news-carousel.js?v=1797516931" defer></script>
-  <script src="./Chart.js?v=1797651106" defer></script>
+  <script src="./Chart.js?v=1797653447" defer></script>
   <script src="./News.js?v=1797174028957" defer></script>
   <script src="./Cs.js?v=1797174028957" defer></script>
   <script src="./Paket.js?v=1797298688357" defer></script>
