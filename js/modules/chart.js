@@ -2022,29 +2022,84 @@ html body.gz-no-top-header #view-chart,
     }
   }
 
-  function updateGlobalScannerStatus(isLive, symbol, timeframe) {
-    const pills = document.querySelectorAll(".gfxc-scanner-pill");
-    pills.forEach((pill) => {
-      if (isLive) {
-        pill.textContent = "PEPPERSTONE • LIVE";
-        pill.style.borderColor = "rgba(0, 200, 83, 0.55)";
-        pill.style.color = "#00c853";
-      }
-    });
-    if (symbol && timeframe) {
-      const activeTags = document.querySelectorAll(".gfxc-chart-slide.is-active .gfxc-receptacle-tag");
-      activeTags.forEach((t) => {
-        t.textContent = `PEPPERSTONE • ${symbol} • ${timeframe}`;
-      });
-    }
+/* === GFXC_WEEKEND_MARKET_GUARD === */
+const GFXC_ALWAYS_OPEN_CATS = new Set(["crypto", "alt-meme"]);
+
+function getSlotCategoryId(slotEl) {
+  if (!slotEl) return "";
+  if (slotEl.dataset && slotEl.dataset.category) return slotEl.dataset.category;
+  const host = slotEl.closest ? slotEl.closest("[data-category]") : null;
+  return host ? (host.getAttribute("data-category") || "") : "";
+}
+
+function isWeekendClosedAt(tsMs) {
+  const t = Number(tsMs);
+  if (!Number.isFinite(t)) return false;
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(new Date(t));
+    const wd = (parts.find((x) => x.type === "weekday") || {}).value || "";
+    const hr = parseInt((parts.find((x) => x.type === "hour") || {}).value || "0", 10) % 24;
+    if (wd === "Fri" && hr >= 17) return true;
+    if (wd === "Sat") return true;
+    if (wd === "Sun" && hr < 17) return true;
+    return false;
+  } catch (_) {
+    const d = new Date(t);
+    const utcDay = d.getUTCDay();
+    const utcHour = d.getUTCHours();
+    if (utcDay === 5 && utcHour >= 22) return true;
+    if (utcDay === 6) return true;
+    if (utcDay === 0 && utcHour < 22) return true;
+    return false;
   }
+}
+
+function isMarketClosedForCategory(catId, symbol, tsMs = Date.now()) {
+  const normCat = String(catId || "").trim().toLowerCase();
+  if (GFXC_ALWAYS_OPEN_CATS.has(normCat)) return false;
+  if (!normCat && /^(BTC|ETH|SOL|BNB|XRP|DOGE|ADA|AVAX|DOT|SHIB|PEPE|LTC|LINK|UNI|SUI|TON)/i.test(String(symbol || "").trim())) {
+    return false;
+  }
+  return isWeekendClosedAt(tsMs);
+}
+
+function updateGlobalScannerStatus(isLive, symbol, timeframe, categoryId = "") {
+  const activeSlide = document.querySelector(".gfxc-chart-slide.is-active");
+  const resolvedCat = categoryId || (activeSlide ? (activeSlide.getAttribute("data-category") || "") : "");
+  const marketClosed = isMarketClosedForCategory(resolvedCat, symbol);
+  const pills = document.querySelectorAll(".gfxc-scanner-pill");
+  pills.forEach((pill) => {
+    if (marketClosed) {
+      pill.textContent = "PEPPERSTONE • TUTUP";
+      pill.style.borderColor = "rgba(248, 113, 113, 0.55)";
+      pill.style.color = "#f87171";
+    } else if (isLive) {
+      pill.textContent = "PEPPERSTONE • LIVE";
+      pill.style.borderColor = "rgba(0, 200, 83, 0.55)";
+      pill.style.color = "#00c853";
+    }
+  });
+  if (symbol && timeframe) {
+    const activeTags = document.querySelectorAll(".gfxc-chart-slide.is-active .gfxc-receptacle-tag");
+    activeTags.forEach((t) => {
+      t.textContent = `PEPPERSTONE • ${symbol} • ${timeframe}`;
+    });
+  }
+}
+/* === /GFXC_WEEKEND_MARKET_GUARD === */
 
   function createSlotController(slotEl) {
     const state = {
       symbol: slotEl.getAttribute("data-symbol") || "BTC/USD",
       timeframe: (slotEl.getAttribute("data-timeframe") || "H1").toUpperCase(),
       visibleCount: 52,
-      targetVisibleCount: 52,
+      targetVisibleCount: 34,
       viewOffset: 0,
       targetViewOffset: 0,
       panVelocity: 0,
@@ -2088,6 +2143,7 @@ html body.gz-no-top-header #view-chart,
             <span class="gfxc-mt5-tf" data-role="tf">${state.timeframe}</span>
             <span class="gfxc-mt5-stream-badge" data-role="stream-badge">TICK LIVE</span>
           </div>
+          <div class="gfxc-mt5-market-closed" data-role="market-closed" style="display:none;margin-top:2px;font-size:11px;font-weight:600;line-height:1.15;color:rgba(226,232,240,0.9);letter-spacing:0.01em;pointer-events:none;">Pasar ditutup</div>
           <div class="gfxc-mt5-sub" data-role="sub">Pepperstone Live • Memuat data...</div>
         </div>
         <div class="gfxc-mt5-tools">
@@ -2112,6 +2168,8 @@ html body.gz-no-top-header #view-chart,
     const tfEl = slotEl.querySelector('[data-role="tf"]');
     const streamBadgeEl = slotEl.querySelector('[data-role="stream-badge"]');
     const subEl = slotEl.querySelector('[data-role="sub"]');
+    const closedEl = slotEl.querySelector('[data-role="market-closed"]');
+    const slotCatId = getSlotCategoryId(slotEl);
     const jumpLiveBtn = slotEl.querySelector('[data-act="jump-live"]');
     const overlayEl = slotEl.querySelector('[data-role="overlay"]');
     const overlayMsgEl = slotEl.querySelector('[data-role="overlay-msg"]');
@@ -2147,6 +2205,7 @@ html body.gz-no-top-header #view-chart,
       if (!Number.isFinite(bidPrice) || bidPrice <= 0) return;
 
       const validTs = Number.isFinite(tickTsMs) && tickTsMs > 0 ? tickTsMs : Date.now();
+      if (isMarketClosedForCategory(slotCatId, state.symbol, validTs) || isMarketClosedForCategory(slotCatId, state.symbol, Date.now())) return;
       if (state.lastBrokerTs > 0 && validTs < state.lastBrokerTs - 1500) {
         return;
       }
@@ -2500,7 +2559,7 @@ html body.gz-no-top-header #view-chart,
       ctx.rect(padLeft, 0, plotW, height - padBottom);
       ctx.clip();
 
-      const bodyW = Math.max(Math.min(stepX * 0.68, 14), 2);
+      const bodyW = Math.max(Math.min(stepX * 0.72, 16), 2);
 
       for (let i = firstVisIdx; i <= lastVisIdx; i++) {
         const c = allCandles[i];
@@ -2605,21 +2664,58 @@ html body.gz-no-top-header #view-chart,
       ctx.restore();
 
       // Kotak harga + countdown menyatu di sumbu Y kanan persis seperti TradingView
+      const isMarketClosedNow = isMarketClosedForCategory(slotCatId, state.symbol);
+      if (closedEl) {
+        const wantDisplay = isMarketClosedNow ? "block" : "none";
+        if (closedEl.style.display !== wantDisplay) closedEl.style.display = wantDisplay;
+      }
+      if (slotEl.closest && slotEl.closest(".gfxc-chart-slide.is-active")) {
+        const pillFirst = document.querySelector(".gfxc-scanner-pill");
+        const desiredPill = isMarketClosedNow ? "PEPPERSTONE • TUTUP" : "PEPPERSTONE • LIVE";
+        if (pillFirst && pillFirst.textContent !== desiredPill) {
+          updateGlobalScannerStatus(!isMarketClosedNow, state.symbol, state.timeframe, slotCatId);
+        }
+      }
+      if (isMarketClosedNow && state.payload && Array.isArray(state.payload.candles) && state.payload.candles.length > 2 && state.closedTailCleanedRef !== state.payload) {
+        state.closedTailCleanedRef = state.payload;
+        const cArr = state.payload.candles;
+        while (cArr.length > 2) {
+          const tail = cArr[cArr.length - 1];
+          const isFlat = tail && tail.high === tail.low && tail.open === tail.close;
+          const rawT = tail && tail.time;
+          const numT = Number(rawT);
+          const tailTsMs = Number.isFinite(numT) ? (numT > 1e12 ? numT : numT * 1000) : Date.parse(rawT || "");
+          if (isFlat && isMarketClosedForCategory(slotCatId, state.symbol, tailTsMs)) {
+            cArr.pop();
+          } else {
+            break;
+          }
+        }
+        const freshLast = cArr[cArr.length - 1];
+        if (freshLast && Number.isFinite(freshLast.close)) {
+          state.targetLastClose = freshLast.close;
+          state.animLastClose = freshLast.close;
+          state.payload.lastPrice = freshLast.close;
+        }
+      }
       const boxW = padRight - 2;
-      const boxTop = liveY - 12;
+      const boxH = isMarketClosedNow ? 18 : 25;
+      const boxTop = liveY - Math.round(boxH / 2);
       ctx.fillStyle = badgeColor;
-      ctx.fillRect(padLeft + plotW + 1, boxTop, boxW, 25);
-
+      ctx.fillRect(padLeft + plotW + 1, boxTop, boxW, boxH);
       ctx.fillStyle = "#ffffff";
       ctx.font = "bold 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      ctx.fillText(formatPrice(liveClose, digits), padLeft + plotW + 5, boxTop + 7.5);
-
-      const countdownStr = formatBarCountdown(state.timeframe);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
-      ctx.font = "9.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
-      ctx.fillText(countdownStr, padLeft + plotW + 5, boxTop + 18.5);
+      if (isMarketClosedNow) {
+        ctx.fillText(formatPrice(liveClose, digits), padLeft + plotW + 5, boxTop + boxH / 2);
+      } else {
+        ctx.fillText(formatPrice(liveClose, digits), padLeft + plotW + 5, boxTop + 7.5);
+        const countdownStr = formatBarCountdown(state.timeframe);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+        ctx.font = "9.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+        ctx.fillText(countdownStr, padLeft + plotW + 5, boxTop + 18.5);
+      }
 
       ctx.fillStyle = "#9ca3af";
       ctx.font = "10px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
@@ -2818,7 +2914,7 @@ html body.gz-no-top-header #view-chart,
           const now = Date.now();
           if (now - lastTapTime < 260) {
             state.targetViewOffset = 0;
-            state.targetVisibleCount = 52;
+            state.targetVisibleCount = 34;
             state.lockedMinP = null;
             state.lockedMaxP = null;
             state.manualPriceScale = false;
