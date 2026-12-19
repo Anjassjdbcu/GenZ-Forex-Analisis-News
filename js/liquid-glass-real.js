@@ -1,8 +1,7 @@
 /* =====================================================================
- * GenZ Forex — Real Liquid Glass v2 (RGB Chromatic Edge Refraction)
- * Vanilla port of bilalgursen/liquid-glass refractionMap.ts + runtime.ts
- * Generates a smooth half-res SDF displacement PNG (ratio^4.5 meniscus)
- * and builds a 3-channel RGB feDisplacementMap SVG filter for #liquidDock.
+ * GenZ Forex — Ultra-Clear Liquid Glass v3 (iPhone Crystal Refraction)
+ * Vanilla SDF edge displacement map (ratio^5.5) with crisp low blur
+ * (stdDeviation 0.55) and subtle chromatic dispersion (1.07 / 1.00 / 0.93).
  * ===================================================================== */
 (function () {
   "use strict";
@@ -70,8 +69,8 @@
         var ny = gy / gLen;
         var edgeMask = d > 0 ? smoothstep(2.0, 0, d) : 1;
         var ratio = clamp(1 + Math.min(0, d) / minHalf, 0, 1);
-        /* Deeper curved meniscus than ratio^8 so bending reads clearly on mobile */
-        var mag = cssStrength * Math.pow(ratio, 4.5) * edgeMask;
+        /* ratio^5.5 keeps center crystal-clear while curving the outer bezel */
+        var mag = cssStrength * Math.pow(ratio, 5.5) * edgeMask;
 
         var ox = -nx * mag;
         var oy = -ny * mag;
@@ -129,7 +128,7 @@
     return node;
   }
 
-  /* 3-channel RGB chromatic dispersion filter (R 1.18x, G 1.00x, B 0.82x) */
+  /* Tight natural dispersion (R 1.07x, G 1.00x, B 0.93x) + crisp 0.55 blur */
   function ensureSvgFilter(map) {
     var svg = document.getElementById(SVG_ID);
     if (!svg) {
@@ -152,10 +151,9 @@
       "color-interpolation-filters": "sRGB"
     });
 
-    /* Subtle blur keeps lines behind the dock crisp enough to visibly bend */
     filter.appendChild(el("feGaussianBlur", {
       in: "SourceGraphic",
-      stdDeviation: "1.4",
+      stdDeviation: "0.55",
       edgeMode: "duplicate",
       result: "src"
     }));
@@ -172,9 +170,9 @@
     feImg.setAttributeNS(XLINK_NS, "xlink:href", map.href);
     filter.appendChild(feImg);
 
-    var sR = (map.scale * 1.18).toFixed(2);
+    var sR = (map.scale * 1.07).toFixed(2);
     var sG = (map.scale * 1.00).toFixed(2);
-    var sB = (map.scale * 0.82).toFixed(2);
+    var sB = (map.scale * 0.93).toFixed(2);
 
     filter.appendChild(el("feDisplacementMap", {
       in: "src", in2: "map", scale: sR,
@@ -219,7 +217,7 @@
 
     var cs = window.getComputedStyle(dock);
     var radius = parseFloat(cs.borderTopLeftRadius) || h / 2;
-    var strength = Math.min(26, Math.min(w, h) * 0.44);
+    var strength = Math.min(20, Math.min(w, h) * 0.34);
     var nextKey = w + "x" + h + ":" + Math.round(radius);
     if (nextKey === activeKey) return;
 
@@ -251,12 +249,20 @@
       dock.style.setProperty("--lg-ly", yPct.toFixed(1) + "%");
     }
 
+    function resetLight() {
+      dock.style.setProperty("--lg-lx", "50%");
+      dock.style.setProperty("--lg-ly", "12%");
+    }
+
     dock.addEventListener("pointerdown", function (e) {
       updateLight(e.clientX, e.clientY);
     }, { passive: true });
     dock.addEventListener("pointermove", function (e) {
       if (e.buttons > 0 || e.pointerType === "mouse") updateLight(e.clientX, e.clientY);
     }, { passive: true });
+    dock.addEventListener("pointerup", resetLight, { passive: true });
+    dock.addEventListener("pointercancel", resetLight, { passive: true });
+    dock.addEventListener("pointerleave", resetLight, { passive: true });
   }
 
   function scheduleUpdate(dock) {
