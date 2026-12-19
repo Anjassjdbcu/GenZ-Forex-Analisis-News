@@ -1,8 +1,8 @@
 /* =====================================================================
- * GenZ Forex — Real Liquid Glass Edge Refraction Engine
- * Direct vanilla port of bilalgursen/liquid-glass refractionMap.ts
- * (sdBox SDF + smoothstep + -dir * strength * ratio^8 R/G PNG map)
- * applied strictly to #liquidDock UI chrome with touch-leaning Fresnel.
+ * GenZ Forex — Real Liquid Glass v2 (RGB Chromatic Edge Refraction)
+ * Vanilla port of bilalgursen/liquid-glass refractionMap.ts + runtime.ts
+ * Generates a smooth half-res SDF displacement PNG (ratio^4.5 meniscus)
+ * and builds a 3-channel RGB feDisplacementMap SVG filter for #liquidDock.
  * ===================================================================== */
 (function () {
   "use strict";
@@ -32,36 +32,35 @@
     return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - r;
   }
 
-  /* Mirrors createRefractionMap from controls/glass/refractionMap.ts */
-  function buildRefractionMap(width, height, radius, strength) {
-    var w = Math.max(16, Math.round(width));
-    var h = Math.max(16, Math.round(height));
-    var r = Math.min(radius, w / 2, h / 2);
-    var key = w + "x" + h + ":" + Math.round(r) + ":" + Math.round(strength * 10);
+  function buildRefractionMap(cssW, cssH, cssRadius, cssStrength) {
+    var mw = Math.max(32, Math.round(cssW * 0.5));
+    var mh = Math.max(16, Math.round(cssH * 0.5));
+    var scaleX = cssW / mw;
+    var scaleY = cssH / mh;
+    var r = Math.min(cssRadius, cssW / 2, cssH / 2);
+    var key = mw + "x" + mh + ":" + Math.round(r) + ":" + Math.round(cssStrength * 10);
     if (cache.has(key)) return cache.get(key);
 
     var canvas = document.createElement("canvas");
-    canvas.width = w;
-    canvas.height = h;
+    canvas.width = mw;
+    canvas.height = mh;
     var ctx = canvas.getContext("2d");
     if (!ctx) return null;
 
-    var hx = w / 2;
-    var hy = h / 2;
+    var hx = cssW / 2;
+    var hy = cssH / 2;
     var minHalf = Math.min(hx, hy);
-    var offsets = new Float32Array(w * h * 2);
+    var offsets = new Float32Array(mw * mh * 2);
     var maxAbs = 0;
-    var eps = 0.5;
+    var eps = 0.6;
 
-    for (var y = 0; y < h; y++) {
-      var py = y + 0.5 - hy;
-      for (var x = 0; x < w; x++) {
-        var px = x + 0.5 - hx;
+    for (var y = 0; y < mh; y++) {
+      var py = (y + 0.5) * scaleY - hy;
+      for (var x = 0; x < mw; x++) {
+        var px = (x + 0.5) * scaleX - hx;
         var d = sdRoundedBox(px, py, hx, hy, r);
-        var idx = (y * w + x) * 2;
-        if (d > 1.5) continue;
+        if (d > 2.0) continue;
 
-        /* Analytic-smooth outward normal via SDF finite difference */
         var gx = sdRoundedBox(px + eps, py, hx, hy, r) - sdRoundedBox(px - eps, py, hx, hy, r);
         var gy = sdRoundedBox(px, py + eps, hx, hy, r) - sdRoundedBox(px, py - eps, hx, hy, r);
         var gLen = Math.hypot(gx, gy);
@@ -69,32 +68,32 @@
 
         var nx = gx / gLen;
         var ny = gy / gLen;
-        var edgeMask = d > 0 ? smoothstep(1.5, 0, d) : 1;
+        var edgeMask = d > 0 ? smoothstep(2.0, 0, d) : 1;
         var ratio = clamp(1 + Math.min(0, d) / minHalf, 0, 1);
-        var mag = strength * Math.pow(ratio, 8) * edgeMask;
+        /* Deeper curved meniscus than ratio^8 so bending reads clearly on mobile */
+        var mag = cssStrength * Math.pow(ratio, 4.5) * edgeMask;
 
         var ox = -nx * mag;
         var oy = -ny * mag;
+        var idx = (y * mw + x) * 2;
         offsets[idx] = ox;
         offsets[idx + 1] = oy;
 
-        var absX = Math.abs(ox);
-        var absY = Math.abs(oy);
-        if (absX > maxAbs) maxAbs = absX;
-        if (absY > maxAbs) maxAbs = absY;
+        var ax = Math.abs(ox);
+        var ay = Math.abs(oy);
+        if (ax > maxAbs) maxAbs = ax;
+        if (ay > maxAbs) maxAbs = ay;
       }
     }
 
-    if (maxAbs < 0.05) return null;
+    if (maxAbs < 0.1) return null;
 
-    var imgData = ctx.createImageData(w, h);
+    var imgData = ctx.createImageData(mw, mh);
     var data = imgData.data;
-    for (var i = 0; i < w * h; i++) {
+    for (var i = 0; i < mw * mh; i++) {
       var p = i * 4;
-      var dx = offsets[i * 2];
-      var dy = offsets[i * 2 + 1];
-      data[p] = clamp(Math.round(127.5 + (dx / maxAbs) * 127.5), 0, 255);
-      data[p + 1] = clamp(Math.round(127.5 + (dy / maxAbs) * 127.5), 0, 255);
+      data[p] = clamp(Math.round(127.5 + (offsets[i * 2] / maxAbs) * 127.5), 0, 255);
+      data[p + 1] = clamp(Math.round(127.5 + (offsets[i * 2 + 1] / maxAbs) * 127.5), 0, 255);
       data[p + 2] = 128;
       data[p + 3] = 255;
     }
@@ -102,9 +101,9 @@
 
     var result = {
       href: canvas.toDataURL("image/png"),
-      scale: Number((maxAbs * 2).toFixed(2)),
-      w: w,
-      h: h
+      scale: maxAbs * 2,
+      w: Math.round(cssW),
+      h: Math.round(cssH)
     };
     cache.set(key, result);
     return result;
@@ -120,57 +119,93 @@
     return Boolean(window.CSS && CSS.supports && CSS.supports("backdrop-filter", "url(#lg-test)"));
   }
 
+  function el(tag, attrs) {
+    var node = document.createElementNS(SVG_NS, tag);
+    for (var k in attrs) {
+      if (Object.prototype.hasOwnProperty.call(attrs, k)) {
+        node.setAttribute(k, String(attrs[k]));
+      }
+    }
+    return node;
+  }
+
+  /* 3-channel RGB chromatic dispersion filter (R 1.18x, G 1.00x, B 0.82x) */
   function ensureSvgFilter(map) {
     var svg = document.getElementById(SVG_ID);
     if (!svg) {
-      svg = document.createElementNS(SVG_NS, "svg");
-      svg.setAttribute("id", SVG_ID);
-      svg.setAttribute("aria-hidden", "true");
-      svg.setAttribute("focusable", "false");
+      svg = el("svg", { id: SVG_ID, "aria-hidden": "true", focusable: "false" });
       svg.style.cssText =
         "position:fixed;width:0;height:0;overflow:hidden;left:-9999px;top:-9999px;pointer-events:none;";
       document.body.appendChild(svg);
     }
-
     while (svg.firstChild) svg.removeChild(svg.firstChild);
 
-    var defs = document.createElementNS(SVG_NS, "defs");
-    var filter = document.createElementNS(SVG_NS, "filter");
-    filter.setAttribute("id", FILTER_ID);
-    filter.setAttribute("x", "0");
-    filter.setAttribute("y", "0");
-    filter.setAttribute("width", String(map.w));
-    filter.setAttribute("height", String(map.h));
-    filter.setAttribute("filterUnits", "userSpaceOnUse");
-    filter.setAttribute("primitiveUnits", "userSpaceOnUse");
-    filter.setAttribute("color-interpolation-filters", "sRGB");
+    var defs = el("defs", {});
+    var filter = el("filter", {
+      id: FILTER_ID,
+      x: "0",
+      y: "0",
+      width: map.w,
+      height: map.h,
+      filterUnits: "userSpaceOnUse",
+      primitiveUnits: "userSpaceOnUse",
+      "color-interpolation-filters": "sRGB"
+    });
 
-    var blur = document.createElementNS(SVG_NS, "feGaussianBlur");
-    blur.setAttribute("in", "SourceGraphic");
-    blur.setAttribute("stdDeviation", "6");
-    blur.setAttribute("edgeMode", "duplicate");
-    blur.setAttribute("result", "frosted");
+    /* Subtle blur keeps lines behind the dock crisp enough to visibly bend */
+    filter.appendChild(el("feGaussianBlur", {
+      in: "SourceGraphic",
+      stdDeviation: "1.4",
+      edgeMode: "duplicate",
+      result: "src"
+    }));
 
-    var feImg = document.createElementNS(SVG_NS, "feImage");
-    feImg.setAttribute("x", "0");
-    feImg.setAttribute("y", "0");
-    feImg.setAttribute("width", String(map.w));
-    feImg.setAttribute("height", String(map.h));
-    feImg.setAttribute("preserveAspectRatio", "none");
-    feImg.setAttribute("result", "disp");
-    feImg.setAttribute("href", map.href);
+    var feImg = el("feImage", {
+      x: "0",
+      y: "0",
+      width: map.w,
+      height: map.h,
+      preserveAspectRatio: "none",
+      result: "map",
+      href: map.href
+    });
     feImg.setAttributeNS(XLINK_NS, "xlink:href", map.href);
-
-    var disp = document.createElementNS(SVG_NS, "feDisplacementMap");
-    disp.setAttribute("in", "frosted");
-    disp.setAttribute("in2", "disp");
-    disp.setAttribute("scale", String(map.scale));
-    disp.setAttribute("xChannelSelector", "R");
-    disp.setAttribute("yChannelSelector", "G");
-
-    filter.appendChild(blur);
     filter.appendChild(feImg);
-    filter.appendChild(disp);
+
+    var sR = (map.scale * 1.18).toFixed(2);
+    var sG = (map.scale * 1.00).toFixed(2);
+    var sB = (map.scale * 0.82).toFixed(2);
+
+    filter.appendChild(el("feDisplacementMap", {
+      in: "src", in2: "map", scale: sR,
+      xChannelSelector: "R", yChannelSelector: "G", result: "dR"
+    }));
+    filter.appendChild(el("feColorMatrix", {
+      in: "dR", type: "matrix",
+      values: "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0", result: "chR"
+    }));
+
+    filter.appendChild(el("feDisplacementMap", {
+      in: "src", in2: "map", scale: sG,
+      xChannelSelector: "R", yChannelSelector: "G", result: "dG"
+    }));
+    filter.appendChild(el("feColorMatrix", {
+      in: "dG", type: "matrix",
+      values: "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0", result: "chG"
+    }));
+
+    filter.appendChild(el("feDisplacementMap", {
+      in: "src", in2: "map", scale: sB,
+      xChannelSelector: "R", yChannelSelector: "G", result: "dB"
+    }));
+    filter.appendChild(el("feColorMatrix", {
+      in: "dB", type: "matrix",
+      values: "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0", result: "chB"
+    }));
+
+    filter.appendChild(el("feBlend", { in: "chR", in2: "chG", mode: "screen", result: "rg" }));
+    filter.appendChild(el("feBlend", { in: "rg", in2: "chB", mode: "screen", result: "out" }));
+
     defs.appendChild(filter);
     svg.appendChild(defs);
   }
@@ -184,7 +219,7 @@
 
     var cs = window.getComputedStyle(dock);
     var radius = parseFloat(cs.borderTopLeftRadius) || h / 2;
-    var strength = Math.min(16, Math.min(w, h) * 0.24);
+    var strength = Math.min(26, Math.min(w, h) * 0.44);
     var nextKey = w + "x" + h + ":" + Math.round(radius);
     if (nextKey === activeKey) return;
 
@@ -203,7 +238,6 @@
     probe.src = map.href;
   }
 
-  /* Specular highlight leans subtly toward finger/cursor (engine.ts:1584) */
   function bindLightTracking(dock) {
     if (!dock || dock.getAttribute("data-lg-light-bound") === "1") return;
     dock.setAttribute("data-lg-light-bound", "1");
@@ -211,28 +245,18 @@
     function updateLight(clientX, clientY) {
       var rect = dock.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      var xPct = clamp(((clientX - rect.left) / rect.width) * 100, 4, 96);
-      var yPct = clamp(((clientY - rect.top) / rect.height) * 100, 6, 94);
+      var xPct = clamp(((clientX - rect.left) / rect.width) * 100, 6, 94);
+      var yPct = clamp(((clientY - rect.top) / rect.height) * 100, 8, 92);
       dock.style.setProperty("--lg-lx", xPct.toFixed(1) + "%");
       dock.style.setProperty("--lg-ly", yPct.toFixed(1) + "%");
-    }
-
-    function resetLight() {
-      dock.style.setProperty("--lg-lx", "50%");
-      dock.style.setProperty("--lg-ly", "18%");
     }
 
     dock.addEventListener("pointerdown", function (e) {
       updateLight(e.clientX, e.clientY);
     }, { passive: true });
     dock.addEventListener("pointermove", function (e) {
-      if (e.buttons > 0 || e.pointerType === "mouse") {
-        updateLight(e.clientX, e.clientY);
-      }
+      if (e.buttons > 0 || e.pointerType === "mouse") updateLight(e.clientX, e.clientY);
     }, { passive: true });
-    dock.addEventListener("pointerup", resetLight, { passive: true });
-    dock.addEventListener("pointercancel", resetLight, { passive: true });
-    dock.addEventListener("pointerleave", resetLight, { passive: true });
   }
 
   function scheduleUpdate(dock) {
@@ -246,19 +270,13 @@
   function init() {
     var dock = document.getElementById("liquidDock");
     if (!dock) return;
-
     bindLightTracking(dock);
     scheduleUpdate(dock);
 
     if (window.ResizeObserver) {
-      var ro = new ResizeObserver(function () {
-        scheduleUpdate(dock);
-      });
-      ro.observe(dock);
+      new ResizeObserver(function () { scheduleUpdate(dock); }).observe(dock);
     }
-    window.addEventListener("resize", function () {
-      scheduleUpdate(dock);
-    }, { passive: true });
+    window.addEventListener("resize", function () { scheduleUpdate(dock); }, { passive: true });
     window.addEventListener("orientationchange", function () {
       activeKey = "";
       scheduleUpdate(dock);
