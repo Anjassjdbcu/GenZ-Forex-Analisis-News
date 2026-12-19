@@ -339,3 +339,14 @@
     transition: none;
   }
 }
+
+/* GFXC_DOCK_FLUSH_BOTTOM */
+body:not(.gfxc-wa-fullscreen) .liquid-dock-wrap {
+  bottom: 0 !important;
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+body:not(.gfxc-wa-fullscreen) #liquidDock.liquid-dock {
+  margin-bottom: 0 !important;
+}
