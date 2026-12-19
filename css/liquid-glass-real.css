@@ -1,0 +1,245 @@
+/* =====================================================================
+ * GenZ Forex — Realistic Liquid Glass (UI & Bottom Dock Only)
+ * Ported optical math from bilalgursen/liquid-glass (refractionMap.ts
+ * & tokens.ts) into pure CSS + SVG feDisplacementMap for static site.
+ * Does NOT touch Chart.js or any application feature logic.
+ * ===================================================================== */
+
+:root {
+  --lg-frost-center: rgba(42, 44, 49, 0.56);
+  --lg-frost-edge: rgba(28, 29, 33, 0.72);
+  --lg-dock-shadow: 0 18px 42px rgba(0, 0, 0, 0.48), 0 4px 12px rgba(0, 0, 0, 0.28);
+  --lg-rim-top: rgba(255, 255, 255, 0.34);
+  --lg-rim-side: rgba(255, 255, 255, 0.14);
+  --lg-rim-bot: rgba(255, 255, 255, 0.08);
+  --lg-specular: rgba(255, 255, 255, 0.22);
+  --lg-prism-a: rgba(140, 220, 255, 0.42);
+  --lg-prism-b: rgba(255, 255, 255, 0.48);
+  --lg-prism-c: rgba(167, 139, 250, 0.36);
+  --lg-pill-top: rgba(255, 255, 255, 0.26);
+  --lg-pill-bot: rgba(255, 255, 255, 0.08);
+  --lg-pill-border: rgba(255, 255, 255, 0.38);
+  --lg-pill-caustic: rgba(50, 145, 255, 0.28);
+  --lg-card-bg: linear-gradient(155deg, rgba(42, 44, 49, 0.62) 0%, rgba(28, 29, 33, 0.52) 100%);
+  --lg-card-border: rgba(255, 255, 255, 0.14);
+  --lg-header-bg: linear-gradient(180deg, rgba(32, 34, 40, 0.72) 0%, rgba(20, 22, 27, 0.56) 100%);
+  --lg-lx: 50%;
+  --lg-ly: 18%;
+}
+
+[data-theme="light"] {
+  --lg-frost-center: rgba(249, 250, 252, 0.68);
+  --lg-frost-edge: rgba(226, 228, 233, 0.78);
+  --lg-dock-shadow: 0 16px 38px rgba(15, 23, 42, 0.18), 0 3px 10px rgba(15, 23, 42, 0.10);
+  --lg-rim-top: rgba(255, 255, 255, 0.92);
+  --lg-rim-side: rgba(255, 255, 255, 0.58);
+  --lg-rim-bot: rgba(15, 23, 42, 0.08);
+  --lg-specular: rgba(255, 255, 255, 0.65);
+  --lg-prism-a: rgba(50, 145, 255, 0.32);
+  --lg-prism-b: rgba(255, 255, 255, 0.92);
+  --lg-prism-c: rgba(139, 92, 246, 0.24);
+  --lg-pill-top: rgba(255, 255, 255, 0.88);
+  --lg-pill-bot: rgba(226, 232, 240, 0.58);
+  --lg-pill-border: rgba(255, 255, 255, 0.96);
+  --lg-pill-caustic: rgba(50, 145, 255, 0.18);
+  --lg-card-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.74) 0%, rgba(235, 239, 246, 0.60) 100%);
+  --lg-card-border: rgba(15, 23, 42, 0.10);
+  --lg-header-bg: linear-gradient(180deg, rgba(250, 251, 253, 0.80) 0%, rgba(235, 238, 244, 0.68) 100%);
+}
+
+[data-theme="sunset"] {
+  --lg-frost-center: rgba(54, 24, 46, 0.56);
+  --lg-frost-edge: rgba(28, 13, 30, 0.72);
+  --lg-prism-a: rgba(251, 146, 60, 0.45);
+  --lg-prism-b: rgba(255, 241, 224, 0.46);
+  --lg-prism-c: rgba(244, 63, 94, 0.38);
+  --lg-pill-top: rgba(255, 186, 130, 0.28);
+  --lg-pill-bot: rgba(244, 63, 94, 0.14);
+  --lg-pill-border: rgba(255, 208, 168, 0.44);
+  --lg-pill-caustic: rgba(251, 146, 60, 0.30);
+  --lg-card-bg: linear-gradient(155deg, rgba(64, 26, 48, 0.58) 0%, rgba(30, 14, 30, 0.52) 100%);
+  --lg-header-bg: linear-gradient(180deg, rgba(46, 20, 40, 0.72) 0%, rgba(24, 12, 26, 0.58) 100%);
+}
+
+[data-theme="cyberpunk"] {
+  --lg-frost-center: rgba(16, 28, 42, 0.56);
+  --lg-frost-edge: rgba(9, 14, 26, 0.74);
+  --lg-prism-a: rgba(34, 211, 238, 0.52);
+  --lg-prism-b: rgba(255, 255, 255, 0.42);
+  --lg-prism-c: rgba(232, 121, 249, 0.44);
+  --lg-pill-top: rgba(34, 211, 238, 0.24);
+  --lg-pill-bot: rgba(232, 121, 249, 0.12);
+  --lg-pill-border: rgba(103, 232, 249, 0.48);
+  --lg-pill-caustic: rgba(34, 211, 238, 0.32);
+  --lg-card-bg: linear-gradient(155deg, rgba(16, 30, 44, 0.60) 0%, rgba(9, 15, 28, 0.54) 100%);
+  --lg-header-bg: linear-gradient(180deg, rgba(13, 23, 36, 0.74) 0%, rgba(8, 12, 22, 0.60) 100%);
+}
+
+[data-theme="aurora"] {
+  --lg-frost-center: rgba(18, 36, 42, 0.54);
+  --lg-frost-edge: rgba(10, 20, 28, 0.70);
+  --lg-prism-a: rgba(52, 211, 153, 0.46);
+  --lg-prism-b: rgba(236, 253, 245, 0.44);
+  --lg-prism-c: rgba(96, 165, 250, 0.40);
+  --lg-pill-top: rgba(52, 211, 153, 0.24);
+  --lg-pill-bot: rgba(59, 130, 246, 0.12);
+  --lg-pill-border: rgba(167, 243, 208, 0.44);
+  --lg-pill-caustic: rgba(52, 211, 153, 0.28);
+  --lg-card-bg: linear-gradient(155deg, rgba(18, 38, 44, 0.58) 0%, rgba(10, 22, 28, 0.52) 100%);
+  --lg-header-bg: linear-gradient(180deg, rgba(14, 30, 36, 0.72) 0%, rgba(8, 18, 24, 0.58) 100%);
+}
+
+[data-theme="glitch"] {
+  --lg-frost-center: rgba(24, 22, 38, 0.58);
+  --lg-frost-edge: rgba(12, 12, 22, 0.76);
+  --lg-prism-a: rgba(0, 245, 212, 0.48);
+  --lg-prism-b: rgba(255, 255, 255, 0.40);
+  --lg-prism-c: rgba(255, 0, 110, 0.40);
+  --lg-pill-top: rgba(0, 245, 212, 0.20);
+  --lg-pill-bot: rgba(255, 0, 110, 0.12);
+  --lg-pill-border: rgba(255, 255, 255, 0.36);
+  --lg-pill-caustic: rgba(0, 245, 212, 0.26);
+}
+
+/* === 1. Bottom Navigation Dock (Liquid Glass Lens) === */
+#liquidDock.liquid-dock,
+[data-theme="sunset"] #liquidDock.liquid-dock,
+[data-theme="cyberpunk"] #liquidDock.liquid-dock,
+[data-theme="aurora"] #liquidDock.liquid-dock,
+[data-theme="glitch"] #liquidDock.liquid-dock,
+[data-theme="light"] #liquidDock.liquid-dock {
+  background:
+    radial-gradient(ellipse 90% 70% at 50% 0%, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 68%),
+    linear-gradient(180deg, var(--lg-frost-center) 0%, var(--lg-frost-edge) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0.75px var(--lg-rim-top),
+    inset 0 -1px 1px var(--lg-rim-bot),
+    inset 1px 0 0.75px var(--lg-rim-side),
+    inset -1px 0 0.75px var(--lg-rim-side),
+    var(--lg-dock-shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(195%) brightness(1.06);
+  backdrop-filter: blur(20px) saturate(195%) brightness(1.06);
+  isolation: isolate;
+}
+
+/* Active real edge refraction (enabled only when Chromium SVG filter is ready) */
+#liquidDock.liquid-dock[data-lg-refract="on"],
+[data-theme] #liquidDock.liquid-dock[data-lg-refract="on"] {
+  -webkit-backdrop-filter: url(#lg-dock-refract) saturate(195%) brightness(1.06);
+  backdrop-filter: url(#lg-dock-refract) saturate(195%) brightness(1.06);
+}
+
+/* Specular dome + finger-tracking Fresnel sheen */
+#liquidDock.liquid-dock::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(
+      140px 72px at var(--lg-lx, 50%) var(--lg-ly, 18%),
+      var(--lg-specular) 0%,
+      rgba(255, 255, 255, 0.04) 48%,
+      rgba(255, 255, 255, 0) 76%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.18) 0%,
+      rgba(255, 255, 255, 0.03) 36%,
+      rgba(255, 255, 255, 0) 60%,
+      rgba(255, 255, 255, 0.07) 100%
+    );
+  transition: background 180ms ease;
+}
+
+/* Crisp 1px Chromatic Fresnel Rim Ring */
+#liquidDock.liquid-dock::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    135deg,
+    var(--lg-prism-b) 0%,
+    var(--lg-prism-a) 28%,
+    rgba(255, 255, 255, 0.08) 52%,
+    var(--lg-prism-c) 82%,
+    var(--lg-prism-b) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0.72;
+}
+
+/* Active sliding liquid lens (keeps js/main.js positioning intact) */
+#liquidDock #liquidPill.liquid-pill,
+[data-theme="sunset"] #liquidDock #liquidPill.liquid-pill,
+[data-theme="cyberpunk"] #liquidDock #liquidPill.liquid-pill,
+[data-theme="aurora"] #liquidDock #liquidPill.liquid-pill,
+[data-theme="glitch"] #liquidDock #liquidPill.liquid-pill,
+[data-theme="light"] #liquidDock #liquidPill.liquid-pill {
+  background:
+    radial-gradient(ellipse 85% 60% at 50% 0%, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0) 72%),
+    linear-gradient(180deg, var(--lg-pill-top) 0%, var(--lg-pill-bot) 100%);
+  border: 1px solid var(--lg-pill-border);
+  box-shadow:
+    inset 0 1px 0.75px rgba(255, 255, 255, 0.72),
+    inset 0 -2px 4px var(--lg-pill-caustic),
+    0 4px 12px rgba(0, 0, 0, 0.22);
+}
+
+/* Ensure tabs sit crisply above specular/rim pseudo-elements */
+#liquidDock .liquid-tab {
+  z-index: 2;
+}
+
+#liquidDock .liquid-tab.is-active svg {
+  filter: drop-shadow(0 0 6px var(--lg-pill-caustic));
+}
+
+/* === 2. App UI Surfaces (Header, Cards, Splash Circle — 60fps CSS Glass) === */
+.app-header {
+  background: var(--lg-header-bg);
+  border-bottom: 1px solid var(--lg-card-border);
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim-top),
+    inset 0 -1px 0 var(--lg-rim-bot),
+    0 8px 24px rgba(0, 0, 0, 0.16);
+  -webkit-backdrop-filter: blur(18px) saturate(185%);
+  backdrop-filter: blur(18px) saturate(185%);
+}
+
+.theme-card,
+.wireframe-box {
+  background: var(--lg-card-bg);
+  border: 1px solid var(--lg-card-border);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+    0 10px 28px rgba(0, 0, 0, 0.16);
+  -webkit-backdrop-filter: blur(16px) saturate(175%);
+  backdrop-filter: blur(16px) saturate(175%);
+}
+
+.splash-glass-circle {
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.58),
+    inset 0 -3px 8px var(--lg-pill-caustic),
+    0 14px 36px rgba(0, 0, 0, 0.28);
+  -webkit-backdrop-filter: blur(22px) saturate(200%) brightness(1.06);
+  backdrop-filter: blur(22px) saturate(200%) brightness(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #liquidDock.liquid-dock::before {
+    transition: none;
+  }
+}
