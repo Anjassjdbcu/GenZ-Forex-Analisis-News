@@ -97,3 +97,52 @@ body {
 .liquid-tab svg { width: 19px; height: 19px; stroke-width: 1.85; }
 .liquid-tab.is-active { color: var(--text-main); font-weight: 700; }
 .liquid-tab.is-active svg { stroke-width: 2.25; }
+
+/* === GFXC CHART FULL-BLEED === */
+html body main:has(#view-chart:not(.hidden)),
+html body main:has([data-view="chart"]:not(.hidden)) {
+  max-width: none !important;
+  width: 100% !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  box-sizing: border-box !important;
+}
+
+html body #view-chart,
+html body [data-view="chart"] {
+  width: 100% !important;
+  max-width: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  box-sizing: border-box !important;
+}
+
+html body #view-chart > .wireframe-box,
+html body #view-chart .gfxc-chart-slides-track,
+html body #view-chart .gfxc-chart-slide,
+html body #view-chart .gfxc-chart-receptacle,
+html body [data-tab-panel="chart"] .gfxc-chart-slides-track,
+html body [data-tab-panel="chart"] .gfxc-chart-slides-track > section {
+  width: 100% !important;
+  max-width: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  border-left: 0 !important;
+  border-right: 0 !important;
+  border-radius: 0 !important;
+  box-sizing: border-box !important;
+}
+
+html body #view-chart .gfxc-chart-cat-bar {
+  width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  box-sizing: border-box !important;
+}
+/* === /GFXC CHART FULL-BLEED === */
