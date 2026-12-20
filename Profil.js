@@ -2366,7 +2366,9 @@
   // Pantau login perangkat / browser baru secara otomatis
   function checkNewDeviceLogin() {
     try {
-      const currentSig = getDeviceLabel() + "|" + screen.width + "x" + screen.height;
+      const _w = Math.min(screen.width || 0, screen.height || 0);
+      const _h = Math.max(screen.width || 0, screen.height || 0);
+      const currentSig = getDeviceLabel() + "|" + _w + "x" + _h;
       const savedSig = localStorage.getItem(DEV_KEY);
       if (!savedSig) {
         localStorage.setItem(DEV_KEY, currentSig);

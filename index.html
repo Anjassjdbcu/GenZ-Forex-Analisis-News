@@ -250,7 +250,7 @@
   <script src="https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/motion.js?v=1797174028957"></script>
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js?v=1797174028957"></script>
   <script src="js/main.js?v=1797402782"></script>
-  <script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});}if('caches' in window){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))).catch(()=>{});}</script>
+  <script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{const u=(r.active&&r.active.scriptURL)||'';if(!u.includes('sw-notif.js'))r.unregister();})).catch(()=>{});}if('caches' in window){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))).catch(()=>{});}</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2?v=1797174028957"></script>
   <script src="js/config.js?v=1797740326"></script>
   <script src="js/ai-config.js?v=1797745682"></script>
@@ -393,7 +393,7 @@
   <script src="js/emil-motion.js?v=1797174028957" defer></script>
   <script src="js/impeccable-polish.js?v=1797174028957" defer></script>
   <script src="js/welcome-banner-3d.js?v=1797174028957" defer></script>
-  <script src="Profil.js?v=1797174028957" defer></script>
+  <script src="Profil.js?v=1797749292" defer></script>
   <script src="js/paket-checkout.js?v=1797748277" defer></script>
   <script src="js/chart-tier-guard.js?v=1797516138"></script>
   <script src="js/liquid-glass-real.js?v=1797681606" defer></script>
