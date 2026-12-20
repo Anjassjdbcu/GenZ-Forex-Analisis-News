@@ -1,6 +1,5 @@
 window.GenzDB = {
   sb: null,
-  fbDb: null,
   QUICK_KEY: 'genz_quick_accounts_v1',
 
   init() {
@@ -8,23 +7,34 @@ window.GenzDB = {
     if (window.supabase && cfg.supabase?.url?.startsWith('http')) {
       this.sb = window.supabase.createClient(cfg.supabase.url, cfg.supabase.anonKey);
     }
-    if (window.firebase && cfg.firebase?.apiKey) {
-      if (!firebase.apps.length) firebase.initializeApp(cfg.firebase);
-      this.fbDb = firebase.database();
-    }
-    return { supabase: Boolean(this.sb), firebase: Boolean(this.fbDb) };
+    this.getQuickAccounts();
+    return { supabase: Boolean(this.sb), firebase: false };
   },
 
   // === 1. SIMPAN & KELOLA AKUN "LOGIN LANGSUNG" ===
   getQuickAccounts() {
     try {
-      return JSON.parse(localStorage.getItem(this.QUICK_KEY) || '[]');
+      const raw = JSON.parse(localStorage.getItem(this.QUICK_KEY) || '[]');
+      if (!Array.isArray(raw)) return [];
+      let dirty = false;
+      const clean = raw.map((item) => {
+        if (item && Object.prototype.hasOwnProperty.call(item, 'secret')) {
+          dirty = true;
+          const { secret, ...rest } = item;
+          return rest;
+        }
+        return item;
+      });
+      if (dirty) {
+        localStorage.setItem(this.QUICK_KEY, JSON.stringify(clean.slice(0, 3)));
+      }
+      return clean;
     } catch (_) {
       return [];
     }
   },
 
-  saveQuickAccount(profile, secretToken = '') {
+  saveQuickAccount(profile) {
     if (!profile || !profile.email) return;
     const list = this.getQuickAccounts().filter((a) => a.email !== profile.email);
     list.unshift({
@@ -32,7 +42,6 @@ window.GenzDB = {
       username: profile.username || profile.email.split('@')[0],
       email: profile.email,
       provider: profile.provider || 'email',
-      secret: secretToken ? btoa(unescape(encodeURIComponent(secretToken))) : '',
       savedAt: Date.now()
     });
     localStorage.setItem(this.QUICK_KEY, JSON.stringify(list.slice(0, 3)));
@@ -52,16 +61,12 @@ window.GenzDB = {
       return await this.getProfile();
     }
 
-    if (acc.secret) {
-      const rawPass = decodeURIComponent(escape(atob(acc.secret)));
-      return await this.login(acc.email, rawPass, true);
-    }
 
     if (['google', 'facebook'].includes(acc.provider)) {
       return await this.loginWithOAuth(acc.provider);
     }
 
-    throw new Error('Sesi berakhir, silakan masuk sekali lagi untuk memperbarui Login Langsung.');
+    throw new Error('Sesi berakhir, silakan masuk kembali menggunakan email/password atau kode OTP.');
   },
 
   // === 2. OAUTH (GOOGLE & FACEBOOK) & EMAIL/USERNAME ===
@@ -94,7 +99,7 @@ window.GenzDB = {
       username: cleanUser,
       email: email.trim(),
       provider: 'email'
-    }, password);
+    });
     return data;
   },
 
@@ -121,7 +126,7 @@ window.GenzDB = {
     if (error) throw error;
     const profile = await this.getProfile();
     if (profile && !isQuick) {
-      this.saveQuickAccount({ ...profile, provider: 'email' }, password);
+      this.saveQuickAccount({ ...profile, provider: 'email' });
     }
     return profile;
   },
@@ -170,8 +175,7 @@ window.GenzDB = {
     }
 
     localStorage.setItem('genz_profile_cache', JSON.stringify(profile));
-    const existing = this.getQuickAccounts().find((a) => a.email === profile.email);
-    this.saveQuickAccount({ ...profile, provider }, existing?.secret ? decodeURIComponent(escape(atob(existing.secret))) : '');
+    this.saveQuickAccount({ ...profile, provider });
     return profile;
   },
 
