@@ -14,6 +14,5 @@ window.APP_CONFIG = {
     measurementId: 'G-2QSSR2CH4T'
   },
   trialDays: 7,
-  devCode: 'GENZDEV2026',
   redirectUrl: 'https://www.officialzainstore.my.id'
 };
