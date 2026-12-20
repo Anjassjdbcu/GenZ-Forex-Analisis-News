@@ -10,21 +10,6 @@
   };
   const STORAGE_KEYS = ["gf_google_theme_mode", "gf_theme", "theme"];
 
-  function normalizeTheme(raw) {
-    const val = String(raw || "").toLowerCase();
-    if (val.includes("sunset")) return "sunset";
-    if (val.includes("cyber")) return "cyberpunk";
-    return "dark";
-  }
-
-  function getActiveTheme() {
-    return normalizeTheme(
-      document.documentElement.getAttribute("data-theme") ||
-      document.body?.getAttribute("data-theme") ||
-      "dark"
-    );
-  }
-
   function findHeaderThemeButtons() {
     const header = document.querySelector("header");
     if (!header) return [];

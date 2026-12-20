@@ -21,11 +21,40 @@
     }
   }
 
+  function prefersReducedMotion() {
+    return (
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  }
+
+  function normalizeTheme(raw) {
+    const val = String(raw || "").toLowerCase();
+    if (val.includes("sunset")) return "sunset";
+    if (val.includes("cyber")) return "cyberpunk";
+    return "dark";
+  }
+
+  function getActiveTheme() {
+    return normalizeTheme(
+      document.documentElement.getAttribute("data-theme") ||
+      document.body?.getAttribute("data-theme") ||
+      "dark"
+    );
+  }
+
   global.GenzUtils = Object.assign(global.GenzUtils || {}, {
     escapeHtml: escapeHtml,
     fetchWithTimeout: fetchWithTimeout,
+    prefersReducedMotion: prefersReducedMotion,
+    normalizeTheme: normalizeTheme,
+    getActiveTheme: getActiveTheme,
   });
   global.escapeHtml = escapeHtml;
   global.escHtml = escapeHtml;
   global.fetchWithTimeout = fetchWithTimeout;
+  global.prefersReducedMotion = prefersReducedMotion;
+  global.normalizeTheme = normalizeTheme;
+  global.getActiveTheme = getActiveTheme;
 })(typeof window !== "undefined" ? window : globalThis);

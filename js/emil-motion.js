@@ -5,13 +5,6 @@
   const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
   const activeAnimations = new WeakMap();
 
-  function prefersReducedMotion() {
-    return (
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    );
-  }
-
   /* Jalankan animasi Web Animations API yang langsung membatalkan animasi lama jika diinterupsi */
   function runInterruptibleAnim(el, keyframes, duration) {
     if (!el || typeof el.animate !== "function" || prefersReducedMotion()) return;

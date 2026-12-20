@@ -9,21 +9,6 @@
     cyberpunk: "#090d16"
   };
 
-  function normalizeTheme(raw) {
-    const val = String(raw || "").toLowerCase();
-    if (val.includes("sunset")) return "sunset";
-    if (val.includes("cyber")) return "cyberpunk";
-    return "dark";
-  }
-
-  function getActiveTheme() {
-    return normalizeTheme(
-      document.documentElement.getAttribute("data-theme") ||
-      document.body?.getAttribute("data-theme") ||
-      "dark"
-    );
-  }
-
   function syncMetaThemeColor(themeKey) {
     const key = normalizeTheme(themeKey);
     const hex = META_COLORS[key] || META_COLORS.dark;

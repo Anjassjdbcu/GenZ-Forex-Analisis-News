@@ -902,14 +902,6 @@
   let classObserver = null;
   let lastEntranceAt = 0;
 
-  function prefersReducedMotion() {
-    return (
-      typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    );
-  }
-
   function syncBannerPlayback(sec) {
     const targetSec = sec || document.getElementById(VIEW_ID);
     const video = targetSec ? targetSec.querySelector("#gfPaketBannerVideo") : null;
