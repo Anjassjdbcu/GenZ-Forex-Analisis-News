@@ -2365,6 +2365,7 @@
 
   // Pantau login perangkat / browser baru secara otomatis
   function checkNewDeviceLogin() {
+    return; // dinonaktifkan sementara: pengecekan lokal rawan false positive
     try {
       const _w = Math.min(screen.width || 0, screen.height || 0);
       const _h = Math.max(screen.width || 0, screen.height || 0);
