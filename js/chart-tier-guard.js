@@ -179,14 +179,6 @@
     }
   }
 
-  function escHtml(v) {
-    return String(v || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
   function normalizePattern(raw) {
     const key = String(raw || "").replace(/\s+/g, " ").trim().toUpperCase();
     return PATTERN_ALIASES[key] || "";

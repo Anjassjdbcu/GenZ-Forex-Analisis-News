@@ -523,14 +523,6 @@
     document.head.appendChild(style);
   }
 
-  function escapeHtml(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
   function getTopHeaderBottom() {
     const candidates = Array.from(document.querySelectorAll("header, nav, div"));
     const matches = candidates.filter((el) => {

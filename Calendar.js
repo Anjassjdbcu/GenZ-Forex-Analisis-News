@@ -306,14 +306,6 @@
     document.head.appendChild(style);
   }
 
-  function escapeHtml(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
   function findBottomDockInfo() {
     const allContainers = Array.from(document.querySelectorAll("nav, footer, div"));
     for (const box of allContainers) {

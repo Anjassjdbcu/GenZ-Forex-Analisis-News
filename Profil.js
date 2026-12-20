@@ -343,15 +343,6 @@
   let pendingCropState = null;
   let bannerAspectRatio = 3.4;
 
-  function escapeHtml(str) {
-    return String(str == null ? "" : str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
-  }
-
   function loadLocalProfile() {
     try {
       const raw = localStorage.getItem(PROFILE_STORAGE_KEY);

@@ -687,14 +687,6 @@ const ALL_12_FEED_LABELS = [
     document.head.appendChild(style);
   }
 
-  function escapeHtml(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
   function formatRichText(str) {
     return escapeHtml(str)
       .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
@@ -2438,14 +2430,6 @@ window.addEventListener("gf:package-changed", function () {
     "nemotron_3_super",
     "nemotron_4_bolt_nano"
   ];
-
-  function escHtml(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
 
   function badgeColor(tag) {
     const t = String(tag || "").toUpperCase();
