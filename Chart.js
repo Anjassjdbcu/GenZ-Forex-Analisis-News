@@ -524,19 +524,7 @@
   }
 
   function getTopHeaderBottom() {
-    const candidates = Array.from(document.querySelectorAll("header, nav, div"));
-    const matches = candidates.filter((el) => {
-      if (el.id === SCANNER_BAR_ID) return false;
-      const rect = el.getBoundingClientRect();
-      if (rect.top > 10 || rect.height < 36 || rect.height > 85) return false;
-      const txt = el.textContent || "";
-      return /genz\s*forex/i.test(txt) && (/aurora/i.test(txt) || /gelap/i.test(txt));
-    });
-    if (matches.length) {
-      matches.sort((a, b) => a.getBoundingClientRect().height - b.getBoundingClientRect().height);
-      return Math.max(0, Math.round(matches[0].getBoundingClientRect().bottom));
-    }
-    return 50;
+    return globalThis.GenzUtils.getTopHeaderBottom({ excludeId: SCANNER_BAR_ID });
   }
 
   function ensureFixedScannerBar() {

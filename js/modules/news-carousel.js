@@ -722,21 +722,7 @@ const ALL_12_FEED_LABELS = [
   }
 
   function getTopHeaderBottom() {
-  const _hdr = document.querySelector('.app-header, [data-gz-full-topbar="1"]');
-  if (document.body.classList.contains('gz-no-top-header') || !_hdr || _hdr.offsetParent === null || getComputedStyle(_hdr).display === 'none') return 0;
-    const candidates = Array.from(document.querySelectorAll("header, nav, div"));
-    const matches = candidates.filter((el) => {
-      if (el.id === TICKER_ID) return false;
-      const rect = el.getBoundingClientRect();
-      if (rect.top > 10 || rect.height < 36 || rect.height > 85) return false;
-      const txt = el.textContent || "";
-      return /genz\s*forex/i.test(txt) && (/aurora/i.test(txt) || /gelap/i.test(txt));
-    });
-    if (matches.length) {
-      matches.sort((a, b) => a.getBoundingClientRect().height - b.getBoundingClientRect().height);
-      return Math.max(0, Math.round(matches[0].getBoundingClientRect().bottom));
-    }
-    return 50;
+    return globalThis.GenzUtils.getTopHeaderBottom({ excludeId: TICKER_ID, respectNoTopHeader: true });
   }
 
   function startSmoothMarqueeLoop() {
