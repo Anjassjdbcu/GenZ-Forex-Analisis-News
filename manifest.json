@@ -1,0 +1,8 @@
+{
+  "name": "GenZ Forex",
+  "short_name": "GenZ Forex",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#090A0D",
+  "theme_color": "#090A0D"
+}

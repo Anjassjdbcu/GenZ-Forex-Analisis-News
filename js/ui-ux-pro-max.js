@@ -137,7 +137,7 @@
             window.caches.open(name).then((cache) => {
               cache.keys().then((reqs) => {
                 reqs.forEach((req) => {
-                  if (//menu.(js|css|html)/i.test(req.url)) {
+                  if (/\/menu\.(js|css|html)/i.test(req.url)) {
                     cache.delete(req);
                   }
                 });
