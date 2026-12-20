@@ -693,16 +693,6 @@ const ALL_12_FEED_LABELS = [
       .replace(/\*([^*]+)\*/g, "<em>$1</em>");
   }
 
-  async function fetchWithTimeout(url, options = {}, timeoutMs = 10000) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      return await fetch(url, { ...options, signal: controller.signal });
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
   function stripThinking(raw) { if (window.GFXC_ANTI_SLOP) raw = window.GFXC_ANTI_SLOP.clean(String(raw || ""));
     return String(raw || "")
       .replace(/<think>[\s\S]*?<\/think>/gi, "")

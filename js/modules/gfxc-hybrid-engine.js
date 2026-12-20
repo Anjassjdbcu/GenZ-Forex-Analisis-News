@@ -94,17 +94,11 @@
 
   // 2. PILAR KECEPATAN (CODING + AI): Fetch dengan Batas Waktu & Pengukur Latensi
   async function fetchWithTimeout(url, options = {}, timeoutMs = 10000) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
     const t0 = performance.now();
-    try {
-      const res = await fetch(url, { ...options, signal: controller.signal });
-      const elapsed = Math.round(performance.now() - t0);
-      healthState.endpointLatencyMs.set(url, elapsed);
-      return res;
-    } finally {
-      clearTimeout(timer);
-    }
+    const res = await globalThis.GenzUtils.fetchWithTimeout(url, options, timeoutMs);
+    const elapsed = Math.round(performance.now() - t0);
+    healthState.endpointLatencyMs.set(url, elapsed);
+    return res;
   }
 
   // 2. PILAR KECEPATAN: Stale-While-Revalidate Cache (<5ms Response)
