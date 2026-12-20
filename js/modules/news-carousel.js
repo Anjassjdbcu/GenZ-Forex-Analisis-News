@@ -32,7 +32,7 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
 
   const AUTO_SB_URL = "https://hirlvprzhpdypjuzfsta.supabase.co";
   const AUTO_SB_ANON = "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T";
-  const DEFAULT_NIM_PROXY = "https://nvidia-nim-proxy.anjassghhbv.workers.dev";
+  const DEFAULT_NIM_PROXY = "https://hirlvprzhpdypjuzfsta.supabase.co/functions/v1/ai-proxy";
 
   function isTwoHourRuleActive(nowTs = Date.now()) {
     return nowTs >= TWO_HOUR_RULE_START_TS;
@@ -886,6 +886,13 @@ const ALL_12_FEED_LABELS = [
 
   function restoreCache() {
     try {
+      if (!getActiveUserAccessToken()) {
+        try {
+          localStorage.removeItem(CACHE_KEY);
+          localStorage.removeItem("gfxc_last_auto2h_slot");
+        } catch (_) {}
+        return false;
+      }
       ["gfxc_news_all_nvidia_cache_v21", "gfxc_news_all_nvidia_cache_v22", "gfxc_news_all_nvidia_cache_v23", "gfxc_news_all_nvidia_cache_v24", "gfxc_news_all_nvidia_cache_v25"].forEach((k) => {
         try { localStorage.removeItem(k); } catch (_) {}
       });
@@ -919,6 +926,7 @@ const ALL_12_FEED_LABELS = [
 
   function saveCache() {
     try {
+      if (!getActiveUserAccessToken()) return;
       if (/belum ditemukan|Smart Fallback|HTTP 410/i.test(JSON.stringify(state.aiSlides || []))) return;
       const curSlot = gfxcGetWib2hSlotKey();
       state.slotKey = curSlot;
@@ -992,47 +1000,15 @@ const ALL_12_FEED_LABELS = [
       if (arr && val && !arr.includes(val)) arr.push(val);
     };
 
-    const { sbObj, url, anon } = resolveSupabaseCredentials();
+    const { url, anon } = resolveSupabaseCredentials();
     const userJwt = getActiveUserAccessToken();
-    let rows = [];
+    const proxyUrl = url
+      ? `${url.replace(/\/+$/, "")}/functions/v1/ai-proxy`
+      : DEFAULT_NIM_PROXY;
 
-    if (sbObj) {
-      try {
-        const { data, error } = await sbObj.from("ai_keys").select("*");
-        if (!error && Array.isArray(data) && data.length) rows = data;
-      } catch (_) {}
-    }
-
-    if (!rows.length && url && anon) {
-      try {
-        const headers = { apikey: anon, Accept: "application/json" };
-        const bearer = userJwt || (anon.startsWith("eyJ") ? anon : "");
-        if (bearer) headers.Authorization = `Bearer ${bearer}`;
-        const res = await fetchWithTimeout(`${url.replace(/\/$/, "")}/rest/v1/ai_keys?select=*`, { headers }, 6000);
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data)) rows = data;
-        }
-      } catch (_) {}
-    }
-
-    pools.totalRows = rows.length;
-
-    for (const row of rows) {
-      for (const [, val] of Object.entries(row)) {
-        const strVal = String(val || "").trim();
-        if (!strVal) continue;
-        if (/^https:\/\/[a-z0-9.-]+(?:workers\.dev|vercel\.app|onrender\.com|supabase\.co\/functions\/v1)\S*$/i.test(strVal)) {
-          pushUnique(pools.nvidiaProxies, strVal.replace(/\/+$/, ""));
-        }
-        if (/^nvidia\/[a-z0-9._-]+$/i.test(strVal) && !/llama-3\.3-70b-instruct/i.test(strVal)) {
-          pushUnique(pools.nvidiaModelsFromDb, strVal);
-        }
-        if (strVal.startsWith("nvapi-") && strVal.length >= 25) {
-          pushUnique(pools.nvidia, strVal);
-        }
-      }
-    }
+    pools.nvidiaProxies = [proxyUrl];
+    pools.nvidia = userJwt && anon ? ["__AI_PROXY__"] : [];
+    pools.totalRows = 0;
 
     return pools;
   }
@@ -1623,71 +1599,69 @@ function buildBloombergTickerInnerHtml() {
   }
 
   async function runNvidiaDomainTask(domainKey, pools, systemPrompt, userPrompt, maxTokens = 1400) {
-    let lastErr = "Key nvapi- belum ditemukan di tabel ai_keys";
-    const nimTarget = "https://integrate.api.nvidia.com/v1/chat/completions";
-    const { anon: sbAnon } = resolveSupabaseCredentials();
+    const { url, anon: sbAnon } = resolveSupabaseCredentials();
+    const userJwt = getActiveUserAccessToken();
+    if (!userJwt || !sbAnon) {
+      return { ok: false, error: "Login diperlukan untuk ringkasan AI." };
+    }
 
-    const endpoints = Array.from(
-      new Set([...(Array.isArray(pools.nvidiaProxies) ? pools.nvidiaProxies : []), nimTarget])
-    );
-    const candidates = getDomainModelCandidates(domainKey, pools.nvidiaModelsFromDb);
+    const proxyEp =
+      (Array.isArray(pools?.nvidiaProxies) && pools.nvidiaProxies.find((u) => String(u).includes("/functions/v1/ai-proxy"))) ||
+      (url ? `${url.replace(/\/+$/, "")}/functions/v1/ai-proxy` : DEFAULT_NIM_PROXY);
 
-    for (const apiKey of pools.nvidia) {
-      for (const model of candidates) {
-        for (const ep of endpoints) {
-          try {
-            const headers = {
-              Authorization: `Bearer ${apiKey}`,
+    let lastErr = "AI Proxy gagal dihubungi";
+    const candidates = getDomainModelCandidates(domainKey, pools?.nvidiaModelsFromDb || []);
+
+    for (const model of candidates) {
+      try {
+        const res = await fetchWithTimeout(
+          proxyEp,
+          {
+            method: "POST",
+            headers: {
+              apikey: sbAnon,
+              Authorization: `Bearer ${userJwt}`,
               "Content-Type": "application/json",
-            };
-            if (ep.includes(".supabase.co/functions/") && sbAnon) {
-              headers.apikey = sbAnon;
-            }
+            },
+            body: JSON.stringify({
+              model,
+              messages: [
+                { role: "system", content: systemPrompt },
+                { role: "user", content: userPrompt },
+              ],
+              temperature: 0.2,
+              max_tokens: maxTokens,
+            }),
+          },
+          21000
+        );
 
-            const res = await fetchWithTimeout(
-              ep,
-              {
-                method: "POST",
-                headers,
-                body: JSON.stringify({
-                  model,
-                  messages: [
-                    { role: "system", content: systemPrompt },
-                    { role: "user", content: userPrompt },
-                  ],
-                  temperature: 0.2,
-                  max_tokens: maxTokens,
-                }),
-              },
-              13000
-            );
-
-            if (!res.ok) {
-              lastErr = `HTTP ${res.status}`;
-              if (res.status === 404 || res.status === 410) {
-                deadSlugCache.add(model);
-                break;
-              }
-              continue;
-            }
-
-            const json = await res.json();
-            const rawText = json.choices?.[0]?.message?.content?.trim() || "";
-            const cleanText = stripThinking(rawText);
-            if (cleanText) {
-              verifiedSlugCache.set(domainKey, model);
-              const shortSlug = model.split("/").pop();
-              return {
-                ok: true,
-                text: cleanText,
-                rawModel: shortSlug,
-                engine: `NVIDIA (${shortSlug})`,
-              };
-            }
-          } catch (err) {
-            lastErr = err?.name === "AbortError" ? "Timeout 13s NIM" : "Worker NIM gagal dihubungi";
+        if (!res.ok) {
+          lastErr = `HTTP ${res.status}`;
+          if (res.status === 401 || res.status === 403) {
+            return { ok: false, error: "Sesi login diperlukan untuk ringkasan AI." };
           }
+          if (res.status === 404 || res.status === 410) {
+            deadSlugCache.add(model);
+          }
+          continue;
         }
+
+        const json = await res.json();
+        const rawText = json.choices?.[0]?.message?.content?.trim() || "";
+        const cleanText = stripThinking(rawText);
+        if (cleanText) {
+          verifiedSlugCache.set(domainKey, model);
+          const shortSlug = model.split("/").pop();
+          return {
+            ok: true,
+            text: cleanText,
+            rawModel: shortSlug,
+            engine: `NVIDIA (${shortSlug})`,
+          };
+        }
+      } catch (err) {
+        lastErr = err?.name === "AbortError" ? "Timeout 21s AI Proxy" : "AI Proxy gagal dihubungi";
       }
     }
     return { ok: false, error: lastErr };
@@ -1782,6 +1756,7 @@ function buildBloombergTickerInnerHtml() {
 
   async function tryLoadPythonAiSnapshot(activeIntervalMs) {
     try {
+      if (!getActiveUserAccessToken()) return { gotNews: false, hasFullAi: false };
       const res = await fetchWithTimeout("./data/nemotron_family.json?t=" + Math.floor(Date.now() / 60000), {
         cache: "no-store",
       }, 4500);
@@ -1828,7 +1803,7 @@ function buildBloombergTickerInnerHtml() {
   async function runScheduledAllNvidiaUpdate(force = false) {
     if (state.loading) return;
   const _activePkg = getActiveNewsTier();
-  if (_activePkg.locked) {
+  if (!getActiveUserAccessToken() || _activePkg.locked) {
     await fetchLiveBloombergTickerQuotes();
     state.loading = false;
     renderCarouselContent();
@@ -2080,6 +2055,21 @@ Balas HANYA JSON valid persis seperti struktur ini:
   function renderCarouselContent() {
     const root = document.getElementById(CAROUSEL_ID);
     if (!root) return;
+  if (!getActiveUserAccessToken()) {
+    updateTickerTrackOnly();
+    const _swRoot = document.getElementById("gfxc-news-swiper-root") || document.getElementById("view-news");
+    if (_swRoot) {
+      _swRoot.querySelectorAll("[data-gfxc-realtime-list='1'], [data-gfxc-realtime-consensus='1']").forEach((el) => el.remove());
+    }
+    root.innerHTML = `
+      <section class="gfxc-news-slide" style="padding:20px 14px;text-align:center;border:1px solid rgba(148,163,184,0.28);background:rgba(15,23,42,0.92);">
+        <div style="font-size:26px;line-height:1;margin-bottom:8px;">🔒</div>
+        <div style="font-size:14px;font-weight:800;color:#f8fafc;margin-bottom:6px;">Login Diperlukan</div>
+        <div style="font-size:12px;line-height:1.5;color:#cbd5e1;">Masuk ke akun Anda untuk mengakses berita pasar dan analisis AI.</div>
+      </section>
+    `;
+    return;
+  }
   const _gatePkg = getActiveNewsTier();
   if (_gatePkg.locked) {
     updateTickerTrackOnly();
@@ -2491,6 +2481,23 @@ window.addEventListener("gf:package-changed", function () {
     if (!root) return;
     const slot = typeof gfxcGetWib2hSlotKey === "function" ? gfxcGetWib2hSlotKey() : String(Math.floor(Date.now() / 7200000));
     purgeOldSlotCaches(slot);
+
+    if (!getActiveUserAccessToken() || getActiveNewsTier().locked) {
+      root.querySelectorAll("[data-gfxc-realtime-list='1'], [data-gfxc-realtime-consensus='1']").forEach((el) => el.remove());
+      root.querySelectorAll(".swiper-slide, [data-nemotron-slide]").forEach((slideEl) => {
+        Array.from(slideEl.children).forEach((ch) => {
+          const txt = (ch.textContent || "").toLowerCase();
+          if (txt.includes("swiss national bank") || txt.includes("0.8890 francs") || txt.includes("uk inflation")) {
+            ch.style.display = "none";
+          }
+        });
+      });
+      try {
+        localStorage.removeItem(CACHE_KEY);
+        localStorage.removeItem("gfxc_last_auto2h_slot");
+      } catch (_) {}
+      return;
+    }
 
     let payload = null;
     try {

@@ -108,15 +108,14 @@ window.GenzDB = {
     let targetEmail = identifier.trim();
 
     if (!targetEmail.includes('@')) {
-      const { data: found } = await this.sb
-        .from('users_profile')
-        .select('email')
-        .ilike('username', targetEmail)
-        .maybeSingle();
-      if (!found?.email) {
-        throw new Error('Username tidak ditemukan. Coba gunakan alamat email terdaftar.');
+      const { data: resolvedEmail, error: rpcErr } = await this.sb.rpc(
+        'resolve_email_by_username',
+        { p_username: targetEmail }
+      );
+      if (rpcErr || !resolvedEmail) {
+        throw new Error('Username tidak ditemukan. Silakan masuk menggunakan alamat email terdaftar.');
       }
-      targetEmail = found.email;
+      targetEmail = String(resolvedEmail).trim();
     }
 
     const { data, error } = await this.sb.auth.signInWithPassword({
@@ -145,6 +144,8 @@ window.GenzDB = {
   async logout() {
     if (this.sb) await this.sb.auth.signOut();
     localStorage.removeItem('genz_profile_cache');
+    localStorage.removeItem('gfxc_news_all_nvidia_cache_v26');
+    localStorage.removeItem('gfxc_last_auto2h_slot');
   },
 
   async getProfile() {

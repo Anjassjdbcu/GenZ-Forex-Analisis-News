@@ -42,54 +42,7 @@
     return fallbackAnon || "";
   }
 
-  window.GenZResolveNvapiKey = async function (force = false) {
-    if (!force && _memNvapi) return _memNvapi;
-
-    // 1. Coba lewat klien Supabase aktif (sudah membawa session user)
-    const clients = [window.supabaseClient, window._supabase, window.sb, window.GenzDB && window.GenzDB.client].filter(
-      (c) => c && typeof c.from === "function"
-    );
-    for (const sb of clients) {
-      for (const tbl of ["ai_keys", "api_keys", "settings"]) {
-        try {
-          const { data, error } = await sb.from(tbl).select("*").limit(50);
-          if (!error && data) {
-            const key = findNvapi(data);
-            if (key) {
-              _memNvapi = key;
-              window.NVAPI_KEY = key;
-              return key;
-            }
-          }
-        } catch (_) {}
-      }
-    }
-
-    // 2. Fallback REST langsung dengan JWT user aktif jika ada
-    try {
-      const cfg = window.GENZ_CONFIG || window.AI_CONFIG || {};
-      const sbUrl = (window.SUPABASE_URL || cfg.SUPABASE_URL || cfg.supabaseUrl || "").replace(/\/$/, "");
-      const anon = window.SUPABASE_ANON_KEY || cfg.SUPABASE_ANON_KEY || cfg.supabaseAnonKey || "";
-      if (sbUrl && anon) {
-        const bearer = getActiveUserJwt(anon);
-        const res = await fetch(sbUrl + "/rest/v1/ai_keys?select=*", {
-          headers: {
-            apikey: anon,
-            Authorization: "Bearer " + bearer
-          }
-        });
-        if (res.ok) {
-          const rows = await res.json();
-          const key = findNvapi(rows);
-          if (key) {
-            _memNvapi = key;
-            window.NVAPI_KEY = key;
-            return key;
-          }
-        }
-      }
-    } catch (_) {}
-
+  window.GenZResolveNvapiKey = async function () {
     return "";
   };
 })();
@@ -166,36 +119,7 @@ window.GENZ_AI_CONFIG = {
   },
 
   async loadKeysFromVault() {
-    if (!window.GenzDB?.sb && typeof window.GenzDB?.init === 'function') {
-      window.GenzDB.init();
-    }
-    let rows = null;
-    if (window.GenzDB?.sb) {
-      const { data, error } = await window.GenzDB.sb
-        .from('ai_keys')
-        .select('id, api_key, model');
-      if (!error && Array.isArray(data) && data.length) rows = data;
-    }
-    if (!rows) {
-      try {
-        const cfg = window.APP_CONFIG?.supabase || {};
-        const sbUrl = cfg.url || 'https://hirlvprzhpdypjuzfsta.supabase.co';
-        const sbKey = cfg.anonKey || 'sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T';
-        const res = await fetch(`${sbUrl.replace(/\/$/, '')}/rest/v1/ai_keys?select=*`, {
-          headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}`, Accept: 'application/json' }
-        });
-        if (res.ok) rows = await res.json();
-      } catch (_) {}
-    }
-    if (!Array.isArray(rows) || !rows.length) return false;
-    const data = rows;
-    data.forEach((row) => {
-      if (this.engines[row.id]) {
-        this.engines[row.id].apiKey = (row.api_key || row.key || row.nvapi_key || row.secret_key || row.token || row.value || Object.values(row).find((v) => typeof v === 'string' && v.trim().startsWith('nvapi-')) || '');
-        if (row.model) this.engines[row.id].model = row.model;
-      }
-    });
-    return true;
+    return false;
   },
 
   getEngine(key) {

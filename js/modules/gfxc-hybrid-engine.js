@@ -8,7 +8,7 @@
 
   const AUTO_SB_URL = "https://hirlvprzhpdypjuzfsta.supabase.co";
   const AUTO_SB_ANON = "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T";
-  const DEFAULT_NIM_PROXY = "https://nvidia-nim-proxy.anjassghhbv.workers.dev";
+  const DEFAULT_NIM_PROXY = "https://hirlvprzhpdypjuzfsta.supabase.co/functions/v1/ai-proxy";
 
   // 1. PILAR BIAYA & KECEPATAN: Tiering Model AI (Hemat Token vs Penalaran Dalam)
   const AI_MODEL_TIERS = {
@@ -159,40 +159,37 @@
     return { sbObj, url, anon };
   }
 
-  async function getNimCredentials() {
-    const creds = { keys: [], proxies: [DEFAULT_NIM_PROXY] };
-    const { sbObj, url, anon } = resolveSupabaseConfig();
-    let rows = [];
-
-    if (sbObj && typeof sbObj.from === "function") {
-      try {
-        const { data } = await sbObj.from("ai_keys").select("*");
-        if (Array.isArray(data)) rows = data;
-      } catch (_) {}
-    }
-
-    if (!rows.length && url && anon) {
-      try {
-        const headers = { apikey: anon, Accept: "application/json" };
-        if (anon.startsWith("eyJ")) headers.Authorization = `Bearer ${anon}`;
-        const res = await fetchWithTimeout(`${url.replace(/\/$/, "")}/rest/v1/ai_keys?select=*`, { headers }, 6000);
-        if (res.ok) rows = await res.json();
-      } catch (_) {}
-    }
-
-    for (const row of rows) {
-      for (const val of Object.values(row || {})) {
-        const s = String(val || "").trim();
-        if (s.startsWith("nvapi-") && s.length >= 25 && !creds.keys.includes(s)) {
-          creds.keys.push(s);
-        }
-        if (/^https:\/\/[a-z0-9.-]+(?:workers\.dev|vercel\.app|onrender\.com)\S*$/i.test(s)) {
-          const clean = s.replace(/\/+$/, "");
-          if (!creds.proxies.includes(clean)) creds.proxies.push(clean);
+  async function resolveActiveUserJwt(sbObj, anon) {
+    try {
+      if (sbObj?.auth && typeof sbObj.auth.getSession === "function") {
+        const { data } = await sbObj.auth.getSession();
+        const tok = data?.session?.access_token;
+        if (typeof tok === "string" && tok.split(".").length === 3 && tok !== anon) {
+          return tok;
         }
       }
-    }
-    return creds;
+    } catch (_) {}
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || "";
+        if (!k.includes("auth-token")) continue;
+        const parsed = JSON.parse(localStorage.getItem(k) || "null");
+        const tok = parsed?.access_token || parsed?.currentSession?.access_token || "";
+        if (typeof tok === "string" && tok.split(".").length === 3 && tok !== anon) {
+          return tok;
+        }
+      }
+    } catch (_) {}
+    return "";
+  }
+
+  async function getNimCredentials() {
+    const { sbObj, url, anon } = resolveSupabaseConfig();
+    const proxyUrl = url
+      ? `${url.replace(/\/+$/, "")}/functions/v1/ai-proxy`
+      : DEFAULT_NIM_PROXY;
+    const userJwt = await resolveActiveUserJwt(sbObj, anon);
+    return { keys: [], proxies: [proxyUrl], anon, userJwt };
   }
 
   function stripAndParseJson(rawText) {
@@ -222,8 +219,8 @@
     expectJson = true,
   }) {
     const creds = await getNimCredentials();
-    if (!creds.keys.length) {
-      return { ok: false, error: "API key NVIDIA (nvapi-) belum tersedia di Supabase ai_keys" };
+    if (!creds.userJwt || !creds.anon) {
+      return { ok: false, error: "Login diperlukan untuk analisis AI." };
     }
 
     const candidates = (AI_MODEL_TIERS[tier] || AI_MODEL_TIERS.balanced).filter((m) => {
@@ -231,66 +228,64 @@
       return Date.now() >= until;
     });
     const modelsToTry = candidates.length ? candidates : AI_MODEL_TIERS.balanced;
-    const endpoints = [...creds.proxies, "https://integrate.api.nvidia.com/v1/chat/completions"];
-    const timeoutMs = tier === "fast" ? 9000 : tier === "balanced" ? 15000 : 22000;
+    const proxyEp = creds.proxies[0] || DEFAULT_NIM_PROXY;
+    const timeoutMs = tier === "fast" ? 10000 : tier === "balanced" ? 16000 : 22000;
 
-    let lastErr = "Gagal menghubungi NVIDIA NIM";
+    let lastErr = "Gagal menghubungi AI Proxy";
 
-    for (const key of creds.keys) {
-      for (const model of modelsToTry) {
-        for (const ep of endpoints) {
-          try {
-            healthState.stats.aiCalls += 1;
-            const res = await fetchWithTimeout(
-              ep,
-              {
-                method: "POST",
-                headers: {
-                  Authorization: `Bearer ${key}`,
-                  "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                  model,
-                  messages: [
-                    { role: "system", content: systemPrompt },
-                    { role: "user", content: userPrompt },
-                  ],
-                  temperature: 0.15,
-                  max_tokens: maxTokens,
-                }),
-              },
-              timeoutMs
-            );
+    for (const model of modelsToTry) {
+      try {
+        healthState.stats.aiCalls += 1;
+        const res = await fetchWithTimeout(
+          proxyEp,
+          {
+            method: "POST",
+            headers: {
+              apikey: creds.anon,
+              Authorization: `Bearer ${creds.userJwt}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              model,
+              messages: [
+                { role: "system", content: systemPrompt },
+                { role: "user", content: userPrompt },
+              ],
+              temperature: 0.15,
+              max_tokens: maxTokens,
+            }),
+          },
+          timeoutMs
+        );
 
-            if (!res.ok) {
-              lastErr = `HTTP ${res.status}`;
-              if (res.status === 404 || res.status === 410 || res.status === 429) {
-                // Self-healing: istirahatkan model yang bermasalah selama 10 menit
-                healthState.modelCooldownUntil.set(model, Date.now() + 10 * 60 * 1000);
-                healthState.stats.selfHealsTriggered += 1;
-                break;
-              }
-              continue;
-            }
-
-            const payload = await res.json();
-            const content = payload?.choices?.[0]?.message?.content || "";
-            if (!content.trim()) continue;
-
-            if (expectJson) {
-              const parsed = stripAndParseJson(content);
-              if (parsed) {
-                persistDiagnostics();
-                return { ok: true, data: parsed, model, tier };
-              }
-            } else {
-              persistDiagnostics();
-              return { ok: true, data: content.trim(), model, tier };
-            }
-          } catch (err) {
-            lastErr = err?.name === "AbortError" ? "Timeout jaringan NIM" : String(err?.message || err);
+        if (!res.ok) {
+          lastErr = `HTTP ${res.status}`;
+          if (res.status === 401 || res.status === 403) {
+            return { ok: false, error: "Sesi login diperlukan untuk analisis AI." };
           }
+          if (res.status === 404 || res.status === 410 || res.status === 429) {
+            healthState.modelCooldownUntil.set(model, Date.now() + 10 * 60 * 1000);
+            healthState.stats.selfHealsTriggered += 1;
+          }
+          continue;
         }
+
+        const payload = await res.json();
+        const content = payload?.choices?.[0]?.message?.content || "";
+        if (!content.trim()) continue;
+
+        if (expectJson) {
+          const parsed = stripAndParseJson(content);
+          if (parsed) {
+            persistDiagnostics();
+            return { ok: true, data: parsed, model, tier };
+          }
+        } else {
+          persistDiagnostics();
+          return { ok: true, data: content.trim(), model, tier };
+        }
+      } catch (err) {
+        lastErr = err?.name === "AbortError" ? "Timeout jaringan AI Proxy" : String(err?.message || err);
       }
     }
 
