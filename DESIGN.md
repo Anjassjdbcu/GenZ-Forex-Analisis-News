@@ -40,7 +40,7 @@ Aplikasi mendukung tiga mode tema dinamis melalui atribut `data-theme` pada elem
 Setiap tab pada bilah navigasi `#liquidDock` diisolasi ke dalam modul mandiri melalui `GenZHub` agar pembaruan satu fitur tidak memengaruhi modul lainnya:
 
 1. **Beranda (`index.html`)**: Ringkasan pasar utama dan akses cepat.
-2. **Chart (`Chart.js` & `js/modules/chart.js`)**: Grafik interaktif multi-instrumen dan analisis teknikal.
+2. **Chart (`Chart.js`)**: Grafik interaktif multi-instrumen dan analisis teknikal.
 3. **News (`News.js` & `js/modules/news-carousel.js`)**: Ticker 69 instrumen dan ringkasan berita makro multi-model AI.
 4. **Calendar (`Calendar.js`)**: Jadwal rilis ekonomi berdampak tinggi (FOMC, NFP, CPI, PPI).
 5. **Paket (`Paket.js`) & CS (`Cs.js`)**: Dikosongkan sementara hingga tahap rilis berikutnya.
