@@ -38,30 +38,24 @@
       if (client?.auth) {
         const { data } = await client.auth.getSession();
         const session = data?.session;
-        if (session?.user?.id) {
-          return { userId: session.user.id, token: session.access_token || "" };
+        if (session?.user?.id && session?.access_token) {
+          return { userId: String(session.user.id), token: String(session.access_token) };
         }
       }
-    } catch (_) {}
-
-    if (window.currentUser?.id) return { userId: String(window.currentUser.id), token: "" };
-    if (window.currentUser?.uid) return { userId: String(window.currentUser.uid), token: "" };
-
-    try {
-      const fbUser = window.firebase?.auth?.()?.currentUser;
-      if (fbUser?.uid) return { userId: String(fbUser.uid), token: "" };
     } catch (_) {}
 
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i) || "";
-        if (!k.includes("auth-token") && !k.includes("user")) continue;
+        if (!k.startsWith("sb-") || !k.endsWith("-auth-token")) continue;
         const raw = localStorage.getItem(k);
         if (!raw || raw[0] !== "{") continue;
         const parsed = JSON.parse(raw);
-        const uid = parsed?.user?.id || parsed?.currentSession?.user?.id || parsed?.id || parsed?.uid;
+        const uid = parsed?.user?.id || parsed?.currentSession?.user?.id || "";
         const token = parsed?.access_token || parsed?.currentSession?.access_token || "";
-        if (uid) return { userId: String(uid), token: String(token) };
+        if (uid && typeof token === "string" && token.split(".").length === 3) {
+          return { userId: String(uid), token };
+        }
       }
     } catch (_) {}
 
@@ -273,8 +267,8 @@
     }
 
     const { userId, token } = await resolveCurrentUser();
-    if (!userId) {
-      setStatus("error", "Silakan login ke akun kamu terlebih dahulu sebelum verifikasi.");
+    if (!userId || !token) {
+      setStatus("error", "Sesi login tidak ditemukan atau sudah berakhir. Silakan login ulang sebelum verifikasi.");
       return;
     }
 
@@ -288,7 +282,7 @@
     try {
       const headers = { "Content-Type": "application/json" };
       if (anonKey) headers["apikey"] = anonKey;
-      if (token || anonKey) headers["Authorization"] = `Bearer ${token || anonKey}`;
+      headers["Authorization"] = `Bearer ${token}`;
 
       const res = await fetch(`${url}/functions/v1/verify-payment`, {
         method: "POST",
