@@ -359,7 +359,7 @@
       const rawRole = String(cached.role || "").trim().toLowerCase();
       const rawPlan = String(cached.subscription_tier || cached.active_plan || cached.paket || cached.package || cached.plan || cached.tier || "").trim();
 
-      const isDev = email === "anjassghhbv@gmail.com" || rawRole === "developer" || rawRole === "dev";
+      const isDev = rawRole === "developer" || rawRole === "dev";
       const displayName = (rawName || (isDev ? "Developer" : "Trader")).toUpperCase();
       const shortId = userId ? "GZ-" + userId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 5).toUpperCase() : "GZ-48CD6";
 

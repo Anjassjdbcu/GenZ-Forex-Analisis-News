@@ -182,7 +182,8 @@ window.GenzDB = {
 
   getAccessStatus(profile) {
     if (!profile) return { loggedIn: false, allowed: false, label: 'Belum Login' };
-    if (profile.role === 'dev' || profile.role === 'vip') {
+    const role = String(profile.role || '').trim().toLowerCase();
+    if (role === 'developer' || role === 'dev' || role === 'vip') {
       return { loggedIn: true, allowed: true, role: profile.role, label: profile.active_plan || 'VIP Aktif' };
     }
     const diffMs = new Date(profile.trial_expires_at).getTime() - Date.now();

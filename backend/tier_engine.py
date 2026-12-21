@@ -4,7 +4,7 @@ GenZ Forex - Mesin Aturan Paket & Hak Akses Chart / AI Chart Pattern Scanner
 - Satu sumber aturan untuk Python & Frontend (data/tier_policy.json)
 - Membaca status langganan akun dari Supabase (users_profile) secara otomatis
 - Memfilter output 9 pola AI (FVG, SNR, SND, +OB, -OB, RBS, SBR, BOS, CHoCH) sesuai paket
-- Developer (anjassghhbv@gmail.com) selalu Unlimited
+- Developer (role='developer' / env DEV_EMAIL) selalu Unlimited
 - Data pribadi/email TIDAK pernah ditulis ke JSON publik GitHub Pages
 """
 
@@ -26,7 +26,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 POLICY_PATH = ROOT / "data" / "tier_policy.json"
 
-DEV_EMAIL = "anjassghhbv@gmail.com"
+DEV_EMAIL = os.environ.get("DEV_EMAIL", "").strip().lower()
 
 # 11 ID kategori asli dari Chart.js (SLIDE_CATEGORIES)
 ALL_CATEGORIES = [
@@ -176,7 +176,7 @@ def resolve_tier_from_profile(profile: dict[str, Any] | None, now_utc: datetime 
         return "unsubscribed"
 
     email = str(profile.get("email") or profile.get("user_email") or "").strip().lower()
-    if email == DEV_EMAIL:
+    if DEV_EMAIL and email == DEV_EMAIL:
         return "developer"
 
     role_raw = str(profile.get("role") or "").strip().lower()
@@ -309,7 +309,7 @@ def fetch_profile_by_user_jwt(user_jwt: str, supabase_url: str, anon_key: str) -
     email = str(user.get("email") or "").strip().lower()
     if not uid and not email:
         return None
-    if email == DEV_EMAIL:
+    if DEV_EMAIL and email == DEV_EMAIL:
         return {"id": uid, "email": email, "role": "developer"}
 
     for col, val in (("id", uid), ("user_id", uid), ("email", email)):
@@ -332,7 +332,7 @@ def fetch_profile_by_user_jwt(user_jwt: str, supabase_url: str, anon_key: str) -
 def get_user_entitlement_by_email(email: str) -> dict[str, Any]:
     """Helper Python siap pakai untuk AI Scanner Anda di backend."""
     clean_email = str(email or "").strip().lower()
-    if clean_email == DEV_EMAIL:
+    if DEV_EMAIL and clean_email == DEV_EMAIL:
         return get_entitlements("developer")
     sb_url = os.environ.get("SUPABASE_URL", "").strip()
     sb_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
@@ -367,7 +367,7 @@ def run_self_test() -> None:
     assert resolve_tier_from_profile({"email": "user@test.com", "active_plan": "Paket Pemula"}) == "pemula"
     assert resolve_tier_from_profile({"email": "user@test.com", "active_plan": "Paket Pro"}) == "pro"
     assert resolve_tier_from_profile({"email": "user@test.com", "active_plan": "Paket Eksklusif"}) == "eksklusif"
-    assert resolve_tier_from_profile({"email": DEV_EMAIL, "role": "trial"}) == "developer"
+    assert resolve_tier_from_profile({"email": "dev@test.com", "role": "developer"}) == "developer"
 
     unsub = filter_ai_patterns(None, sample_all_9)
     assert unsub["patterns"] == [] and unsub["scanner_enabled"] is False
@@ -382,7 +382,7 @@ def run_self_test() -> None:
     eks = filter_ai_patterns({"email": "vip@test.com", "active_plan": "Paket Eksklusif"}, sample_all_9)
     assert len(eks["patterns"]) == 9 and eks["scanner_mode"] == "fast"
 
-    dev = filter_ai_patterns({"email": DEV_EMAIL, "role": "trial"}, sample_all_9)
+    dev = filter_ai_patterns({"email": "dev@test.com", "role": "developer"}, sample_all_9)
     assert len(dev["patterns"]) == 9 and dev["scanner_mode"] == "unlimited"
 
     print("SUKSES SELF-TEST TIER ENGINE: unsubscribed / trial / expired / pemula / pro (SNR & SND) / eksklusif (9 pola) / developer (unlimited)")

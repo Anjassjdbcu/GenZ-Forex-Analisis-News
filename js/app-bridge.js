@@ -491,7 +491,6 @@
   }
 
   
-const GF_DEV_EMAIL = "anjassghhbv@gmail.com";
 
 function gfResolveUserPackage(profile) {
   const p = profile || window.__GF_LAST_PROFILE__ || {};
@@ -510,7 +509,8 @@ function gfResolveUserPackage(profile) {
     p.subscription_tier || p.paket || p.plan || p.tier || p.role || dbStatus.role || cachedPlan || ""
   ).trim().toLowerCase();
 
-  if (email === GF_DEV_EMAIL || rawRole === "developer" || rawRole === "dev") {
+  const profileRole = String(p.role || "").trim().toLowerCase();
+  if (profileRole === "developer" || profileRole === "dev" || rawRole === "developer" || rawRole === "dev") {
     return {
       tier: "developer",
       label: "DEVELOPER • UNLIMITED",

@@ -9,7 +9,6 @@
 (() => {
   "use strict";
 
-  const DEV_EMAIL = "anjassghhbv@gmail.com";
   const DEFAULT_SB_URL = "https://hirlvprzhpdypjuzfsta.supabase.co";
   const DEFAULT_LOCK_MSG = "Chart & AI pattern scanner terkunci karna akun anda belum berlangganan paket yang aktif, Silahkan aktifkan Paket Pemula, pro ataupun eksklusif untuk membuka akses Chart & Ai pattern scanner";
 
@@ -208,7 +207,6 @@
   function resolveTierFromProfile(profile) {
     if (!profile || typeof profile !== "object") return "unsubscribed";
     const email = String(profile.email || profile.user_email || "").trim().toLowerCase();
-    if (email === DEV_EMAIL) return "developer";
 
     const roleRaw = String(profile.role || "").trim().toLowerCase();
     if (roleRaw === "expired" || roleRaw === "banned" || roleRaw === "suspended") {
@@ -663,14 +661,6 @@
       const uid = String(authUser.id || "").trim();
       lastVerifiedUser = { id: uid, email };
 
-      if (email === DEV_EMAIL) {
-        lastReason = "dev_email";
-        lastVerifyTs = Date.now();
-        activeEntitlement = getEntitlementByTier("developer");
-        syncChartLockAttr();
-        applyChartGuards();
-        return activeEntitlement;
-      }
 
       let profile = { id: uid, email };
       let foundProfile = false;
