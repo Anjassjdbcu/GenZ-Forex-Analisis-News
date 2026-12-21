@@ -8,10 +8,10 @@
   }
 
   function getRedirectUrl() {
-    if (/officialzainstore\.my\.id$/i.test(window.location.hostname)) {
+    if (/(?:^|\.)officialzainstore\.my\.id$/i.test(window.location.hostname)) {
       return window.location.origin + "/";
     }
-    return "https://www.zainstore.my.id/";
+    return "https://www.officialzainstore.my.id/";
   }
 
   function getSbClient() {
@@ -59,21 +59,66 @@
     return params.get("id_token") || "";
   }
 
+  const OAUTH_STATE_KEY = "gfx_oauth_state";
+  const OAUTH_NONCE_KEY = "gfx_oauth_nonce";
+  function createOAuthToken() {
+    if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+        const buf = new Uint8Array(24);
+        window.crypto.getRandomValues(buf);
+        return Array.from(buf, (b) => b.toString(16).padStart(2, "0")).join("");
+    }
+    return Math.random().toString(36).slice(2) + Date.now().toString(36);
+  }
+  function extractOAuthStateFromHash() {
+    const rawHash = window.location.hash || "";
+    if (!rawHash.includes("state=")) return "";
+    return new URLSearchParams(rawHash.replace(/^#/, "")).get("state") || "";
+  }
+  function decodeJwtPayload(token) {
+    try {
+        const part = String(token || "").split(".")[1];
+        if (!part) return null;
+        const b64 = part.replace(/-/g, "+").replace(/_/g, "/");
+        const bin = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
+        const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+        const json = typeof TextDecoder === "function" ? new TextDecoder("utf-8").decode(bytes) : bin;
+        return JSON.parse(json);
+    } catch (_) { return null; }
+  }
+
   async function completeGoogleRedirectLogin() {
     const idToken = extractIdTokenFromHash();
     if (!idToken) return;
+    const returnedState = extractOAuthStateFromHash();
 
     try {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
     } catch (_) {}
 
+    let expectedState = "";
+    let expectedNonce = "";
+    try {
+        expectedState = sessionStorage.getItem(OAUTH_STATE_KEY) || "";
+        expectedNonce = sessionStorage.getItem(OAUTH_NONCE_KEY) || "";
+        sessionStorage.removeItem(OAUTH_STATE_KEY);
+        sessionStorage.removeItem(OAUTH_NONCE_KEY);
+    } catch (_) {}
+    if (!expectedState || !returnedState || returnedState !== expectedState) {
+        alert("Sesi login Google tidak valid atau kedaluwarsa. Silakan ketuk masuk kembali.");
+        return;
+    }
+    const jwtPayload = decodeJwtPayload(idToken);
+    if (!expectedNonce || !jwtPayload || jwtPayload.nonce !== expectedNonce) {
+        alert("Verifikasi token login Google gagal. Silakan ketuk masuk kembali.");
+        return;
+    }
     const sb = await waitForSupabase(12000);
     if (!sb) {
       alert("Koneksi ke server GenZForex terputus saat memproses login. Silakan muat ulang halaman.");
       return;
     }
 
-    sessionStorage.removeItem("gfx_manual_logout");
+    try { sessionStorage.removeItem("gfx_manual_logout"); } catch (_) {}
     const { error } = await sb.auth.signInWithIdToken({
       provider: "google",
       token: idToken,
@@ -164,7 +209,7 @@
 
     e.preventDefault();
     e.stopImmediatePropagation();
-    sessionStorage.removeItem("gfx_manual_logout");
+    try { sessionStorage.removeItem("gfx_manual_logout"); } catch (_) {}
 
     const origHTML = targetBtn.innerHTML;
     targetBtn.style.opacity = "0.75";
@@ -182,16 +227,26 @@
 
     const clientId = await fetchValidGoogleClientId(sb);
     if (clientId) {
-      const nonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
-      const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
-      authUrl.searchParams.set("client_id", clientId);
-      authUrl.searchParams.set("redirect_uri", getRedirectUrl());
-      authUrl.searchParams.set("response_type", "id_token");
-      authUrl.searchParams.set("scope", "openid email profile");
-      authUrl.searchParams.set("nonce", nonce);
-      authUrl.searchParams.set("prompt", "select_account");
-      window.location.assign(authUrl.toString());
-      return;
+      const state = createOAuthToken();
+      const nonce = createOAuthToken();
+      let oauthStored = false;
+      try {
+          sessionStorage.setItem(OAUTH_STATE_KEY, state);
+          sessionStorage.setItem(OAUTH_NONCE_KEY, nonce);
+          oauthStored = true;
+      } catch (_) {}
+      if (oauthStored) {
+          const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+          authUrl.searchParams.set("client_id", clientId);
+          authUrl.searchParams.set("redirect_uri", getRedirectUrl());
+          authUrl.searchParams.set("response_type", "id_token");
+          authUrl.searchParams.set("scope", "openid email profile");
+          authUrl.searchParams.set("state", state);
+          authUrl.searchParams.set("nonce", nonce);
+          authUrl.searchParams.set("prompt", "select_account");
+          window.location.assign(authUrl.toString());
+          return;
+      }
     }
 
     await sb.auth.signInWithOAuth({
