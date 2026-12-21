@@ -41,22 +41,27 @@ USER_AGENT = (
 
 
 def _ssl_ctx():
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
-    return ctx
+    return ssl.create_default_context()
 
 
 def fetch_url(url: str, timeout: int = 12) -> str:
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme.lower() not in ("http", "https") or not parsed.netloc:
+        raise ValueError(f"Skema URL tidak diizinkan: {parsed.scheme!r}")
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "*/*"})
     with urllib.request.urlopen(req, timeout=timeout, context=_ssl_ctx()) as resp:
-        raw = resp.read()
+        max_bytes = 5 * 1024 * 1024
+        raw = resp.read(max_bytes + 1)
+        if len(raw) > max_bytes:
+            raise ValueError("Respons melebihi batas 5 MB")
         return raw.decode("utf-8", errors="ignore")
 
 
 def parse_rss_xml(xml_text: str, default_source: str, limit: int = 10) -> list[dict]:
     items = []
     if not xml_text or "<" not in xml_text:
+        return items
+    if re.search(r"<!\s*(?:DOCTYPE|ENTITY)\b", xml_text, re.IGNORECASE):
         return items
     try:
         root = ET.fromstring(xml_text)
