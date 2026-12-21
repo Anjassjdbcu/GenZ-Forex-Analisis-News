@@ -3,15 +3,15 @@
   "sourceLabel": "Senin, 21 Des 2026",
   "rapidApiConnected": true,
   "rapidApiRequestsLastRun": 1,
-  "rapidApiRequestsTotal": 4,
+  "rapidApiRequestsTotal": 5,
   "targetIsoDate": "2026-12-21",
   "targetDayName": "Senin",
   "targetDateFull": "21 Des 2026",
   "targetDayKey": "Senin, 21 Des 2026",
-  "isWeekendPreview": true,
-  "generatedAtTs": 1797620211406,
-  "generatedAtWIB": "2026-12-19 01:56:51 WIB",
-  "totalEvents": 38,
+  "isWeekendPreview": false,
+  "generatedAtTs": 1797843021984,
+  "generatedAtWIB": "2026-12-21 15:50:21 WIB",
+  "totalEvents": 41,
   "events": [
     {
       "id": "cal-0-1797831000000",
@@ -23,7 +23,7 @@
       "currency": "EUR",
       "impact": "Low",
       "title": "Dutch Consumer Confidence",
-      "actual": "Menunggu",
+      "actual": "-31.0",
       "forecast": "-",
       "previous": "-32.0"
     },
@@ -37,7 +37,7 @@
       "currency": "EUR",
       "impact": "Low",
       "title": "Estonian PPI (YoY)",
-      "actual": "Menunggu",
+      "actual": "9.3%",
       "forecast": "-",
       "previous": "5.0%"
     },
@@ -51,7 +51,7 @@
       "currency": "EUR",
       "impact": "Low",
       "title": "Estonian PPI (MoM)",
-      "actual": "Menunggu",
+      "actual": "4.3%",
       "forecast": "-",
       "previous": "1.1%"
     },
@@ -65,7 +65,7 @@
       "currency": "DKK",
       "impact": "Low",
       "title": "Consumer Confidence",
-      "actual": "Menunggu",
+      "actual": "-17.2",
       "forecast": "-",
       "previous": "-19.3"
     },
@@ -79,7 +79,7 @@
       "currency": "TRY",
       "impact": "Low",
       "title": "Capacity Utilization",
-      "actual": "Menunggu",
+      "actual": "73.4%",
       "forecast": "-",
       "previous": "74.4%"
     },
@@ -93,7 +93,7 @@
       "currency": "TRY",
       "impact": "Low",
       "title": "Consumer Confidence",
-      "actual": "Menunggu",
+      "actual": "85.6",
       "forecast": "-",
       "previous": "86.8"
     },
@@ -107,7 +107,7 @@
       "currency": "TRY",
       "impact": "Low",
       "title": "Manufacturing Confidence",
-      "actual": "Menunggu",
+      "actual": "94.5",
       "forecast": "-",
       "previous": "99.2"
     },
@@ -118,12 +118,12 @@
       "dateFull": "21 Des 2026",
       "dayKey": "Senin, 21 Des 2026",
       "timeWib": "15:00 WIB",
-      "currency": "CHF",
+      "currency": "EUR",
       "impact": "Low",
-      "title": "M3 Money Supply",
-      "actual": "Menunggu",
+      "title": "Lithuania Current Account",
+      "actual": "-1.1%",
       "forecast": "-",
-      "previous": "1248.9B"
+      "previous": "-4.7%"
     },
     {
       "id": "cal-8-1797840000000",
@@ -132,26 +132,26 @@
       "dateFull": "21 Des 2026",
       "dayKey": "Senin, 21 Des 2026",
       "timeWib": "15:00 WIB",
-      "currency": "EUR",
+      "currency": "QAR",
       "impact": "Low",
-      "title": "Lithuania Current Account",
-      "actual": "Menunggu",
+      "title": "CPI (YoY)",
+      "actual": "2.67%",
       "forecast": "-",
-      "previous": "-4.8%"
+      "previous": "3.33%"
     },
     {
-      "id": "cal-9-1797841800000",
-      "sortTs": 1797841800000,
+      "id": "cal-9-1797840000000",
+      "sortTs": 1797840000000,
       "dayName": "Senin",
       "dateFull": "21 Des 2026",
       "dayKey": "Senin, 21 Des 2026",
-      "timeWib": "15:30 WIB",
-      "currency": "PLN",
+      "timeWib": "15:00 WIB",
+      "currency": "QAR",
       "impact": "Low",
-      "title": "Industrial Output (YoY)",
-      "actual": "Menunggu",
+      "title": "CPI (MoM)",
+      "actual": "-0.40%",
       "forecast": "-",
-      "previous": "0.1%"
+      "previous": "-0.01%"
     },
     {
       "id": "cal-10-1797841800000",
@@ -160,12 +160,12 @@
       "dateFull": "21 Des 2026",
       "dayKey": "Senin, 21 Des 2026",
       "timeWib": "15:30 WIB",
-      "currency": "HKD",
+      "currency": "PLN",
       "impact": "Low",
-      "title": "CPI (MoM)",
-      "actual": "Menunggu",
-      "forecast": "-",
-      "previous": "0.60%"
+      "title": "Industrial Output (YoY)",
+      "actual": "9.0%",
+      "forecast": "7.5%",
+      "previous": "-0.1%"
     },
     {
       "id": "cal-11-1797841800000",
@@ -174,12 +174,12 @@
       "dateFull": "21 Des 2026",
       "dayKey": "Senin, 21 Des 2026",
       "timeWib": "15:30 WIB",
-      "currency": "PLN",
+      "currency": "HKD",
       "impact": "Low",
-      "title": "Employment Growth (YoY)",
-      "actual": "Menunggu",
+      "title": "CPI (MoM)",
+      "actual": "0.10%",
       "forecast": "-",
-      "previous": "-0.7%"
+      "previous": "0.60%"
     },
     {
       "id": "cal-12-1797841800000",
@@ -188,12 +188,12 @@
       "dateFull": "21 Des 2026",
       "dayKey": "Senin, 21 Des 2026",
       "timeWib": "15:30 WIB",
-      "currency": "HKD",
+      "currency": "PLN",
       "impact": "Low",
-      "title": "CPI (YoY)",
-      "actual": "Menunggu",
-      "forecast": "-",
-      "previous": "2.20%"
+      "title": "Employment Growth (YoY)",
+      "actual": "-0.7%",
+      "forecast": "-0.7%",
+      "previous": "-0.7%"
     },
     {
       "id": "cal-13-1797841800000",
@@ -202,12 +202,12 @@
       "dateFull": "21 Des 2026",
       "dayKey": "Senin, 21 Des 2026",
       "timeWib": "15:30 WIB",
-      "currency": "PLN",
+      "currency": "HKD",
       "impact": "Low",
-      "title": "Corp. Sector Wages (YoY)",
-      "actual": "Menunggu",
+      "title": "CPI (YoY)",
+      "actual": "2.20%",
       "forecast": "-",
-      "previous": "6.1%"
+      "previous": "2.20%"
     },
     {
       "id": "cal-14-1797841800000",
@@ -218,13 +218,41 @@
       "timeWib": "15:30 WIB",
       "currency": "PLN",
       "impact": "Low",
-      "title": "PPI (YoY)",
-      "actual": "Menunggu",
-      "forecast": "-",
-      "previous": "8.0%"
+      "title": "Corp. Sector Wages (YoY)",
+      "actual": "5.7%",
+      "forecast": "5.9%",
+      "previous": "6.1%"
     },
     {
-      "id": "cal-15-1797843600000",
+      "id": "cal-15-1797841800000",
+      "sortTs": 1797841800000,
+      "dayName": "Senin",
+      "dateFull": "21 Des 2026",
+      "dayKey": "Senin, 21 Des 2026",
+      "timeWib": "15:30 WIB",
+      "currency": "PLN",
+      "impact": "Low",
+      "title": "PPI (YoY)",
+      "actual": "7.8%",
+      "forecast": "8.1%",
+      "previous": "8.3%"
+    },
+    {
+      "id": "cal-16-1797843600000",
+      "sortTs": 1797843600000,
+      "dayName": "Senin",
+      "dateFull": "21 Des 2026",
+      "dayKey": "Senin, 21 Des 2026",
+      "timeWib": "16:00 WIB",
+      "currency": "CHF",
+      "impact": "Low",
+      "title": "M3 Money Supply",
+      "actual": "Menunggu",
+      "forecast": "-",
+      "previous": "1248933.0B"
+    },
+    {
+      "id": "cal-17-1797843600000",
       "sortTs": 1797843600000,
       "dayName": "Senin",
       "dateFull": "21 Des 2026",
@@ -238,7 +266,7 @@
       "previous": "-0.520B"
     },
     {
-      "id": "cal-16-1797845400000",
+      "id": "cal-18-1797845400000",
       "sortTs": 1797845400000,
       "dayName": "Senin",
       "dateFull": "21 Des 2026",
@@ -252,7 +280,7 @@
       "previous": "134.3"
     },
     {
-      "id": "cal-17-1797850800000",
+      "id": "cal-19-1797850800000",
       "sortTs": 1797850800000,
       "dayName": "Senin",
       "dateFull": "21 Des 2026",
@@ -266,7 +294,7 @@
       "previous": "3.1%"
     },
     {
-      "id": "cal-18-1797850800000",
+      "id": "cal-20-1797850800000",
       "sortTs": 1797850800000,
       "dayName": "Senin",
       "dateFull": "21 Des 2026",
@@ -280,7 +308,7 @@
       "previous": "0.8%"
     },
     {
-      "id": "cal-19-1797850800000",
+      "id": "cal-21-1797850800000",
       "sortTs": 1797850800000,
       "dayName": "Senin",
       "dateFull": "21 Des 2026",
@@ -290,11 +318,25 @@
       "impact": "Low",
       "title": "CBI Distributive Trades Survey",
       "actual": "Menunggu",
-      "forecast": "-",
+      "forecast": "8",
       "previous": "9"
     },
     {
-      "id": "cal-20-1797850800000",
+      "id": "cal-22-1797850800000",
+      "sortTs": 1797850800000,
+      "dayName": "Senin",
+      "dateFull": "21 Des 2026",
+      "dayKey": "Senin, 21 Des 2026",
+      "timeWib": "18:00 WIB",
+      "currency": "GBP",
+      "impact": "Low",
+      "title": "CBI Industrial Trends Orders",
+      "actual": "Menunggu",
+      "forecast": "-",
+      "previous": "-12"
+    },
+    {
+      "id": "cal-24-1797850800000",
       "sortTs": 1797850800000,
       "dayName": "Senin",
       "dateFull": "21 Des 2026",
@@ -308,7 +350,7 @@
       "previous": "-6392.0M"
     },
     {
-      "id": "cal-21-1797850800000",
+      "id": "cal-25-1797850800000",
       "sortTs": 1797850800000,
       "dayName": "Senin",
       "dateFull": "21 Des 2026",
@@ -322,7 +364,7 @@
       "previous": "6085.6M"
     },
     {
-      "id": "cal-22-1797850800000",
+      "id": "cal-26-1797850800000",
       "sortTs": 1797850800000,
       "dayName": "Senin",
       "dateFull": "21 Des 2026",
@@ -336,7 +378,7 @@
       "previous": "12477.6M"
     },
     {
-      "id": "cal-23-1797850800000",
+      "id": "cal-27-1797850800000",
       "sortTs": 1797850800000,
       "dayName": "Senin",
       "dateFull": "21 Des 2026",
@@ -350,7 +392,7 @@
       "previous": "-"
     },
     {
-      "id": "cal-24-1797852300000",
+      "id": "cal-28-1797852300000",
       "sortTs": 1797852300000,
       "dayName": "Senin",
       "dateFull": "21 Des 2026",
@@ -364,7 +406,7 @@
       "previous": "-"
     },
     {
-      "id": "cal-25-1797852600000",
+      "id": "cal-29-1797852600000",
       "sortTs": 1797852600000,
       "dayName": "Senin",
       "dateFull": "21 Des 2026",
@@ -378,7 +420,7 @@
       "previous": "10.9%"
     },
     {
-      "id": "cal-26-1797859800000",
+      "id": "cal-30-1797859800000",
       "sortTs": 1797859800000,
       "dayName": "Senin",
       "dateFull": "21 Des 2026",
@@ -392,7 +434,7 @@
       "previous": "-0.06"
     },
     {
-      "id": "cal-27-1797861600000",
+      "id": "cal-31-1797861600000",
       "sortTs": 1797861600000,
       "dayName": "Senin",
       "dateFull": "21 Des 2026",
@@ -406,7 +448,7 @@
       "previous": "3.256%"
     },
     {
-      "id": "cal-28-1797861600000",
+      "id": "cal-32-1797861600000",
       "sortTs": 1797861600000,
       "dayName": "Senin",
       "dateFull": "21 Des 2026",
@@ -420,7 +462,7 @@
       "previous": "2.945%"
     },
     {
-      "id": "cal-29-1797861600000",
+      "id": "cal-33-1797861600000",
       "sortTs": 1797861600000,
       "dayName": "Senin",
       "dateFull": "21 Des 2026",
@@ -434,7 +476,7 @@
       "previous": "3.088%"
     },
     {
-      "id": "cal-30-1797863400000",
+      "id": "cal-34-1797863400000",
       "sortTs": 1797863400000,
       "dayName": "Senin",
       "dateFull": "21 Des 2026",
@@ -448,7 +490,7 @@
       "previous": "16439.7B"
     },
     {
-      "id": "cal-31-1797865200000",
+      "id": "cal-35-1797865200000",
       "sortTs": 1797865200000,
       "dayName": "Senin",
       "dateFull": "21 Des 2026",
@@ -458,11 +500,11 @@
       "impact": "Low",
       "title": "Consumer Confidence",
       "actual": "Menunggu",
-      "forecast": "-",
+      "forecast": "-17.0",
       "previous": "-16.9"
     },
     {
-      "id": "cal-32-1797870600000",
+      "id": "cal-36-1797870600000",
       "sortTs": 1797870600000,
       "dayName": "Senin",
       "dateFull": "21 Des 2026",
@@ -472,11 +514,11 @@
       "impact": "Low",
       "title": "3-Month Bill Auction",
       "actual": "Menunggu",
-      "forecast": "-",
+      "forecast": "4.211%",
       "previous": "4.280%"
     },
     {
-      "id": "cal-33-1797870600000",
+      "id": "cal-37-1797870600000",
       "sortTs": 1797870600000,
       "dayName": "Senin",
       "dateFull": "21 Des 2026",
@@ -490,7 +532,7 @@
       "previous": "4.435%"
     },
     {
-      "id": "cal-34-1797879600000",
+      "id": "cal-38-1797879600000",
       "sortTs": 1797879600000,
       "dayName": "Selasa",
       "dateFull": "22 Des 2026",
@@ -504,7 +546,7 @@
       "previous": "-1.2%"
     },
     {
-      "id": "cal-35-1797886800000",
+      "id": "cal-39-1797886800000",
       "sortTs": 1797886800000,
       "dayName": "Selasa",
       "dateFull": "22 Des 2026",
@@ -518,7 +560,7 @@
       "previous": "-0.1%"
     },
     {
-      "id": "cal-36-1797886800000",
+      "id": "cal-40-1797886800000",
       "sortTs": 1797886800000,
       "dayName": "Selasa",
       "dateFull": "22 Des 2026",
@@ -532,7 +574,7 @@
       "previous": "7.2%"
     },
     {
-      "id": "cal-37-1797899400000",
+      "id": "cal-41-1797899400000",
       "sortTs": 1797899400000,
       "dayName": "Selasa",
       "dateFull": "22 Des 2026",
