@@ -51,7 +51,7 @@ Setiap tab pada bilah navigasi `#liquidDock` diisolasi ke dalam modul mandiri me
 ## 4. Standar Data & Aturan Anti-Slop (`backend/anti_slop.py` & `js/anti-slop.js`)
 
 ### Sumber Kuotasi Pasar
-* Ticker 69 instrumen menggunakan jalur tunggal resmi **Pepperstone (`cTrader Open API`)** melalui `backend/ctrader_pipeline.py` $\rightarrow$ `data/pepperstone_quotes.json` tanpa ketergantungan feed pihak ketiga.
+* Ticker 69 instrumen menggunakan jalur tunggal resmi **Pepperstone (`cTrader Open API`)**. Kredensial (`ctrader_pepperstone`) diambil dari tabel Supabase `api_keys`, dan `backend/ctrader_pipeline.py` menyimpan status koneksi ke `data/ctrader_status.json` tanpa ketergantungan feed pihak ketiga.
 
 ### Pedoman Bahasa AI (*Anti-Slop*)
 Seluruh ringkasan dan analisis yang dihasilkan oleh pipeline AI (**GPT, Gemini, NVIDIA Nemotron, dan Claude**) wajib melewati penyaringan **Anti-Slop**:
@@ -66,3 +66,4 @@ Seluruh ringkasan dan analisis yang dihasilkan oleh pipeline AI (**GPT, Gemini, 
 * Pastikan setiap perubahan aset CSS/JS memperbarui parameter versi (`?v=XX`) di `index.html`.
 * Uji keterbacaan kontras teks pada seluruh tiga tema (**Aurora, Gelap, Putih**) sebelum melakukan `git push`.
 * Hormati pengaturan `prefers-reduced-motion` untuk animasi *parallax*.
+* Gunakan helper bersama di `js/core/utils.js` (`escapeHtml`/`escHtml`, `fetchWithTimeout`, `prefersReducedMotion`, `normalizeTheme`, `getActiveTheme`, `getTopHeaderBottom`) dan perbarui parameter `?v=` di `index.html` setiap kali file ini berubah.
