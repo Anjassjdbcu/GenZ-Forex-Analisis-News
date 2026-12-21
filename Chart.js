@@ -2076,13 +2076,13 @@ html body.gz-no-top-header #view-chart,
 
     const reqPromise = (async () => {
       const url = `${FUNCTION_URL}?symbol=${encodeURIComponent(cleanSym)}&timeframe=${encodeURIComponent(cleanTf)}&count=${count}`;
-      const res = await fetch(url, {
+      const res = await fetchWithTimeout(url, {
         method: "GET",
         headers: {
           apikey: SB_ANON,
           "Content-Type": "application/json",
         },
-      });
+      }, 10000);
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.ok || !Array.isArray(json.candles)) {
         throw new Error(json.message || `Gagal memuat data ${cleanSym} (${res.status})`);
@@ -2274,7 +2274,7 @@ function updateGlobalScannerStatus(isLive, symbol, timeframe, categoryId = "") {
       const isUp = candle.close >= candle.open;
       const col = isUp ? "#089981" : "#f23645";
       const label = brokerSymbol && brokerSymbol !== state.symbol ? `${brokerSymbol} • ` : "";
-      subEl.innerHTML = `${label}O:<b>${formatPrice(candle.open, digits)}</b> H:<b>${formatPrice(candle.high, digits)}</b> L:<b>${formatPrice(candle.low, digits)}</b> C:<b style="color:${col}">${formatPrice(candle.close, digits)}</b>`;
+      subEl.innerHTML = `${escapeHtml(label)}O:<b>${formatPrice(candle.open, digits)}</b> H:<b>${formatPrice(candle.high, digits)}</b> L:<b>${formatPrice(candle.low, digits)}</b> C:<b style="color:${col}">${formatPrice(candle.close, digits)}</b>`;
     }
 
     function applyLiveTick(bidPrice, tickTsMs, askPrice = null) {
