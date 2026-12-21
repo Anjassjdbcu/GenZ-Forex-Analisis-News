@@ -58,7 +58,8 @@ def auto_detect_supabase_url():
     for pattern in ("*.js", "js/*.js", "backend/*.py"):
         for filepath in glob.glob(pattern):
             try:
-                content = open(filepath, "r", encoding="utf-8", errors="ignore").read()
+                with open(filepath, "r", encoding="utf-8", errors="ignore") as fh:
+                    content = fh.read()
                 m = re.search(r"https://[a-z0-9]{15,30}\.supabase\.co", content)
                 if m:
                     return m.group(0)
@@ -104,9 +105,17 @@ def query_supabase_table(sb_url: str, sb_key: str, table_name: str) -> list:
     }
     if sb_key.startswith("eyJ"):
         headers["Authorization"] = f"Bearer {sb_key}"
-    req = urllib.request.Request(f"{sb_url}/rest/v1/{table_name}?select=*", headers=headers)
+    sb_full_url = f"{sb_url}/rest/v1/{table_name}?select=*"
+    sb_parsed = urllib.parse.urlparse(sb_full_url)
+    if sb_parsed.scheme.lower() not in ("http", "https") or not sb_parsed.netloc:
+        raise ValueError(f"Skema URL Supabase tidak diizinkan: {sb_parsed.scheme!r}")
+    req = urllib.request.Request(sb_full_url, headers=headers)
     with urllib.request.urlopen(req, timeout=12) as resp:
-        data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+        max_bytes = 5 * 1024 * 1024
+        raw_bytes = resp.read(max_bytes + 1)
+        if len(raw_bytes) > max_bytes:
+            raise ValueError("Respons Supabase melebihi batas 5 MB")
+        data = json.loads(raw_bytes.decode("utf-8", errors="ignore"))
         return data if isinstance(data, list) else []
 
 
@@ -446,9 +455,16 @@ def should_skip_rapidapi_to_save_quota(existing_snap: dict, target_info: dict, n
 
 
 def fetch_json_url(url: str, headers: dict):
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme.lower() not in ("http", "https") or not parsed.netloc:
+        raise ValueError(f"Skema URL tidak diizinkan: {parsed.scheme!r}")
     req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=18) as resp:
-        return json.loads(resp.read().decode("utf-8", errors="ignore"))
+        max_bytes = 5 * 1024 * 1024
+        raw_bytes = resp.read(max_bytes + 1)
+        if len(raw_bytes) > max_bytes:
+            raise ValueError("Respons JSON melebihi batas 5 MB")
+        return json.loads(raw_bytes.decode("utf-8", errors="ignore"))
 
 
 def run_calendar_pipeline(force: bool = False):
@@ -500,9 +516,10 @@ def run_calendar_pipeline(force: bool = False):
         except urllib.error.HTTPError as e:
             err_body = ""
             try:
-                err_body = " ".join(e.read().decode("utf-8", errors="ignore").split())[:240]
-                if api_key and api_key in err_body:
-                    err_body = err_body.replace(api_key, "[MASK]")
+                err_raw = " ".join(e.read(65536).decode("utf-8", errors="ignore").split())
+                if api_key and api_key in err_raw:
+                    err_raw = err_raw.replace(api_key, "[MASK]")
+                err_body = err_raw[:240]
             except Exception:
                 pass
             looks_uuid = bool(re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", api_key))
