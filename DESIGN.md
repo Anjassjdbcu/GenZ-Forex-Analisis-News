@@ -43,8 +43,8 @@ Setiap tab pada bilah navigasi `#liquidDock` diisolasi ke dalam modul mandiri me
 2. **Chart (`Chart.js`)**: Grafik interaktif multi-instrumen dan analisis teknikal.
 3. **News (`News.js` & `js/modules/news-carousel.js`)**: Ticker 69 instrumen dan ringkasan berita makro multi-model AI.
 4. **Calendar (`Calendar.js`)**: Jadwal rilis ekonomi berdampak tinggi (FOMC, NFP, CPI, PPI).
-5. **Paket (`Paket.js`) & CS (`Cs.js`)**: Dikosongkan sementara hingga tahap rilis berikutnya.
-6. **Menu (`menu.js`)**: Pengaturan akun dan daftar member dengan aturan privasi ketat (akun *Owner* dikecualikan dari statistik; member umum hanya melihat indikator aktif hijau dan *username*).
+5. **Paket (`Paket.js`, `js/paket-checkout.js`) & CS (`Cs.js`)**: Modul paket dan checkout sudah aktif (`Paket.js` & `js/paket-checkout.js`), sedangkan `Cs.js` masih dikosongkan sementara hingga tahap rilis berikutnya.
+6. **Menu / Profil (`Profil.js`)**: Pengaturan akun dan daftar member dengan aturan privasi ketat (akun *Owner* dikecualikan dari statistik; member umum hanya melihat indikator aktif hijau dan *username*).
 
 ---
 
@@ -64,6 +64,6 @@ Seluruh ringkasan dan analisis yang dihasilkan oleh pipeline AI (**GPT, Gemini, 
 ## 5. Checklist Pemeliharaan UI/UX
 
 * Pastikan setiap perubahan aset CSS/JS memperbarui parameter versi (`?v=XX`) di `index.html`.
-* Uji keterbacaan kontras teks pada seluruh tiga tema (**Aurora, Gelap, Putih**) sebelum melakukan `git push`.
+* Uji keterbacaan kontras teks pada seluruh tiga tema (**Dark / Gelap, Sunset, Cyberpunk Glitch**) sebelum melakukan `git push`.
 * Hormati pengaturan `prefers-reduced-motion` untuk animasi *parallax*.
 * Gunakan helper bersama di `js/core/utils.js` (`escapeHtml`/`escHtml`, `fetchWithTimeout`, `prefersReducedMotion`, `normalizeTheme`, `getActiveTheme`, `getTopHeaderBottom`) dan perbarui parameter `?v=` di `index.html` setiap kali file ini berubah.

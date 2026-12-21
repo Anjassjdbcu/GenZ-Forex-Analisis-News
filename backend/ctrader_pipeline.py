@@ -3,7 +3,7 @@
 GenZ Forex — Pepperstone cTrader Open API Vault & Token Manager
 - Membaca Client ID, Client Secret, Access Token, & Refresh Token dari Supabase
 - Otomatis memperbarui Access Token lewat OAuth2 saat mendekati kedaluwarsa
-- Menyimpan status koneksi ke data/ctrader_status.json untuk js/gfx-chart.js
+- Menyimpan status koneksi ke data/ctrader_status.json
 """
 
 import os
