@@ -36,7 +36,8 @@ def auto_detect_supabase_url():
     for pattern in ("*.js", "js/*.js", "backend/*.py"):
         for filepath in glob.glob(pattern):
             try:
-                content = open(filepath, "r", encoding="utf-8", errors="ignore").read()
+                with open(filepath, "r", encoding="utf-8", errors="ignore") as fh:
+                    content = fh.read()
                 m = re.search(r"https://[a-z0-9]{15,30}\.supabase\.co", content)
                 if m:
                     return m.group(0)
@@ -73,7 +74,10 @@ def load_ctrader_row(sb_url: str, sb_key: str) -> dict:
         headers=supabase_headers(sb_key),
     )
     with urllib.request.urlopen(req, timeout=12) as resp:
-        rows = json.loads(resp.read().decode("utf-8", errors="ignore"))
+        raw_bytes = resp.read(5 * 1024 * 1024 + 1)
+        if len(raw_bytes) > 5 * 1024 * 1024:
+            raise ValueError("Respons Supabase melebihi batas 5 MB")
+        rows = json.loads(raw_bytes.decode("utf-8", errors="ignore"))
         return rows[0] if isinstance(rows, list) and rows else {}
 
 
@@ -89,7 +93,7 @@ def update_ctrader_tokens(sb_url: str, sb_key: str, access_token: str, client_id
         method="PATCH",
     )
     with urllib.request.urlopen(req, timeout=12) as resp:
-        resp.read()
+        resp.read(65536)
 
 
 def refresh_oauth_token(client_id: str, client_secret: str, refresh_token: str) -> dict:
@@ -102,7 +106,10 @@ def refresh_oauth_token(client_id: str, client_secret: str, refresh_token: str) 
     url = f"https://openapi.ctrader.com/apps/token?{params}"
     req = urllib.request.Request(url, headers={"Accept": "application/json"})
     with urllib.request.urlopen(req, timeout=15) as resp:
-        return json.loads(resp.read().decode("utf-8", errors="ignore"))
+        raw_bytes = resp.read(5 * 1024 * 1024 + 1)
+        if len(raw_bytes) > 5 * 1024 * 1024:
+            raise ValueError("Respons cTrader melebihi batas 5 MB")
+        return json.loads(raw_bytes.decode("utf-8", errors="ignore"))
 
 
 def run_ctrader_pipeline():
