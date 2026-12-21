@@ -358,7 +358,7 @@
       const userId = String(cached.id || "").trim();
       const rawPlan = String(cached.paket || cached.package || cached.plan || cached.tier || "").trim();
 
-      const isDev = email === "anjassghhbv@gmail.com" || /^developer$/i.test(rawName);
+      const isDev = email === "anjassghhbv@gmail.com";
       const displayName = (rawName || (isDev ? "Developer" : "Trader")).toUpperCase();
       const shortId = userId ? "GZ-" + userId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 5).toUpperCase() : "GZ-48CD6";
 
@@ -440,7 +440,7 @@
       chartView.addEventListener("change", handlePairSelection);
     }
 
-    setInterval(updateMarketOrbitSession, 60000);
+    setInterval(() => { if (!document.hidden) updateMarketOrbitSession(); }, 60000);
   }
 
   if (document.readyState === "loading") {
