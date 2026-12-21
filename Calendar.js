@@ -428,16 +428,20 @@
     render();
 
     try {
+      let snap = null;
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 7000);
-      const res = await fetch(`${SNAPSHOT_URL}?t=${Math.floor(Date.now() / 60000)}`, {
-        cache: "no-store",
-        signal: ctrl.signal,
-      });
-      clearTimeout(timer);
+      try {
+        const res = await fetch(`${SNAPSHOT_URL}?t=${Math.floor(Date.now() / 60000)}`, {
+          cache: "no-store",
+          signal: ctrl.signal,
+        });
+        if (res.ok) snap = await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
 
-      if (res.ok) {
-        const snap = await res.json();
+      if (snap) {
         if (snap && Array.isArray(snap.events)) {
           state.events = snap.events;
           state.sourceLabel = String(snap.sourceLabel || "1 Hari Trading").replace(/^RapidAPI\s*[\u2022\u00b7\-|]\s*/i, "").trim() || "1 Hari Trading";
@@ -588,8 +592,8 @@
     }
 
     const subInfo = state.generatedAtWIB
-      ? `${state.sourceLabel} • Update ${state.generatedAtWIB}`
-      : `${state.sourceLabel} • Zona Waktu WIB`;
+      ? `${escapeHtml(state.sourceLabel)} • Update ${escapeHtml(state.generatedAtWIB)}`
+      : `${escapeHtml(state.sourceLabel)} • Zona Waktu WIB`;
     const badgeText = state.loading ? "MEMUAT..." : "1-Day Mode";
 
     target.innerHTML = `
