@@ -332,8 +332,8 @@
   }
 
   window.addEventListener("error", (ev) => {
-    const src = (ev.filename || "").split("/").pop();
-    if (["Chart.js?v=1797653447", "News.js?v=1797174028957", "Calendar.js?v=1797174028957", "Paket.js?v=1797298688357", "Cs.js?v=108", "menu.js?v=108"].includes(src)) {
+    const src = (ev.filename || "").split("/").pop().split(/[?#]/)[0];
+    if (["Chart.js", "News.js", "Calendar.js", "Paket.js", "Cs.js", "Profil.js"].includes(src)) {
       console.warn(`[GenZHub Isolated Error] ${src}: ${ev.message}`);
       errors.push({ module: src, message: ev.message, ts: Date.now() });
     }
