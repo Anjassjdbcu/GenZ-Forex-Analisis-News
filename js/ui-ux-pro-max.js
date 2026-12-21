@@ -27,7 +27,7 @@
       <h2 class="gf-hero-title" id="gfHeroTitle">DEVELOPER &bull; ELITE PRO TERMINAL</h2>
       <p class="gf-hero-sub" id="gfHeroSub">ID: GZ-48CD6 &bull; Active: VIP Access &bull; Menunggu Feed Pepperstone</p>
     </div>
-    <span class="gf-badge-vip" id="gfHeroBadge">DEVELOPER VIP</span>
+    <span class="gf-badge-vip" id="gfHeroBadge">Developer</span>
   </div>
 
   <div class="gf-kpi-grid">
@@ -356,9 +356,10 @@
       const rawName = String(cached.username || "").trim();
       const email = String(cached.email || "").trim().toLowerCase();
       const userId = String(cached.id || "").trim();
-      const rawPlan = String(cached.paket || cached.package || cached.plan || cached.tier || "").trim();
+      const rawRole = String(cached.role || "").trim().toLowerCase();
+      const rawPlan = String(cached.subscription_tier || cached.active_plan || cached.paket || cached.package || cached.plan || cached.tier || "").trim();
 
-      const isDev = email === "anjassghhbv@gmail.com";
+      const isDev = email === "anjassghhbv@gmail.com" || rawRole === "developer" || rawRole === "dev";
       const displayName = (rawName || (isDev ? "Developer" : "Trader")).toUpperCase();
       const shortId = userId ? "GZ-" + userId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 5).toUpperCase() : "GZ-48CD6";
 
