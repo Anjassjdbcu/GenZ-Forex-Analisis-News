@@ -604,7 +604,7 @@
 
   async function loadPolicyJson() {
     try {
-      const res = await fetch(`./data/tier_policy.json?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-store" });
+      const res = await fetchWithTimeout(`./data/tier_policy.json?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-store" }, 6000);
       if (!res.ok) return;
       const data = await res.json();
       if (data && data.tiers && typeof data.tiers === "object") {
@@ -636,9 +636,9 @@
 
       if (accessToken && anonKey) {
         try {
-          const uRes = await fetch(`${url}/auth/v1/user`, {
+          const uRes = await fetchWithTimeout(`${url}/auth/v1/user`, {
             headers: { apikey: anonKey, Authorization: `Bearer ${accessToken}`, Accept: "application/json" }
-          });
+          }, 8000);
           if (uRes.ok) authUser = await uRes.json();
         } catch (_) {}
       } else if (client && client.auth && typeof client.auth.getUser === "function") {
@@ -679,9 +679,9 @@
         for (const [col, val] of [["id", uid], ["user_id", uid], ["email", email]]) {
           if (!val) continue;
           try {
-            const pRes = await fetch(
+            const pRes = await fetchWithTimeout(
               `${url}/rest/v1/users_profile?${col}=eq.${encodeURIComponent(val)}&select=*&limit=1`,
-              { headers }
+              { headers }, 8000
             );
             if (pRes.ok) {
               const rows = await pRes.json();
@@ -1037,7 +1037,7 @@
   }
 
   setInterval(() => {
-    if (isChartViewActive()) {
+    if (!document.hidden && isChartViewActive()) {
       verifyEntitlementFromSupabase(false);
     }
   }, 60000);

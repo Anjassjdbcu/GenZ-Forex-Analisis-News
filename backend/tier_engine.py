@@ -401,7 +401,7 @@ def start_api_server(port: int) -> None:
             raw = json.dumps(body, ensure_ascii=False).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Access-Control-Allow-Origin", os.environ.get("ALLOWED_ORIGIN", "*"))
+            self.send_header("Access-Control-Allow-Origin", os.environ.get("ALLOWED_ORIGIN", "https://www.officialzainstore.my.id"))
             self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
             self.send_header("Content-Length", str(len(raw)))
@@ -449,8 +449,9 @@ def start_api_server(port: int) -> None:
                 return
             self._send_json(404, {"error": "Not found"})
 
-    print(f"GenZ Forex Tier API berjalan di http://127.0.0.1:{port}")
-    HTTPServer(("0.0.0.0", port), Handler).serve_forever()
+    host = os.environ.get("TIER_API_HOST", "127.0.0.1").strip() or "127.0.0.1"
+    print(f"GenZ Forex Tier API berjalan di http://{host}:{port}")
+    HTTPServer((host, port), Handler).serve_forever()
 
 
 def main() -> None:
