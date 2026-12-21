@@ -44,15 +44,16 @@ window.GenzDB = {
       provider: profile.provider || 'email',
       savedAt: Date.now()
     });
-    localStorage.setItem(this.QUICK_KEY, JSON.stringify(list.slice(0, 3)));
+    try { localStorage.setItem(this.QUICK_KEY, JSON.stringify(list.slice(0, 5))); } catch (_) {}
   },
 
   removeQuickAccount(email) {
     const list = this.getQuickAccounts().filter((a) => a.email !== email);
-    localStorage.setItem(this.QUICK_KEY, JSON.stringify(list));
+    try { localStorage.setItem(this.QUICK_KEY, JSON.stringify(list)); } catch (_) {}
   },
 
   async quickLogin(email) {
+    if (!this.sb) throw new Error('Supabase belum siap');
     const acc = this.getQuickAccounts().find((a) => a.email === email);
     if (!acc) throw new Error('Akun Login Langsung tidak ditemukan.');
 
@@ -143,9 +144,11 @@ window.GenzDB = {
 
   async logout() {
     if (this.sb) await this.sb.auth.signOut();
-    localStorage.removeItem('genz_profile_cache');
-    localStorage.removeItem('gfxc_news_all_nvidia_cache_v26');
-    localStorage.removeItem('gfxc_last_auto2h_slot');
+    try {
+      localStorage.removeItem('genz_profile_cache');
+      localStorage.removeItem('gfxc_news_all_nvidia_cache_v26');
+      localStorage.removeItem('gfxc_last_auto2h_slot');
+    } catch (_) {}
   },
 
   async getProfile() {
@@ -175,7 +178,7 @@ window.GenzDB = {
       profile = res.data || fallback;
     }
 
-    localStorage.setItem('genz_profile_cache', JSON.stringify(profile));
+    try { localStorage.setItem('genz_profile_cache', JSON.stringify(profile)); } catch (_) {}
     this.saveQuickAccount({ ...profile, provider });
     return profile;
   },
