@@ -89,7 +89,7 @@ const pillState = { centerX: 44, scaleX: 1, scaleY: 1 };
 
 window.setTheme = function(themeName, silent = false) { if (themeName === 'light' || themeName === 'aurora') themeName = 'sunset';
   const valid = ['dark', 'sunset', 'cyberpunk'];
-  const chosen = valid.includes(themeName) ? themeName : 'aurora';
+  const chosen = valid.includes(themeName) ? themeName : 'sunset';
   document.documentElement.setAttribute('data-theme', chosen);
   try { localStorage.setItem(THEME_KEY, chosen); } catch (e) {}
 
@@ -392,7 +392,8 @@ function initLiquidDock() {
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then((regs) => {
         regs.forEach((r) => {
-          const url = (r.active && r.active.scriptURL) || '';
+          const sw = r.active || r.waiting || r.installing;
+          const url = (sw && sw.scriptURL) || '';
           if (!url.includes('sw-notif.js')) r.unregister();
         });
       }).catch(() => {});
@@ -585,7 +586,9 @@ window.switchTab = function(selectedTab, animateCards = true, playSound = true) 
 
 window.addEventListener('DOMContentLoaded', () => {
   initLenis();
-  window.setTheme(localStorage.getItem(THEME_KEY) || 'sunset', true);
+  let savedTheme = null;
+  try { savedTheme = localStorage.getItem(THEME_KEY); } catch (_) {}
+  window.setTheme(savedTheme || 'sunset', true);
   initLiquidDock();
   window.switchTab('beranda', true, false);
 });
