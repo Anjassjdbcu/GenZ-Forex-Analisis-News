@@ -2461,7 +2461,7 @@ window.addEventListener("gf:package-changed", function () {
 
     let payload = null;
     try {
-      const res = await fetch(`./data/nemotron_family.json?slot=${encodeURIComponent(slot)}&t=${Date.now()}`, { cache: "no-store" });
+      const res = await fetchWithTimeout(`./data/nemotron_family.json?slot=${encodeURIComponent(slot)}&t=${Date.now()}`, { cache: "no-store" }, 6000);
       if (res.ok) payload = await res.json();
     } catch (_) {}
 
