@@ -2056,7 +2056,7 @@ Balas HANYA JSON valid persis seperti struktur ini:
         <div style="text-align:center;padding:12px 6px 14px;">
           <div style="font-size:30px;line-height:1;margin-bottom:8px;">🔒</div>
           <div style="font-size:15px;font-weight:800;color:#f8fafc;margin-bottom:6px;">Akses News &amp; NVIDIA Nemotron Terkunci</div>
-          <div style="font-size:12px;line-height:1.55;color:#cbd5e1;margin-bottom:14px;">${reasonText}</div>
+          <div style="font-size:12px;line-height:1.55;color:#cbd5e1;margin-bottom:14px;">${escapeHtml(reasonText)}</div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
             <button type="button" onclick="window.openPaketCheckout ? window.openPaketCheckout('pro') : document.querySelector('[data-tab=paket]')?.click()" style="padding:10px 10px;border-radius:10px;border:none;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;">Buka Paket Pro<br><span style="font-size:10px;font-weight:600;opacity:0.92;">6 Sumber • Nemotron Stabil</span></button>
             <button type="button" onclick="window.openPaketCheckout ? window.openPaketCheckout('eksklusif') : document.querySelector('[data-tab=paket]')?.click()" style="padding:10px 10px;border-radius:10px;border:none;background:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a;font-weight:800;font-size:11.5px;cursor:pointer;">Ambil Eksklusif<br><span style="font-size:10px;font-weight:700;opacity:0.92;">12 Sumber • Ultra 550B</span></button>
@@ -2344,7 +2344,7 @@ Balas HANYA JSON valid persis seperti struktur ini:
       }
     };
 
-    setInterval(checkScheduleTick, 30 * 1000);
+    setInterval(() => { if (!document.hidden) checkScheduleTick(); }, 30 * 1000);
 
     const msUntilMondayMidnight = TWO_HOUR_RULE_START_TS - Date.now();
     if (msUntilMondayMidnight > 0 && msUntilMondayMidnight <= 24 * 60 * 60 * 1000) {
@@ -2378,7 +2378,7 @@ Balas HANYA JSON valid persis seperti struktur ini:
       subtree: true,
     });
 
-    setInterval(fetchLiveBloombergTickerQuotes, 3000);
+    setInterval(() => { if (!document.hidden) fetchLiveBloombergTickerQuotes(); }, 3000);
   }
 
   if (document.readyState === "loading") {
@@ -2557,7 +2557,7 @@ window.addEventListener("gf:package-changed", function () {
 
   window.addEventListener("DOMContentLoaded", () => {
     setTimeout(syncRealtimeNemotronSlides, 450);
-    setInterval(syncRealtimeNemotronSlides, 120000);
+    setInterval(() => { if (!document.hidden) syncRealtimeNemotronSlides(); }, 120000);
   });
   document.addEventListener("click", (e) => {
     if (e.target && e.target.closest("#nav-news, [data-view='news'], .liquid-tab")) {
