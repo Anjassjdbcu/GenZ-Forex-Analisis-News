@@ -1948,7 +1948,13 @@
     // gfxc-sec-notif-ui-v1
     try {
       if (subPage === "sec-notif") {
-        sec.innerHTML = sec.innerHTML.replace(/Verifikasi Dua Langkah \(2FA\)/g, "Google Authenticator (2FA)");
+        const tw = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT);
+        let tn;
+        while ((tn = tw.nextNode())) {
+            if (tn.nodeValue && tn.nodeValue.includes("Verifikasi Dua Langkah (2FA)")) {
+                tn.nodeValue = tn.nodeValue.replace(/Verifikasi Dua Langkah \(2FA\)/g, "Google Authenticator (2FA)");
+            }
+        }
         const cb = sec.querySelector('input[type="checkbox"]');
         const permState = ("Notification" in window) ? Notification.permission : "unsupported";
         const profNow = loadLocalProfile();
