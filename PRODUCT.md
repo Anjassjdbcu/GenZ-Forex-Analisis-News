@@ -2,7 +2,7 @@
 
 **Domain Produksi:** `https://zainstore.my.id`  
 **Repositori:** `Anjassjdbcu/GenZ-Forex-Analisis-News`  
-**Arsitektur:** Mobile-First Real-Time Financial Terminal (HTML5, Modular CSS/JS, Python Pipeline, Supabase, NVIDIA NIM, Vercel)
+**Arsitektur:** Mobile-First Real-Time Financial Terminal (HTML5, Modular CSS/JS, Python Pipeline, Supabase, NVIDIA NIM)
 
 ---
 
