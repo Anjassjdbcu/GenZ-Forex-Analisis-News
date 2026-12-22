@@ -193,21 +193,48 @@ async function verifySessionAndMfa(
 }
 
 async function rpcCall(rpcUrl: string, method: string, params: unknown[]) {
-  const res = await fetchWithTimeout(rpcUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-  });
-  if (!res.ok) {
-    console.error("verify-payment: BSC RPC HTTP error", res.status);
-    throw new HttpError(502, "Server BSC sedang sibuk. Coba beberapa saat lagi.");
+  const extraRaw = (Deno.env.get("BSC_RPC_FALLBACKS") || "").trim();
+  const extra = extraRaw
+    ? extraRaw.split(",").map((s) => s.trim()).filter((s) => s.startsWith("https://"))
+    : [];
+  const endpoints = Array.from(
+    new Set([
+      rpcUrl,
+      ...extra,
+      "https://bsc-dataseed1.binance.org",
+      "https://bsc-dataseed2.binance.org",
+      "https://bsc-dataseed3.binance.org",
+    ].filter(Boolean)),
+  );
+  let lastStatus = 0;
+  let lastErr = "no endpoint succeeded";
+  for (const url of endpoints) {
+    try {
+      const res = await fetchWithTimeout(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      });
+      lastStatus = res.status;
+      if (!res.ok) {
+        lastErr = `HTTP ${res.status}`;
+        console.error("verify-payment: BSC RPC HTTP error", url, res.status);
+        continue;
+      }
+      const data = await res.json().catch(() => null);
+      if (!data || data.error || !("result" in data)) {
+        lastErr = "invalid JSON/RPC error";
+        console.error("verify-payment: BSC RPC error", url, data?.error || "invalid JSON");
+        continue;
+      }
+      return data.result;
+    } catch (e) {
+      lastErr = e instanceof Error ? e.message : String(e);
+      console.error("verify-payment: BSC RPC fetch failed", url, lastErr);
+    }
   }
-  const data = await res.json().catch(() => null);
-  if (!data || data.error) {
-    console.error("verify-payment: BSC RPC error", data?.error || "invalid JSON");
-    throw new HttpError(502, "Gagal membaca data jaringan BSC. Coba lagi.");
-  }
-  return data.result;
+  console.error("verify-payment: all BSC RPC endpoints failed", method, lastStatus, lastErr);
+  throw new HttpError(502, "Server BSC sedang sibuk. Coba beberapa saat lagi.");
 }
 
 async function supabaseRest(
@@ -403,6 +430,37 @@ serve(async (req) => {
       );
     }
 
+    // 6b. Batasi usia transaksi agar TXID USDT publik lama tidak bisa di-replay
+    const maxTxAgeHoursRaw = Number(Deno.env.get("MAX_TX_AGE_HOURS") || "24");
+    const maxTxAgeHours = Number.isFinite(maxTxAgeHoursRaw) && maxTxAgeHoursRaw >= 1 && maxTxAgeHoursRaw <= 168
+      ? maxTxAgeHoursRaw
+      : 24;
+    const txBlockHex = "0x" + txBlock.toString(16);
+    const txBlockObj = await rpcCall(rpcUrl, "eth_getBlockByNumber", [txBlockHex, false]);
+    const txBlockTsSec = Number.parseInt(String(txBlockObj?.timestamp || ""), 16);
+    if (!Number.isFinite(txBlockTsSec) || txBlockTsSec <= 0) {
+      return jsonResponse(
+        502,
+        { ok: false, message: "Gagal membaca waktu blok BSC. Silakan coba lagi." },
+        origin,
+      );
+    }
+    const txAgeMs = Date.now() - txBlockTsSec * 1000;
+    if (txAgeMs < -300_000) {
+      return jsonResponse(
+        502,
+        { ok: false, message: "Waktu blok BSC tidak sinkron. Silakan coba lagi." },
+        origin,
+      );
+    }
+    if (txAgeMs > maxTxAgeHours * 3600_000) {
+      return jsonResponse(
+        400,
+        { ok: false, message: `Transaksi terlalu lama (lebih dari ${maxTxAgeHours} jam). Hubungi CS untuk verifikasi manual.` },
+        origin,
+      );
+    }
+
     // 7. Verifikasi log Transfer USDT BEP20 (18 desimal) ke merchantWallet
     const expectedWei = PLAN_PRICES_CENTS[planId] * 10n ** 16n;
     const toleranceWei = 1n * 10n ** 16n;
@@ -410,6 +468,7 @@ serve(async (req) => {
     let paidUsdt = 0;
 
     for (const log of Array.isArray(receipt.logs) ? receipt.logs : []) {
+      if (log?.removed === true) continue;
       const contract = String(log?.address || "").toLowerCase();
       const topics = Array.isArray(log?.topics)
         ? log.topics.map((t: unknown) => String(t || "").toLowerCase())
@@ -422,11 +481,13 @@ serve(async (req) => {
       if (toAddress !== merchantWallet) continue;
 
       const rawData = typeof log?.data === "string" ? log.data.trim() : "";
-      if (!HEX_DATA_RE.test(rawData)) continue;
+      if (rawData.length !== 66 || !HEX_DATA_RE.test(rawData)) continue;
 
       const rawWei = BigInt(rawData);
+      const candidateSender = "0x" + topics[1].slice(-40);
+      if (candidateSender === "0x0000000000000000000000000000000000000000") continue;
       if (rawWei + toleranceWei >= expectedWei) {
-        matchedSender = "0x" + topics[1].slice(-40);
+        matchedSender = candidateSender;
         paidUsdt = Number(rawWei / 10n ** 12n) / 1_000_000;
         break;
       }
