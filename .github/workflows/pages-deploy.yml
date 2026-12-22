@@ -1,0 +1,125 @@
+name: Deploy Public Frontend to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+    paths-ignore:
+      - "supabase/**"
+      - "backend/**"
+      - "ori_backup/**"
+      - "graphify-out/**"
+      - "archify-out/**"
+      - "skills/**"
+      - "data/skills/**"
+      - ".agents/**"
+      - ".zencoder/**"
+      - "*.md"
+  workflow_run:
+    workflows:
+      - "Calendar Daily Sync"
+      - "GenZ Forex 2H News Sync"
+    types:
+      - completed
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Build allowlisted public site
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf _site
+          mkdir -p _site/data
+
+          # File root publik (allowlist ketat)
+          for f in \
+            index.html \
+            CNAME \
+            manifest.json \
+            sw-notif.js \
+            Calendar.js \
+            Chart.js \
+            Cs.js \
+            News.js \
+            Paket.js \
+            Profil.js; do
+            if [ -f "$f" ]; then
+              cp "$f" "_site/$f"
+            else
+              echo "PERINGATAN: file root tidak ditemukan: $f"
+            fi
+          done
+
+          # Ikon/favicon root opsional
+          for f in favicon.ico favicon.png robots.txt apple-touch-icon.png; do
+            if [ -f "$f" ]; then
+              cp "$f" "_site/$f"
+            fi
+          done
+
+          # Folder aset publik
+          for d in css js assets; do
+            if [ -d "$d" ]; then
+              cp -r "$d" "_site/$d"
+            fi
+          done
+
+          # File JSON publik tingkat atas di data/ (data/skills/ tidak ikut disalin)
+          shopt -s nullglob
+          json_files=(data/*.json)
+          if [ "${#json_files[@]}" -gt 0 ]; then
+            cp "${json_files[@]}" _site/data/
+          fi
+          shopt -u nullglob
+
+          # Buang file sumber/cadangan bila tidak sengaja masuk ke folder publik
+          find _site -type f \( \
+            -name "*.bak" -o -name "*.ori.js" -o -name "*.py" -o -name "*.pyc" \
+            -o -name "*.ts" -o -name "*.sql" -o -name "*.env*" \
+          \) -delete
+
+          # Validasi wajib
+          test -f _site/index.html
+          test -f _site/CNAME
+          touch _site/.nojekyll
+
+          echo "=== _site ==="
+          ls -la _site
+          echo "=== _site/data ==="
+          ls -la _site/data
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
