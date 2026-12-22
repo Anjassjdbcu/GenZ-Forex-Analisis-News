@@ -3,14 +3,14 @@
   "sourceLabel": "Selasa, 22 Des 2026",
   "rapidApiConnected": true,
   "rapidApiRequestsLastRun": 1,
-  "rapidApiRequestsTotal": 8,
+  "rapidApiRequestsTotal": 9,
   "targetIsoDate": "2026-12-22",
   "targetDayName": "Selasa",
   "targetDateFull": "22 Des 2026",
   "targetDayKey": "Selasa, 22 Des 2026",
   "isWeekendPreview": false,
-  "generatedAtTs": 1797949416313,
-  "generatedAtWIB": "2026-12-22 21:23:36 WIB",
+  "generatedAtTs": 1797954621269,
+  "generatedAtWIB": "2026-12-22 22:50:21 WIB",
   "totalEvents": 66,
   "events": [
     {
@@ -751,9 +751,9 @@
       "currency": "COP",
       "impact": "Low",
       "title": "Trade Balance (USD)",
-      "actual": "Menunggu",
+      "actual": "-2.615B",
       "forecast": "-",
-      "previous": "-2.268B"
+      "previous": "-2.272B"
     },
     {
       "id": "cal-53-1797951600000",
@@ -765,7 +765,7 @@
       "currency": "USD",
       "impact": "Low",
       "title": "Richmond Manufacturing Shipments",
-      "actual": "Menunggu",
+      "actual": "7",
       "forecast": "-",
       "previous": "2"
     },
@@ -779,7 +779,7 @@
       "currency": "USD",
       "impact": "Low",
       "title": "Richmond Services Index",
-      "actual": "Menunggu",
+      "actual": "-8",
       "forecast": "-",
       "previous": "-7"
     },
@@ -793,8 +793,8 @@
       "currency": "USD",
       "impact": "Low",
       "title": "Richmond Manufacturing Index",
-      "actual": "Menunggu",
-      "forecast": "-",
+      "actual": "4",
+      "forecast": "4",
       "previous": "3"
     },
     {
@@ -807,9 +807,9 @@
       "currency": "USD",
       "impact": "High",
       "title": "CB Consumer Confidence",
-      "actual": "Menunggu",
-      "forecast": "-",
-      "previous": "103.3"
+      "actual": "92.2",
+      "forecast": "101.6",
+      "previous": "102.4"
     },
     {
       "id": "cal-57-1797951600000",
@@ -821,7 +821,7 @@
       "currency": "COP",
       "impact": "Low",
       "title": "Imports (YoY)",
-      "actual": "Menunggu",
+      "actual": "25.70%",
       "forecast": "-",
       "previous": "33.70%"
     },
@@ -921,7 +921,7 @@
       "title": "M3 Money Supply",
       "actual": "Menunggu",
       "forecast": "-",
-      "previous": "461.5B"
+      "previous": "461497.0B"
     },
     {
       "id": "cal-65-1797994800000",
