@@ -323,6 +323,11 @@
           try {
             const prof = await window.GenzDB.verifyEmailOtp(otpPendingEmail, code, otpPendingType);
             authMode = 'signin';
+            if (prof && prof.__mfaRequired) {
+              if (typeof verifyOtpBtn !== 'undefined' && verifyOtpBtn) verifyOtpBtn.disabled = false;
+              ensureServerMfaChallenge(prof);
+              return;
+            }
             if (prof) {
               unlockApp(prof);
               showAuthToast('Verifikasi berhasil! Selamat datang, ' + prof.username + '!');
@@ -397,6 +402,7 @@
         try {
           showAuthToast('Memasukkan akun via Login Langsung...');
           const prof = await window.GenzDB.quickLogin(em);
+          if (prof && prof.__mfaRequired) { ensureServerMfaChallenge(prof); return; }
           if (prof) unlockApp(prof);
         } catch (err) {
           showAuthToast(err.message || 'Gagal Login Langsung', true);
@@ -454,6 +460,7 @@
           }
         } else {
           const prof = await window.GenzDB.login(idVal, pwVal);
+          if (prof && prof.__mfaRequired) { ensureServerMfaChallenge(prof); return; }
           if (prof) {
             unlockApp(prof);
             showAuthToast(`Selamat datang kembali, ${prof.username}!`);
@@ -576,7 +583,111 @@ window.GenzGetUserPackage = function (profileOverride) {
   return pkg;
 };
 
+function ensureServerMfaChallenge(mfaInfo) {
+  const gate = document.getElementById('genzAuthGate');
+  if (gate) gate.classList.remove('hidden');
+  if (document.getElementById('gfxc-mfa-aal2-gate')) return;
+
+  const ov = document.createElement('div');
+  ov.id = 'gfxc-mfa-aal2-gate';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(4,9,20,0.84);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;';
+
+  const card = document.createElement('div');
+  card.setAttribute('role', 'dialog');
+  card.setAttribute('aria-modal', 'true');
+  card.style.cssText = 'width:100%;max-width:360px;background:rgba(15,23,42,0.96);border:1px solid rgba(148,163,184,0.22);border-radius:20px;padding:24px;color:#f8fafc;box-shadow:0 24px 60px rgba(0,0,0,0.5);font-family:system-ui,-apple-system,sans-serif;';
+
+  const title = document.createElement('h3');
+  title.textContent = 'Verifikasi 2FA (Server)';
+  title.style.cssText = 'margin:0 0 8px;font-size:18px;font-weight:700;';
+
+  const desc = document.createElement('p');
+  desc.textContent = 'Masukkan kode 6 digit dari Google Authenticator untuk membuka akun Anda.';
+  desc.style.cssText = 'margin:0 0 16px;font-size:13px;line-height:1.5;color:#cbd5e1;';
+
+  const form = document.createElement('form');
+  form.autocomplete = 'off';
+
+  const inp = document.createElement('input');
+  inp.type = 'text';
+  inp.inputMode = 'numeric';
+  inp.autocomplete = 'one-time-code';
+  inp.maxLength = 6;
+  inp.placeholder = '000000';
+  inp.required = true;
+  inp.style.cssText = 'width:100%;box-sizing:border-box;padding:12px 14px;font-size:22px;font-weight:700;letter-spacing:8px;text-align:center;border-radius:12px;border:1px solid rgba(148,163,184,0.3);background:rgba(2,6,23,0.7);color:#f8fafc;outline:none;margin-bottom:10px;';
+
+  const errEl = document.createElement('p');
+  errEl.style.cssText = 'margin:0 0 12px;min-height:18px;font-size:12px;color:#fca5a5;';
+
+  const submitBtn = document.createElement('button');
+  submitBtn.type = 'submit';
+  submitBtn.textContent = 'Verifikasi Kode';
+  submitBtn.style.cssText = 'width:100%;padding:12px;border:none;border-radius:12px;background:#10b981;color:#052e16;font-weight:700;font-size:14px;cursor:pointer;margin-bottom:10px;';
+
+  const outBtn = document.createElement('button');
+  outBtn.type = 'button';
+  outBtn.textContent = 'Keluar / Ganti Akun';
+  outBtn.style.cssText = 'width:100%;padding:10px;border:1px solid rgba(148,163,184,0.28);border-radius:12px;background:transparent;color:#e2e8f0;font-weight:600;font-size:13px;cursor:pointer;';
+
+  form.appendChild(inp);
+  form.appendChild(errEl);
+  form.appendChild(submitBtn);
+  form.appendChild(outBtn);
+  card.appendChild(title);
+  card.appendChild(desc);
+  card.appendChild(form);
+  ov.appendChild(card);
+  document.body.appendChild(ov);
+  setTimeout(() => { try { inp.focus(); } catch (_) {} }, 50);
+
+  let busy = false;
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    if (busy) return;
+    const code = String(inp.value || '').replace(/\D/g, '');
+    if (code.length !== 6) {
+      errEl.textContent = 'Masukkan lengkap 6 digit angka.';
+      return;
+    }
+    busy = true;
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Memverifikasi...';
+    errEl.textContent = '';
+    try {
+      const fid = (mfaInfo && mfaInfo.factorId) || null;
+      await window.GenzDB.mfaVerifyTotp(fid, code);
+      ov.remove();
+      const prof = await window.GenzDB.getProfile();
+      if (prof) {
+        unlockApp(prof);
+        if (typeof showAuthToast === 'function') showAuthToast('Verifikasi 2FA berhasil!');
+      } else {
+        lockApp();
+      }
+    } catch (err) {
+      errEl.textContent = (err && err.message) || 'Kode 6 digit salah atau kedaluwarsa.';
+      try { inp.select(); } catch (_) {}
+    } finally {
+      busy = false;
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Verifikasi Kode';
+    }
+  });
+
+  outBtn.addEventListener('click', async () => {
+    outBtn.disabled = true;
+    try {
+      if (window.GenzDB && window.GenzDB.logout) await window.GenzDB.logout();
+    } catch (_) {}
+    ov.remove();
+    lockApp();
+  });
+}
+window.ensureServerMfaChallenge = ensureServerMfaChallenge;
+
 function unlockApp(profile) {
+  if (profile && profile.__mfaRequired) { ensureServerMfaChallenge(profile); return; }
   if (profile && typeof profile === 'object') {
     window.__GF_LAST_PROFILE__ = Object.assign({}, window.__GF_LAST_PROFILE__ || {}, profile);
     try {
@@ -614,6 +725,10 @@ function unlockApp(profile) {
       try {
         const { data } = await window.GenzDB.sb.auth.getSession();
         if (data && data.session && data.session.user) {
+          const __aal = window.GenzDB.getAalStatus ? await window.GenzDB.getAalStatus() : { needsMfa: false };
+          if (__aal.needsMfa) {
+            ensureServerMfaChallenge({ email: data.session.user.email });
+          } else {
           const prof = await window.GenzDB.getProfile();
           if (prof) {
             unlockApp(prof);
@@ -626,6 +741,7 @@ function unlockApp(profile) {
               trial_expires_at: new Date(Date.now() + 7 * 86400000).toISOString()
             });
           }
+                  }
         } else {
           lockApp();
         }
@@ -634,6 +750,11 @@ function unlockApp(profile) {
       }
       window.GenzDB.sb.auth.onAuthStateChange(async (event, session) => {
         if (session && session.user) {
+          const __aal = window.GenzDB.getAalStatus ? await window.GenzDB.getAalStatus() : { needsMfa: false };
+          if (__aal.needsMfa) {
+            ensureServerMfaChallenge({ email: session.user.email });
+            return;
+          }
           const prof = await window.GenzDB.getProfile();
           if (prof) unlockApp(prof);
         } else if (event === 'SIGNED_OUT') {

@@ -102,44 +102,75 @@
     for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (mod[r][c] === 1) rects += '<rect x="' + c + '" y="' + r + '" width="1" height="1"/>';
     return '<svg viewBox="-4 -4 45 45" width="188" height="188" shape-rendering="crispEdges" style="background:#fff;border-radius:12px;display:block;margin:0 auto"><g fill="#0f172a">' + rects + '</g></svg>';
   }
-  function getTotpMeta() {
-    const s = loadLocalProfile();
-    return { enabled: Boolean(s.totpEnabled && s.totpSecret), secret: s.totpSecret || "", createdAt: s.totpCreatedAt || "" };
-  }
-  function promptTotpVerifySheet(titleText, descText) {
-    return new Promise((resolve) => {
-      const m = getTotpMeta();
-      if (!m.enabled) { showToast("Siapkan Google Authenticator terlebih dahulu."); resolve(false); return; }
-      const old = document.getElementById("gfxc-profil-modal"); if (old) old.remove();
-      const ov = document.createElement("div");
-      ov.id = "gfxc-profil-modal"; ov.className = "gfxc-profil-modal-backdrop";
-      ov.innerHTML = '<div class="gfxc-profil-modal-sheet" role="dialog" aria-modal="true"><div class="gfxc-profil-modal-handle"></div><div class="gfxc-profil-modal-head"><h3>' + escapeHtml(titleText) + '</h3><button type="button" class="gfxc-profil-modal-close">&times;</button></div><form class="gfxc-profil-form"><p class="gfxc-sheet-note">' + escapeHtml(descText) + '</p><label><span>Kode Google Authenticator (6-digit)</span><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" name="totpCode" placeholder="000000" style="letter-spacing:6px;text-align:center;font-size:20px;font-weight:700" required /></label><div class="gfxc-profil-form-actions"><button type="button" class="gfxc-btn-ghost" data-cancel>Batal</button><button type="submit" class="gfxc-btn-primary">Verifikasi</button></div></form></div>';
-      document.body.appendChild(ov);
-      requestAnimationFrame(() => { ov.classList.add("is-open"); const i = ov.querySelector("input"); if (i) i.focus(); });
-      let done = false;
-      const end = (ok) => { if (!done) { done = true; closeModal(); resolve(ok); } };
-      ov.addEventListener("click", (e) => { if (e.target === ov || e.target.closest(".gfxc-profil-modal-close") || e.target.closest("[data-cancel]")) end(false); });
-      ov.querySelector("form").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const codeVal = String(new FormData(e.target).get("totpCode") || "").trim();
-        if (!(await verifyTotpCode(m.secret, codeVal))) { showToast("Kode Google Authenticator salah atau kedaluwarsa."); return; }
-        end(true);
-      });
-    });
-  }
-  function renderAuthenticatorMarkup(u) {
-    const m = getTotpMeta();
-    const s = loadLocalProfile();
-    const draftSecret = m.enabled ? m.secret : (s.totpDraftSecret || generateBase32Secret(16));
-    if (!m.enabled && !s.totpDraftSecret) saveLocalProfile({ totpDraftSecret: draftSecret });
-    const label = encodeURIComponent("GenZForex:" + (u.email || "user"));
-    const uri = "otpauth://totp/" + label + "?secret=" + draftSecret + "&issuer=GenZForex";
-    const formattedKey = draftSecret.replace(/(.{4})/g, "$1 ").trim();
-    if (m.enabled) {
-      return '<div class="gfxc-wa-detail-view gfxc-subview-enter">' + renderWaTopbar("Google Authenticator", "back-2fa", "") + '<div class="gfxc-wa-scroll-body"><div class="gfxc-wa-hero-box"><h3>Google Authenticator Aktif</h3><p>Aplikasi autentikator terhubung untuk melindungi penonaktifan 2FA dan keamanan akun Anda.</p><div class="gfxc-wa-pk-status is-ok">&#10003; Aktif sejak ' + escapeHtml(m.createdAt || "Hari ini") + '</div></div><div class="gfxc-wa-sec-divider"></div><button type="button" class="gfxc-wa-sec-row" id="gfxc-totp-disable-btn"><span class="gfxc-wa-sec-ico" style="color:#f87171">&#128275;</span><span class="gfxc-wa-sec-title" style="color:#f87171">Nonaktifkan Google Authenticator</span></button></div></div>';
+function getTotpMeta() {
+  const c = window.__GF_MFA_SERVER_CACHE__;
+  return {
+    enabled: Boolean(c && c.enabled),
+    factorId: (c && c.factorId) || null,
+    secret: "",
+    activatedAt: (c && c.activatedAt) || ""
+  };
+}
+function promptTotpVerifySheet(titleText, descText) {
+  return new Promise(async (resolve) => {
+    let st = null;
+    try {
+      st = window.GenzDB && window.GenzDB.getMfaState ? await window.GenzDB.getMfaState() : null;
+    } catch (err) {
+      showToast((err && err.message) || "Gagal memeriksa status 2FA server");
+      resolve(false);
+      return;
     }
-    return '<div class="gfxc-wa-detail-view gfxc-subview-enter">' + renderWaTopbar("Google Authenticator", "back-2fa", "") + '<div class="gfxc-wa-scroll-body"><div class="gfxc-wa-hero-box"><h3 style="margin-bottom:6px">Pindai QR atau Salin Kunci</h3><p style="margin-bottom:12px">Buka aplikasi <strong>Google Authenticator</strong>, ketuk <strong>+</strong>, lalu pindai kode QR di bawah atau pilih <em>Masukkan kunci penyiapan</em>.</p>' + renderQrSvg(uri) + '<div style="margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)"><div style="font-size:11.5px;color:#94a3b8;margin-bottom:4px">Kunci Penyiapan (Setup Key)</div><div style="font-family:monospace;font-size:14px;font-weight:700;letter-spacing:1.5px;color:#38bdf8;word-break:break-all">' + escapeHtml(formattedKey) + '</div><button type="button" id="gfxc-copy-totp-key" data-key="' + escapeHtml(draftSecret) + '" class="gfxc-wa-forgot-link" style="margin-top:6px">&#128203; Salin kunci penyiapan</button></div></div><form id="gfxc-totp-activate-form" class="gfxc-wa-form-page" style="padding-top:8px"><div class="gfxc-wa-input-wrap gfxc-no-green-focus"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" id="gfxc-totp-setup-code" placeholder="Masukkan 6-digit kode dari aplikasi" style="letter-spacing:4px;text-align:center;font-weight:700" required /></div><div class="gfxc-wa-bottom-submit"><button type="submit" class="gfxc-wa-pill-submit">Aktifkan Google Authenticator</button></div></form></div></div>';
-  }
+    if (!st || !st.enabled || !st.factorId) { resolve(true); return; }
+    const old = document.getElementById("gfxc-profil-modal");
+    if (old) old.remove();
+    const ov = document.createElement("div");
+    ov.id = "gfxc-profil-modal";
+    ov.className = "gfxc-profil-modal-backdrop";
+    ov.innerHTML =
+      '<div class="gfxc-profil-modal-sheet" role="dialog" aria-modal="true">' +
+      '<div class="gfxc-profil-sheet-head"><h3>' + escapeHtml(titleText || "Verifikasi Google Authenticator") + '</h3></div>' +
+      '<div class="gfxc-profil-sheet-body">' +
+      '<p class="gfxc-wa-form-desc">' + escapeHtml(descText || "Masukkan kode 6 digit dari Google Authenticator.") + '</p>' +
+      '<form id="gfxc-totp-modal-form">' +
+      '<input type="text" name="totpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required class="gfxc-wa-input" style="letter-spacing:6px;text-align:center;font-weight:700;font-size:18px;margin-bottom:10px;">' +
+      '<p id="gfxc-totp-modal-err" style="min-height:16px;font-size:12px;color:#fca5a5;margin:0 0 10px;"></p>' +
+      '<button type="submit" class="gfxc-wa-btn-primary">Verifikasi</button>' +
+      '<button type="button" data-cancel class="gfxc-wa-btn-ghost" style="margin-top:8px;">Batal</button>' +
+      '</form></div></div>';
+    document.body.appendChild(ov);
+    requestAnimationFrame(() => { ov.classList.add("is-open"); });
+    let done = false;
+    const end = (ok) => {
+      if (done) return;
+      done = true;
+      if (typeof closeModal === "function") closeModal();
+      if (ov.parentNode) ov.remove();
+      resolve(Boolean(ok));
+    };
+    ov.addEventListener("click", (e) => { if (e.target === ov || e.target.closest("[data-cancel]")) end(false); });
+    const f = ov.querySelector("form");
+    const errEl = ov.querySelector("#gfxc-totp-modal-err");
+    const btn = f && f.querySelector('button[type="submit"]');
+    if (f) f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const codeVal = String(new FormData(e.target).get("totpCode") || "").replace(/\D/g, "");
+      if (btn) btn.disabled = true;
+      if (errEl) errEl.textContent = "";
+      try {
+        await window.GenzDB.mfaVerifyTotp(st.factorId, codeVal);
+        end(true);
+      } catch (err) {
+        if (errEl) errEl.textContent = (err && err.message) || "Kode 6 digit salah atau kedaluwarsa.";
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+  });
+}
+function renderAuthenticatorMarkup(u) {
+  return '<div class="gfxc-wa-detail-view gfxc-subview-enter"><p class="gfxc-wa-form-desc">Memuat Google Authenticator dari server Supabase...</p></div>';
+}
 
 
   function requestOtpVerification(u, subtitleText) {
@@ -603,7 +634,7 @@
     let avatarUrl = saved.avatarUrl || "";
     let phone = saved.phone || "+62 877-1384-0280";
     let twoFactor = saved.twoFactor !== false;
-    let twoFactorPin = saved.twoFactorPin || "258014";
+    let twoFactorPin = saved.twoFactorPin || "";
     let securityAlerts = saved.securityAlerts !== false;
     let notifications = saved.notifications !== false;
     let privateAccount = Boolean(saved.privateAccount);
@@ -1394,7 +1425,7 @@
         const cBtn = sheet.querySelector("#gfxc-confirm-del-acc");
         if (cBtn) {
           cBtn.addEventListener("click", async function () {
-            localStorage.removeItem(PROFILE_STORAGE_KEY);
+            try { localStorage.removeItem(PROFILE_STORAGE_KEY); } catch (_) {}
             await deleteBannerFromDB();
             closeModal();
             showToast("Data akun lokal telah dihapus");
@@ -1587,22 +1618,16 @@
       catch (_) { showToast("Kunci: " + (copyTotpBtn.dataset.key || "")); }
     };
     const actTotpForm = sec.querySelector("#gfxc-totp-activate-form");
-    if (actTotpForm) actTotpForm.onsubmit = async (ev) => {
-      ev.preventDefault();
-      const s = loadLocalProfile();
-      const secret = s.totpDraftSecret || "";
-      const val = String((sec.querySelector("#gfxc-totp-setup-code") || {}).value || "").trim();
-      if (!(await verifyTotpCode(secret, val))) { showToast("Kode 6-digit tidak cocok. Periksa jam HP & coba lagi."); return; }
-      saveLocalProfile({ totpEnabled: true, totpSecret: secret, totpCreatedAt: formatTanggalIndo(new Date()), totpDraftSecret: "" });
-      showToast("Google Authenticator berhasil diaktifkan!");
-      navigateSubPage("sec-2fa", false);
-    };
+    if (actTotpForm) actTotpForm.onsubmit = (ev) => { ev.preventDefault(); showToast("Gunakan menu Google Authenticator untuk aktivasi server."); };
     const disTotpBtn = sec.querySelector("#gfxc-totp-disable-btn");
     if (disTotpBtn) disTotpBtn.onclick = async () => {
-      if (!(await promptTotpVerifySheet("Nonaktifkan Google Authenticator", "Masukkan kode 6-digit dari Google Authenticator untuk konfirmasi."))) return;
-      saveLocalProfile({ totpEnabled: false, totpSecret: "", totpCreatedAt: "" });
-      showToast("Google Authenticator dinonaktifkan");
-      navigateSubPage("sec-2fa", false);
+      const ok = await promptTotpVerifySheet("Nonaktifkan Google Authenticator", "Masukkan kode 6 digit untuk menonaktifkan 2FA di server Supabase.");
+      if (!ok) return;
+      try {
+        await window.GenzDB.mfaUnenrollTotp();
+        showToast("Google Authenticator dinonaktifkan di server");
+        navigateSubPage("sec-2fa", false);
+      } catch (err) { showToast((err && err.message) || "Gagal menonaktifkan 2FA di server"); }
     };
     const tfaToggle = sec.querySelector('#gfxc-2fa-toggle, [data-action="toggle-2fa"], .gfxc-wa-toggle-row input[type="checkbox"]');
     if (tfaToggle) {
@@ -1624,6 +1649,11 @@
         }
         const okTotp = await promptTotpVerifySheet("Langkah 3/3: Google Authenticator", "Masukkan 6-digit kode unik dari aplikasi Google Authenticator.");
         if (!okTotp) return;
+        const __mfaT = window.GenzDB && window.GenzDB.getMfaState ? await window.GenzDB.getMfaState() : null;
+        if (__mfaT && __mfaT.enabled && __mfaT.factorId) {
+          try { await window.GenzDB.mfaUnenrollTotp(__mfaT.factorId); }
+          catch (e) { showToast((e && e.message) || "Gagal menonaktifkan 2FA di server"); return; }
+        }
         saveLocalProfile({ twoFactorEnabled: false });
         showToast("Verifikasi dua langkah (2FA) dinonaktifkan");
         renderProfilView(true);
@@ -1735,138 +1765,201 @@
       for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (mod[r][c] === 1) rects += '<rect x="' + c + '" y="' + r + '" width="1" height="1"/>';
       return '<svg viewBox="-4 -4 45 45" width="184" height="184" shape-rendering="crispEdges" style="background:#fff;border-radius:12px;display:block;margin:0 auto"><g fill="#0f172a">' + rects + '</g></svg>';
     };
-    const getTotpMeta = () => {
-      const s = loadLocalProfile();
-      return { enabled: Boolean(s.totpEnabled && s.totpSecret), secret: s.totpSecret || "", createdAt: s.totpCreatedAt || "" };
-    };
-    const promptTotpChallenge = (titleText, descText) => {
-      return new Promise((resolve) => {
-        const m = getTotpMeta();
-        if (!m.enabled) { resolve(true); return; }
-        const old = document.getElementById("gfxc-profil-modal"); if (old) old.remove();
-        const ov = document.createElement("div");
-        ov.id = "gfxc-profil-modal"; ov.className = "gfxc-profil-modal-backdrop";
-        ov.innerHTML = '<div class="gfxc-profil-modal-sheet" role="dialog" aria-modal="true"><div class="gfxc-profil-modal-handle"></div><div class="gfxc-profil-modal-head"><h3>' + escapeHtml(titleText) + '</h3><button type="button" class="gfxc-profil-modal-close">&times;</button></div><form class="gfxc-profil-form"><p class="gfxc-sheet-note">' + escapeHtml(descText) + '</p><label><span>Kode Google Authenticator (6-digit)</span><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" name="totpCode" placeholder="000000" style="letter-spacing:6px;text-align:center;font-size:20px;font-weight:700" required /></label><div class="gfxc-profil-form-actions"><button type="button" class="gfxc-btn-ghost" data-cancel>Batal</button><button type="submit" class="gfxc-btn-primary">Verifikasi</button></div></form></div>';
-        document.body.appendChild(ov);
-        requestAnimationFrame(() => { ov.classList.add("is-open"); const i = ov.querySelector("input"); if (i) i.focus(); });
-        let done = false;
-        const end = (ok) => { if (!done) { done = true; closeModal(); resolve(ok); } };
-        ov.addEventListener("click", (e) => { if (e.target === ov || e.target.closest(".gfxc-profil-modal-close") || e.target.closest("[data-cancel]")) end(false); });
-        ov.querySelector("form").addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const codeVal = String(new FormData(e.target).get("totpCode") || "").trim();
-          if (!(await verifyTotpCode(m.secret, codeVal))) { showToast("Kode Google Authenticator salah atau kedaluwarsa."); return; }
-          end(true);
-        });
-      });
-    };
-    const renderGoogleAuthPage = () => {
-      const m = getTotpMeta();
-      const s = loadLocalProfile();
-      const draftSecret = m.enabled ? m.secret : (s.totpDraftSecret || generateBase32Secret(16));
-      if (!m.enabled && !s.totpDraftSecret) saveLocalProfile({ totpDraftSecret: draftSecret });
-      const label = encodeURIComponent("GenZForex:" + ((u && u.email) || "user"));
-      const uri = "otpauth://totp/" + label + "?secret=" + draftSecret + "&issuer=GenZForex";
-      const formattedKey = draftSecret.replace(/(.{4})/g, "$1 ").trim();
-      if (m.enabled) {
-        return '<div class="gfxc-wa-detail-view gfxc-subview-enter">' +
-          '<div class="gfxc-wa-topbar"><button type="button" class="gfxc-wa-back-btn" id="gfxc-gauth-back" aria-label="Kembali">&#8592;</button><h2>Google Authenticator (2FA)</h2></div>' +
-          '<div class="gfxc-wa-scroll-body">' +
-            '<div class="gfxc-wa-hero-box">' +
-              '<h3>Google Authenticator Aktif</h3>' +
-              '<p>Aplikasi autentikator terhubung dan melindungi penonaktifan 2FA serta perubahan keamanan akun Anda.</p>' +
-              '<div class="gfxc-wa-pk-status is-ok">&#10003; Aktif sejak ' + escapeHtml(m.createdAt || "Hari ini") + '</div>' +
-            '</div>' +
-            '<form id="gfxc-totp-test-form" class="gfxc-wa-form-page" style="padding-top:8px">' +
-              '<div class="gfxc-wa-input-wrap gfxc-no-green-focus">' +
-                '<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" id="gfxc-totp-test-code" placeholder="Masukkan kode 6-digit dari aplikasi" style="letter-spacing:4px;text-align:center;font-weight:700" required />' +
-              '</div>' +
-              '<div class="gfxc-wa-bottom-submit"><button type="submit" class="gfxc-wa-pill-submit">Verifikasi Kode Unik</button></div>' +
-            '</form>' +
-            '<div class="gfxc-wa-sec-divider"></div>' +
-            '<button type="button" class="gfxc-wa-sec-row" id="gfxc-totp-disable-btn">' +
-              '<span class="gfxc-wa-sec-ico" style="color:#f87171">&#128275;</span>' +
-              '<span class="gfxc-wa-sec-title" style="color:#f87171">Nonaktifkan Google Authenticator</span>' +
-            '</button>' +
-          '</div>' +
-        '</div>';
-      }
-      return '<div class="gfxc-wa-detail-view gfxc-subview-enter">' +
-        '<div class="gfxc-wa-topbar"><button type="button" class="gfxc-wa-back-btn" id="gfxc-gauth-back" aria-label="Kembali">&#8592;</button><h2>Google Authenticator (2FA)</h2></div>' +
-        '<div class="gfxc-wa-scroll-body">' +
-          '<div class="gfxc-wa-hero-box">' +
-            '<h3 style="margin-bottom:6px">Pindai QR atau Salin Kunci</h3>' +
-            '<p style="margin-bottom:12px">Buka aplikasi <strong>Google Authenticator</strong>, ketuk <strong>+</strong>, lalu pindai kode QR di bawah atau pilih <em>Masukkan kunci penyiapan</em>.</p>' +
-            renderQrSvg(uri) +
-            '<div style="margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)">' +
-              '<div style="font-size:11.5px;color:#94a3b8;margin-bottom:4px">Kunci Penyiapan (Setup Key)</div>' +
-              '<div style="font-family:monospace;font-size:14px;font-weight:700;letter-spacing:1.5px;color:#38bdf8;word-break:break-all">' + escapeHtml(formattedKey) + '</div>' +
-              '<button type="button" id="gfxc-copy-totp-key" data-key="' + escapeHtml(draftSecret) + '" class="gfxc-wa-forgot-link" style="margin-top:6px">&#128203; Salin kunci penyiapan</button>' +
-            '</div>' +
-          '</div>' +
-          '<form id="gfxc-totp-activate-form" class="gfxc-wa-form-page" style="padding-top:8px">' +
-            '<div class="gfxc-wa-input-wrap gfxc-no-green-focus">' +
-              '<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" id="gfxc-totp-setup-code" placeholder="Masukkan 6-digit kode dari aplikasi" style="letter-spacing:4px;text-align:center;font-weight:700" required />' +
-            '</div>' +
-            '<div class="gfxc-wa-bottom-submit"><button type="submit" class="gfxc-wa-pill-submit">Aktifkan Google Authenticator</button></div>' +
-          '</form>' +
-        '</div>' +
+const purgeLegacyTotpLocal = () => {
+  try {
+    const key = typeof PROFILE_STORAGE_KEY !== "undefined" ? PROFILE_STORAGE_KEY : "gfxc_profil_v1";
+    const raw = localStorage.getItem(key);
+    if (!raw) return;
+    const obj = JSON.parse(raw);
+    if (!obj || typeof obj !== "object") return;
+    let changed = false;
+    for (const k of ["totpSecret", "totpDraftSecret", "totpEnabled"]) {
+      if (Object.prototype.hasOwnProperty.call(obj, k)) { delete obj[k]; changed = true; }
+    }
+    if (changed) localStorage.setItem(key, JSON.stringify(obj));
+  } catch (_) {}
+};
+purgeLegacyTotpLocal();
+
+const getTotpMeta = () => {
+  const c = window.__GF_MFA_SERVER_CACHE__;
+  return {
+    enabled: Boolean(c && c.enabled),
+    factorId: (c && c.factorId) || null,
+    secret: "",
+    activatedAt: (c && c.activatedAt) || ""
+  };
+};
+
+const promptTotpChallenge = (titleText, descText) => promptTotpVerifySheet(titleText, descText);
+
+let __gfPendingTotpEnroll = null;
+
+const refreshSecAuthPill = (st) => {
+  try {
+    const liveRow = sec.querySelector('[data-nav-sec="sec-authenticator"]');
+    const pill = liveRow && liveRow.querySelector("span:last-child");
+    if (!pill) return;
+    const on = Boolean(st && st.enabled);
+    pill.textContent = on ? "Aktif" : "Nonaktif";
+    pill.style.background = on ? "rgba(16,185,129,.16)" : "";
+    pill.style.color = on ? "#34d399" : "";
+  } catch (_) {}
+};
+
+const renderGoogleAuthPage = (st, enrollData, errMsg) => {
+  const topbar = '<div class="gfxc-wa-topbar"><button type="button" class="gfxc-wa-icon-btn" id="gfxc-gauth-back" aria-label="Kembali">&#8592;</button><h3>Google Authenticator</h3></div>';
+  if (errMsg) {
+    return '<div class="gfxc-wa-detail-view gfxc-subview-enter">' + topbar +
+      '<div class="gfxc-wa-form-desc" style="color:#fca5a5;margin-top:12px;">' + escapeHtml(errMsg) + '</div></div>';
+  }
+  if (!st) {
+    return '<div class="gfxc-wa-detail-view gfxc-subview-enter">' + topbar +
+      '<p class="gfxc-wa-form-desc" style="margin-top:12px;">Memeriksa status 2FA di server Supabase...</p></div>';
+  }
+  if (st.enabled) {
+    let tgl = "-";
+    if (st.activatedAt) {
+      try { tgl = new Date(st.activatedAt).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }); } catch (_) {}
+    }
+    return '<div class="gfxc-wa-detail-view gfxc-subview-enter">' + topbar +
+      '<div class="gfxc-wa-pk-status is-ok" style="margin:12px 0;">&#10003; Aktif (Terverifikasi Server Supabase) sejak ' + escapeHtml(tgl) + '</div>' +
+      '<p class="gfxc-wa-form-desc">Kunci 2FA disimpan aman di server Supabase. Setiap login baru mewajibkan kode 6 digit.</p>' +
+      '<form id="gfxc-totp-test-form" style="margin-top:14px;">' +
+      '<label class="gfxc-wa-form-desc" style="display:block;margin-bottom:6px;">Uji kode 6 digit saat ini:</label>' +
+      '<input type="text" id="gfxc-totp-test-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required class="gfxc-wa-input" style="letter-spacing:6px;text-align:center;font-weight:700;font-size:18px;margin-bottom:10px;">' +
+      '<button type="submit" class="gfxc-wa-btn-primary">Uji Kode 6 Digit</button>' +
+      '</form>' +
+      '<button type="button" id="gfxc-totp-disable-btn" class="gfxc-wa-btn-ghost" style="margin-top:12px;color:#fca5a5;">Nonaktifkan Google Authenticator</button>' +
       '</div>';
-    };
+  }
+  const secret = (enrollData && enrollData.secret) || "";
+  const formattedKey = secret ? secret.replace(/(.{4})/g, "$1 ").trim() : "-";
+  return '<div class="gfxc-wa-detail-view gfxc-subview-enter">' + topbar +
+    '<h3 style="margin:12px 0 6px;">Pindai QR atau Salin Kunci</h3>' +
+    '<p class="gfxc-wa-form-desc" style="margin-bottom:12px;">Buka aplikasi <strong>Google Authenticator</strong>, pindai kode QR di bawah atau masukkan kunci manual, lalu verifikasi 6 digit angka.</p>' +
+    '<div id="gfxc-totp-qr-slot" style="display:flex;justify-content:center;margin:12px 0;"></div>' +
+    '<div style="font-family:monospace;font-size:14px;font-weight:700;text-align:center;padding:10px;border-radius:10px;background:rgba(148,163,184,0.12);letter-spacing:1px;word-break:break-all;margin-bottom:10px;">' + escapeHtml(formattedKey) + '</div>' +
+    '<button type="button" id="gfxc-copy-totp-key" data-key="' + escapeHtml(secret) + '" class="gfxc-wa-btn-ghost" style="margin-bottom:14px;">Salin Kunci Manual</button>' +
+    '<form id="gfxc-totp-activate-form">' +
+    '<input type="text" id="gfxc-totp-setup-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required class="gfxc-wa-input" style="letter-spacing:6px;text-align:center;font-weight:700;font-size:18px;margin-bottom:10px;">' +
+    '<button type="submit" class="gfxc-wa-btn-primary">Aktifkan 2FA Server</button>' +
+    '</form></div>';
+};
 
-    const bindGoogleAuthHandlers = () => {
-      const backBtn = sec.querySelector("#gfxc-gauth-back");
-      if (backBtn) backBtn.onclick = (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        navigateSubPage("sec-security", false);
-      };
-      const cBtn = sec.querySelector("#gfxc-copy-totp-key");
-      if (cBtn) cBtn.onclick = async () => {
-        try { await navigator.clipboard.writeText(cBtn.dataset.key || ""); showToast("Kunci penyiapan disalin!"); }
-        catch (_) { showToast("Kunci: " + (cBtn.dataset.key || "")); }
-      };
-      const aForm = sec.querySelector("#gfxc-totp-activate-form");
-      if (aForm) aForm.onsubmit = async (ev) => {
-        ev.preventDefault();
-        const s = loadLocalProfile();
-        const secret = s.totpDraftSecret || "";
-        const val = String((sec.querySelector("#gfxc-totp-setup-code") || {}).value || "").trim();
-        if (!(await verifyTotpCode(secret, val))) {
-          showToast("Kode 6-digit tidak cocok. Periksa jam HP & coba lagi.");
-          return;
-        }
-        const tgl = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
-        saveLocalProfile({ totpEnabled: true, totpSecret: secret, totpCreatedAt: tgl, totpDraftSecret: "" });
-        showToast("Google Authenticator (2FA) berhasil diaktifkan!");
-        navigateSubPage("sec-security", false);
-      };
-      const tForm = sec.querySelector("#gfxc-totp-test-form");
-      if (tForm) tForm.onsubmit = async (ev) => {
-        ev.preventDefault();
-        const m = getTotpMeta();
-        const val = String((sec.querySelector("#gfxc-totp-test-code") || {}).value || "").trim();
-        if (await verifyTotpCode(m.secret, val)) {
-          showToast("Kode Google Authenticator valid!");
-          tForm.reset();
-        } else {
-          showToast("Kode salah atau sudah kedaluwarsa.");
-        }
-      };
-      const dBtn = sec.querySelector("#gfxc-totp-disable-btn");
-      if (dBtn) dBtn.onclick = async () => {
-        const ok = await promptTotpChallenge("Nonaktifkan Google Authenticator", "Masukkan kode 6-digit dari Google Authenticator untuk konfirmasi.");
-        if (!ok) return;
-        saveLocalProfile({ totpEnabled: false, totpSecret: "", totpCreatedAt: "" });
-        showToast("Google Authenticator (2FA) dinonaktifkan");
-        navigateSubPage("sec-security", false);
-      };
-    };
+const bindGoogleAuthHandlers = (st, enrollData) => {
+  const backBtn = sec.querySelector("#gfxc-gauth-back");
+  if (backBtn) backBtn.onclick = (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    __gfPendingTotpEnroll = null;
+    navigateSubPage("sec-security", false);
+  };
+  const qrSlot = sec.querySelector("#gfxc-totp-qr-slot");
+  if (qrSlot && enrollData) {
+    if (enrollData.qrCode && /^data:image\/svg\+xml/i.test(enrollData.qrCode)) {
+      const img = document.createElement("img");
+      img.src = enrollData.qrCode;
+      img.alt = "QR Google Authenticator";
+      img.width = 184;
+      img.height = 184;
+      img.style.cssText = "display:block;border-radius:10px;background:#fff;padding:6px;";
+      qrSlot.appendChild(img);
+    } else if (enrollData.uri && typeof renderQrSvg === "function") {
+      qrSlot.innerHTML = renderQrSvg(enrollData.uri);
+    }
+  }
+  const cBtn = sec.querySelector("#gfxc-copy-totp-key");
+  if (cBtn) cBtn.onclick = async () => {
+    const keyVal = cBtn.dataset.key || "";
+    try { await navigator.clipboard.writeText(keyVal); showToast("Kunci disalin"); }
+    catch (_) { showToast("Kunci: " + keyVal); }
+  };
+  const aForm = sec.querySelector("#gfxc-totp-activate-form");
+  if (aForm) aForm.onsubmit = async (ev) => {
+    ev.preventDefault();
+    if (!enrollData || !enrollData.factorId) { showToast("Sesi pendaftaran 2FA tidak ditemukan."); return; }
+    const val = String((sec.querySelector("#gfxc-totp-setup-code") || {}).value || "").replace(/\D/g, "");
+    const btn = aForm.querySelector('button[type="submit"]');
+    if (btn) btn.disabled = true;
+    try {
+      await window.GenzDB.mfaVerifyTotp(enrollData.factorId, val);
+      __gfPendingTotpEnroll = null;
+      purgeLegacyTotpLocal();
+      if (window.GenzSecurityNotif && window.GenzSecurityNotif.notify) {
+        window.GenzSecurityNotif.notify("Google Authenticator (2FA) Diaktifkan", "Autentikator 6-digit sekarang aktif di server Supabase.", "gfxc-sec-totp");
+      }
+      showToast("Google Authenticator (2FA) aktif di server!");
+      navigateSubPage("sec-security", false);
+    } catch (err) {
+      showToast((err && err.message) || "Kode 6-digit tidak cocok. Periksa jam HP Anda.");
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  };
+  const tForm = sec.querySelector("#gfxc-totp-test-form");
+  if (tForm) tForm.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const val = String((sec.querySelector("#gfxc-totp-test-code") || {}).value || "").replace(/\D/g, "");
+    const btn = tForm.querySelector('button[type="submit"]');
+    if (btn) btn.disabled = true;
+    try {
+      await window.GenzDB.mfaVerifyTotp(st.factorId, val);
+      showToast("Kode Google Authenticator valid (terverifikasi server)!");
+      tForm.reset();
+    } catch (err) {
+      showToast((err && err.message) || "Kode salah atau sudah kedaluwarsa.");
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  };
+  const dBtn = sec.querySelector("#gfxc-totp-disable-btn");
+  if (dBtn) dBtn.onclick = async () => {
+    const ok = await promptTotpChallenge("Nonaktifkan Google Authenticator", "Masukkan kode 6 digit untuk menonaktifkan 2FA di server Supabase.");
+    if (!ok) return;
+    dBtn.disabled = true;
+    try {
+      await window.GenzDB.mfaUnenrollTotp(st.factorId);
+      purgeLegacyTotpLocal();
+      if (window.GenzSecurityNotif && window.GenzSecurityNotif.notify) {
+        window.GenzSecurityNotif.notify("Google Authenticator (2FA) Dinonaktifkan", "Perlindungan 2FA server telah dimatikan.", "gfxc-sec-totp");
+      }
+      showToast("Google Authenticator (2FA) dinonaktifkan di server");
+      navigateSubPage("sec-security", false);
+    } catch (err) {
+      showToast((err && err.message) || "Gagal menonaktifkan 2FA di server");
+    } finally {
+      dBtn.disabled = false;
+    }
+  };
+};
 
-    const openGoogleAuthScreen = () => {
-      sec.innerHTML = renderGoogleAuthPage();
-      bindGoogleAuthHandlers();
-    };
+const openGoogleAuthScreen = async () => {
+  sec.innerHTML = renderGoogleAuthPage(null, null, "");
+  bindGoogleAuthHandlers(null, null);
+  if (!window.GenzDB || !window.GenzDB.getMfaState) {
+    sec.innerHTML = renderGoogleAuthPage(null, null, "Modul Supabase MFA belum siap.");
+    bindGoogleAuthHandlers(null, null);
+    return;
+  }
+  try {
+    const st = await window.GenzDB.getMfaState();
+    refreshSecAuthPill(st);
+    if (st.enabled) {
+      __gfPendingTotpEnroll = null;
+      sec.innerHTML = renderGoogleAuthPage(st, null, "");
+      bindGoogleAuthHandlers(st, null);
+    } else {
+      const enrollData = __gfPendingTotpEnroll || await window.GenzDB.mfaEnrollTotp();
+      __gfPendingTotpEnroll = enrollData;
+      sec.innerHTML = renderGoogleAuthPage(st, enrollData, "");
+      bindGoogleAuthHandlers(st, enrollData);
+    }
+  } catch (err) {
+    sec.innerHTML = renderGoogleAuthPage(null, null, (err && err.message) || "Gagal menghubungi server MFA Supabase.");
+    bindGoogleAuthHandlers(null, null);
+  }
+};
 
     try {
       const tfaRow = sec.querySelector('[data-nav-sec="sec-2fa"]');
@@ -1901,6 +1994,9 @@
         }
       }
       if (tfaRow) tfaRow.remove();
+      if (window.GenzDB && window.GenzDB.getMfaState) {
+        window.GenzDB.getMfaState().then((st) => refreshSecAuthPill(st)).catch(() => {});
+      }
 
       // Hapus menu "Nama pengguna" dari halaman Akun & Keamanan
       sec.querySelectorAll("button, .gfxc-wa-sec-row").forEach((row) => {
@@ -1931,6 +2027,11 @@
           try {
             const ok = await promptTotpChallenge("Verifikasi Google Authenticator", "Masukkan 6-digit kode unik dari aplikasi Google Authenticator untuk mematikan 2FA.");
             if (!ok) return;
+            const __mfaC = window.GenzDB && window.GenzDB.getMfaState ? await window.GenzDB.getMfaState() : null;
+            if (__mfaC && __mfaC.enabled && __mfaC.factorId) {
+              try { await window.GenzDB.mfaUnenrollTotp(__mfaC.factorId); }
+              catch (e) { showToast((e && e.message) || "Gagal menonaktifkan 2FA di server"); return; }
+            }
             cb.checked = false;
             saveLocalProfile({ twoFactorEnabled: false });
             showToast("Verifikasi dua langkah (2FA) dinonaktifkan");

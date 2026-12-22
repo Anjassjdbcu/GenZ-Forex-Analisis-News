@@ -59,6 +59,8 @@ window.GenzDB = {
 
     const { data: { session } } = await this.sb.auth.getSession();
     if (session?.user?.email === email) {
+      const aal = await this.getAalStatus();
+      if (aal.needsMfa) return { __mfaRequired: true, email };
       return await this.getProfile();
     }
 
@@ -124,6 +126,8 @@ window.GenzDB = {
       password
     });
     if (error) throw error;
+    const aal = await this.getAalStatus();
+    if (aal.needsMfa) return { __mfaRequired: true, email: targetEmail };
     const profile = await this.getProfile();
     if (profile && !isQuick) {
       this.saveQuickAccount({ ...profile, provider: 'email' });
@@ -144,6 +148,7 @@ window.GenzDB = {
 
   async logout() {
     if (this.sb) await this.sb.auth.signOut();
+    window.__GF_MFA_SERVER_CACHE__ = null;
     try {
       localStorage.removeItem('genz_profile_cache');
       localStorage.removeItem('gfxc_news_all_nvidia_cache_v26');
@@ -155,6 +160,8 @@ window.GenzDB = {
     if (!this.sb) return null;
     const { data: { user } } = await this.sb.auth.getUser();
     if (!user) return null;
+    const aal = await this.getAalStatus();
+    if (aal.needsMfa) return null;
 
     const provider = user.app_metadata?.provider || 'email';
     const metaName = user.user_metadata?.full_name || user.user_metadata?.name || user.user_metadata?.username;
@@ -235,6 +242,8 @@ window.GenzDB = {
         type: otpType
       });
       if (!res.error) {
+        const aal = await this.getAalStatus();
+        if (aal.needsMfa) return { __mfaRequired: true, email: cleanEmail };
         const profile = await this.getProfile();
         if (profile) {
           this.saveQuickAccount({ ...profile, provider: 'email' });
@@ -245,4 +254,113 @@ window.GenzDB = {
     }
     throw lastError || new Error('Kode OTP salah atau sudah kedaluwarsa.');
   },
+  async getAalStatus() {
+    if (!this.sb || !this.sb.auth || !this.sb.auth.mfa) {
+      return { currentLevel: null, nextLevel: null, needsMfa: false };
+    }
+    const { data, error } = await this.sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (error || !data) {
+      return { currentLevel: null, nextLevel: null, needsMfa: false };
+    }
+    const currentLevel = data.currentLevel || null;
+    const nextLevel = data.nextLevel || null;
+    return { currentLevel, nextLevel, needsMfa: Boolean(currentLevel !== 'aal2' && nextLevel === 'aal2') };
+  },
+  async getMfaState() {
+    if (!this.sb || !this.sb.auth || !this.sb.auth.mfa) {
+      return { supported: false, enabled: false, factor: null, factorId: null, activatedAt: '', currentLevel: null, nextLevel: null, needsMfa: false, factors: [], unverifiedFactors: [] };
+    }
+    const [aalRes, facRes] = await Promise.all([
+      this.sb.auth.mfa.getAuthenticatorAssuranceLevel(),
+      this.sb.auth.mfa.listFactors()
+    ]);
+    if (facRes.error) throw facRes.error;
+    const allFactors = ((facRes.data && (facRes.data.all || facRes.data.totp)) || []).filter((f) => f && f.factor_type === 'totp');
+    const verified = allFactors.find((f) => f.status === 'verified') || null;
+    const currentLevel = (aalRes.data && aalRes.data.currentLevel) || null;
+    const nextLevel = (aalRes.data && aalRes.data.nextLevel) || null;
+    const state = {
+      supported: true,
+      enabled: Boolean(verified),
+      factor: verified,
+      factorId: verified ? verified.id : null,
+      activatedAt: verified && verified.created_at ? verified.created_at : '',
+      currentLevel,
+      nextLevel,
+      needsMfa: Boolean(currentLevel !== 'aal2' && nextLevel === 'aal2'),
+      factors: allFactors,
+      unverifiedFactors: allFactors.filter((f) => f.status !== 'verified')
+    };
+    window.__GF_MFA_SERVER_CACHE__ = {
+      enabled: state.enabled,
+      factorId: state.factorId,
+      activatedAt: state.activatedAt,
+      currentLevel: state.currentLevel,
+      nextLevel: state.nextLevel
+    };
+    return state;
+  },
+  async mfaEnrollTotp(friendlyName) {
+    if (!this.sb || !this.sb.auth || !this.sb.auth.mfa) throw new Error('Supabase MFA belum siap');
+    const st = await this.getMfaState();
+    for (const uv of st.unverifiedFactors) {
+      try { await this.sb.auth.mfa.unenroll({ factorId: uv.id }); } catch (_) {}
+    }
+    const fname = friendlyName || ('GenZForex-' + Date.now());
+    const { data, error } = await this.sb.auth.mfa.enroll({
+      factorType: 'totp',
+      issuer: 'GenZForex',
+      friendlyName: fname
+    });
+    if (error) throw error;
+    return {
+      factorId: data.id,
+      uri: (data.totp && data.totp.uri) || '',
+      secret: (data.totp && data.totp.secret) || '',
+      qrCode: (data.totp && data.totp.qr_code) || ''
+    };
+  },
+  async mfaVerifyTotp(factorId, code) {
+    if (!this.sb || !this.sb.auth || !this.sb.auth.mfa) throw new Error('Supabase MFA belum siap');
+    const cleanCode = String(code || '').replace(/\D/g, '');
+    if (cleanCode.length !== 6) {
+      throw new Error('Masukkan lengkap 6 digit kode Google Authenticator.');
+    }
+    let targetId = factorId;
+    if (!targetId) {
+      const st = await this.getMfaState();
+      targetId = st.factorId;
+    }
+    if (!targetId) throw new Error('Faktor Google Authenticator belum ditemukan.');
+    const ch = await this.sb.auth.mfa.challenge({ factorId: targetId });
+    if (ch.error) throw ch.error;
+    const vf = await this.sb.auth.mfa.verify({
+      factorId: targetId,
+      challengeId: ch.data.id,
+      code: cleanCode
+    });
+    if (vf.error) throw vf.error;
+    try { await this.getMfaState(); } catch (_) {}
+    return { ok: true, factorId: targetId, data: vf.data };
+  },
+  async mfaUnenrollTotp(factorId) {
+    if (!this.sb || !this.sb.auth || !this.sb.auth.mfa) throw new Error('Supabase MFA belum siap');
+    let targetId = factorId;
+    if (!targetId) {
+      const st = await this.getMfaState();
+      targetId = st.factorId;
+    }
+    if (!targetId) return { ok: true };
+    const { data, error } = await this.sb.auth.mfa.unenroll({ factorId: targetId });
+    if (error) throw error;
+    try { await this.sb.auth.refreshSession(); } catch (_) {}
+    window.__GF_MFA_SERVER_CACHE__ = {
+      enabled: false,
+      factorId: null,
+      activatedAt: '',
+      currentLevel: 'aal1',
+      nextLevel: 'aal1'
+    };
+    return data;
+  }
 };
