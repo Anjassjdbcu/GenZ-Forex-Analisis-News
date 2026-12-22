@@ -1,4 +1,4 @@
-/* === GENZ FOREX ANTI-SLOP: CLEAN UI & ZERO TEMPLATE BLOAT (v=96) === */
+/* === GENZ FOREX ANTI-SLOP: HYBRID CORE (miqdadbadjuber/anti-slop @ aff9f88) === */
 :root,
 [data-theme="dark"] {
   --gf-as-border: rgba(148, 163, 184, 0.16);
@@ -26,10 +26,9 @@
 
 .gf-antislop-clean-badge {
   transform: none !important;
-  skew: 0deg !important;
   border-radius: 8px !important;
   box-shadow: none !important;
-  background: rgba(15, 23, 42, 0.45) !important;
+  background: var(--gf-as-surface) !important;
   border: 1px solid var(--gf-as-border) !important;
   color: var(--gf-as-muted) !important;
   font-size: 11px !important;
@@ -41,7 +40,6 @@
 .gf-antislop-straight {
   transform: none !important;
   rotate: 0deg !important;
-  skew: 0deg !important;
 }
 
 .gf-antislop-box {
@@ -53,9 +51,26 @@
   transform: none !important;
 }
 
+.gf-antislop-box img,
+.gf-antislop-box svg,
+.gf-antislop-box canvas {
+  max-width: 100%;
+}
+
 .gf-antislop-text {
   line-height: 1.55 !important;
   color: var(--gf-as-text) !important;
+  overflow-wrap: break-word;
+}
+
+/* Angka harga, persentase, dan timer sejajar saat berubah live */
+.gf-antislop-num,
+[data-price],
+.price,
+.kpi-value,
+time,
+.num {
+  font-variant-numeric: tabular-nums;
 }
 
 .gf-antislop-clean-badge + svg,
@@ -67,12 +82,37 @@
   display: none !important;
 }
 
+/* Ergonomi mobile & overflow aman untuk position: sticky */
 html,
 body {
   max-width: 100%;
   overflow-x: hidden;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
+a,
+button,
+[role="button"],
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+.gf-antislop-tap {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Aksesibilitas fokus keyboard (antislop-human) */
+:focus-visible {
+  outline: 2px solid var(--gf-as-accent);
+  outline-offset: 2px;
+}
+
+/* Ruang aman di atas navigasi bawah */
 main,
 #app,
 .app-container,
@@ -80,4 +120,15 @@ main,
 .page-section,
 section[id^="view-"] {
   padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Hormati preferensi pengurangan gerak (antislop-ui / human) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
