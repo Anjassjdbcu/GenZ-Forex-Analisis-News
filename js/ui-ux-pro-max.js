@@ -366,9 +366,15 @@
       let tierBadge = "FREE ACCESS";
       let accessText = "Active: Free Access • Menunggu Feed Pepperstone";
 
+      const planExpMs = cached.plan_expires_at ? Date.parse(String(cached.plan_expires_at)) : NaN;
+      const isPlanExpired = !isDev && Number.isFinite(planExpMs) && planExpMs <= Date.now();
+
       if (isDev) {
         tierBadge = "DEVELOPER VIP";
         accessText = "Active: VIP Access • Menunggu Feed Pepperstone";
+      } else if (isPlanExpired) {
+        tierBadge = "EXPIRED";
+        accessText = "Paket Berakhir • Perpanjang Akses";
       } else if (/vip|ultimate|elite/i.test(rawPlan) || cached.is_vip) {
         tierBadge = "VIP ACCESS";
         accessText = "Active: VIP Access • Menunggu Feed Pepperstone";

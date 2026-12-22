@@ -166,23 +166,26 @@ window.GenzDB = {
     const provider = user.app_metadata?.provider || 'email';
     const metaName = user.user_metadata?.full_name || user.user_metadata?.name || user.user_metadata?.username;
 
-    let { data: profile } = await this.sb
+    const { data: existingProfile, error: selErr } = await this.sb
       .from('users_profile')
       .select('*')
       .eq('id', user.id)
       .maybeSingle();
+    if (selErr) return null;
 
+    let profile = existingProfile;
     if (!profile) {
       const fallback = {
         id: user.id,
-        username: (metaName || user.email.split('@')[0]).trim(),
-        email: user.email,
+        username: (metaName || String(user.email || 'user').split('@')[0]).trim(),
+        email: user.email || '',
         role: 'trial',
         active_plan: 'Free Trial 7 Hari',
         trial_expires_at: new Date(Date.now() + 7 * 86400000).toISOString()
       };
       const res = await this.sb.from('users_profile').upsert(fallback).select().single();
-      profile = res.data || fallback;
+      if (res.error || !res.data) return null;
+      profile = res.data;
     }
 
     try { localStorage.setItem('genz_profile_cache', JSON.stringify(profile)); } catch (_) {}

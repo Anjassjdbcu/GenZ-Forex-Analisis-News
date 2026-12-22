@@ -449,8 +449,12 @@
           const res = await window.GenzDB.register(idVal, pwVal, uVal);
           if (res?.session) {
             const prof = await window.GenzDB.getProfile();
-            unlockApp(prof);
-            showAuthToast('Akun berhasil dibuat! Free Trial 7 Hari aktif.');
+            if (prof) {
+              unlockApp(prof);
+              showAuthToast('Akun berhasil dibuat! Free Trial 7 Hari aktif.');
+            } else {
+              lockApp();
+            }
           } else {
             otpPendingEmail = idVal.trim().toLowerCase();
             otpPendingType = 'signup';
@@ -687,7 +691,8 @@ function ensureServerMfaChallenge(mfaInfo) {
 window.ensureServerMfaChallenge = ensureServerMfaChallenge;
 
 function unlockApp(profile) {
-  if (profile && profile.__mfaRequired) { ensureServerMfaChallenge(profile); return; }
+  if (!profile || typeof profile !== 'object') { lockApp(); return; }
+  if (profile.__mfaRequired) { ensureServerMfaChallenge(profile); return; }
   if (profile && typeof profile === 'object') {
     window.__GF_LAST_PROFILE__ = Object.assign({}, window.__GF_LAST_PROFILE__ || {}, profile);
     try {
@@ -733,13 +738,12 @@ function unlockApp(profile) {
           if (prof) {
             unlockApp(prof);
           } else {
-            unlockApp({
-              id: data.session.user.id,
-              email: data.session.user.email,
-              username: (data.session.user.email || 'user').split('@')[0],
-              role: 'trial',
-              trial_expires_at: new Date(Date.now() + 7 * 86400000).toISOString()
-            });
+            const __aalRetry = window.GenzDB.getAalStatus ? await window.GenzDB.getAalStatus() : { needsMfa: false };
+            if (__aalRetry.needsMfa) {
+              ensureServerMfaChallenge({ email: data.session.user.email });
+            } else {
+              lockApp();
+            }
           }
                   }
         } else {
