@@ -5,7 +5,7 @@ const ALLOWED_ORIGINS = new Set([
   "https://officialzainstore.my.id",
 ]);
 
-function corsFor(origin: string) {
+function corsFor(origin: string): Record<string, string> {
   return {
     "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin)
       ? origin
@@ -16,7 +16,7 @@ function corsFor(origin: string) {
   };
 }
 
-function jsonResp(status: number, body: Record<string, unknown>, origin: string) {
+function jsonResp(status: number, body: Record<string, unknown>, origin: string): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { ...corsFor(origin), "Content-Type": "application/json; charset=utf-8" },
@@ -73,35 +73,50 @@ function generateOtpCode(): string {
 async function sendWhatsApp(phone: string, code: string): Promise<boolean> {
   const token = (Deno.env.get("FONNTE_TOKEN") || "").trim();
   if (!token) return false;
-  const r = await fetch("https://api.fonnte.com/send", {
-    method: "POST",
-    headers: { Authorization: token },
-    body: new URLSearchParams({
-      target: phone,
-      message: `*GenZ Forex Analisis & News*\nKode OTP verifikasi Anda: *${code}*\nBerlaku 5 menit. Jangan bagikan ke siapa pun.`,
-    }),
-  });
-  if (!r.ok) throw new Error("Fonnte HTTP " + r.status);
-  return true;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 10000);
+  try {
+    const r = await fetch("https://api.fonnte.com/send", {
+      method: "POST",
+      signal: ctrl.signal,
+      headers: { Authorization: token },
+      body: new URLSearchParams({
+        target: phone,
+        message: `*GenZ Forex Analisis & News*\nKode OTP verifikasi Anda: *${code}*\nBerlaku 5 menit. Jangan bagikan ke siapa pun.`,
+      }),
+    });
+    if (!r.ok) throw new Error("Fonnte HTTP " + r.status);
+    return true;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 serve(async (req) => {
   const origin = req.headers.get("Origin") || "";
-  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsFor(origin) });
   if (origin && !ALLOWED_ORIGINS.has(origin)) {
     return jsonResp(403, { ok: false, error: "Origin tidak diizinkan." }, origin);
   }
-  if (req.method !== "POST") return jsonResp(405, { ok: false, error: "Gunakan POST." }, origin);
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: corsFor(origin) });
+  }
+  if (req.method !== "POST") {
+    return jsonResp(405, { ok: false, error: "Gunakan POST." }, origin);
+  }
 
   const secret = (Deno.env.get("OTP_SECRET") || "").trim();
-  if (!secret) return jsonResp(500, { ok: false, error: "OTP_SECRET belum dikonfigurasi." }, origin);
+  if (secret.length < 16) {
+    return jsonResp(500, { ok: false, error: "Konfigurasi OTP server belum lengkap." }, origin);
+  }
 
   try {
     const body = await req.json().catch(() => ({}));
 
     if (body.action === "verify") {
       const parts = String(body.otpToken || "").split(".");
-      if (parts.length !== 2) return jsonResp(400, { ok: false, error: "Token OTP tidak valid." }, origin);
+      if (parts.length !== 2) {
+        return jsonResp(400, { ok: false, error: "Token OTP tidak valid." }, origin);
+      }
 
       const expectedSig = await hmacSign(secret, parts[0]);
       if (!timingSafeEqual(expectedSig, parts[1])) {
@@ -120,9 +135,12 @@ serve(async (req) => {
       }
 
       const cleanCode = String(body.code || "").replace(/\D/g, "");
-      if (cleanCode.length !== 6) return jsonResp(400, { ok: false, error: "Kode OTP harus 6 digit." }, origin);
+      if (cleanCode.length !== 6) {
+        return jsonResp(400, { ok: false, error: "Kode OTP harus 6 digit." }, origin);
+      }
 
-      if (body.target && normPhone(String(body.target)) !== String(payload.target || "")) {
+      const verifyTarget = normPhone(String(body.target || ""));
+      if (!verifyTarget || verifyTarget !== String(payload.target || "")) {
         return jsonResp(400, { ok: false, error: "Nomor tujuan tidak cocok." }, origin);
       }
 
@@ -140,23 +158,24 @@ serve(async (req) => {
     }
 
     const code = generateOtpCode();
-    const allowSandbox = (Deno.env.get("OTP_ALLOW_SANDBOX") || "").toLowerCase() === "true";
     const live = await sendWhatsApp(target, code);
-    if (!live && !allowSandbox) {
+    if (!live) {
       return jsonResp(503, { ok: false, error: "Layanan WhatsApp OTP belum aktif." }, origin);
     }
 
     const exp = Date.now() + 300000;
     const codeHash = await hmacSign(secret, `${target}:${code}:${exp}`);
-    const dataB64 = b64uEncode(new TextEncoder().encode(JSON.stringify({ channel: "whatsapp", target, codeHash, exp })));
+    const dataB64 = b64uEncode(
+      new TextEncoder().encode(JSON.stringify({ channel: "whatsapp", target, codeHash, exp })),
+    );
     const otpToken = `${dataB64}.${await hmacSign(secret, dataB64)}`;
 
-    return jsonResp(
-      200,
-      { ok: true, mode: live ? "live" : "sandbox", ...(live ? {} : { demoCode: code }), otpToken },
-      origin,
-    );
+    return jsonResp(200, { ok: true, mode: "live", otpToken }, origin);
   } catch (err) {
-    return jsonResp(500, { ok: false, error: (err as Error)?.message || "Gagal memproses OTP." }, origin);
+    console.error("send-otp error:", err);
+    if (err instanceof Error && err.name === "AbortError") {
+      return jsonResp(504, { ok: false, error: "Koneksi OTP timeout. Coba lagi." }, origin);
+    }
+    return jsonResp(500, { ok: false, error: "Gagal memproses OTP." }, origin);
   }
 });

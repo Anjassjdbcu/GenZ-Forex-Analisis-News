@@ -237,7 +237,7 @@ function renderAuthenticatorMarkup(u) {
               if (error) { showToast("Kode OTP email salah atau kedaluwarsa."); return; }
             } else {
               const { data, error } = await sb.functions.invoke("send-otp", {
-                body: { action: "verify", otpToken: currentToken, code: val }
+                body: { action: "verify", target: activeTarget, otpToken: currentToken, code: val }
               });
               if (error) {
                 let msg = "Kode OTP salah.";
