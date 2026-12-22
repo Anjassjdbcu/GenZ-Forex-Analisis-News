@@ -193,7 +193,14 @@ window.GenzDB = {
   getAccessStatus(profile) {
     if (!profile) return { loggedIn: false, allowed: false, label: 'Belum Login' };
     const role = String(profile.role || '').trim().toLowerCase();
-    if (role === 'developer' || role === 'dev' || role === 'vip') {
+    if (role === 'developer' || role === 'dev') {
+      return { loggedIn: true, allowed: true, role: profile.role, label: profile.active_plan || 'VIP Aktif' };
+    }
+    if (role === 'vip') {
+      const planExpMs = profile.plan_expires_at ? Date.parse(String(profile.plan_expires_at)) : NaN;
+      if (Number.isFinite(planExpMs) && planExpMs <= Date.now()) {
+        return { loggedIn: true, allowed: false, expired: true, role: 'expired', label: 'Paket Berakhir' };
+      }
       return { loggedIn: true, allowed: true, role: profile.role, label: profile.active_plan || 'VIP Aktif' };
     }
     const diffMs = new Date(profile.trial_expires_at).getTime() - Date.now();

@@ -284,15 +284,22 @@
       if (anonKey) headers["apikey"] = anonKey;
       headers["Authorization"] = `Bearer ${token}`;
 
-      const res = await fetch(`${url}/functions/v1/verify-payment`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          tx_hash: txHash,
-          plan_id: activePlan.id,
-          user_id: userId,
-        }),
-      });
+      const vpCtrl = new AbortController();
+      const vpTimer = setTimeout(() => vpCtrl.abort(), 20000);
+      let res;
+      try {
+        res = await fetch(`${url}/functions/v1/verify-payment`, {
+          method: "POST",
+          headers,
+          signal: vpCtrl.signal,
+          body: JSON.stringify({
+            tx_hash: txHash,
+            plan_id: activePlan.id,
+          }),
+        });
+      } finally {
+        clearTimeout(vpTimer);
+      }
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {
