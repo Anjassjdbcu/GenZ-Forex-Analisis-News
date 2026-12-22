@@ -108,28 +108,47 @@ window.GenzDB = {
 
   async login(identifier, password, isQuick = false) {
     if (!this.sb) throw new Error('Supabase belum siap');
-    let targetEmail = identifier.trim();
-
-    if (!targetEmail.includes('@')) {
-      const { data: resolvedEmail, error: rpcErr } = await this.sb.rpc(
-        'resolve_email_by_username',
-        { p_username: targetEmail }
-      );
-      if (rpcErr || !resolvedEmail) {
-        throw new Error('Username tidak ditemukan. Silakan masuk menggunakan alamat email terdaftar.');
-      }
-      targetEmail = String(resolvedEmail).trim();
+    const cleanId = String(identifier || '').trim();
+    const rawPass = String(password || '');
+    if (!cleanId || !rawPass) {
+      throw new Error('Email/username dan kata sandi wajib diisi.');
     }
 
-    const { data, error } = await this.sb.auth.signInWithPassword({
-      email: targetEmail,
-      password
+    const sbUrl = (window.APP_CONFIG && window.APP_CONFIG.supabase && window.APP_CONFIG.supabase.url || '').replace(/\/+$/, '');
+    const sbAnon = (window.APP_CONFIG && window.APP_CONFIG.supabase && window.APP_CONFIG.supabase.anonKey) || '';
+    if (!sbUrl || !sbAnon) throw new Error('Konfigurasi login belum siap.');
+
+    let res;
+    try {
+      res = await fetch(`${sbUrl}/functions/v1/auth-login`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: sbAnon
+        },
+        body: JSON.stringify({ identifier: cleanId, password: rawPass })
+      });
+    } catch (_) {
+      throw new Error('Koneksi ke server login gagal. Periksa internet kamu.');
+    }
+
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json || !json.ok || !json.session || !json.session.access_token || !json.session.refresh_token) {
+      throw new Error((json && json.error) || 'Email/username atau kata sandi salah.');
+    }
+
+    const { data: sessData, error: sessErr } = await this.sb.auth.setSession({
+      access_token: json.session.access_token,
+      refresh_token: json.session.refresh_token
     });
-    if (error) throw error;
+    if (sessErr) throw sessErr;
+
     const aal = await this.getAalStatus();
-    if (aal.needsMfa) return { __mfaRequired: true, email: targetEmail };
+    const authedEmail = (sessData && sessData.user && sessData.user.email) || (cleanId.includes('@') ? cleanId : '');
+    if (aal.needsMfa) return { __mfaRequired: true, email: authedEmail };
     const profile = await this.getProfile();
-    if (profile && !isQuick) {
+    if (!profile) throw new Error('Profil akun tidak dapat dimuat. Silakan coba lagi.');
+    if (!isQuick) {
       this.saveQuickAccount({ ...profile, provider: 'email' });
     }
     return profile;
@@ -199,15 +218,19 @@ window.GenzDB = {
     if (role === 'developer' || role === 'dev') {
       return { loggedIn: true, allowed: true, role: profile.role, label: profile.active_plan || 'VIP Aktif' };
     }
+    if (profile.is_active === false || role === 'banned' || role === 'suspended') {
+      return { loggedIn: true, allowed: false, expired: true, role: 'banned', label: 'Akun Dinonaktifkan' };
+    }
     if (role === 'vip') {
       const planExpMs = profile.plan_expires_at ? Date.parse(String(profile.plan_expires_at)) : NaN;
-      if (Number.isFinite(planExpMs) && planExpMs <= Date.now()) {
+      if (!Number.isFinite(planExpMs) || planExpMs <= Date.now()) {
         return { loggedIn: true, allowed: false, expired: true, role: 'expired', label: 'Paket Berakhir' };
       }
       return { loggedIn: true, allowed: true, role: profile.role, label: profile.active_plan || 'VIP Aktif' };
     }
-    const diffMs = new Date(profile.trial_expires_at).getTime() - Date.now();
-    if (diffMs <= 0) {
+    const trialExpMs = profile.trial_expires_at ? Date.parse(String(profile.trial_expires_at)) : NaN;
+    const diffMs = trialExpMs - Date.now();
+    if (!Number.isFinite(diffMs) || diffMs <= 0) {
       return { loggedIn: true, allowed: false, expired: true, role: 'expired', label: 'Trial Berakhir' };
     }
     const days = Math.floor(diffMs / 86400000);

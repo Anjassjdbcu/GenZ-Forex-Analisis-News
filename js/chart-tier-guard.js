@@ -209,8 +209,12 @@
     const email = String(profile.email || profile.user_email || "").trim().toLowerCase();
 
     const roleRaw = String(profile.role || "").trim().toLowerCase();
-    if (roleRaw === "expired" || roleRaw === "banned" || roleRaw === "suspended") {
+    if (profile.is_active === false || roleRaw === "expired" || roleRaw === "banned" || roleRaw === "suspended") {
       return "unsubscribed";
+    }
+    if (roleRaw === "vip") {
+      const vipExp = profile.plan_expires_at ? Date.parse(String(profile.plan_expires_at)) : NaN;
+      if (!Number.isFinite(vipExp) || vipExp <= Date.now()) return "unsubscribed";
     }
 
     const now = Date.now();

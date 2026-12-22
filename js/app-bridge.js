@@ -512,16 +512,29 @@ function gfResolveUserPackage(profile) {
     cachedPlan = (localStorage.getItem("gf_active_plan") || "").trim().toLowerCase();
   } catch (_) {}
 
-  const email = String(p.email || p.user_email || cachedEmail || "").trim().toLowerCase();
+  const email = String(p.email || p.user_email || "").trim().toLowerCase();
   const dbStatus = (window.GenzDB && typeof window.GenzDB.getAccessStatus === "function")
     ? (window.GenzDB.getAccessStatus(p) || {})
     : {};
+  const profileRole = String(p.role || "").trim().toLowerCase();
+  const hasServerProfile = Boolean(profileRole || p.active_plan || p.subscription_tier);
+  if (profileRole !== "developer" && profileRole !== "dev" && (!hasServerProfile || dbStatus.allowed === false || p.is_active === false)) {
+    return {
+      tier: "unsubscribed",
+      label: "BELUM BERLANGGANAN • TERKUNCI",
+      unlimited: false,
+      locked: true,
+      maxSources: 0,
+      maxArticles: 0,
+      nemotronLevel: "locked",
+      email,
+    };
+  }
   const rawRole = String(
-    p.subscription_tier || p.paket || p.plan || p.tier || p.role || dbStatus.role || cachedPlan || ""
+    p.active_plan || p.subscription_tier || p.paket || p.plan || p.tier || ""
   ).trim().toLowerCase();
 
-  const profileRole = String(p.role || "").trim().toLowerCase();
-  if (profileRole === "developer" || profileRole === "dev" || rawRole === "developer" || rawRole === "dev") {
+  if (profileRole === "developer" || profileRole === "dev") {
     return {
       tier: "developer",
       label: "DEVELOPER • UNLIMITED",
@@ -545,7 +558,7 @@ function gfResolveUserPackage(profile) {
       email,
     };
   }
-  if (rawRole.includes("pro")) {
+  if (/\bpro\b/.test(rawRole)) {
     return {
       tier: "pro",
       label: "PAKET PRO • NEMOTRON STABIL",
