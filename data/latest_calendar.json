@@ -3,15 +3,15 @@
   "sourceLabel": "Rabu, 23 Des 2026",
   "rapidApiConnected": true,
   "rapidApiRequestsLastRun": 1,
-  "rapidApiRequestsTotal": 10,
+  "rapidApiRequestsTotal": 11,
   "targetIsoDate": "2026-12-23",
   "targetDayName": "Rabu",
   "targetDateFull": "23 Des 2026",
   "targetDayKey": "Rabu, 23 Des 2026",
   "isWeekendPreview": false,
-  "generatedAtTs": 1797971230149,
-  "generatedAtWIB": "2026-12-23 03:27:10 WIB",
-  "totalEvents": 99,
+  "generatedAtTs": 1798015485052,
+  "generatedAtWIB": "2026-12-23 15:44:45 WIB",
+  "totalEvents": 100,
   "events": [
     {
       "id": "cal-0-1798002000000",
@@ -20,12 +20,12 @@
       "dateFull": "23 Des 2026",
       "dayKey": "Rabu, 23 Des 2026",
       "timeWib": "12:00 WIB",
-      "currency": "CHF",
-      "impact": "Low",
-      "title": "M3 Money Supply",
-      "actual": "Menunggu",
+      "currency": "SGD",
+      "impact": "Medium",
+      "title": "Core CPI (YoY)",
+      "actual": "1.90%",
       "forecast": "-",
-      "previous": "1248.9B"
+      "previous": "1.50%"
     },
     {
       "id": "cal-1-1798002000000",
@@ -36,10 +36,10 @@
       "timeWib": "12:00 WIB",
       "currency": "SGD",
       "impact": "Medium",
-      "title": "Core CPI (YoY)",
-      "actual": "Menunggu",
+      "title": "CPI (YoY)",
+      "actual": "2.3%",
       "forecast": "-",
-      "previous": "1.50%"
+      "previous": "1.9%"
     },
     {
       "id": "cal-2-1798002000000",
@@ -49,11 +49,11 @@
       "dayKey": "Rabu, 23 Des 2026",
       "timeWib": "12:00 WIB",
       "currency": "SGD",
-      "impact": "Medium",
-      "title": "CPI (YoY)",
-      "actual": "Menunggu",
+      "impact": "Low",
+      "title": "CPI (MoM)",
+      "actual": "0.70%",
       "forecast": "-",
-      "previous": "1.9%"
+      "previous": "-0.30%"
     },
     {
       "id": "cal-3-1798002000000",
@@ -62,12 +62,12 @@
       "dateFull": "23 Des 2026",
       "dayKey": "Rabu, 23 Des 2026",
       "timeWib": "12:00 WIB",
-      "currency": "SGD",
+      "currency": "PHP",
       "impact": "Low",
-      "title": "CPI (MoM)",
-      "actual": "Menunggu",
+      "title": "Budget Balance",
+      "actual": "-198.0B",
       "forecast": "-",
-      "previous": "-0.30%"
+      "previous": "13.7B"
     },
     {
       "id": "cal-4-1798009200000",
@@ -79,9 +79,9 @@
       "currency": "NOK",
       "impact": "Low",
       "title": "M3 Money Supply",
-      "actual": "Menunggu",
+      "actual": "3690.6B",
       "forecast": "-",
-      "previous": "3651.6B"
+      "previous": "3651.7B"
     },
     {
       "id": "cal-5-1798009200000",
@@ -93,7 +93,7 @@
       "currency": "NOK",
       "impact": "Low",
       "title": "Credit Indicator (YoY)",
-      "actual": "Menunggu",
+      "actual": "5.1%",
       "forecast": "-",
       "previous": "4.9%"
     },
@@ -107,7 +107,7 @@
       "currency": "SEK",
       "impact": "Low",
       "title": "PPI (MoM)",
-      "actual": "Menunggu",
+      "actual": "2.7%",
       "forecast": "-",
       "previous": "0.9%"
     },
@@ -121,7 +121,7 @@
       "currency": "SEK",
       "impact": "Low",
       "title": "PPI (YoY)",
-      "actual": "Menunggu",
+      "actual": "13.5%",
       "forecast": "-",
       "previous": "11.8%"
     },
@@ -135,8 +135,8 @@
       "currency": "THB",
       "impact": "Medium",
       "title": "Interest Rate Decision",
-      "actual": "Menunggu",
-      "forecast": "-",
+      "actual": "1.00%",
+      "forecast": "1.00%",
       "previous": "1.00%"
     },
     {
@@ -149,7 +149,7 @@
       "currency": "EUR",
       "impact": "Low",
       "title": "German Import Price Index (MoM)",
-      "actual": "Menunggu",
+      "actual": "-0.3%",
       "forecast": "-",
       "previous": "1.8%"
     },
@@ -163,7 +163,7 @@
       "currency": "EUR",
       "impact": "Low",
       "title": "German Import Price Index (YoY)",
-      "actual": "Menunggu",
+      "actual": "11.3%",
       "forecast": "-",
       "previous": "12.2%"
     },
@@ -177,9 +177,9 @@
       "currency": "HUF",
       "impact": "Low",
       "title": "Current Account (EUR) (QoQ)",
-      "actual": "Menunggu",
+      "actual": "0.458B",
       "forecast": "-",
-      "previous": "-0.245B"
+      "previous": "-0.249B"
     },
     {
       "id": "cal-12-1798012800000",
@@ -191,7 +191,7 @@
       "currency": "EUR",
       "impact": "Medium",
       "title": "Spanish GDP (QoQ)",
-      "actual": "Menunggu",
+      "actual": "0.7%",
       "forecast": "0.6%",
       "previous": "0.6%"
     },
@@ -205,7 +205,7 @@
       "currency": "EUR",
       "impact": "Low",
       "title": "Spanish GDP (YoY)",
-      "actual": "Menunggu",
+      "actual": "2.7%",
       "forecast": "2.7%",
       "previous": "2.7%"
     },
@@ -219,9 +219,9 @@
       "currency": "TWD",
       "impact": "Low",
       "title": "Industrial Production (YoY)",
-      "actual": "Menunggu",
+      "actual": "29.38%",
       "forecast": "-",
-      "previous": "29.80%"
+      "previous": "29.03%"
     },
     {
       "id": "cal-15-1798012800000",
@@ -230,26 +230,26 @@
       "dateFull": "23 Des 2026",
       "dayKey": "Rabu, 23 Des 2026",
       "timeWib": "15:00 WIB",
-      "currency": "PHP",
-      "impact": "Low",
-      "title": "Budget Balance",
-      "actual": "Menunggu",
-      "forecast": "-",
-      "previous": "13.7B"
-    },
-    {
-      "id": "cal-16-1798012800000",
-      "sortTs": 1798012800000,
-      "dayName": "Rabu",
-      "dateFull": "23 Des 2026",
-      "dayKey": "Rabu, 23 Des 2026",
-      "timeWib": "15:00 WIB",
       "currency": "EUR",
       "impact": "Low",
       "title": "Spanish PPI (YoY)",
-      "actual": "Menunggu",
+      "actual": "19.6%",
       "forecast": "-",
-      "previous": "19.9%"
+      "previous": "20.1%"
+    },
+    {
+      "id": "cal-16-1798014000000",
+      "sortTs": 1798014000000,
+      "dayName": "Rabu",
+      "dateFull": "23 Des 2026",
+      "dayKey": "Rabu, 23 Des 2026",
+      "timeWib": "15:20 WIB",
+      "currency": "TWD",
+      "impact": "Low",
+      "title": "M3 Money Supply",
+      "actual": "70615.9B",
+      "forecast": "-",
+      "previous": "71127.1B"
     },
     {
       "id": "cal-17-1798014000000",
@@ -260,27 +260,13 @@
       "timeWib": "15:20 WIB",
       "currency": "TWD",
       "impact": "Low",
-      "title": "M3 Money Supply",
-      "actual": "Menunggu",
-      "forecast": "-",
-      "previous": "71127.1B"
-    },
-    {
-      "id": "cal-18-1798014000000",
-      "sortTs": 1798014000000,
-      "dayName": "Rabu",
-      "dateFull": "23 Des 2026",
-      "dayKey": "Rabu, 23 Des 2026",
-      "timeWib": "15:20 WIB",
-      "currency": "TWD",
-      "impact": "Low",
       "title": "M2 Money Supply",
-      "actual": "Menunggu",
+      "actual": "6.10%",
       "forecast": "-",
       "previous": "7.11%"
     },
     {
-      "id": "cal-19-1798014600000",
+      "id": "cal-18-1798014600000",
       "sortTs": 1798014600000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -289,12 +275,12 @@
       "currency": "PLN",
       "impact": "Low",
       "title": "Unemployment Rate",
-      "actual": "Menunggu",
+      "actual": "5.8%",
       "forecast": "-",
       "previous": "5.8%"
     },
     {
-      "id": "cal-20-1798016400000",
+      "id": "cal-19-1798016400000",
       "sortTs": 1798016400000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -308,7 +294,7 @@
       "previous": "2.34B"
     },
     {
-      "id": "cal-21-1798016400000",
+      "id": "cal-20-1798016400000",
       "sortTs": 1798016400000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -322,7 +308,7 @@
       "previous": "2.92B"
     },
     {
-      "id": "cal-22-1798020000000",
+      "id": "cal-21-1798020000000",
       "sortTs": 1798020000000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -336,7 +322,7 @@
       "previous": "-0.80%"
     },
     {
-      "id": "cal-23-1798020000000",
+      "id": "cal-22-1798020000000",
       "sortTs": 1798020000000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -350,7 +336,7 @@
       "previous": "6.00%"
     },
     {
-      "id": "cal-24-1798020000000",
+      "id": "cal-23-1798020000000",
       "sortTs": 1798020000000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -364,7 +350,7 @@
       "previous": "-5.60%"
     },
     {
-      "id": "cal-25-1798020000000",
+      "id": "cal-24-1798020000000",
       "sortTs": 1798020000000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -378,7 +364,7 @@
       "previous": "5.5%"
     },
     {
-      "id": "cal-26-1798020000000",
+      "id": "cal-25-1798020000000",
       "sortTs": 1798020000000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -392,7 +378,7 @@
       "previous": "9.50%"
     },
     {
-      "id": "cal-27-1798020000000",
+      "id": "cal-26-1798020000000",
       "sortTs": 1798020000000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -406,7 +392,7 @@
       "previous": "-9.8%"
     },
     {
-      "id": "cal-28-1798020000000",
+      "id": "cal-27-1798020000000",
       "sortTs": 1798020000000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -420,7 +406,7 @@
       "previous": "1.40%"
     },
     {
-      "id": "cal-29-1798020000000",
+      "id": "cal-28-1798020000000",
       "sortTs": 1798020000000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -434,7 +420,7 @@
       "previous": "2.9%"
     },
     {
-      "id": "cal-30-1798020000000",
+      "id": "cal-29-1798020000000",
       "sortTs": 1798020000000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -448,7 +434,7 @@
       "previous": "0.4%"
     },
     {
-      "id": "cal-31-1798021800000",
+      "id": "cal-30-1798021800000",
       "sortTs": 1798021800000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -462,7 +448,7 @@
       "previous": "5.09%"
     },
     {
-      "id": "cal-32-1798021800000",
+      "id": "cal-31-1798021800000",
       "sortTs": 1798021800000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -476,7 +462,7 @@
       "previous": "0.40%"
     },
     {
-      "id": "cal-33-1798025400000",
+      "id": "cal-32-1798025400000",
       "sortTs": 1798025400000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -488,6 +474,20 @@
       "actual": "Menunggu",
       "forecast": "-",
       "previous": "16.4%"
+    },
+    {
+      "id": "cal-33-1798027200000",
+      "sortTs": 1798027200000,
+      "dayName": "Rabu",
+      "dateFull": "23 Des 2026",
+      "dayKey": "Rabu, 23 Des 2026",
+      "timeWib": "19:00 WIB",
+      "currency": "CHF",
+      "impact": "Low",
+      "title": "M3 Money Supply",
+      "actual": "Menunggu",
+      "forecast": "-",
+      "previous": "1248.9B"
     },
     {
       "id": "cal-34-1798027200000",
@@ -636,6 +636,20 @@
       "dateFull": "23 Des 2026",
       "dayKey": "Rabu, 23 Des 2026",
       "timeWib": "19:00 WIB",
+      "currency": "EUR",
+      "impact": "Low",
+      "title": "Irish Consumer Confidence",
+      "actual": "Menunggu",
+      "forecast": "-",
+      "previous": "59.7"
+    },
+    {
+      "id": "cal-45-1798027200000",
+      "sortTs": 1798027200000,
+      "dayName": "Rabu",
+      "dateFull": "23 Des 2026",
+      "dayKey": "Rabu, 23 Des 2026",
+      "timeWib": "19:00 WIB",
       "currency": "USD",
       "impact": "Low",
       "title": "MBA Mortgage Applications (WoW)",
@@ -644,7 +658,7 @@
       "previous": "-0.9%"
     },
     {
-      "id": "cal-45-1798027200000",
+      "id": "cal-46-1798027200000",
       "sortTs": 1798027200000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -658,7 +672,7 @@
       "previous": "200.9"
     },
     {
-      "id": "cal-46-1798027200000",
+      "id": "cal-47-1798027200000",
       "sortTs": 1798027200000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -672,7 +686,7 @@
       "previous": "148.7"
     },
     {
-      "id": "cal-47-1798027200000",
+      "id": "cal-48-1798027200000",
       "sortTs": 1798027200000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -686,7 +700,7 @@
       "previous": "502.7"
     },
     {
-      "id": "cal-48-1798027200000",
+      "id": "cal-49-1798027200000",
       "sortTs": 1798027200000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -700,7 +714,7 @@
       "previous": "7.32%"
     },
     {
-      "id": "cal-49-1798030800000",
+      "id": "cal-50-1798030800000",
       "sortTs": 1798030800000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -714,7 +728,7 @@
       "previous": "1.191M"
     },
     {
-      "id": "cal-50-1798030800000",
+      "id": "cal-51-1798030800000",
       "sortTs": 1798030800000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -728,7 +742,7 @@
       "previous": "-8.2%"
     },
     {
-      "id": "cal-51-1798032600000",
+      "id": "cal-52-1798032600000",
       "sortTs": 1798032600000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -742,7 +756,7 @@
       "previous": "0.0%"
     },
     {
-      "id": "cal-52-1798032600000",
+      "id": "cal-53-1798032600000",
       "sortTs": 1798032600000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -756,7 +770,7 @@
       "previous": "0.3%"
     },
     {
-      "id": "cal-53-1798032600000",
+      "id": "cal-54-1798032600000",
       "sortTs": 1798032600000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -770,7 +784,7 @@
       "previous": "0.7%"
     },
     {
-      "id": "cal-54-1798032600000",
+      "id": "cal-55-1798032600000",
       "sortTs": 1798032600000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -784,7 +798,7 @@
       "previous": "0.3%"
     },
     {
-      "id": "cal-55-1798032600000",
+      "id": "cal-56-1798032600000",
       "sortTs": 1798032600000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -798,7 +812,7 @@
       "previous": "3.8%"
     },
     {
-      "id": "cal-56-1798032600000",
+      "id": "cal-57-1798032600000",
       "sortTs": 1798032600000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -812,7 +826,7 @@
       "previous": "3.8%"
     },
     {
-      "id": "cal-57-1798032600000",
+      "id": "cal-58-1798032600000",
       "sortTs": 1798032600000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -826,7 +840,7 @@
       "previous": "3.29%"
     },
     {
-      "id": "cal-58-1798032600000",
+      "id": "cal-59-1798032600000",
       "sortTs": 1798032600000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -840,7 +854,7 @@
       "previous": "3.3%"
     },
     {
-      "id": "cal-59-1798032600000",
+      "id": "cal-60-1798032600000",
       "sortTs": 1798032600000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -854,7 +868,7 @@
       "previous": "0.3%"
     },
     {
-      "id": "cal-60-1798032600000",
+      "id": "cal-61-1798032600000",
       "sortTs": 1798032600000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -868,7 +882,7 @@
       "previous": "4.2%"
     },
     {
-      "id": "cal-61-1798032600000",
+      "id": "cal-62-1798032600000",
       "sortTs": 1798032600000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -882,7 +896,7 @@
       "previous": "4.3%"
     },
     {
-      "id": "cal-62-1798032600000",
+      "id": "cal-63-1798032600000",
       "sortTs": 1798032600000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -896,7 +910,7 @@
       "previous": "2.6%"
     },
     {
-      "id": "cal-63-1798032600000",
+      "id": "cal-64-1798032600000",
       "sortTs": 1798032600000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -910,7 +924,7 @@
       "previous": "2.1%"
     },
     {
-      "id": "cal-64-1798032600000",
+      "id": "cal-65-1798032600000",
       "sortTs": 1798032600000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -924,7 +938,7 @@
       "previous": "2.50%"
     },
     {
-      "id": "cal-65-1798032600000",
+      "id": "cal-66-1798032600000",
       "sortTs": 1798032600000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -938,7 +952,7 @@
       "previous": "1.8%"
     },
     {
-      "id": "cal-66-1798032600000",
+      "id": "cal-67-1798032600000",
       "sortTs": 1798032600000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -952,7 +966,7 @@
       "previous": "0.2%"
     },
     {
-      "id": "cal-67-1798032600000",
+      "id": "cal-68-1798032600000",
       "sortTs": 1798032600000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -966,7 +980,7 @@
       "previous": "1.2%"
     },
     {
-      "id": "cal-68-1798032600000",
+      "id": "cal-69-1798032600000",
       "sortTs": 1798032600000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -980,7 +994,7 @@
       "previous": "0.4%"
     },
     {
-      "id": "cal-69-1798032600000",
+      "id": "cal-70-1798032600000",
       "sortTs": 1798032600000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -994,7 +1008,7 @@
       "previous": "0.5%"
     },
     {
-      "id": "cal-70-1798032600000",
+      "id": "cal-71-1798032600000",
       "sortTs": 1798032600000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -1008,7 +1022,7 @@
       "previous": "-0.3%"
     },
     {
-      "id": "cal-72-1798032600000",
+      "id": "cal-73-1798032600000",
       "sortTs": 1798032600000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -1022,7 +1036,7 @@
       "previous": "181K"
     },
     {
-      "id": "cal-73-1798032600000",
+      "id": "cal-74-1798032600000",
       "sortTs": 1798032600000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -1036,7 +1050,7 @@
       "previous": "187.00K"
     },
     {
-      "id": "cal-74-1798032600000",
+      "id": "cal-75-1798032600000",
       "sortTs": 1798032600000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -1050,7 +1064,7 @@
       "previous": "1683K"
     },
     {
-      "id": "cal-75-1798038000000",
+      "id": "cal-76-1798038000000",
       "sortTs": 1798038000000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -1064,7 +1078,7 @@
       "previous": "2.80%"
     },
     {
-      "id": "cal-76-1798038000000",
+      "id": "cal-77-1798038000000",
       "sortTs": 1798038000000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -1078,7 +1092,7 @@
       "previous": "14.2%"
     },
     {
-      "id": "cal-77-1798038000000",
+      "id": "cal-78-1798038000000",
       "sortTs": 1798038000000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -1092,7 +1106,7 @@
       "previous": "701K"
     },
     {
-      "id": "cal-78-1798039800000",
+      "id": "cal-79-1798039800000",
       "sortTs": 1798039800000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -1106,7 +1120,7 @@
       "previous": "-2.074M"
     },
     {
-      "id": "cal-79-1798039800000",
+      "id": "cal-80-1798039800000",
       "sortTs": 1798039800000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -1120,7 +1134,7 @@
       "previous": "0.159M"
     },
     {
-      "id": "cal-80-1798039800000",
+      "id": "cal-81-1798039800000",
       "sortTs": 1798039800000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -1134,7 +1148,7 @@
       "previous": "3.109M"
     },
     {
-      "id": "cal-81-1798039800000",
+      "id": "cal-82-1798039800000",
       "sortTs": 1798039800000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -1148,7 +1162,7 @@
       "previous": "0.637M"
     },
     {
-      "id": "cal-82-1798039800000",
+      "id": "cal-83-1798039800000",
       "sortTs": 1798039800000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -1162,7 +1176,7 @@
       "previous": "-1.690M"
     },
     {
-      "id": "cal-83-1798039800000",
+      "id": "cal-84-1798039800000",
       "sortTs": 1798039800000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -1176,7 +1190,7 @@
       "previous": "-0.272M"
     },
     {
-      "id": "cal-84-1798039800000",
+      "id": "cal-85-1798039800000",
       "sortTs": 1798039800000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -1190,7 +1204,7 @@
       "previous": "-0.257M"
     },
     {
-      "id": "cal-85-1798039800000",
+      "id": "cal-86-1798039800000",
       "sortTs": 1798039800000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -1204,7 +1218,7 @@
       "previous": "-0.8%"
     },
     {
-      "id": "cal-86-1798039800000",
+      "id": "cal-87-1798039800000",
       "sortTs": 1798039800000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -1218,7 +1232,7 @@
       "previous": "0.024M"
     },
     {
-      "id": "cal-87-1798039800000",
+      "id": "cal-88-1798039800000",
       "sortTs": 1798039800000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -1232,7 +1246,7 @@
       "previous": "-0.022M"
     },
     {
-      "id": "cal-88-1798043400000",
+      "id": "cal-89-1798043400000",
       "sortTs": 1798043400000,
       "dayName": "Rabu",
       "dateFull": "23 Des 2026",
@@ -1246,7 +1260,7 @@
       "previous": "-"
     },
     {
-      "id": "cal-89-1798045200000",
+      "id": "cal-90-1798045200000",
       "sortTs": 1798045200000,
       "dayName": "Kamis",
       "dateFull": "24 Des 2026",
@@ -1260,7 +1274,7 @@
       "previous": "-55B"
     },
     {
-      "id": "cal-90-1798047000000",
+      "id": "cal-91-1798047000000",
       "sortTs": 1798047000000,
       "dayName": "Kamis",
       "dateFull": "24 Des 2026",
@@ -1274,7 +1288,7 @@
       "previous": "-1.515B"
     },
     {
-      "id": "cal-91-1798048800000",
+      "id": "cal-92-1798048800000",
       "sortTs": 1798048800000,
       "dayName": "Kamis",
       "dateFull": "24 Des 2026",
@@ -1288,7 +1302,7 @@
       "previous": "-"
     },
     {
-      "id": "cal-92-1798048800000",
+      "id": "cal-93-1798048800000",
       "sortTs": 1798048800000,
       "dayName": "Kamis",
       "dateFull": "24 Des 2026",
@@ -1302,7 +1316,7 @@
       "previous": "-"
     },
     {
-      "id": "cal-93-1798048800000",
+      "id": "cal-94-1798048800000",
       "sortTs": 1798048800000,
       "dayName": "Kamis",
       "dateFull": "24 Des 2026",
@@ -1316,7 +1330,7 @@
       "previous": "2.367%"
     },
     {
-      "id": "cal-94-1798054200000",
+      "id": "cal-95-1798054200000",
       "sortTs": 1798054200000,
       "dayName": "Kamis",
       "dateFull": "24 Des 2026",
@@ -1330,7 +1344,7 @@
       "previous": "-"
     },
     {
-      "id": "cal-95-1798059600000",
+      "id": "cal-96-1798059600000",
       "sortTs": 1798059600000,
       "dayName": "Kamis",
       "dateFull": "24 Des 2026",
@@ -1344,7 +1358,7 @@
       "previous": "103.1"
     },
     {
-      "id": "cal-96-1798069800000",
+      "id": "cal-97-1798069800000",
       "sortTs": 1798069800000,
       "dayName": "Kamis",
       "dateFull": "24 Des 2026",
@@ -1358,7 +1372,7 @@
       "previous": "4.2%"
     },
     {
-      "id": "cal-97-1798069800000",
+      "id": "cal-98-1798069800000",
       "sortTs": 1798069800000,
       "dayName": "Kamis",
       "dateFull": "24 Des 2026",
@@ -1372,7 +1386,7 @@
       "previous": "611.5B"
     },
     {
-      "id": "cal-98-1798069800000",
+      "id": "cal-99-1798069800000",
       "sortTs": 1798069800000,
       "dayName": "Kamis",
       "dateFull": "24 Des 2026",
@@ -1386,7 +1400,7 @@
       "previous": "-547.1B"
     },
     {
-      "id": "cal-99-1798083300000",
+      "id": "cal-100-1798083300000",
       "sortTs": 1798083300000,
       "dayName": "Kamis",
       "dateFull": "24 Des 2026",
