@@ -1,6 +1,6 @@
 {
   "engine": "Python 3 + Supabase + RapidAPI (1-Day Quota Saver)",
-  "sourceLabel": "Kamis, 24 Des 2026",
+  "sourceLabel": "Kalender Ekonomi • Kamis, 24 Des 2026",
   "rapidApiConnected": false,
   "rapidApiRequestsLastRun": 0,
   "rapidApiRequestsTotal": 12,
@@ -9,8 +9,79 @@
   "targetDateFull": "24 Des 2026",
   "targetDayKey": "Kamis, 24 Des 2026",
   "isWeekendPreview": false,
-  "generatedAtTs": 1798055918799,
-  "generatedAtWIB": "2026-12-24 02:58:38 WIB",
-  "totalEvents": 0,
-  "events": []
+  "generatedAtTs": 1798058834717,
+  "generatedAtWIB": "2026-12-24 03:47:14 WIB",
+  "totalEvents": 5,
+  "events": [
+    {
+      "id": "cal-33-1798045200000",
+      "sortTs": 1798045200000,
+      "dayName": "Kamis",
+      "dateFull": "24 Des 2026",
+      "dayKey": "Kamis, 24 Des 2026",
+      "timeWib": "00:00 WIB",
+      "currency": "USD",
+      "impact": "Low",
+      "title": "Natural Gas Storage",
+      "actual": "Menunggu",
+      "forecast": "-100B",
+      "previous": "-55B"
+    },
+    {
+      "id": "cal-34-1798050600000",
+      "sortTs": 1798050600000,
+      "dayName": "Kamis",
+      "dateFull": "24 Des 2026",
+      "dayKey": "Kamis, 24 Des 2026",
+      "timeWib": "01:30 WIB",
+      "currency": "CAD",
+      "impact": "Low",
+      "title": "BOC Summary of Deliberations",
+      "actual": "-",
+      "forecast": "-",
+      "previous": "-"
+    },
+    {
+      "id": "cal-35-1798069800000",
+      "sortTs": 1798069800000,
+      "dayName": "Kamis",
+      "dateFull": "24 Des 2026",
+      "dayKey": "Kamis, 24 Des 2026",
+      "timeWib": "06:50 WIB",
+      "currency": "JPY",
+      "impact": "Low",
+      "title": "SPPI y/y",
+      "actual": "Menunggu",
+      "forecast": "4.0%",
+      "previous": "4.2%"
+    },
+    {
+      "id": "cal-36-1798074300000",
+      "sortTs": 1798074300000,
+      "dayName": "Kamis",
+      "dateFull": "24 Des 2026",
+      "dayKey": "Kamis, 24 Des 2026",
+      "timeWib": "08:05 WIB",
+      "currency": "JPY",
+      "impact": "High",
+      "title": "BOJ Gov Ueda Speaks",
+      "actual": "-",
+      "forecast": "-",
+      "previous": "-"
+    },
+    {
+      "id": "cal-37-1798095720000",
+      "sortTs": 1798095720000,
+      "dayName": "Kamis",
+      "dateFull": "24 Des 2026",
+      "dayKey": "Kamis, 24 Des 2026",
+      "timeWib": "14:02 WIB",
+      "currency": "CNY",
+      "impact": "Low",
+      "title": "Foreign Direct Investment ytd/y",
+      "actual": "Menunggu",
+      "forecast": "-",
+      "previous": "-2.4%"
+    }
+  ]
 }
