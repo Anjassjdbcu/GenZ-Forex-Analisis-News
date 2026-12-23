@@ -7,7 +7,7 @@
   splash.setAttribute('role', 'presentation');
 
   const img = document.createElement('img');
-  img.src = 'assets/splash-logo.jpg?v=1798031895466';
+  img.src = 'assets/splash-logo.png?v=1798034996923';
   img.alt = 'GenZ Forex Analisis News';
   img.className = 'splash-banner-img';
   img.loading = 'eager';
