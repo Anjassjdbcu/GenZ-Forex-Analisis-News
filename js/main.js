@@ -517,7 +517,7 @@ function __syncNonBerandaTop(showTopBar) {
 
 let __gzNavObserver = null;
 function __applyGzTopBarState(tabName) {
-  const key = String(tabName || '').toLowerCase();
+  const key = String(tabName || '').replace(/^nav-|^view-/, '').toLowerCase();
   const show = (key === 'beranda' || key === 'home');
   const bar = __getGzTopBar();
   if (bar && bar !== document.body && !bar.querySelector('#liquidDock, section[id^="view-"], main')) {
@@ -542,48 +542,73 @@ function __applyGzTopBarState(tabName) {
 // [/GZ-TOPNAV]
 window.switchTab = function(selectedTab, animateCards = true, playSound = true) {
   const __gzCleanTab = String(selectedTab || "beranda").replace(/^nav-|^view-/, "").toLowerCase();
-  if (document.body) document.body.setAttribute("data-active-tab", __gzCleanTab);
-  __applyGzTopBarState(selectedTab);
-  if (window.GenZHub && typeof window.GenZHub.emit === "function") {
-    window.GenZHub.emit("tab:changed", { tab: __gzCleanTab, viewId: "view-" + __gzCleanTab });
-  }
-/* CLEAN_PROFIL_SWITCH */
-    if (typeof arguments[0] === "string") {
-      const __t = arguments[0];
-      const __pv = document.getElementById("view-profil");
-      if (__t === "profil") {
-        document.querySelectorAll("section[id^='view-']").forEach((__s) => {
-          if (__s.id !== "view-profil") __s.classList.add("hidden");
-        });
-        if (__pv) __pv.classList.remove("hidden");
-        if (window.GenZProfil && typeof window.GenZProfil.refresh === "function") {
-          window.GenZProfil.refresh();
-        }
-      } else if (__pv) {
-        __pv.classList.add("hidden");
-      }
+  const __gzIsHome = (__gzCleanTab === "beranda" || __gzCleanTab === "home");
+  const __gzTargetId = "view-" + (__gzIsHome ? "beranda" : __gzCleanTab);
+
+  if (window.GenZHub && window.GenZHub.modules && typeof window.GenZHub.modules.get === "function") {
+    const __gzMod = window.GenZHub.modules.get(__gzCleanTab);
+    if (__gzMod && typeof __gzMod.ensureView === "function") {
+      try { __gzMod.ensureView(window.GenZHub.ensureMainHost()); } catch (_) {}
     }
-  const idx = TABS.indexOf(selectedTab);
-  if (idx === -1) return;
-  currentIndex = idx;
+  }
+
+  if (document.body) {
+    document.body.setAttribute("data-active-tab", __gzIsHome ? "beranda" : __gzCleanTab);
+    if (__gzIsHome || __gzCleanTab !== "profil") {
+      document.body.classList.remove("gfxc-profil-active", "gfxc-profil-fullbleed");
+    }
+  }
+  if (document.documentElement && (__gzIsHome || __gzCleanTab !== "profil")) {
+    document.documentElement.classList.remove("gfxc-profil-active", "gfxc-wa-fullscreen");
+  }
+
+  __applyGzTopBarState(__gzCleanTab);
 
   let activeSection = null;
-  TABS.forEach((tab) => {
-        if (view) {
-      const isTarget = tab === selectedTab;
-      view.classList.toggle('hidden', !isTarget);
-      if (isTarget) activeSection = view;
+  document.querySelectorAll('section[id^="view-"]').forEach((sec) => {
+    const isTarget = sec.id === __gzTargetId;
+    sec.hidden = !isTarget;
+    sec.classList.toggle("hidden", !isTarget);
+    if (isTarget) {
+      sec.style.removeProperty("display");
+      sec.style.removeProperty("visibility");
+      sec.style.removeProperty("pointer-events");
+      sec.style.opacity = "1";
+      activeSection = sec;
+    } else {
+      sec.style.setProperty("display", "none", "important");
     }
   });
 
-  highlightFloatingTab(idx, false);
-  animatePillToIndex(idx, animateCards);
-  if (playSound) playWaterDroplet(idx * 45);
+  if (__gzCleanTab === "profil" && window.GenZProfil && typeof window.GenZProfil.refresh === "function") {
+    window.GenZProfil.refresh();
+  }
+
+  const idx = Array.isArray(TABS)
+    ? (TABS.indexOf(__gzCleanTab) !== -1 ? TABS.indexOf(__gzCleanTab) : TABS.indexOf(selectedTab))
+    : -1;
+  if (idx !== -1) {
+    currentIndex = idx;
+    if (typeof highlightFloatingTab === "function") highlightFloatingTab(idx, false);
+    if (typeof animatePillToIndex === "function") animatePillToIndex(idx, animateCards);
+    if (playSound && typeof playWaterDroplet === "function") playWaterDroplet(idx * 45);
+  }
+
+  if (window.GenZHub && typeof window.GenZHub.emit === "function") {
+    window.GenZHub.emit("tab:changed", { tab: __gzIsHome ? "beranda" : __gzCleanTab, viewId: __gzTargetId });
+  }
+
+  if (__gzCleanTab === "chart") {
+    setTimeout(() => window.dispatchEvent(new Event("resize")), 40);
+  }
 
   if (animateCards) {
-    if (lenisInstance) lenisInstance.scrollTo(0, { immediate: true });
-    else window.scrollTo(0, 0);
-    animateSectionCards(activeSection);
+    if (typeof lenisInstance !== "undefined" && lenisInstance) {
+      lenisInstance.scrollTo(0, { immediate: true });
+    } else {
+      window.scrollTo(0, 0);
+    }
+    if (typeof animateSectionCards === "function") animateSectionCards(activeSection);
   }
 };
 
@@ -607,9 +632,12 @@ window.addEventListener('DOMContentLoaded', () => {
     const activeTab = (document.body && document.body.getAttribute('data-active-tab')) || 'beranda';
     if (activeTab !== 'home' && activeTab !== 'beranda') return;
     const homeSec = document.getElementById('view-home') || document.getElementById('view-beranda');
-    if (homeSec && homeSec.classList.contains('hidden')) {
+    if (homeSec && (homeSec.hidden || homeSec.classList.contains('hidden') || homeSec.style.getPropertyValue('display') === 'none' || homeSec.style.getPropertyValue('visibility') === 'hidden')) {
+      homeSec.hidden = false;
       homeSec.classList.remove('hidden');
-      homeSec.style.display = 'block';
+      homeSec.style.removeProperty('display');
+      homeSec.style.removeProperty('visibility');
+      homeSec.style.removeProperty('pointer-events');
       homeSec.style.opacity = '1';
     }
   }

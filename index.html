@@ -54,6 +54,44 @@
 </style>
   <link rel="stylesheet" href="css/paket-checkout.css?v=4">
   <link rel="stylesheet" href="css/liquid-glass-real.css?v=1797682315">
+<style id="gf-route-isolation-css">
+  /* Isolasi ketat tab: cegah Chart / wireframe / Beranda bocor ke tab lain */
+  html body[data-active-tab]:not([data-active-tab="chart"]) #view-chart,
+  html body[data-active-tab]:not([data-active-tab="chart"]) #view-chart #gfxc-chart-workspace-root,
+  html body[data-active-tab]:not([data-active-tab="chart"]) #gfxc-chart-workspace-root,
+  html body[data-active-tab]:not([data-active-tab="chart"]) #gfxc-ai-pattern-scanner-fixed,
+  html body[data-active-tab]:not([data-active-tab="chart"]) .gfxc-mt5-stage,
+  html body #view-chart.hidden,
+  html body #view-chart[hidden],
+  html body #view-chart.hidden #gfxc-chart-workspace-root,
+  html body #view-chart[hidden] #gfxc-chart-workspace-root,
+  html.gfxc-profil-active body #view-chart,
+  html.gfxc-profil-active body #gfxc-chart-workspace-root,
+  html.gfxc-profil-active body #gfxc-ai-pattern-scanner-fixed,
+  html.gfxc-profil-active body .gfxc-mt5-stage,
+  html body.gfxc-profil-active #view-chart,
+  html body.gfxc-profil-active #gfxc-chart-workspace-root,
+  html body.gfxc-profil-active #gfxc-ai-pattern-scanner-fixed,
+  html body.gfxc-profil-active .gfxc-mt5-stage {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  /* Sembunyikan teks placeholder wireframe di belakang candlestick Chart */
+  html body #view-chart > .wireframe-box {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  /* Pastikan tab aktif selain Chart & Profil tidak dikunci sisa visibility/pointer-events */
+  html body[data-active-tab="beranda"] #view-beranda:not(.hidden):not([hidden]),
+  html body[data-active-tab="home"] #view-beranda:not(.hidden):not([hidden]) {
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+</style>
 </head>
 <body class="min-h-screen relative">
 <div class="aurora-layer" aria-hidden="true">
@@ -126,7 +164,7 @@
   <script src="js/splash.js?v=1798073414429"></script>
   <script src="https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/motion.js?v=1797174028957"></script>
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js?v=1797174028957"></script>
-  <script src="js/main.js?v=1798079245675"></script>
+  <script src="js/main.js?v=1798080425974"></script>
   <script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{const u=(r.active&&r.active.scriptURL)||'';if(!u.includes('sw-notif.js'))r.unregister();})).catch(()=>{});}if('caches' in window){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))).catch(()=>{});}</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2?v=1797174028957"></script>
   <script src="js/config.js?v=1797740326"></script>
@@ -195,17 +233,42 @@
       safeRun(clean, () => mod.ensureView(ensureMainHost()));
     }
 
-    if (document.body) document.body.setAttribute("data-active-tab", clean);
+    const isHome = clean === "beranda" || clean === "home";
+    if (document.body) {
+      document.body.setAttribute("data-active-tab", clean);
+      if (isHome) {
+        document.body.classList.remove("gz-no-top-header", "gfxc-profil-active", "gfxc-profil-fullbleed");
+      } else {
+        document.body.classList.add("gz-no-top-header");
+        if (clean !== "profil") {
+          document.body.classList.remove("gfxc-profil-active", "gfxc-profil-fullbleed");
+        }
+      }
+    }
+    if (document.documentElement && clean !== "profil") {
+      document.documentElement.classList.remove("gfxc-profil-active", "gfxc-wa-fullscreen");
+    }
+    const __gzHdr = document.querySelector('.app-header, [data-gz-full-topbar="1"]');
+    if (__gzHdr) {
+      __gzHdr.classList.toggle("gz-topbar-hidden", !isHome);
+      if (isHome) __gzHdr.style.removeProperty("display");
+      else __gzHdr.style.setProperty("display", "none", "important");
+    }
     document.querySelectorAll('section[id^="view-"]').forEach((sec) => {
       const isTarget = sec.id === targetViewId;
       sec.hidden = !isTarget;
       sec.classList.toggle("hidden", !isTarget);
       if (isTarget) {
         sec.style.removeProperty("display");
-      } else if (sec.id === "view-beranda") {
+        sec.style.removeProperty("visibility");
+        sec.style.removeProperty("pointer-events");
+      } else {
         sec.style.setProperty("display", "none", "important");
       }
     });
+    if (clean === "chart") {
+      setTimeout(() => window.dispatchEvent(new Event("resize")), 40);
+    }
 
     document.querySelectorAll("#liquidDock .liquid-tab").forEach((btn) => {
       const active = btn.id === `nav-${clean}`;
@@ -254,7 +317,7 @@
 <script src="js/core/view-loader.js?v=1797174028957" defer></script>
   <script src="js/modules/auth-login.js?v=1797174028959" defer></script>
       <script src="js/modules/gfxc-hybrid-engine.js?v=1797745682"></script>
-  <script src="Beranda.js?v=1798079245675"></script>
+  <script src="Beranda.js?v=1798080425974"></script>
   <script src="Calendar.js?v=1797174028958"></script>
   <script src="js/anti-slop.js?v=1797952795260"></script>
   <script src="js/ui-ux-pro-max.js?v=1797913296" defer></script>

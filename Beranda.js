@@ -157,7 +157,8 @@ body[data-active-tab]:not([data-active-tab="beranda"]):not([data-active-tab="hom
       const attrTab = (body.getAttribute("data-active-tab") || "")
         .replace(/^nav-|^view-/, "")
         .toLowerCase();
-      if (attrTab && attrTab !== "beranda" && attrTab !== "home") return true;
+      if (attrTab === "beranda" || attrTab === "home") return false;
+      if (attrTab) return true;
     }
     const dockActive = document.querySelector("#liquidDock .liquid-tab.is-active");
     if (dockActive && dockActive.id && dockActive.id !== "nav-beranda") return true;
@@ -182,6 +183,7 @@ body[data-active-tab]:not([data-active-tab="beranda"]):not([data-active-tab="hom
     sec.style.removeProperty("display");
     sec.style.removeProperty("visibility");
     sec.style.removeProperty("pointer-events");
+    sec.style.removeProperty("opacity");
   }
 
   function ensureView(host) {
@@ -236,18 +238,35 @@ body[data-active-tab]:not([data-active-tab="beranda"]):not([data-active-tab="hom
 
   function startIsolationObserver() {
     if (!document.body || document.body._gfBerandaIsoObs) return;
-    const obs = new MutationObserver(() => {
+    const syncObs = () => {
+      const sec = document.getElementById(VIEW_ID);
+      if (!sec) return;
       if (isBlockedByOtherTab()) {
-        const sec = document.getElementById(VIEW_ID);
-        if (sec && (!sec.classList.contains("hidden") || sec.style.getPropertyValue("display") !== "none")) {
+        if (!sec.classList.contains("hidden") || sec.style.getPropertyValue("display") !== "none") {
           hideBeranda(sec);
         }
+      } else {
+        const attrTab = (document.body.getAttribute("data-active-tab") || "")
+          .replace(/^nav-|^view-/, "")
+          .toLowerCase();
+        if (!attrTab || attrTab === "beranda" || attrTab === "home") {
+          if (sec.hidden || sec.classList.contains("hidden") || sec.style.getPropertyValue("display") === "none" || sec.style.getPropertyValue("visibility") === "hidden") {
+            showBeranda(sec);
+          }
+        }
       }
-    });
+    };
+    const obs = new MutationObserver(syncObs);
     obs.observe(document.body, {
       attributes: true,
       attributeFilter: ["class", "data-active-tab"],
     });
+    if (document.documentElement) {
+      obs.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["class"],
+      });
+    }
     document.body._gfBerandaIsoObs = obs;
   }
 
