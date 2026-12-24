@@ -5,7 +5,7 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
   const STYLE_ID = "gfxc-news-carousel-style";
   const CAROUSEL_ID = "gfxc-news-swiper-root";
   const TICKER_ID = "gfxc-bloomberg-fixed-bar";
-  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v26";
+  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v27";
   function gfxcInferDirection(verdict, bias) {
     const pick = (s) => {
       const t = String(s || "").toUpperCase();
@@ -1665,15 +1665,30 @@ function buildBloombergTickerInnerHtml() {
   }
 
   function explainSingleNewsFallback(item) {
-    const t = `${item.title} ${item.summary}`.toLowerCase();
-    if (/\b(?:cut|cuts|dovish|drop|fall|slow|cool|soft|unemployment|pemangkasan|melemah)\b/i.test(t)) {
-      return `Berita "${item.title}" (${item.source}) mengindikasikan perlambatan data ekonomi atau peluang pelonggaran kebijakan suku bunga yang cenderung menekan Dolar AS (DXY) dan mendukung kenaikan harga Emas (XAU/USD).`;
-    }
-    if (/\b(?:jump|jumps|hike|hawkish|surge|hot|inflation|rise|war|oil|menguat|melonjak)\b/i.test(t)) {
-      return `Laporan "${item.title}" (${item.source}) mencerminkan tekanan harga/geopolitik yang meningkatkan volatilitas pasar serta mendorong investor mencari aset lindung nilai seperti Emas dan Dolar AS.`;
-    }
-    return `Berita "${item.title}" dari ${item.source} menjadi perhatian pelaku pasar karena memengaruhi sentimen likuiditas global dan arah pergerakan DXY serta XAU/USD.`;
+  const existing = String(item?.summary_id || item?.ai_summary || item?.explanation || "").trim();
+  if (existing && existing.length > 28 && !/tekanan harga\/geopolitik/i.test(existing)) {
+    return existing;
   }
+  const title = String(item?.title || "").trim();
+  const srcName = String(item?.source || "Pasar Global").trim();
+  const t = `${title} ${item?.summary || ""}`.toLowerCase();
+  if (/\b(?:christmas\s+(?:trading\s+)?lull|trading\s+lull|holiday\s+lull|holiday[\s-]+thinned|thin\s+(?:trading|liquidity)|quiet\s+(?:trading|session)|markets?\s+closed)\b/i.test(t)) {
+    return `Aktivitas pasar relatif sepi karena likuiditas tipis/libur ("${title}", ${srcName}). Bias Dolar AS (DXY) dan Emas (XAU/USD) cenderung netral hingga volume sesi normal kembali.`;
+  }
+  if (/\b(?:war|missile|airstrike|airstrikes|red\s+sea|hormuz|houthi|middle\s+east\s+(?:crisis|war|conflict)|safe\s+haven|central\s+bank\s+buying|gold\s+reserves)\b/i.test(t)) {
+    return `Katalis geopolitik dan lindung nilai pada "${title}" (${srcName}) mendorong minat aset safe haven sehingga cenderung mendukung kenaikan Emas (XAU/USD).`;
+  }
+  if (/\b(?:latin\s+american|latam|emerging\s+market)\b/i.test(t) && /\b(?:mixed|flat|steady|muted)\b/i.test(t) && !/\b(?:u\.s\.\s+dollar|us\s+dollar|dxy|fomc|cpi|pce|ppi)\b/i.test(t)) {
+    return `Pergerakan mata uang regional pada "${title}" (${srcName}) masih bercampur; dampak langsung ke DXY dan XAU/USD terbatas sambil menunggu katalis makro AS.`;
+  }
+  if (/\b(?:hotter[\s-]+than[\s-]+expected|hot\s+inflation|inflation\s+pressures?\s+persist|price\s+pressures?\s+(?:persist|remain)|sticky\s+inflation|dollar\s+firms|usd\s+firms|greenback\s+firms|rate\s+hike|fed\s+hike|hawkish|strong\s+payrolls|nfp\s+beats|yields\s+(?:jump|surge))\b/i.test(t)) {
+    return `Rilis "${title}" (${srcName}) memperkuat ekspektasi suku bunga/yield AS lebih tinggi, sehingga positif bagi Dolar AS (DXY) dan berpotensi menekan Emas (XAU/USD).`;
+  }
+  if (/\b(?:rate\s+cut|dovish|cooler[\s-]+than[\s-]+expected|inflation\s+(?:cools|eases|slows|falls)|weak\s+payrolls|nfp\s+misses|jobless\s+claims?\s+(?:rise|jump|surge)|yields\s+(?:fall|drop)|weaker\s+(?:usd|dollar)|softer\s+(?:usd|dollar)|pemangkasan|melemah)\b/i.test(t)) {
+    return `Berita "${title}" (${srcName}) mengarah pada perlambatan atau pelonggaran kebijakan moneter yang cenderung menekan Dolar AS (DXY) dan mendukung Emas (XAU/USD).`;
+  }
+  return `Sorotan "${title}" (${srcName}) terpantau netral dan belum memicu perubahan arah kuat pada Dolar AS (DXY) maupun Emas (XAU/USD).`;
+}
 
   function buildDeterministicMaster(feeds) {
     const newsPool = [...feeds.macroItems.slice(0, 2), ...feeds.globalItems.slice(0, 2)];
