@@ -1,8 +1,11 @@
 :root {
-  --gfx-cyber-bg: #03040A;
+  --gfx-matte-black: #05060A;
   --gfx-cyber-cyan: #00F0FF;
   --gfx-cyber-magenta: #FF007F;
-  --gfx-cyber-violet: #8B5CF6;
+  --gfx-silver-base: #B8BDC7;
+  --gfx-silver-light: #D5D9E0;
+  --gfx-gold-light: #E6C98C;
+  --gfx-gold-core: #D4AF6A;
   --gfx-silver-core: #F1F5F9;
 }
 
@@ -16,55 +19,14 @@
   padding: env(safe-area-inset-top, 0px) 16px env(safe-area-inset-bottom, 0px);
   overflow: hidden;
   background:
-    radial-gradient(circle at 26% 48%, rgba(0, 240, 255, 0.085) 0%, transparent 46%),
-    radial-gradient(circle at 76% 52%, rgba(255, 0, 127, 0.075) 0%, transparent 48%),
-    radial-gradient(circle at 50% 50%, #090C18 0%, var(--gfx-cyber-bg) 68%);
+    radial-gradient(circle at 24% 48%, rgba(0, 240, 255, 0.065) 0%, transparent 45%),
+    radial-gradient(circle at 78% 52%, rgba(255, 0, 127, 0.055) 0%, transparent 46%),
+    radial-gradient(circle at 50% 50%, #0D0F16 0%, var(--gfx-matte-black) 70%);
   opacity: 1;
   transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   user-select: none;
   -webkit-tap-highlight-color: transparent;
   cursor: pointer;
-}
-
-/* Lapisan scanline CRT tipis */
-.app-splash::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.022) 0px,
-    rgba(255, 255, 255, 0.022) 1px,
-    transparent 1px,
-    transparent 3px
-  );
-  opacity: 0.55;
-}
-
-/* Berkas scan horizontal lambat */
-.app-splash::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -18%;
-  height: 18%;
-  z-index: 2;
-  pointer-events: none;
-  background: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(0, 240, 255, 0.055) 50%,
-    rgba(255, 0, 127, 0.03) 75%,
-    transparent 100%
-  );
-  opacity: 0;
-}
-
-.app-splash.is-playing::after {
-  animation: splashScanSweep 2.4s linear infinite;
 }
 
 /* Stage dikunci ke rasio asli assets/splash-logo.png (1200x435) */
@@ -77,26 +39,26 @@
   transform: translateZ(0);
 }
 
-/* Aura cyberpunk–silver di belakang logo */
+/* Aura lembut di belakang logo */
 .splash-aura {
   position: absolute;
-  inset: -18% -6%;
+  inset: -20% -8%;
   z-index: 1;
   pointer-events: none;
   border-radius: 50%;
   background:
-    radial-gradient(ellipse 34% 72% at 50% 50%, rgba(0, 240, 255, 0.24) 0%, rgba(139, 92, 246, 0.14) 48%, transparent 74%);
+    radial-gradient(ellipse 36% 70% at 50% 50%, rgba(0, 240, 255, 0.20) 0%, rgba(212, 175, 106, 0.12) 48%, transparent 74%);
   opacity: 0;
-  transform: scale(0.86);
-  filter: blur(20px);
+  transform: scale(0.84);
+  filter: blur(22px);
   will-change: transform, opacity;
 }
 
 .app-splash.is-playing .splash-aura {
-  animation: splashAuraSeq 4.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: splashAuraSeq 4.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Basis gambar terpotong agar 1 file dipakai bersama */
+/* Basis gambar agar 1 file dipakai bersama di semua layer */
 .splash-layer-img {
   position: absolute;
   inset: 0;
@@ -109,7 +71,7 @@
   -webkit-user-drag: none;
 }
 
-/* 1. Teks GenZ FOREX + garis horizontal + ANALISIS NEWS (terbuka kiri -> kanan) */
+/* 1. Teks GenZ FOREX + garis emas bawah + ANALISIS NEWS (terbuka kiri -> kanan) */
 .splash-wordmark {
   position: absolute;
   inset: 0;
@@ -120,20 +82,31 @@
   will-change: transform, clip-path, opacity;
 }
 
-.splash-wordmark .splash-layer-img {
+.splash-wordmark-img {
   clip-path: inset(0 0 0 36.8%);
   filter:
     contrast(1.06)
-    brightness(1.05)
-    drop-shadow(-1.5px 0 6px rgba(0, 240, 255, 0.28))
-    drop-shadow(1.5px 0 8px rgba(255, 0, 127, 0.22));
+    brightness(1.04)
+    drop-shadow(-1px 0 5px rgba(0, 240, 255, 0.20))
+    drop-shadow(1px 0 6px rgba(255, 0, 127, 0.16));
+  will-change: transform, filter;
 }
 
 .app-splash.is-playing .splash-wordmark {
-  animation: splashWordmarkUnfurl 0.68s cubic-bezier(0.22, 1, 0.36, 1) 1.94s forwards;
+  animation: splashWordmarkUnfurl 0.66s cubic-bezier(0.22, 1, 0.36, 1) 1.94s forwards;
 }
 
-/* 2. Garis pemisah vertikal + flare laser cyberpunk */
+/* Jitter mikro pada huruf asli saat glitch teks menyala */
+.app-splash.is-text-glitch .splash-wordmark-img {
+  transform: translate3d(var(--tg-jx, 0px), var(--tg-jy, 0px), 0) skewX(var(--tg-skew, 0deg));
+  filter:
+    contrast(1.16)
+    brightness(1.12)
+    drop-shadow(-2px 0 0 rgba(0, 240, 255, 0.55))
+    drop-shadow(2px 0 0 rgba(255, 0, 127, 0.50));
+}
+
+/* 2. Garis pemisah vertikal emas-silver */
 .splash-divider {
   position: absolute;
   inset: 0;
@@ -144,20 +117,20 @@
 .splash-divider-img {
   clip-path: inset(0 64.6% 0 32.8%);
   opacity: 0;
-  transform: scaleY(0.15);
+  transform: scaleY(0.14);
   transform-origin: 34.04% 50%;
   filter:
     brightness(1.12)
-    drop-shadow(0 0 7px rgba(0, 240, 255, 0.45))
-    drop-shadow(0 0 12px rgba(255, 0, 127, 0.25));
+    drop-shadow(0 0 8px rgba(230, 201, 140, 0.55))
+    drop-shadow(0 0 12px rgba(0, 240, 255, 0.22));
   will-change: transform, opacity;
 }
 
 .splash-divider-beam {
   position: absolute;
   left: 34.04%;
-  top: -8%;
-  bottom: -8%;
+  top: -6%;
+  bottom: -6%;
   width: 2.5px;
   transform: translateX(-50%) scaleY(0);
   transform-origin: 50% 50%;
@@ -165,14 +138,14 @@
   background: linear-gradient(
     to bottom,
     transparent 0%,
-    var(--gfx-cyber-cyan) 16%,
+    var(--gfx-gold-core) 18%,
     #FFFFFF 50%,
-    var(--gfx-cyber-magenta) 84%,
+    var(--gfx-silver-light) 82%,
     transparent 100%
   );
   box-shadow:
-    0 0 10px rgba(0, 240, 255, 0.9),
-    0 0 22px rgba(255, 0, 127, 0.55);
+    0 0 10px rgba(230, 201, 140, 0.85),
+    0 0 18px rgba(213, 217, 224, 0.45);
   opacity: 0;
   will-change: transform, opacity;
 }
@@ -204,9 +177,9 @@
   opacity: 0;
   filter:
     contrast(1.06)
-    brightness(1.05)
-    drop-shadow(-2px 0 8px rgba(0, 240, 255, 0.34))
-    drop-shadow(2px 0 9px rgba(255, 0, 127, 0.24));
+    brightness(1.04)
+    drop-shadow(-1.5px 0 6px rgba(0, 240, 255, 0.24))
+    drop-shadow(1.5px 0 8px rgba(230, 201, 140, 0.22));
   will-change: opacity, filter;
 }
 
@@ -214,7 +187,39 @@
   animation: splashEmblemFill 0.44s cubic-bezier(0.22, 1, 0.36, 1) 1.20s forwards;
 }
 
-/* 4. Laser wireframe trace SVG mengikuti bentuk 4 bar + panah */
+/* Percikan RGB singkat hanya di emblem saat ignition di tengah (tanpa garis melintang) */
+.splash-emblem-rgb {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 72% 0 0);
+  opacity: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  -webkit-mask-image: var(--splash-logo-url);
+  mask-image: var(--splash-logo-url);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  will-change: transform, opacity;
+}
+
+.splash-emblem-rgb.cyan { background: var(--gfx-cyber-cyan); }
+.splash-emblem-rgb.magenta { background: var(--gfx-cyber-magenta); }
+
+.app-splash.is-emblem-pop .splash-emblem-rgb.cyan {
+  opacity: 0.7;
+  transform: translate(-8px, -1px);
+}
+
+.app-splash.is-emblem-pop .splash-emblem-rgb.magenta {
+  opacity: 0.65;
+  transform: translate(8px, 1px);
+}
+
+/* 4. Laser wireframe trace SVG 4 bar + panah di tengah */
 .splash-trace-svg {
   position: absolute;
   inset: 0;
@@ -256,31 +261,29 @@
 .trace-cyan { stroke: var(--gfx-cyber-cyan); }
 .trace-magenta { stroke: var(--gfx-cyber-magenta); }
 
-.app-splash.is-playing .trace-b1 { animation: splashStrokeDraw 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.00s forwards; }
-.app-splash.is-playing .trace-b2 { animation: splashStrokeDraw 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.14s forwards; }
-.app-splash.is-playing .trace-b3 { animation: splashStrokeDraw 0.40s cubic-bezier(0.22, 1, 0.36, 1) 0.28s forwards; }
-.app-splash.is-playing .trace-b4 { animation: splashStrokeDraw 0.44s cubic-bezier(0.22, 1, 0.36, 1) 0.42s forwards; }
-.app-splash.is-playing .trace-shaft { animation: splashStrokeDraw 0.50s cubic-bezier(0.22, 1, 0.36, 1) 0.56s forwards; }
-.app-splash.is-playing .trace-head { animation: splashStrokeDraw 0.26s cubic-bezier(0.22, 1, 0.36, 1) 0.94s forwards; }
+.app-splash.is-playing .trace-b1 { animation: splashStrokeDraw 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0.00s forwards; }
+.app-splash.is-playing .trace-b2 { animation: splashStrokeDraw 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.13s forwards; }
+.app-splash.is-playing .trace-b3 { animation: splashStrokeDraw 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.26s forwards; }
+.app-splash.is-playing .trace-b4 { animation: splashStrokeDraw 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.39s forwards; }
+.app-splash.is-playing .trace-shaft { animation: splashStrokeDraw 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.54s forwards; }
+.app-splash.is-playing .trace-head { animation: splashStrokeDraw 0.24s cubic-bezier(0.22, 1, 0.36, 1) 0.90s forwards; }
 
-/* 5. Sapuan kilau metalik silver -> cyan -> magenta tepat di siluet logo */
-.splash-sheen {
+/* 5. Layer Glitch Teks ala Beranda (KHUSUS area teks x >= 36.8%) */
+.splash-text-glitch {
   position: absolute;
   inset: 0;
   z-index: 6;
   pointer-events: none;
+  clip-path: inset(0 0 0 36.8%);
+  overflow: hidden;
+  transform: translateZ(0);
+}
+
+.splash-t-rgb {
+  position: absolute;
+  inset: 0;
   opacity: 0;
   mix-blend-mode: screen;
-  background: linear-gradient(
-    112deg,
-    transparent 26%,
-    rgba(0, 240, 255, 0.55) 42%,
-    rgba(255, 255, 255, 0.85) 50%,
-    rgba(255, 0, 127, 0.48) 58%,
-    transparent 74%
-  );
-  background-size: 240% 100%;
-  background-position: 140% 0;
   -webkit-mask-image: var(--splash-logo-url);
   mask-image: var(--splash-logo-url);
   -webkit-mask-size: 100% 100%;
@@ -289,57 +292,13 @@
   mask-repeat: no-repeat;
   -webkit-mask-position: center;
   mask-position: center;
-}
-
-.app-splash.is-playing .splash-sheen {
-  animation: splashMetallicSweep 0.72s cubic-bezier(0.22, 1, 0.36, 1) 2.58s forwards;
-}
-
-/* 6. Lapisan Glitch Cyberpunk (RGB chromatic split + irisan slice) */
-.splash-glitch-host {
-  position: absolute;
-  inset: 0;
-  z-index: 7;
-  pointer-events: none;
-  transform-origin: 12.21% 50%;
   will-change: transform, clip-path, opacity;
 }
 
-.app-splash[data-phase="emblem"] .splash-glitch-host {
-  transform: translateX(37.79%) scale(1.24);
-  clip-path: inset(0 72% 0 0);
-}
+.splash-t-cyan { background: var(--gfx-cyber-cyan); }
+.splash-t-magenta { background: var(--gfx-cyber-magenta); }
 
-.app-splash[data-phase="full"] .splash-glitch-host {
-  transform: translateX(0%) scale(1);
-  clip-path: inset(0 0 0 0);
-}
-
-.splash-rgb {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  mix-blend-mode: screen;
-  -webkit-mask-image: var(--splash-logo-url);
-  mask-image: var(--splash-logo-url);
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  mask-position: center;
-  will-change: transform, opacity;
-}
-
-.splash-rgb-cyan {
-  background: var(--gfx-cyber-cyan);
-}
-
-.splash-rgb-magenta {
-  background: var(--gfx-cyber-magenta);
-}
-
-.splash-slice {
+.splash-t-slice {
   position: absolute;
   inset: 0;
   opacity: 0;
@@ -350,85 +309,130 @@
   will-change: transform, clip-path, opacity;
 }
 
-.splash-slice-1 {
-  clip-path: inset(12% 0 64% 0);
-  filter: hue-rotate(155deg) saturate(1.8) brightness(1.2);
+/* Irisan tepat pada baris teks: GenZ, FOREX, ANALISIS NEWS */
+.splash-t-slice.s1 {
+  clip-path: inset(10% 0% 56% 36.8%);
+  filter: contrast(1.22) brightness(1.16) drop-shadow(-2px 0 0 rgba(0, 240, 255, 0.85));
 }
 
-.splash-slice-2 {
-  clip-path: inset(42% 0 36% 0);
-  filter: hue-rotate(-35deg) saturate(1.7) brightness(1.18);
+.splash-t-slice.s2 {
+  clip-path: inset(44% 0% 27% 36.8%);
+  filter: contrast(1.20) brightness(1.14) drop-shadow(2px 0 0 rgba(255, 0, 127, 0.82));
 }
 
-.splash-slice-3 {
-  clip-path: inset(72% 0 6% 0);
-  filter: contrast(1.25) brightness(1.25);
+.splash-t-slice.s3 {
+  clip-path: inset(75% 0% 1% 36.8%);
+  filter: contrast(1.26) brightness(1.20) drop-shadow(-1.5px 0 0 rgba(0, 240, 255, 0.78));
 }
 
-/* Status glitch aktif (dipicu scheduler JS pada momen-momen presisi) */
-.app-splash.is-glitching .splash-rgb-cyan {
-  opacity: 0.72;
-  transform: translate(var(--g-cx, -8px), var(--g-cy, -1px));
+/* Glitch ritmis otomatis selama fase full (mirip teks beranda) */
+.app-splash[data-phase="full"] .splash-t-cyan {
+  animation: splashTextRgbCyan 1.75s steps(1, end) infinite;
 }
 
-.app-splash.is-glitching .splash-rgb-magenta {
-  opacity: 0.68;
-  transform: translate(var(--g-mx, 8px), var(--g-my, 1px));
+.app-splash[data-phase="full"] .splash-t-magenta {
+  animation: splashTextRgbMagenta 1.75s steps(1, end) infinite;
 }
 
-.app-splash.is-glitching .splash-slice-1 {
-  opacity: 0.85;
-  transform: translateX(var(--g-s1, 14px));
+/* Burst glitch tajam yang dipicu JS */
+.app-splash.is-text-glitch .splash-t-cyan {
+  opacity: 0.78;
+  clip-path: inset(var(--tg-ct, 14%) 0% var(--tg-cb, 32%) 36.8%);
+  transform: translate3d(var(--tg-cx, -6px), 0, 0) skewX(var(--tg-skew, -4deg));
 }
 
-.app-splash.is-glitching .splash-slice-2 {
-  opacity: 0.8;
-  transform: translateX(var(--g-s2, -16px));
+.app-splash.is-text-glitch .splash-t-magenta {
+  opacity: 0.74;
+  clip-path: inset(var(--tg-mt, 40%) 0% var(--tg-mb, 16%) 36.8%);
+  transform: translate3d(var(--tg-mx, 6px), 0, 0) skewX(var(--tg-skew, 4deg));
 }
 
-.app-splash.is-glitching .splash-slice-3 {
-  opacity: 0.72;
-  transform: translateX(var(--g-s3, 10px));
+.app-splash.is-text-glitch .splash-t-slice.s1 {
+  opacity: 0.92;
+  transform: translate3d(var(--tg-s1, 9px), 0, 0);
 }
 
-.app-splash.is-glitching .splash-stage {
-  transform: translate3d(var(--g-jx, 0px), var(--g-jy, 0px), 0);
+.app-splash.is-text-glitch .splash-t-slice.s2 {
+  opacity: 0.90;
+  transform: translate3d(var(--tg-s2, -10px), 0, 0);
 }
 
-/* Garis interferensi data cyberpunk tipis */
-.splash-glitch-bar {
+.app-splash.is-text-glitch .splash-t-slice.s3 {
+  opacity: 0.88;
+  transform: translate3d(var(--tg-s3, 7px), 0, 0);
+}
+
+/* 6. Kilauan cahaya silver metalik keemasan (berjalan kiri -> kanan) */
+.splash-sheen-glow {
   position: absolute;
-  left: -8%;
-  right: -8%;
-  height: 2px;
+  inset: -14% -4%;
+  z-index: 7;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 20px;
+  mix-blend-mode: screen;
+  opacity: 0.42;
+  filter: blur(18px);
+  transform: translateZ(0);
+}
+
+.splash-sheen {
+  position: absolute;
+  inset: 0;
   z-index: 8;
   pointer-events: none;
+  overflow: hidden;
+  mix-blend-mode: screen;
+  transform: translateZ(0);
+  -webkit-mask-image: var(--splash-logo-url);
+  mask-image: var(--splash-logo-url);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+.splash-sheen-beam {
+  position: absolute;
+  top: -28%;
+  left: 0;
+  width: 44%;
+  height: 156%;
   opacity: 0;
   background: linear-gradient(
-    90deg,
+    102deg,
     transparent 0%,
-    var(--gfx-cyber-cyan) 28%,
-    #FFFFFF 52%,
-    var(--gfx-cyber-magenta) 74%,
+    rgba(184, 189, 199, 0.14) 20%,
+    rgba(213, 217, 224, 0.82) 38%,
+    rgba(255, 255, 255, 0.98) 50%,
+    rgba(230, 201, 140, 0.92) 62%,
+    rgba(212, 175, 106, 0.44) 78%,
     transparent 100%
   );
-  box-shadow: 0 0 10px rgba(0, 240, 255, 0.8);
+  transform: translate3d(-135%, 0, 0) skewX(-22deg);
+  will-change: transform, opacity;
 }
 
-.splash-glitch-bar.b1 { top: 34%; }
-.splash-glitch-bar.b2 { top: 69%; height: 1.5px; }
-
-.app-splash.is-glitching .splash-glitch-bar.b1 {
-  opacity: 0.85;
-  transform: translateY(var(--g-bar1, 0px)) scaleX(1.06);
+.splash-sheen-glow .splash-sheen-beam {
+  width: 36%;
+  background: linear-gradient(
+    102deg,
+    transparent 0%,
+    rgba(213, 217, 224, 0.36) 36%,
+    rgba(255, 250, 232, 0.56) 50%,
+    rgba(230, 201, 140, 0.46) 64%,
+    transparent 100%
+  );
 }
 
-.app-splash.is-glitching .splash-glitch-bar.b2 {
-  opacity: 0.7;
-  transform: translateY(var(--g-bar2, 0px)) scaleX(0.92);
+/* Sapuan cahaya silver–emas berjalan halus dari kiri ke kanan saat logo utuh */
+.app-splash[data-phase="full"] .splash-sheen-beam {
+  animation: splashSilverGoldSweep 1.32s cubic-bezier(0.22, 1, 0.36, 1) 0s 2;
 }
 
-/* Glitch-out saat splash ditutup */
+/* Transisi keluar cepat */
 .app-splash.is-exiting {
   opacity: 0;
   pointer-events: none;
@@ -445,22 +449,22 @@
 
 @keyframes splashTraceFadeOut {
   0% { opacity: 1; filter: brightness(1.3); }
-  40% { opacity: 1; filter: brightness(2.2); }
+  40% { opacity: 1; filter: brightness(2.1); }
   100% { opacity: 0; filter: brightness(1); }
 }
 
 @keyframes splashEmblemFill {
   0% {
     opacity: 0;
-    filter: brightness(2.6) contrast(1.35) drop-shadow(0 0 24px rgba(0, 240, 255, 0.9));
+    filter: brightness(2.4) contrast(1.30) drop-shadow(0 0 22px rgba(230, 201, 140, 0.85));
   }
   45% {
     opacity: 1;
-    filter: brightness(1.45) contrast(1.12) drop-shadow(-3px 0 14px rgba(0, 240, 255, 0.7)) drop-shadow(3px 0 14px rgba(255, 0, 127, 0.5));
+    filter: brightness(1.38) contrast(1.12) drop-shadow(-2px 0 12px rgba(0, 240, 255, 0.55)) drop-shadow(2px 0 14px rgba(230, 201, 140, 0.58));
   }
   100% {
     opacity: 1;
-    filter: contrast(1.06) brightness(1.05) drop-shadow(-2px 0 8px rgba(0, 240, 255, 0.34)) drop-shadow(2px 0 9px rgba(255, 0, 127, 0.24));
+    filter: contrast(1.06) brightness(1.04) drop-shadow(-1.5px 0 6px rgba(0, 240, 255, 0.24)) drop-shadow(1.5px 0 8px rgba(230, 201, 140, 0.22));
   }
 }
 
@@ -472,7 +476,7 @@
 @keyframes splashBeamFlash {
   0% { opacity: 0; transform: translateX(-50%) scaleY(0); }
   28% { opacity: 1; transform: translateX(-50%) scaleY(1.04); }
-  62% { opacity: 0.92; transform: translateX(-50%) scaleY(1); }
+  65% { opacity: 0.90; transform: translateX(-50%) scaleY(1); }
   100% { opacity: 0; transform: translateX(-50%) scaleY(0.96); }
 }
 
@@ -487,9 +491,7 @@
     clip-path: inset(0 63% 0 36.8%);
     transform: translateX(-9%);
   }
-  18% {
-    opacity: 1;
-  }
+  18% { opacity: 1; }
   100% {
     opacity: 1;
     clip-path: inset(0 0% 0 36.8%);
@@ -497,56 +499,70 @@
   }
 }
 
-@keyframes splashMetallicSweep {
-  0% { opacity: 0; background-position: 145% 0; }
-  15% { opacity: 0.85; }
-  82% { opacity: 0.72; }
-  100% { opacity: 0; background-position: -45% 0; }
+@keyframes splashSilverGoldSweep {
+  0% {
+    opacity: 0;
+    transform: translate3d(-135%, 0, 0) skewX(-22deg);
+  }
+  14% { opacity: 1; }
+  84% { opacity: 0.95; }
+  100% {
+    opacity: 0;
+    transform: translate3d(260%, 0, 0) skewX(-22deg);
+  }
+}
+
+@keyframes splashTextRgbCyan {
+  0%, 74%, 100% { opacity: 0; transform: translate3d(0, 0, 0); clip-path: inset(0 0 100% 36.8%); }
+  76% { opacity: 0.65; transform: translate3d(-4px, 0, 0) skewX(-4deg); clip-path: inset(12% 0 56% 36.8%); }
+  79% { opacity: 0.55; transform: translate3d(3px, 0, 0); clip-path: inset(48% 0 26% 36.8%); }
+  82% { opacity: 0.60; transform: translate3d(-3px, 0, 0) skewX(3deg); clip-path: inset(76% 0 4% 36.8%); }
+  85% { opacity: 0; transform: translate3d(0, 0, 0); clip-path: inset(0 0 100% 36.8%); }
+}
+
+@keyframes splashTextRgbMagenta {
+  0%, 74%, 100% { opacity: 0; transform: translate3d(0, 0, 0); clip-path: inset(0 0 100% 36.8%); }
+  76% { opacity: 0.62; transform: translate3d(4px, 0, 0) skewX(4deg); clip-path: inset(44% 0 28% 36.8%); }
+  79% { opacity: 0.52; transform: translate3d(-3px, 0, 0); clip-path: inset(14% 0 60% 36.8%); }
+  82% { opacity: 0.56; transform: translate3d(3px, 0, 0) skewX(-3deg); clip-path: inset(74% 0 6% 36.8%); }
+  85% { opacity: 0; transform: translate3d(0, 0, 0); clip-path: inset(0 0 100% 36.8%); }
 }
 
 @keyframes splashAuraSeq {
   0% { opacity: 0; transform: scale(0.75); }
-  28% { opacity: 0.65; transform: scale(1.04); }
-  45% { opacity: 0.9; transform: scale(1.12); }
+  28% { opacity: 0.62; transform: scale(1.04); }
+  45% { opacity: 0.85; transform: scale(1.10); }
   65% {
-    opacity: 0.75;
+    opacity: 0.72;
     transform: scale(1.02);
     background:
-      radial-gradient(ellipse 36% 72% at 22% 50%, rgba(0, 240, 255, 0.22) 0%, transparent 72%),
-      radial-gradient(ellipse 50% 68% at 68% 50%, rgba(255, 0, 127, 0.16) 0%, rgba(139, 92, 246, 0.11) 50%, transparent 76%);
+      radial-gradient(ellipse 36% 70% at 20% 50%, rgba(0, 240, 255, 0.16) 0%, transparent 72%),
+      radial-gradient(ellipse 52% 66% at 68% 50%, rgba(230, 201, 140, 0.18) 0%, rgba(255, 0, 127, 0.08) 54%, transparent 76%);
   }
   100% {
-    opacity: 0.68;
+    opacity: 0.60;
     transform: scale(1);
     background:
-      radial-gradient(ellipse 36% 72% at 22% 50%, rgba(0, 240, 255, 0.20) 0%, transparent 72%),
-      radial-gradient(ellipse 50% 68% at 68% 50%, rgba(255, 0, 127, 0.14) 0%, rgba(139, 92, 246, 0.10) 50%, transparent 76%);
+      radial-gradient(ellipse 36% 70% at 20% 50%, rgba(0, 240, 255, 0.14) 0%, transparent 72%),
+      radial-gradient(ellipse 52% 66% at 68% 50%, rgba(230, 201, 140, 0.15) 0%, rgba(255, 0, 127, 0.07) 54%, transparent 76%);
   }
-}
-
-@keyframes splashScanSweep {
-  0% { transform: translateY(0%); opacity: 0; }
-  12% { opacity: 0.9; }
-  88% { opacity: 0.7; }
-  100% { transform: translateY(680%); opacity: 0; }
 }
 
 @keyframes splashExitGlitch {
   0% { transform: translateX(0) scale(1); opacity: 1; }
-  35% { transform: translateX(-10px) scale(1.02, 0.96); opacity: 0.85; }
-  70% { transform: translateX(12px) scale(1.05, 0.90); opacity: 0.45; }
-  100% { transform: translateX(0) scale(1.06, 0.82); opacity: 0; }
+  35% { transform: translateX(-8px) scale(1.02, 0.96); opacity: 0.82; }
+  70% { transform: translateX(10px) scale(1.04, 0.90); opacity: 0.42; }
+  100% { transform: translateX(0) scale(1.05, 0.84); opacity: 0; }
 }
 
 /* Hormati pengaturan Reduce Motion di HP */
 @media (prefers-reduced-motion: reduce) {
-  .app-splash::before,
-  .app-splash::after,
   .splash-trace-svg,
   .splash-divider-beam,
+  .splash-emblem-rgb,
+  .splash-text-glitch,
   .splash-sheen,
-  .splash-glitch-host,
-  .splash-glitch-bar {
+  .splash-sheen-glow {
     display: none !important;
   }
 
