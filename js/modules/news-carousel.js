@@ -6,6 +6,29 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
   const CAROUSEL_ID = "gfxc-news-swiper-root";
   const TICKER_ID = "gfxc-bloomberg-fixed-bar";
   const CACHE_KEY = "gfxc_news_all_nvidia_cache_v26";
+  function gfxcInferDirection(verdict, bias) {
+    const pick = (s) => {
+      const t = String(s || "").toUpperCase();
+      if (/\b(BULLISH|BULL|NAIK|MENGUAT|BUY|POSITIF|POSITIVE|UPSIDE|UPTREND)\b/.test(t)) return "BULLISH";
+      if (/\b(BEARISH|BEAR|TURUN|MELEMAH|SELL|NEGATIF|NEGATIVE|DOWNSIDE|DOWNTREND)\b/.test(t)) return "BEARISH";
+      return "";
+    };
+    return pick(verdict) || pick(bias) || "NEUTRAL";
+  }
+
+  function gfxcApplyConsensusToMaster(snap) {
+    const cons = snap && (snap.consensus || (snap.slides && snap.slides.nemotron_5_consensus));
+    if (!state.masterSlide || !cons || !cons.gold || !cons.usd) return false;
+    const label = cons.slot_label || snap.slot_label || "";
+    state.masterSlide.status = label ? `Auto 2 Jam (${label})` : "Auto 2 Jam";
+    state.masterSlide.usdVerdict = cons.usd.verdict || cons.usd.bias || "NETRAL";
+    state.masterSlide.usdDirection = gfxcInferDirection(cons.usd.verdict, cons.usd.bias);
+    state.masterSlide.usdReason = cons.usd.explanation || cons.usd.bias || state.masterSlide.usdReason;
+    state.masterSlide.goldVerdict = cons.gold.verdict || cons.gold.bias || "NETRAL";
+    state.masterSlide.goldDirection = gfxcInferDirection(cons.gold.verdict, cons.gold.bias);
+    state.masterSlide.goldReason = cons.gold.explanation || cons.gold.bias || state.masterSlide.goldReason;
+    return true;
+  }
   function gfxcParseWibTimestamp(raw) {
     if (typeof raw === "number" && Number.isFinite(raw)) return raw;
     if (!raw || typeof raw !== "string") return 0;
@@ -1787,7 +1810,9 @@ function buildBloombergTickerInnerHtml() {
         state.aiSlides = snap.aiSlides;
         if (snap.masterSlide) Object.assign(state.masterSlide, snap.masterSlide);
       } else if (hasNemotronFamily && state.masterSlide) {
-        state.masterSlide.status = snap.slot_label ? `Auto 2 Jam (${snap.slot_label})` : "Auto 2 Jam";
+        if (!gfxcApplyConsensusToMaster(snap)) {
+          state.masterSlide.status = snap.slot_label ? `Auto 2 Jam (${snap.slot_label})` : "Auto 2 Jam";
+        }
       }
 
       if (isSnapshotUsable) {
@@ -2597,6 +2622,16 @@ if (window.GenZNewsModule && window.GenZNewsModule.ready) { window.GenZNewsCarou
     // Isi Slide #5 (All-NVIDIA) dengan Arah Emas & Arah USD Real-Time Hari Ini
     const consensusSlide = slideNodes[4] || slideNodes[slideNodes.length - 1];
     const cons = payload.consensus || payload.slides.nemotron_5_consensus;
+    if (cons && cons.gold && cons.usd && state.masterSlide) {
+      const _masterPending = /MENYUSUN/i.test(`${state.masterSlide.usdVerdict || ""} ${state.masterSlide.goldVerdict || ""} ${state.masterSlide.usdReason || ""} ${state.masterSlide.goldReason || ""}`);
+      if (_masterPending || (snapTs > 0 && Number(state.lastUpdatedTs || 0) !== snapTs)) {
+        if (gfxcApplyConsensusToMaster(payload)) {
+          if (snapTs > 0) state.lastUpdatedTs = snapTs;
+          try { if (typeof saveCache === "function") saveCache(); } catch (_) {}
+          try { if (typeof renderCarouselContent === "function") renderCarouselContent(); } catch (_) {}
+        }
+      }
+    }
     if (consensusSlide && cons && cons.gold && cons.usd) {
       let cHost = consensusSlide.querySelector("[data-gfxc-realtime-consensus='1']");
       if (!cHost) {
