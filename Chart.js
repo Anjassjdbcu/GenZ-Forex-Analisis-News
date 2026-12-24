@@ -2158,6 +2158,18 @@ function updateGlobalScannerStatus(isLive, symbol, timeframe, categoryId = "") {
   const activeSlide = document.querySelector(".gfxc-chart-slide.is-active");
   const resolvedCat = categoryId || (activeSlide ? (activeSlide.getAttribute("data-category") || "") : "");
   const marketClosed = isMarketClosedForCategory(resolvedCat, symbol);
+  try {
+    const _psPayload = {
+      status: marketClosed ? "closed" : (isLive ? "live" : "offline"),
+      symbol: symbol || "",
+      timeframe: timeframe || "",
+      categoryId: resolvedCat || "",
+      source: "chart",
+      ts: Date.now()
+    };
+    window.__GFXC_FEED_STATUS__ = _psPayload;
+    window.dispatchEvent(new CustomEvent("gfxc:pepperstone-status", { detail: _psPayload }));
+  } catch (_) {}
   const pills = document.querySelectorAll(".gfxc-scanner-pill");
   pills.forEach((pill) => {
     if (marketClosed) {
@@ -2902,6 +2914,20 @@ function updateGlobalScannerStatus(isLive, symbol, timeframe, categoryId = "") {
         overlayMsgEl.textContent = err instanceof Error ? err.message : "Gagal memuat data Pepperstone.";
         retryBtnEl.style.display = "inline-block";
         overlayEl.classList.remove("is-hidden");
+        try {
+          if (!slotEl.closest || slotEl.closest(".gfxc-chart-slide.is-active")) {
+            const _errPayload = {
+              status: "offline",
+              symbol: currentSym || "",
+              timeframe: currentTf || "",
+              categoryId: slotCatId || "",
+              source: "chart",
+              ts: Date.now()
+            };
+            window.__GFXC_FEED_STATUS__ = _errPayload;
+            window.dispatchEvent(new CustomEvent("gfxc:pepperstone-status", { detail: _errPayload }));
+          }
+        } catch (_) {}
       }
     }
 
@@ -3268,6 +3294,59 @@ function updateGlobalScannerStatus(isLive, symbol, timeframe, categoryId = "") {
 
   function bootPepperstoneCharts() {
     mountAllReceptacles();
+
+    window.__GFXC_IS_PAIR_CLOSED__ = (sym) => {
+      try {
+        return isMarketClosedForCategory("", sym);
+      } catch (_) {
+        return false;
+      }
+    };
+
+    (function probePepperstoneForBeranda() {
+      const emitProbe = (st) => {
+        try {
+          const prev = window.__GFXC_FEED_STATUS__;
+          if (prev && prev.source === "chart" && (Date.now() - Number(prev.ts || 0)) < 15000) return;
+          const payload = {
+            status: st,
+            symbol: "BTC/USD",
+            timeframe: "H1",
+            categoryId: "crypto",
+            source: "probe",
+            ts: Date.now()
+          };
+          window.__GFXC_FEED_STATUS__ = payload;
+          window.dispatchEvent(new CustomEvent("gfxc:pepperstone-status", { detail: payload }));
+        } catch (_) {}
+      };
+
+      const runProbe = () => {
+        if (document.hidden) return;
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          emitProbe("offline");
+          return;
+        }
+        fetchPepperstoneCandles("BTC/USD", "H1", 200, false)
+          .then((res) => {
+            const ok = Array.isArray(res)
+              ? res.length > 0
+              : Boolean(res && !res.error && (Array.isArray(res.candles) ? res.candles.length > 0 : true));
+            emitProbe(ok ? "live" : "offline");
+          })
+          .catch(() => emitProbe("offline"));
+      };
+
+      runProbe();
+      window.addEventListener("online", runProbe);
+      window.addEventListener("offline", () => emitProbe("offline"));
+      setInterval(() => {
+        if (document.hidden) return;
+        const vc = document.getElementById("view-chart");
+        const chartHidden = !vc || vc.classList.contains("hidden") || vc.hidden;
+        if (chartHidden) runProbe();
+      }, 90000);
+    })();
 
     const bodyObserver = new MutationObserver(() => {
       const unmounted = document.querySelector(".gfxc-chart-receptacle:not(.gfxc-ps-mounted)");

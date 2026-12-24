@@ -18,14 +18,79 @@
     lossCount: 0,
     netPips: 0,
     activeSignal: null,
-    isMutatingDom: false
+    isMutatingDom: false,
+    feedStatus: "checking",
+    feedLastTs: 0
   };
+
+  function getEffectiveFeedStatus() {
+    const st = terminalState.feedStatus || "checking";
+    if ((st === "live" || st === "closed") && typeof window.__GFXC_IS_PAIR_CLOSED__ === "function") {
+      try {
+        return window.__GFXC_IS_PAIR_CLOSED__(terminalState.activePair) ? "closed" : "live";
+      } catch (_) {}
+    }
+    return st;
+  }
+
+  function getFeedUiMeta() {
+    const st = getEffectiveFeedStatus();
+    if (st === "live") {
+      return {
+        subLabel: "Pepperstone Live",
+        badgeText: "PEPPERSTONE • LIVE",
+        badgeClass: "gf-snr-status is-live"
+      };
+    }
+    if (st === "closed") {
+      return {
+        subLabel: "Pasar Pepperstone Tutup",
+        badgeText: "PEPPERSTONE • TUTUP",
+        badgeClass: "gf-snr-status is-closed"
+      };
+    }
+    if (st === "offline") {
+      return {
+        subLabel: "Pepperstone Offline",
+        badgeText: "Pepperstone Offline",
+        badgeClass: "gf-snr-status is-offline"
+      };
+    }
+    return {
+      subLabel: "Memeriksa Feed Pepperstone",
+      badgeText: "Menghubungkan Pepperstone...",
+      badgeClass: "gf-snr-status"
+    };
+  }
+
+  function setTextIfChanged(el, text) {
+    if (el && el.textContent !== text) el.textContent = text;
+  }
+
+  function setClassIfChanged(el, cls) {
+    if (el && el.className !== cls) el.className = cls;
+  }
+
+  function applyFeedStatus(payload) {
+    if (!payload || !payload.status) return;
+    const raw = String(payload.status).toLowerCase();
+    const nextStatus = (raw === "live" || raw === "closed" || raw === "offline" || raw === "checking") ? raw : "checking";
+    const nextTs = Number(payload.ts) || Date.now();
+    if (terminalState.feedStatus === nextStatus && nextTs <= terminalState.feedLastTs) return;
+    const changed = terminalState.feedStatus !== nextStatus;
+    terminalState.feedStatus = nextStatus;
+    terminalState.feedLastTs = nextTs;
+    if (changed) {
+      resolveUserProfile();
+      refreshKpiAndSnrDisplay();
+    }
+  }
 
   const HERO_TEMPLATE = `<div class="gf-card gf-hero-card gf-beranda-slot" id="gfBerandaHeroCard">
   <div class="gf-hero-top">
     <div class="gf-hero-id-wrap">
       <h2 class="gf-hero-title" id="gfHeroTitle">DEVELOPER &bull; ELITE PRO TERMINAL</h2>
-      <p class="gf-hero-sub" id="gfHeroSub">ID: GZ-48CD6 &bull; Active: VIP Access &bull; Menunggu Feed Pepperstone</p>
+      <p class="gf-hero-sub" id="gfHeroSub">ID: GZ-48CD6 &bull; Active: VIP Access &bull; Memeriksa Feed Pepperstone</p>
     </div>
     <span class="gf-badge-vip" id="gfHeroBadge">Developer</span>
   </div>
@@ -53,7 +118,7 @@
   <div class="gf-snr-strip" id="gfLiveSnrBox">
     <div class="gf-snr-head">
       <span id="gfSnrPairLabel">SETUP AI CHART &bull; BTC/USD</span>
-      <span class="gf-snr-status" id="gfSnrStatus">Pepperstone Belum Terhubung</span>
+      <span class="gf-snr-status" id="gfSnrStatus">Menghubungkan Pepperstone...</span>
     </div>
     <div class="gf-snr-levels gf-num">
       <div><span>SL</span><strong class="gf-neg" id="gfValSl">--</strong></div>
@@ -281,19 +346,22 @@
     const pairEl = document.getElementById("gfSnrPairLabel");
 
     if (sig) {
-      if (pairEl) pairEl.textContent = "LIVE SINYAL • " + sig.pair + " (" + sig.direction + ")";
-      if (statusEl) statusEl.textContent = "Aktif Jam Ini (1 S1 / 1 R1)";
-      if (slEl) slEl.textContent = Number(sig.sl).toFixed(preset.decimals);
-      if (tpEl) tpEl.textContent = Number(sig.tp).toFixed(preset.decimals);
-      if (s1El) s1El.textContent = Number(sig.support1).toFixed(preset.decimals);
-      if (r1El) r1El.textContent = Number(sig.resistance1).toFixed(preset.decimals);
+      setTextIfChanged(pairEl, "LIVE SINYAL • " + sig.pair + " (" + sig.direction + ")");
+      setClassIfChanged(statusEl, "gf-snr-status is-live");
+      setTextIfChanged(statusEl, "Aktif Jam Ini (1 S1 / 1 R1)");
+      setTextIfChanged(slEl, Number(sig.sl).toFixed(preset.decimals));
+      setTextIfChanged(tpEl, Number(sig.tp).toFixed(preset.decimals));
+      setTextIfChanged(s1El, Number(sig.support1).toFixed(preset.decimals));
+      setTextIfChanged(r1El, Number(sig.resistance1).toFixed(preset.decimals));
     } else {
-      if (pairEl) pairEl.textContent = "SETUP AI CHART • " + terminalState.activePair;
-      if (statusEl) statusEl.textContent = "Pepperstone Belum Terhubung";
-      if (slEl) slEl.textContent = "--";
-      if (tpEl) tpEl.textContent = "--";
-      if (s1El) s1El.textContent = "--";
-      if (r1El) r1El.textContent = "--";
+      const feedMeta = getFeedUiMeta();
+      setTextIfChanged(pairEl, "SETUP AI CHART • " + terminalState.activePair);
+      setClassIfChanged(statusEl, feedMeta.badgeClass);
+      setTextIfChanged(statusEl, feedMeta.badgeText);
+      setTextIfChanged(slEl, "--");
+      setTextIfChanged(tpEl, "--");
+      setTextIfChanged(s1El, "--");
+      setTextIfChanged(r1El, "--");
     }
   }
 
@@ -363,36 +431,37 @@
       const displayName = (rawName || (isDev ? "Developer" : "Trader")).toUpperCase();
       const shortId = userId ? "GZ-" + userId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 5).toUpperCase() : "GZ-48CD6";
 
+      const feedSubLabel = getFeedUiMeta().subLabel;
       let tierBadge = "FREE ACCESS";
-      let accessText = "Active: Free Access • Menunggu Feed Pepperstone";
+      let accessText = "Active: Free Access • " + feedSubLabel;
 
       const planExpMs = cached.plan_expires_at ? Date.parse(String(cached.plan_expires_at)) : NaN;
       const isPlanExpired = !isDev && Number.isFinite(planExpMs) && planExpMs <= Date.now();
 
       if (isDev) {
         tierBadge = "DEVELOPER VIP";
-        accessText = "Active: VIP Access • Menunggu Feed Pepperstone";
+        accessText = "Active: VIP Access • " + feedSubLabel;
       } else if (isPlanExpired) {
         tierBadge = "EXPIRED";
         accessText = "Paket Berakhir • Perpanjang Akses";
       } else if (/vip|ultimate|elite/i.test(rawPlan) || cached.is_vip) {
         tierBadge = "VIP ACCESS";
-        accessText = "Active: VIP Access • Menunggu Feed Pepperstone";
+        accessText = "Active: VIP Access • " + feedSubLabel;
       } else if (/pro|premium/i.test(rawPlan) || cached.is_pro) {
         tierBadge = "PRO ACCESS";
-        accessText = "Active: Pro Access • Menunggu Feed Pepperstone";
+        accessText = "Active: Pro Access • " + feedSubLabel;
       } else if (/basic|starter/i.test(rawPlan)) {
         tierBadge = "BASIC ACCESS";
-        accessText = "Active: Basic Access • Menunggu Feed Pepperstone";
+        accessText = "Active: Basic Access • " + feedSubLabel;
       }
 
       const titleEl = document.getElementById("gfHeroTitle");
       const subEl = document.getElementById("gfHeroSub");
       const badgeEl = document.getElementById("gfHeroBadge");
 
-      if (titleEl && (rawName || isDev)) titleEl.textContent = displayName + " • ELITE PRO TERMINAL";
-      if (subEl) subEl.textContent = "ID: " + shortId + " • " + accessText;
-      if (badgeEl) badgeEl.textContent = tierBadge;
+      if (titleEl && (rawName || isDev)) setTextIfChanged(titleEl, displayName + " • ELITE PRO TERMINAL");
+      setTextIfChanged(subEl, "ID: " + shortId + " • " + accessText);
+      setTextIfChanged(badgeEl, tierBadge);
     } catch (_) {}
   }
 
@@ -436,6 +505,7 @@
       if (picked) {
         try { localStorage.setItem("genz_active_pair", picked); } catch (_) {}
         setActivePairDisplay(picked);
+        resolveUserProfile();
         refreshKpiAndSnrDisplay();
       }
     };
@@ -445,6 +515,14 @@
     if (chartView) {
       chartView.addEventListener("click", handlePairSelection);
       chartView.addEventListener("change", handlePairSelection);
+    }
+
+    window.addEventListener("gfxc:pepperstone-status", (ev) => applyFeedStatus(ev.detail));
+    window.addEventListener("offline", () => applyFeedStatus({ status: "offline", ts: Date.now() }));
+    if (window.__GFXC_FEED_STATUS__) {
+      applyFeedStatus(window.__GFXC_FEED_STATUS__);
+    } else if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      applyFeedStatus({ status: "offline", ts: Date.now() });
     }
 
     setInterval(() => { if (!document.hidden) updateMarketOrbitSession(); }, 60000);

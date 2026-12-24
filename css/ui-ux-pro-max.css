@@ -202,6 +202,24 @@
   white-space: nowrap;
 }
 
+.gf-snr-status.is-live {
+  color: #00c853;
+  background: rgba(0, 200, 83, 0.14);
+  border: 1px solid rgba(0, 200, 83, 0.45);
+}
+
+.gf-snr-status.is-closed {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.14);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+}
+
+.gf-snr-status.is-offline {
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+}
+
 .gf-snr-levels {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
