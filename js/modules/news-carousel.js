@@ -855,10 +855,6 @@ const ALL_12_FEED_LABELS = [
   function restoreCache() {
     try {
       if (!getActiveUserAccessToken()) {
-        try {
-          localStorage.removeItem(CACHE_KEY);
-          localStorage.removeItem("gfxc_last_auto2h_slot");
-        } catch (_) {}
         return false;
       }
       ["gfxc_news_all_nvidia_cache_v21", "gfxc_news_all_nvidia_cache_v22", "gfxc_news_all_nvidia_cache_v23", "gfxc_news_all_nvidia_cache_v24", "gfxc_news_all_nvidia_cache_v25"].forEach((k) => {
@@ -1731,7 +1727,10 @@ function buildBloombergTickerInnerHtml() {
       if (!res.ok) return { gotNews: false, hasFullAi: false };
       const snap = await res.json();
       if (!snap || !snap.generatedAtTs) return { gotNews: false, hasFullAi: false };
-      if (Date.now() - snap.generatedAtTs >= activeIntervalMs) return { gotNews: false, hasFullAi: false };
+      const snapAgeMs = Date.now() - Number(snap.generatedAtTs || 0);
+      const snapGraceMs = 25 * 60 * 1000;
+      if (snapAgeMs >= activeIntervalMs + snapGraceMs) return { gotNews: false, hasFullAi: false };
+      const isWithinGrace = snapAgeMs >= activeIntervalMs;
 
       if (Array.isArray(snap.feedSourcesActive)) state.feedSourcesActive = snap.feedSourcesActive;
       if (Array.isArray(snap.rawMacroNews) && snap.rawMacroNews.length) {
@@ -1753,15 +1752,24 @@ function buildBloombergTickerInnerHtml() {
     if (_tierPack && Array.isArray(_tierPack.articles) && _tierPack.articles.length) {
       state.rawMacroNews = _tierPack.articles.slice(0, _pkgSnap.maxArticles);
     }
-    if (hasFullAi) {
+      if (hasFullAi) {
         state.aiSlides = snap.aiSlides;
         if (snap.masterSlide) Object.assign(state.masterSlide, snap.masterSlide);
-        state.lastUpdatedTs = snap.generatedAtTs;
+        state.lastUpdatedTs = Number(snap.generatedAtTs);
+        try {
+          if (typeof gfxcGetWib2hSlotKey === "function") {
+            const _slotNow = gfxcGetWib2hSlotKey();
+            state.slotKey = _slotNow;
+            localStorage.setItem("gfxc_last_auto2h_slot", _slotNow);
+          }
+        } catch (_) {}
       }
 
       return {
         gotNews: state.rawMacroNews.length > 0 || state.rawGlobalNews.length > 0,
         hasFullAi,
+        isWithinGrace,
+        generatedAtTs: Number(snap.generatedAtTs || 0),
       };
     } catch (_) {
       return { gotNews: false, hasFullAi: false };
@@ -1769,29 +1777,53 @@ function buildBloombergTickerInnerHtml() {
   }
 
   async function runScheduledAllNvidiaUpdate(force = false) {
-    if (state.loading) return;
-  const _activePkg = getActiveNewsTier();
-  if (!getActiveUserAccessToken() || _activePkg.locked) {
-    await fetchLiveBloombergTickerQuotes();
-    state.loading = false;
-    renderCarouselContent();
-    return;
-  }
+    const _nowTs = Date.now();
+    if (state.loading) {
+      if (_nowTs - (state._loadingStartedAt || 0) < 90000) return;
+      state.loading = false;
+    }
+    const _activePkg = getActiveNewsTier();
+    if (!getActiveUserAccessToken() || _activePkg.locked) {
+      await fetchLiveBloombergTickerQuotes();
+      state.loading = false;
+      renderCarouselContent();
+      return;
+    }
     const activeIntervalMs = getActiveUpdateIntervalMs();
-    if (
-      !force &&
-      !hasPendingSummaries() &&
-      state.lastUpdatedTs &&
-      Date.now() - state.lastUpdatedTs < activeIntervalMs
-    ) {
+    const _lastTs = Number(state.lastUpdatedTs || 0);
+    const _curSlot = typeof gfxcGetWib2hSlotKey === "function" ? gfxcGetWib2hSlotKey() : "";
+    const _savedSlot = (() => { try { return localStorage.getItem("gfxc_last_auto2h_slot") || ""; } catch (_) { return ""; } })();
+    const _hasFreshTs = Boolean(_lastTs && _nowTs - _lastTs < activeIntervalMs);
+    const _sameSlot = Boolean(_curSlot && _savedSlot && _curSlot === _savedSlot);
+    const _liveCooldownUntil = (() => { try { return Number(localStorage.getItem("gfxc_auto2h_live_retry_after") || 0); } catch (_) { return 0; } })();
+
+    if (!force && _hasFreshTs && (_sameSlot || !hasPendingSummaries())) {
       return;
     }
 
+    const _preSnap = await tryLoadPythonAiSnapshot(activeIntervalMs);
+    if (!force && _preSnap.hasFullAi) {
+      if (!_preSnap.isWithinGrace || !_lastTs || _lastTs !== _preSnap.generatedAtTs) {
+        await fetchLiveBloombergTickerQuotes();
+        updateTickerTrackOnly();
+        saveCache();
+        renderCarouselContent();
+      }
+      state.loading = false;
+      return;
+    }
+
+    if (!force && _liveCooldownUntil > _nowTs && (_lastTs || _preSnap.gotNews)) {
+      return;
+    }
+
+    try { localStorage.setItem("gfxc_auto2h_live_retry_after", String(_nowTs + 15 * 60 * 1000)); } catch (_) {}
+    state._loadingStartedAt = _nowTs;
     state.loading = true;
     renderCarouselContent();
 
     try {
-      const snapStatus = await tryLoadPythonAiSnapshot(activeIntervalMs);
+      const snapStatus = _preSnap;
       if (!force && snapStatus.hasFullAi) {
         await fetchLiveBloombergTickerQuotes();
         updateTickerTrackOnly();
@@ -2339,8 +2371,16 @@ Balas HANYA JSON valid persis seperti struktur ini:
       }
 
       const activeIntervalMs = getActiveUpdateIntervalMs(now);
-      if (!state.loading && (!state.lastUpdatedTs || now - state.lastUpdatedTs >= activeIntervalMs)) {
-        runScheduledAllNvidiaUpdate(true);
+      if (state.loading && now - (state._loadingStartedAt || 0) >= 90000) {
+        state.loading = false;
+        try { renderCarouselContent(); } catch (_) {}
+      }
+      const _curSlot = typeof gfxcGetWib2hSlotKey === "function" ? gfxcGetWib2hSlotKey() : "";
+      const _savedSlot = (() => { try { return localStorage.getItem("gfxc_last_auto2h_slot") || ""; } catch (_) { return ""; } })();
+      const _dueByTime = !state.lastUpdatedTs || now - Number(state.lastUpdatedTs) >= activeIntervalMs;
+      const _dueBySlot = Boolean(_curSlot && _savedSlot && _curSlot !== _savedSlot);
+      if (!state.loading && (_dueByTime || _dueBySlot)) {
+        runScheduledAllNvidiaUpdate(false);
       }
     };
 
@@ -2383,7 +2423,7 @@ Balas HANYA JSON valid persis seperti struktur ini:
 
   window.addEventListener("gf:package-changed", function () {
     try { renderCarouselContent(); } catch (err) { console.warn("[NewsCarousel] render:", err); }
-    try { runScheduledAllNvidiaUpdate(true); } catch (err) { console.warn("[NewsCarousel] update:", err); }
+    try { runScheduledAllNvidiaUpdate(false); } catch (err) { console.warn("[NewsCarousel] update:", err); }
   });
 
   if (document.readyState === "loading") {
@@ -2437,7 +2477,7 @@ if (window.GenZNewsModule && window.GenZNewsModule.ready) { window.GenZNewsCarou
   async function syncRealtimeNemotronSlides() {
     const root = document.getElementById("gfxc-news-swiper-root") || document.getElementById("view-news");
     if (!root) return;
-    const slot = typeof gfxcGetWib2hSlotKey === "function" ? gfxcGetWib2hSlotKey() : String(Math.floor(Date.now() / 7200000));
+    const slot = typeof gfxcGetWib2hSlotKey === "function" ? gfxcGetWib2hSlotKey() : String(Math.floor((Date.now() + 7 * 3600000) / 7200000));
     purgeOldSlotCaches(slot);
 
     if (!getActiveUserAccessToken() || getActiveNewsTier().locked) {
@@ -2450,20 +2490,19 @@ if (window.GenZNewsModule && window.GenZNewsModule.ready) { window.GenZNewsCarou
           }
         });
       });
-      try {
-        localStorage.removeItem(CACHE_KEY);
-        localStorage.removeItem("gfxc_last_auto2h_slot");
-      } catch (_) {}
+      // Jangan hapus CACHE_KEY & gfxc_last_auto2h_slot agar auth async tidak mereset siklus
       return;
     }
 
     let payload = null;
     try {
-      const res = await fetchWithTimeout(`./data/nemotron_family.json?slot=${encodeURIComponent(slot)}&t=${Date.now()}`, { cache: "no-store" }, 6000);
+      const res = await fetchWithTimeout(`./data/nemotron_family.json?slot=${encodeURIComponent(slot)}&t=${Math.floor(Date.now() / 300000)}`, { cache: "no-store" }, 6000);
       if (res.ok) payload = await res.json();
     } catch (_) {}
 
     if (!payload || !payload.slides) return;
+    const snapTs = Number(payload.generatedAtTs || 0);
+    const snapSig = `${snapTs || payload.slot_label || slot}|${(payload.consensus && payload.consensus.updated_at_wib) || ""}`;
 
     const slideNodes = Array.from(root.querySelectorAll(".swiper-slide, [data-nemotron-slide]"));
     if (!slideNodes.length) return;
@@ -2489,6 +2528,8 @@ if (window.GenZNewsModule && window.GenZNewsModule.ready) { window.GenZNewsCarou
         slideEl.appendChild(host);
       }
 
+      if (host.getAttribute("data-gfxc-snap-sig") === snapSig && host.children.length === bucket.items.length) return;
+      host.setAttribute("data-gfxc-snap-sig", snapSig);
       host.innerHTML = bucket.items.map((item) => `
         <article style="padding:12px 14px;border-radius:14px;background:rgba(15,23,42,0.84);border:1px solid rgba(56,189,248,0.22);">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
@@ -2519,34 +2560,38 @@ if (window.GenZNewsModule && window.GenZNewsModule.ready) { window.GenZNewsCarou
         cHost.style.cssText = "display:flex;flex-direction:column;gap:10px;margin-top:10px;";
         consensusSlide.appendChild(cHost);
       }
-      cHost.innerHTML = `
-        <div style="padding:13px 14px;border-radius:14px;background:rgba(15,23,42,0.9);border:1px solid rgba(250,204,21,0.35);">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-            <strong style="font-size:12px;letter-spacing:0.5px;color:#facc15;">ARAH EMAS (XAU/USD) • REAL-TIME HARI INI</strong>
-            <span style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;${badgeColor(cons.gold.verdict)}">${escHtml(cons.gold.verdict)}</span>
+      if (cHost.getAttribute("data-gfxc-snap-sig") !== snapSig || !cHost.children.length) {
+        cHost.setAttribute("data-gfxc-snap-sig", snapSig);
+        cHost.innerHTML = `
+          <div style="padding:13px 14px;border-radius:14px;background:rgba(15,23,42,0.9);border:1px solid rgba(250,204,21,0.35);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+              <strong style="font-size:12px;letter-spacing:0.5px;color:#facc15;">ARAH EMAS (XAU/USD) • REAL-TIME HARI INI</strong>
+              <span style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;${badgeColor(cons.gold.verdict)}">${escHtml(cons.gold.verdict)}</span>
+            </div>
+            <div style="font-size:11px;font-weight:700;color:#e2e8f0;margin-bottom:4px;">Bias: ${escHtml(cons.gold.bias)} • Slot ${escHtml(cons.slot_label || payload.slot_label || "")}${cons.updated_at_wib ? " • Update " + escHtml(cons.updated_at_wib) : ""}</div>
+            <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escHtml(cons.gold.explanation)}</p>
           </div>
-          <div style="font-size:11px;font-weight:700;color:#e2e8f0;margin-bottom:4px;">Bias: ${escHtml(cons.gold.bias)} • Slot ${escHtml(cons.slot_label || "")}</div>
-          <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escHtml(cons.gold.explanation)}</p>
-        </div>
-        <div style="padding:13px 14px;border-radius:14px;background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.35);">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-            <strong style="font-size:12px;letter-spacing:0.5px;color:#38bdf8;">ARAH DOLAR AS (USD / DXY) • REAL-TIME HARI INI</strong>
-            <span style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;${badgeColor(cons.usd.verdict)}">${escHtml(cons.usd.verdict)}</span>
+          <div style="padding:13px 14px;border-radius:14px;background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.35);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+              <strong style="font-size:12px;letter-spacing:0.5px;color:#38bdf8;">ARAH DOLAR AS (USD / DXY) • REAL-TIME HARI INI</strong>
+              <span style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;${badgeColor(cons.usd.verdict)}">${escHtml(cons.usd.verdict)}</span>
+            </div>
+            <div style="font-size:11px;font-weight:700;color:#e2e8f0;margin-bottom:4px;">Bias: ${escHtml(cons.usd.bias)} • Slot ${escHtml(cons.slot_label || payload.slot_label || "")} • Update ${escHtml(cons.updated_at_wib || payload.updated_at_wib || "")}</div>
+            <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escHtml(cons.usd.explanation)}</p>
           </div>
-          <div style="font-size:11px;font-weight:700;color:#e2e8f0;margin-bottom:4px;">Bias: ${escHtml(cons.usd.bias)} • Update ${escHtml(cons.updated_at_wib || "")}</div>
-          <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escHtml(cons.usd.explanation)}</p>
-        </div>
-      `;
+        `;
+      }
     }
 
     try {
       const existingRaw = localStorage.getItem(CACHE_KEY);
       const existing = existingRaw ? JSON.parse(existingRaw) : null;
-      if (!existing || existing.slotKey !== slot) {
+      const effectiveTs = snapTs > 0 ? snapTs : (Number(state.lastUpdatedTs || 0) || Date.now());
+      if (!existing || existing.slotKey !== slot || (snapTs > 0 && Number(existing.lastUpdatedTs || 0) !== snapTs)) {
         localStorage.setItem("gfxc_last_auto2h_slot", slot);
+        state.slotKey = slot;
+        state.lastUpdatedTs = effectiveTs;
         if (typeof saveCache === "function") {
-          state.slotKey = slot;
-          state.lastUpdatedTs = Date.now();
           saveCache();
         }
       }
@@ -2555,7 +2600,7 @@ if (window.GenZNewsModule && window.GenZNewsModule.ready) { window.GenZNewsCarou
 
   window.addEventListener("DOMContentLoaded", () => {
     setTimeout(syncRealtimeNemotronSlides, 450);
-    setInterval(() => { if (!document.hidden) syncRealtimeNemotronSlides(); }, 120000);
+    setInterval(() => { if (!document.hidden) syncRealtimeNemotronSlides(); }, 600000);
   });
   document.addEventListener("click", (e) => {
     if (e.target && e.target.closest("#nav-news, [data-view='news'], .liquid-tab")) {
