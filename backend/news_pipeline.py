@@ -368,6 +368,7 @@ def run_pipeline() -> None:
         "slot_key": slot_key,
         "slot_label": slot_label,
         "updated_at_wib": now_wib_str,
+        "generatedAtTs": int(__import__("time").time() * 1000),
         "count": len(combined),
         "consensus": consensus,
         "articles": combined,

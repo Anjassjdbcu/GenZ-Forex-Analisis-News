@@ -6,6 +6,17 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
   const CAROUSEL_ID = "gfxc-news-swiper-root";
   const TICKER_ID = "gfxc-bloomberg-fixed-bar";
   const CACHE_KEY = "gfxc_news_all_nvidia_cache_v26";
+  function gfxcParseWibTimestamp(raw) {
+    if (typeof raw === "number" && Number.isFinite(raw)) return raw;
+    if (!raw || typeof raw !== "string") return 0;
+    const m = raw.trim().match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})(?::(\d{2}))?/);
+    if (!m) {
+      const f = Date.parse(raw);
+      return Number.isFinite(f) ? f : 0;
+    }
+    const ts = Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6] || "00"}+07:00`);
+    return Number.isFinite(ts) ? ts : 0;
+  }
   function gfxcGetWib2hSlotKey(nowMs = Date.now()) {
     const wib = new Date(nowMs + 7 * 60 * 60 * 1000);
     const y = wib.getUTCFullYear();
@@ -1726,11 +1737,20 @@ function buildBloombergTickerInnerHtml() {
       }, 4500);
       if (!res.ok) return { gotNews: false, hasFullAi: false };
       const snap = await res.json();
-      if (!snap || !snap.generatedAtTs) return { gotNews: false, hasFullAi: false };
-      const snapAgeMs = Date.now() - Number(snap.generatedAtTs || 0);
-      const snapGraceMs = 25 * 60 * 1000;
+      const _snapTs = gfxcParseWibTimestamp(
+        (snap && snap.generatedAtTs) ||
+        (snap && snap.updated_at_wib) ||
+        (snap && snap.consensus && snap.consensus.updated_at_wib) ||
+        ""
+      );
+      if (!snap || !_snapTs) return { gotNews: false, hasFullAi: false };
+      const snapAgeMs = Date.now() - _snapTs;
+      const snapGraceMs = 35 * 60 * 1000;
       if (snapAgeMs >= activeIntervalMs + snapGraceMs) return { gotNews: false, hasFullAi: false };
       const isWithinGrace = snapAgeMs >= activeIntervalMs;
+      if (!Array.isArray(snap.rawMacroNews) && Array.isArray(snap.items) && snap.items.length) {
+        snap.rawMacroNews = snap.items;
+      }
 
       if (Array.isArray(snap.feedSourcesActive)) state.feedSourcesActive = snap.feedSourcesActive;
       if (Array.isArray(snap.rawMacroNews) && snap.rawMacroNews.length) {
@@ -1752,10 +1772,26 @@ function buildBloombergTickerInnerHtml() {
     if (_tierPack && Array.isArray(_tierPack.articles) && _tierPack.articles.length) {
       state.rawMacroNews = _tierPack.articles.slice(0, _pkgSnap.maxArticles);
     }
+      const hasNemotronFamily = Boolean(
+        snap.slides &&
+        snap.slides.nemotron_1_ultra &&
+        Array.isArray(snap.slides.nemotron_1_ultra.items) &&
+        snap.slides.nemotron_1_ultra.items.length > 0 &&
+        snap.consensus &&
+        snap.consensus.gold &&
+        snap.consensus.usd
+      );
+      const isSnapshotUsable = hasFullAi || hasNemotronFamily;
+
       if (hasFullAi) {
         state.aiSlides = snap.aiSlides;
         if (snap.masterSlide) Object.assign(state.masterSlide, snap.masterSlide);
-        state.lastUpdatedTs = Number(snap.generatedAtTs);
+      } else if (hasNemotronFamily && state.masterSlide) {
+        state.masterSlide.status = snap.slot_label ? `Auto 2 Jam (${snap.slot_label})` : "Auto 2 Jam";
+      }
+
+      if (isSnapshotUsable) {
+        state.lastUpdatedTs = _snapTs;
         try {
           if (typeof gfxcGetWib2hSlotKey === "function") {
             const _slotNow = gfxcGetWib2hSlotKey();
@@ -1766,10 +1802,11 @@ function buildBloombergTickerInnerHtml() {
       }
 
       return {
-        gotNews: state.rawMacroNews.length > 0 || state.rawGlobalNews.length > 0,
-        hasFullAi,
+        gotNews: state.rawMacroNews.length > 0 || state.rawGlobalNews.length > 0 || hasNemotronFamily,
+        hasFullAi: isSnapshotUsable,
+        isNemotronFamily: hasNemotronFamily,
         isWithinGrace,
-        generatedAtTs: Number(snap.generatedAtTs || 0),
+        generatedAtTs: _snapTs,
       };
     } catch (_) {
       return { gotNews: false, hasFullAi: false };
@@ -1808,6 +1845,9 @@ function buildBloombergTickerInnerHtml() {
         updateTickerTrackOnly();
         saveCache();
         renderCarouselContent();
+        if (_preSnap.isNemotronFamily && typeof syncRealtimeNemotronSlides === "function") {
+          setTimeout(syncRealtimeNemotronSlides, 0);
+        }
       }
       state.loading = false;
       return;
@@ -2501,7 +2541,12 @@ if (window.GenZNewsModule && window.GenZNewsModule.ready) { window.GenZNewsCarou
     } catch (_) {}
 
     if (!payload || !payload.slides) return;
-    const snapTs = Number(payload.generatedAtTs || 0);
+    const snapTs = gfxcParseWibTimestamp(
+      payload.generatedAtTs ||
+      payload.updated_at_wib ||
+      (payload.consensus && payload.consensus.updated_at_wib) ||
+      ""
+    );
     const snapSig = `${snapTs || payload.slot_label || slot}|${(payload.consensus && payload.consensus.updated_at_wib) || ""}`;
 
     const slideNodes = Array.from(root.querySelectorAll(".swiper-slide, [data-nemotron-slide]"));
