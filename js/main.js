@@ -541,7 +541,12 @@ function __applyGzTopBarState(tabName) {
 }
 // [/GZ-TOPNAV]
 window.switchTab = function(selectedTab, animateCards = true, playSound = true) {
+  const __gzCleanTab = String(selectedTab || "beranda").replace(/^nav-|^view-/, "").toLowerCase();
+  if (document.body) document.body.setAttribute("data-active-tab", __gzCleanTab);
   __applyGzTopBarState(selectedTab);
+  if (window.GenZHub && typeof window.GenZHub.emit === "function") {
+    window.GenZHub.emit("tab:changed", { tab: __gzCleanTab, viewId: "view-" + __gzCleanTab });
+  }
 /* CLEAN_PROFIL_SWITCH */
     if (typeof arguments[0] === "string") {
       const __t = arguments[0];
@@ -596,7 +601,10 @@ window.addEventListener('DOMContentLoaded', () => {
 /* BERANDA_NO_BLANK_AFTER_SPLASH */
 (function() {
   function revealHomeIfIdle() {
-    const activeTab = (document.body && document.body.getAttribute('data-active-tab')) || 'home';
+    if (document.documentElement.classList.contains('gfxc-profil-active') || (document.body && (document.body.classList.contains('gfxc-profil-active') || document.body.classList.contains('gz-no-top-header')))) return;
+    const __gzDockActive = document.querySelector('#liquidDock .liquid-tab.is-active');
+    if (__gzDockActive && __gzDockActive.id && __gzDockActive.id !== 'nav-beranda') return;
+    const activeTab = (document.body && document.body.getAttribute('data-active-tab')) || 'beranda';
     if (activeTab !== 'home' && activeTab !== 'beranda') return;
     const homeSec = document.getElementById('view-home') || document.getElementById('view-beranda');
     if (homeSec && homeSec.classList.contains('hidden')) {
