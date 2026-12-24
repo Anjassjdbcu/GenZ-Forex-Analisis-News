@@ -1567,7 +1567,7 @@ function buildBloombergTickerInnerHtml() {
   }
 
   function getDomainModelCandidates(domainKey, dbModels = []) {
-    const preferred = DOMAIN_NVIDIA_MODELS[domainKey] || DOMAIN_NVIDIA_MODELS.macro;
+    const preferred = DOMAIN_NVIDIA_MODELS[domainKey] || (domainKey === "volatility" ? DOMAIN_NVIDIA_MODELS.fx_crypto : null) || DOMAIN_NVIDIA_MODELS.macro;
     const cached = verifiedSlugCache.get(domainKey);
     const ordered = [
       ...(cached ? [cached] : []),
@@ -1666,10 +1666,10 @@ function buildBloombergTickerInnerHtml() {
 
   function explainSingleNewsFallback(item) {
     const t = `${item.title} ${item.summary}`.toLowerCase();
-    if (/cut|cuts|dovish|drop|fall|slow|cool|soft|unemployment|pemangkasan|melemah/i.test(t)) {
+    if (/\b(?:cut|cuts|dovish|drop|fall|slow|cool|soft|unemployment|pemangkasan|melemah)\b/i.test(t)) {
       return `Berita "${item.title}" (${item.source}) mengindikasikan perlambatan data ekonomi atau peluang pelonggaran kebijakan suku bunga yang cenderung menekan Dolar AS (DXY) dan mendukung kenaikan harga Emas (XAU/USD).`;
     }
-    if (/jump|jumps|hike|hawkish|surge|hot|inflation|rise|war|oil|menguat|melonjak/i.test(t)) {
+    if (/\b(?:jump|jumps|hike|hawkish|surge|hot|inflation|rise|war|oil|menguat|melonjak)\b/i.test(t)) {
       return `Laporan "${item.title}" (${item.source}) mencerminkan tekanan harga/geopolitik yang meningkatkan volatilitas pasar serta mendorong investor mencari aset lindung nilai seperti Emas dan Dolar AS.`;
     }
     return `Berita "${item.title}" dari ${item.source} menjadi perhatian pelaku pasar karena memengaruhi sentimen likuiditas global dan arah pergerakan DXY serta XAU/USD.`;
