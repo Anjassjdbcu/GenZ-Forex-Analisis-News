@@ -1612,7 +1612,7 @@ function buildBloombergTickerInnerHtml() {
               max_tokens: maxTokens,
             }),
           },
-          21000
+          25000
         );
 
         if (!res.ok) {
