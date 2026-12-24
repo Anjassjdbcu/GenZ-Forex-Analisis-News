@@ -56,7 +56,7 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
     return Math.max(2000, 2 * 60 * 60 * 1000 - elapsedMs + 1000);
   }
 
-  const ONE_HOUR_MS = 2 * 60 * 60 * 1000;
+  const ONE_HOUR_MS = 1 * 60 * 60 * 1000;
   const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
   // Aturan baru update otomatis 2 jam sekali berlaku mulai Senin, 7 Desember 2026 pukul 00:00:00 WIB
   const TWO_HOUR_RULE_START_TS = Date.parse("2026-12-07T00:00:00+07:00");
@@ -909,7 +909,7 @@ const ALL_12_FEED_LABELS = [
         state.slotKey = parsed.slotKey || curSlot;
         state.lastUpdatedTs = parsed.lastUpdatedTs;
         if (Array.isArray(parsed.feedSourcesActive)) state.feedSourcesActive = parsed.feedSourcesActive;
-        if (Array.isArray(parsed.liveQuotes) && parsed.liveQuotes.length >= 65) {
+        if (Array.isArray(parsed.liveQuotes) && parsed.liveQuotes.length >= state.liveQuotes.length) {
         state.liveQuotes = parsed.liveQuotes;
       }
         if (Array.isArray(parsed.rawMacroNews) && parsed.rawMacroNews.length) state.rawMacroNews = parsed.rawMacroNews;
@@ -1191,26 +1191,7 @@ function startPepperstoneTickerStreams() {
   if (gfxcPsStreamsStarted) return;
   gfxcPsStreamsStarted = true;
 
-  const priorityPairs = [
-    "XAU/USD",
-    "XAG/USD",
-    "EUR/USD",
-    "GBP/USD",
-    "USD/JPY",
-    "USD/CHF",
-    "AUD/USD",
-    "USD/CAD",
-    "NZD/USD",
-    "EUR/JPY",
-    "GBP/JPY",
-    "BTC/USD",
-    "ETH/USD",
-    "SOL/USD",
-    "XRP/USD",
-    "NAS100",
-    "US30",
-    "US500",
-  ];
+  const priorityPairs = ["XAU/USD", "EUR/USD", "BTC/USD", "SOL"];
 
   priorityPairs.forEach((psSym) => {
     const targetItem = state.liveQuotes.find((q) => resolvePepperstoneSymbol(q).toUpperCase() === psSym.toUpperCase());
@@ -1255,7 +1236,7 @@ function startPepperstoneTickerStreams() {
           }
         }
       } catch (_) {}
-      setTimeout(openSse, 3000);
+      setTimeout(function _sseRetry(){ if (document.hidden) { setTimeout(_sseRetry, 6000); return; } openSse(); }, 8000);
     };
 
     openSse();
@@ -1264,7 +1245,7 @@ function startPepperstoneTickerStreams() {
 
 async function fetchLiveBloombergTickerQuotes() {
   document.querySelectorAll(".gfxc-bb-badge-sub").forEach((el) => {
-    el.textContent = "69-FEED • ACTIVE";
+    el.textContent = "59-FEED • ACTIVE";
   });
 
   startPepperstoneTickerStreams();
@@ -1926,28 +1907,28 @@ function buildBloombergTickerInnerHtml() {
           domain: "macro",
           sys: "Anda adalah jurnalis dan analis makroekonomi GenZ Forex. Ringkas isi berita makro berikut dalam 3 kalimat Bahasa Indonesia yang jelas dan informatif untuk trader.",
           prompt: `Ringkas berita makro AS, arah suku bunga The Fed, DXY, dan Emas (XAU/USD) dari daftar berita berikut:\n\n${allNewsDigest}`,
-          maxTokens: 2400,
+          maxTokens: 1800,
         },
         {
           idx: 1,
           domain: "volatility",
           sys: "Anda adalah analis pasar Forex & Crypto GenZ Forex. Ringkas isi berita valas & kripto berikut dalam 3 kalimat Bahasa Indonesia yang jelas.",
           prompt: `Ringkas berita pergerakan Forex mayor (EUR/USD, GBP/USD, USD/JPY, USD/IDR) dan Crypto (BTC/ETH/SOL) dari daftar berikut:\n\n${allNewsDigest}`,
-          maxTokens: 2200,
+          maxTokens: 1600,
         },
         {
           idx: 2,
           domain: "geopolitics",
           sys: "Anda adalah analis geopolitik & komoditas GenZ Forex. Ringkas berita geopolitik, energi, dan safe-haven Emas dalam 3 kalimat Bahasa Indonesia.",
           prompt: `Ringkas berita geopolitik, harga minyak dunia, dan dampaknya terhadap Emas (XAU/USD) dari daftar berikut:\n\n${allNewsDigest}`,
-          maxTokens: 2200,
+          maxTokens: 1600,
         },
         {
           idx: 3,
           domain: "filter",
           sys: "Anda adalah editor berita utama GenZ Forex. Rangkum 3 poin/kalimat intisari berita paling penting yang terkonfirmasi di lintas media hari ini dalam Bahasa Indonesia (JANGAN menyebut kata Python atau jumlah berita).",
           prompt: `Rangkum intisari berita paling krusial lintas 12 sumber berita berikut:\n\n${allNewsDigest}`,
-          maxTokens: 2200,
+          maxTokens: 1600,
         },
       ];
 
@@ -2039,8 +2020,7 @@ Balas HANYA JSON valid persis seperti struktur ini:
   "unifiedSummary": "Ringkasan berita & penjelasan lengkap dalam 4 poin (• Inti Berita Makro, • Berita Geopolitik & Komoditas, • Pengaruh ke USD, Emas & Forex, • Kesimpulan Praktis Trader)."
 }`;
 
-      const masterRes = await runNvidiaDomainTask(
-        "synthesizer",
+      const masterRes = await runNvidiaDomainTask("master",
         pools,
         "Anda adalah NVIDIA Llama-3.3-Nemotron-Super-49B untuk GenZ Forex. Balas HANYA objek JSON valid tanpa teks tambahan.",
         masterPrompt,
@@ -2430,7 +2410,7 @@ Balas HANYA JSON valid persis seperti struktur ini:
       if (nowTwoHourMode && !wasTwoHourMode) {
         wasTwoHourMode = true;
         if (state.masterSlide.status) {
-          state.masterSlide.status = state.masterSlide.status.replace(/Auto 2 Jam/gi, "Auto 2 Jam");
+          state.masterSlide.status = state.masterSlide.status;
         }
         renderCarouselContent();
       }
@@ -2483,7 +2463,7 @@ Balas HANYA JSON valid persis seperti struktur ini:
       subtree: true,
     });
 
-    setInterval(() => { if (!document.hidden) fetchLiveBloombergTickerQuotes(); }, 3000);
+    setInterval(() => { if (!document.hidden) fetchLiveBloombergTickerQuotes(); }, 15000);
   }
 
   window.addEventListener("gf:package-changed", function () {
@@ -2496,8 +2476,6 @@ Balas HANYA JSON valid persis seperti struktur ini:
   } else {
     init();
   }
-})();
-
 /* Keep News.js v112 as primary owner of #view-news */
 if (window.GenZNewsModule && window.GenZNewsModule.ready) { window.GenZNewsCarousel = window.GenZNewsModule; }
 
@@ -2547,7 +2525,7 @@ if (window.GenZNewsModule && window.GenZNewsModule.ready) { window.GenZNewsCarou
 
     if (!getActiveUserAccessToken() || getActiveNewsTier().locked) {
       root.querySelectorAll("[data-gfxc-realtime-list='1'], [data-gfxc-realtime-consensus='1']").forEach((el) => el.remove());
-      root.querySelectorAll(".swiper-slide, [data-nemotron-slide]").forEach((slideEl) => {
+      root.querySelectorAll(".gfxc-news-slide, .swiper-slide, [data-nemotron-slide]").forEach((slideEl) => {
         Array.from(slideEl.children).forEach((ch) => {
           const txt = (ch.textContent || "").toLowerCase();
           if (txt.includes("swiss national bank") || txt.includes("0.8890 francs") || txt.includes("uk inflation")) {
@@ -2574,7 +2552,7 @@ if (window.GenZNewsModule && window.GenZNewsModule.ready) { window.GenZNewsCarou
     );
     const snapSig = `${snapTs || payload.slot_label || slot}|${(payload.consensus && payload.consensus.updated_at_wib) || ""}`;
 
-    const slideNodes = Array.from(root.querySelectorAll(".swiper-slide, [data-nemotron-slide]"));
+    const slideNodes = Array.from(root.querySelectorAll(".gfxc-news-slide, .swiper-slide, [data-nemotron-slide]"));
     if (!slideNodes.length) return;
 
     // Isi Slide #1 - #4 masing-masing dengan berita khusus repo-nya (anti duplikasi)
@@ -2688,4 +2666,4 @@ if (window.GenZNewsModule && window.GenZNewsModule.ready) { window.GenZNewsCarou
     }
   }, true);
 })();
-
+})();
