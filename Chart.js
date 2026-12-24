@@ -603,10 +603,18 @@
     const viewEl = document.getElementById("view-chart");
     const navChart = document.getElementById("nav-chart");
     const isViewVisible = Boolean(viewEl && !viewEl.classList.contains("hidden") && viewEl.offsetParent !== null);
-    const isNavActive = navChart ? navChart.classList.contains("active") : true;
+    const isNavActive = navChart ? (navChart.classList.contains("is-active") || navChart.classList.contains("active")) : true;
     const isChartActive = Boolean(isViewVisible && isNavActive && chartPanel && chartPanel.offsetParent !== null && root);
     if (!isChartActive) {
       scannerBar.style.setProperty("display", "none", "important");
+      if (root && root.parentElement) {
+        let p = root.parentElement;
+        while (p && p !== document.body) {
+          p.style.removeProperty("padding-top");
+          p.style.removeProperty("margin-top");
+          p = p.parentElement;
+        }
+      }
       return;
     }
     const _topHdr = document.querySelector('.app-header, [data-gz-full-topbar="1"]');
@@ -1590,7 +1598,7 @@
       
 
 /* === MT5 1-SLIDE-1-CONTAINER FULL-HEIGHT & NO-BLEED UPGRADE === */
-html body.gz-no-top-header #view-chart,
+html body.gz-no-top-header #view-chart:not(.hidden),
 #view-chart:not(.hidden) {
   overflow: hidden !important;
   padding-bottom: 0 !important;
@@ -1891,7 +1899,7 @@ html body.gz-no-top-header #view-chart,
 
       
 /* === CLEAN MT5 DESIGN: NO OHLC, NO EXTRA BAR, FLUSH TO SLIDE 1-11 === */
-html body.gz-no-top-header #view-chart,
+html body.gz-no-top-header #view-chart:not(.hidden),
 #view-chart:not(.hidden) {
   overflow: hidden !important;
   padding: 0 !important;
@@ -3236,7 +3244,9 @@ function updateGlobalScannerStatus(isLive, symbol, timeframe, categoryId = "") {
     mountAllReceptacles();
     slotControllers.forEach((ctrl) => {
       const rect = ctrl.slotEl.getBoundingClientRect();
-      const inView = rect.width > 0 && rect.right > 30 && rect.left < window.innerWidth - 30;
+      const viewEl = document.getElementById("view-chart");
+      const isChartShown = Boolean(viewEl && !viewEl.classList.contains("hidden") && !viewEl.hidden);
+      const inView = isChartShown && rect.width > 0 && rect.right > 30 && rect.left < window.innerWidth - 30;
       ctrl.setVisible(inView);
     });
   }
@@ -3273,6 +3283,10 @@ function updateGlobalScannerStatus(isLive, symbol, timeframe, categoryId = "") {
       setTimeout(syncVisibleSlots, 80);
       setTimeout(syncVisibleSlots, 340);
     });
+
+    if (window.GenZHub && typeof window.GenZHub.on === "function") {
+      window.GenZHub.on("tab:changed", () => setTimeout(syncVisibleSlots, 0));
+    }
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {

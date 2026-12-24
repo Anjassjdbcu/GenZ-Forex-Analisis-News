@@ -54,6 +54,20 @@
 </style>
   <link rel="stylesheet" href="css/paket-checkout.css?v=4">
   <link rel="stylesheet" href="css/liquid-glass-real.css?v=1797682315">
+<style id="gf-strict-view-isolation">
+  html body section[id^="view-"].hidden,
+  html body section[id^="view-"][hidden],
+  html body #view-chart.hidden,
+  html body #view-chart.hidden *,
+  html body[data-active-tab]:not([data-active-tab="chart"]) #view-chart,
+  html body[data-active-tab]:not([data-active-tab="chart"]) #view-chart *,
+  html body[data-active-tab]:not([data-active-tab="chart"]) #gfxc-ai-pattern-scanner-fixed,
+  html body[data-active-tab]:not([data-active-tab="beranda"]):not([data-active-tab="home"]) #view-beranda {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+</style>
 </head>
 <body class="min-h-screen relative">
 <div class="aurora-layer" aria-hidden="true">
@@ -193,8 +207,7 @@
     </section>
 
     
-      </section>
-      </section>
+
       
       
 
@@ -249,7 +262,7 @@
   <script src="js/splash.js?v=1798073414429"></script>
   <script src="https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/motion.js?v=1797174028957"></script>
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js?v=1797174028957"></script>
-  <script src="js/main.js?v=1797853596"></script>
+  <script src="js/main.js?v=20261224a"></script>
   <script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{const u=(r.active&&r.active.scriptURL)||'';if(!u.includes('sw-notif.js'))r.unregister();})).catch(()=>{});}if('caches' in window){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))).catch(()=>{});}</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2?v=1797174028957"></script>
   <script src="js/config.js?v=1797740326"></script>
@@ -318,8 +331,20 @@
       safeRun(clean, () => mod.ensureView(ensureMainHost()));
     }
 
+    if (document.body) {
+      document.body.setAttribute("data-active-tab", clean);
+    }
+    if (typeof window.__applyGzTopBarState === "function") {
+      safeRun("topbar", () => window.__applyGzTopBarState(clean));
+    }
+
     document.querySelectorAll('section[id^="view-"]').forEach((sec) => {
-      sec.classList.toggle("hidden", sec.id !== targetViewId);
+      const isTarget = sec.id === targetViewId;
+      sec.classList.toggle("hidden", !isTarget);
+      sec.hidden = !isTarget;
+      if (isTarget && sec.style && sec.style.display === "none") {
+        sec.style.removeProperty("display");
+      }
     });
 
     document.querySelectorAll("#liquidDock .liquid-tab").forEach((btn) => {
@@ -373,7 +398,7 @@
   <script src="js/anti-slop.js?v=1797952795260"></script>
   <script src="js/ui-ux-pro-max.js?v=1797913296" defer></script>
   <script src="js/modules/news-carousel.js?v=1798077756652" defer></script>
-  <script src="./Chart.js?v=1797850808" defer></script>
+  <script src="./Chart.js?v=20261224a" defer></script>
   <script src="./News.js?v=1797174028957" defer></script>
   <script src="./Cs.js?v=1797174028957" defer></script>
   <script src="./Paket.js?v=1797298688357" defer></script>

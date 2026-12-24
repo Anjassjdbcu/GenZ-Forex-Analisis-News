@@ -558,18 +558,40 @@ window.switchTab = function(selectedTab, animateCards = true, playSound = true) 
         __pv.classList.add("hidden");
       }
     }
+  const cleanTab = String(selectedTab || 'beranda').replace(/^nav-|^view-/, '').toLowerCase();
+  selectedTab = cleanTab;
   const idx = TABS.indexOf(selectedTab);
   if (idx === -1) return;
   currentIndex = idx;
 
+  if (document.body) {
+    document.body.setAttribute('data-active-tab', selectedTab);
+  }
+  if (selectedTab === 'beranda') {
+    const mainEl = document.querySelector('main');
+    if (mainEl) {
+      mainEl.style.removeProperty('padding-top');
+      mainEl.style.removeProperty('margin-top');
+    }
+  }
+
   let activeSection = null;
   TABS.forEach((tab) => {
-        if (view) {
+    const view = document.getElementById('view-' + tab);
+    if (view) {
       const isTarget = tab === selectedTab;
       view.classList.toggle('hidden', !isTarget);
+      view.hidden = !isTarget;
+      if (isTarget && view.style && view.style.display === 'none') {
+        view.style.removeProperty('display');
+      }
       if (isTarget) activeSection = view;
     }
   });
+
+  if (window.GenZHub && typeof window.GenZHub.emit === 'function') {
+    window.GenZHub.emit('tab:changed', { tab: selectedTab, viewId: 'view-' + selectedTab });
+  }
 
   highlightFloatingTab(idx, false);
   animatePillToIndex(idx, animateCards);
