@@ -2,7 +2,7 @@
   "version": "v28-realtime-4repos",
   "slot_key": "2026-12-25_WIB_14",
   "slot_label": "14:00 - 16:00 WIB",
-  "updated_at_wib": "2026-12-25 14:35:20 WIB",
+  "updated_at_wib": "2026-12-25 15:22:20 WIB",
   "repos": [
     "ranahaani/GNews",
     "koala73/worldmonitor",
@@ -16,22 +16,22 @@
       "repo": "ranahaani/GNews",
       "items": [
         {
-          "id": "gfxc-ultra_550b-5676dbfabb68",
+          "id": "gfxc-ultra_550b-ad1f32c3f326",
           "rank": 1,
           "model": "Nemotron Ultra 550B",
           "role": "ultra_550b",
           "repo": "ranahaani/GNews",
           "pillar": "Tenaga Kerja (NFP/Claims/ADP)",
-          "title": "Qereqeretabua could be Fiji’s first female PM: Prasad",
-          "summary": "Fokus utama pada rilis \"Qereqeretabua could be Fiji’s first female PM: Prasad\". Sinyal Tenaga Kerja (NFP/Claims/ADP): NETRAL USD dan berdampak netral gold pada sesi berjalan.",
-          "source": "FBC News",
-          "url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxPeFN3RXBPeTNGMndvWWwzYy1FQVlWNmdSRTMxZ0dZRzhncVJSQklHV0NDa3h6cTdubEFTZFRsWllHYVFYTU1tS2FrWTBOTERBMnFNQURwZW1WWFZxSE9EYmxjb0tfSDRpWVpjY19TRlJjVHJ1MzFkQmkteXNWUloyN2FJaXJyRUpHS0hzbw?oc=5",
-          "published_at": "2026-12-25T08:50:18+07:00",
-          "published_wib": "25 Dec • 08:50 WIB",
+          "title": "Bitget UEX Daily | BTC Once Nears $50,000, US-China Trade Truce Extended for Six Months, Trump Says He Will Sign Chip R…",
+          "summary": "Fokus utama pada rilis \"Bitget UEX Daily | BTC Once Nears $50,000, US-China Trade Truce Extended for Six Months, Trump Says He Will Sign Chip R…\". Sinyal Tenaga Kerja (NFP/Claims/ADP): NETRAL USD dan berdampak bad for gold pada sesi berjalan.",
+          "source": "深潮TechFlow",
+          "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxQUzFLdEZWdkgtalAweFp6VDBqLVZmU09jX0doTmU2MTV5c005S05ZdmxVTko3Wk1PdHF2TzVhMTVwc1kxUi1VU05oYmFXRUJUUTUxZHQzWjNJTy1fSHdYSWN5UVlPS2lfUE51TnZBMlYtdkhJOVFmc1FxaUFSNGpRaUpIMWZWUlVMX0YxV3FHMDhVd3FZU3ludEt0dHM?oc=5",
+          "published_at": "2026-12-25T10:09:21+07:00",
+          "published_wib": "25 Dec • 10:09 WIB",
           "usd_impact": "NETRAL USD",
-          "gold_impact": "NETRAL GOLD",
+          "gold_impact": "BAD FOR GOLD",
           "usd_score": 0.0,
-          "gold_score": 0.0
+          "gold_score": -2.1
         },
         {
           "id": "gfxc-ultra_550b-67acee0b85f5",
@@ -52,8 +52,26 @@
           "gold_score": 0.0
         },
         {
-          "id": "gfxc-ultra_550b-79bcaaa8e653",
+          "id": "gfxc-ultra_550b-5a09769c760d",
           "rank": 3,
+          "model": "Nemotron Ultra 550B",
+          "role": "ultra_550b",
+          "repo": "ranahaani/GNews",
+          "pillar": "Inflasi (CPI/PCE/PPI)",
+          "title": "Tokyo CPI inflation hits 18-mth high in Dec after BOJ hikes rates By Investing.com",
+          "summary": "Fokus utama pada rilis \"Tokyo CPI inflation hits 18-mth high in Dec after BOJ hikes rates By Investing.com\". Sinyal Inflasi (CPI/PCE/PPI): NETRAL USD dan berdampak netral gold pada sesi berjalan.",
+          "source": "Investing.com South Africa",
+          "url": "https://news.google.com/rss/articles/CBMivwFBVV95cUxOMkVaWGVoTUo2QnkxRUpCOGRDNUQ2dVpvbU5EbHRZUzVxQlVMekI5eElGSHFiejhjaHBEZXJzckN0NlMzZGp2S0NFUGMtMTFXWlRGWHQxSVd0ZVFpQUVRWkIxM1JGOEs1VE5zZWNuQzVCaGxJSVhsZW1mTWpTaU5mRnlTNEpSQllEQmszcFNVaHR3WVhnUGNCTFdOeGx6aGhFZ3NYbGNwRlBFcGJXbU1SUVptV2hMVU5va0UxeWxHZw?oc=5",
+          "published_at": "2026-12-25T14:26:27+07:00",
+          "published_wib": "25 Dec • 14:26 WIB",
+          "usd_impact": "NETRAL USD",
+          "gold_impact": "NETRAL GOLD",
+          "usd_score": 0.0,
+          "gold_score": 0.0
+        },
+        {
+          "id": "gfxc-ultra_550b-79bcaaa8e653",
+          "rank": 4,
           "model": "Nemotron Ultra 550B",
           "role": "ultra_550b",
           "repo": "ranahaani/GNews",
@@ -64,24 +82,6 @@
           "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE93X0ZlQl9oVFBUemtBT1NBWndVVVQxVXpkXzU0c0YwYzJjZEtzQ3BGUWhzSy13VC1SaTk3Nk1tYUI2R01SVWIyamsxMXU0ZU5QS1VQaktuMl9qYlZRTGlOVVlQMGxRODBlenkzUWotdGQxclVXOGdPREloeWU?oc=5",
           "published_at": "2026-12-25T10:30:42+07:00",
           "published_wib": "25 Dec • 10:30 WIB",
-          "usd_impact": "NETRAL USD",
-          "gold_impact": "NETRAL GOLD",
-          "usd_score": 0.0,
-          "gold_score": 0.0
-        },
-        {
-          "id": "gfxc-ultra_550b-0d6027a27915",
-          "rank": 4,
-          "model": "Nemotron Ultra 550B",
-          "role": "ultra_550b",
-          "repo": "ranahaani/GNews",
-          "pillar": "Inflasi (CPI/PCE/PPI)",
-          "title": "Goldman Sachs Sees Computer Prices Rising 10% and Smartphone Prices 5% by 2027",
-          "summary": "Fokus utama pada rilis \"Goldman Sachs Sees Computer Prices Rising 10% and Smartphone Prices 5% by 2027\". Sinyal Inflasi (CPI/PCE/PPI): NETRAL USD dan berdampak netral gold pada sesi berjalan.",
-          "source": "TradingView",
-          "url": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxPZGY0ZXItVHJ0ekxkbUtEVVNMU2NwajRwRnU0Q2xUSU4zR2hMcDA0V2VxTHFyenhrd2JjTUhuTVp0MGlLQXFqaXRheWFmQXFsMlNLVjRhMjFHZU5nSlFWa05nbXF5MWZpRElBMzViYUxhUGNUR2h1OHNid2tzVlNFUWoyRERmREJBT2tPUkhyQWoxNEFOVlROY01NU0dIQTJWUXFhODU3aGtJOWg2MUgwQXBuVlQzVHFuZVhKMWZ4TDdGbW1pZWs5el95Nkg2dmstQjhCZ1Rn?oc=5",
-          "published_at": "2026-12-25T12:40:00+07:00",
-          "published_wib": "25 Dec • 12:40 WIB",
           "usd_impact": "NETRAL USD",
           "gold_impact": "NETRAL GOLD",
           "usd_score": 0.0,
@@ -325,8 +325,26 @@
       "repo": "nichsedge/indoscraping",
       "items": [
         {
-          "id": "gfxc-bolt_nano-bc499f3b24a5",
+          "id": "gfxc-bolt_nano-bc6e7a4b507a",
           "rank": 1,
+          "model": "Nemotron Bolt & Nano",
+          "role": "bolt_nano",
+          "repo": "nichsedge/indoscraping",
+          "pillar": "Pasar & Komoditas Regional",
+          "title": "Video:Tantangan Pemerintah Capai Target Pertumbuhan Ekonomi 6% di 2027",
+          "summary": "Capai Ambisi Pertumbuhan Ekonomi 6% di 2027, Hal Ini Jadi Tantangan Pemerintah! Sentimen pasar regional mencatat bias NETRAL GOLD dan NETRAL USD.",
+          "source": "IndoScraping • CNBC Indonesia Market",
+          "url": "https://www.cnbcindonesia.com/market/20261215111119-19-794271/videotantangan-pemerintah-capai-target-pertumbuhan-ekonomi-6-di-2027",
+          "published_at": "2026-12-25T15:00:33+07:00",
+          "published_wib": "25 Dec • 15:00 WIB",
+          "usd_impact": "NETRAL USD",
+          "gold_impact": "NETRAL GOLD",
+          "usd_score": 0.0,
+          "gold_score": 0.0
+        },
+        {
+          "id": "gfxc-bolt_nano-bc499f3b24a5",
+          "rank": 2,
           "model": "Nemotron Bolt & Nano",
           "role": "bolt_nano",
           "repo": "nichsedge/indoscraping",
@@ -344,7 +362,7 @@
         },
         {
           "id": "gfxc-bolt_nano-c073a953f016",
-          "rank": 2,
+          "rank": 3,
           "model": "Nemotron Bolt & Nano",
           "role": "bolt_nano",
           "repo": "nichsedge/indoscraping",
@@ -362,7 +380,7 @@
         },
         {
           "id": "gfxc-bolt_nano-269505ffb48d",
-          "rank": 3,
+          "rank": 4,
           "model": "Nemotron Bolt & Nano",
           "role": "bolt_nano",
           "repo": "nichsedge/indoscraping",
@@ -380,7 +398,7 @@
         },
         {
           "id": "gfxc-bolt_nano-b15c37b8af74",
-          "rank": 4,
+          "rank": 5,
           "model": "Nemotron Bolt & Nano",
           "role": "bolt_nano",
           "repo": "nichsedge/indoscraping",
@@ -395,40 +413,22 @@
           "gold_impact": "NETRAL GOLD",
           "usd_score": 0.0,
           "gold_score": 0.0
-        },
-        {
-          "id": "gfxc-bolt_nano-af8d782b59ae",
-          "rank": 5,
-          "model": "Nemotron Bolt & Nano",
-          "role": "bolt_nano",
-          "repo": "nichsedge/indoscraping",
-          "pillar": "Pasar & Komoditas Regional",
-          "title": "Ada 20 Bank Tutup Sepanjang 2026, Tata Kelola Jadi Biang Keladi",
-          "summary": "OJK mencabut izin 20 bank di Indonesia sepanjang 2026, termasuk BPR Wira Ardana Sejahtera. Sentimen pasar regional mencatat bias NETRAL GOLD dan NETRAL USD.",
-          "source": "IndoScraping • CNBC Indonesia Market",
-          "url": "https://www.cnbcindonesia.com/market/20261224200525-17-797098/ada-20-bank-tutup-sepanjang-2026-tata-kelola-jadi-biang-keladi",
-          "published_at": "2026-12-25T09:00:26+07:00",
-          "published_wib": "25 Dec • 09:00 WIB",
-          "usd_impact": "NETRAL USD",
-          "gold_impact": "NETRAL GOLD",
-          "usd_score": 0.0,
-          "gold_score": 0.0
         }
       ]
     },
     "nemotron_5_consensus": {
-      "updated_at_wib": "25 Dec 2026 • 14:35 WIB",
+      "updated_at_wib": "25 Dec 2026 • 15:22 WIB",
       "slot_label": "14:00 - 16:00 WIB",
       "gold": {
         "symbol": "XAU/USD",
         "verdict": "GOOD FOR GOLD",
         "bias": "BULLISH XAU/USD",
-        "score": 12.4,
-        "explanation": "Hari ini (14:00 - 16:00 WIB) Emas mendapat dorongan positif karena kombinasi permintaan safe-haven dan ekspektasi suku bunga/yield yang melonggar. Katalis utama: TS Lombard Warns: 2027 to Bring US Stocks' Last Hurrah, With GDP Growth Plunging to 0.3% (GOOD FOR GOLD); Pope prays for 'peace of Christmas' as Ukraine and Russia truce holds (BAD FOR GOLD); Christmas Eve storms bring flight chaos and flood warnings to US (GOOD FOR GOLD)",
+        "score": 10.3,
+        "explanation": "Hari ini (14:00 - 16:00 WIB) Emas mendapat dorongan positif karena kombinasi permintaan safe-haven dan ekspektasi suku bunga/yield yang melonggar. Katalis utama: Bitget UEX Daily | BTC Once Nears $50,000, US-China Trade Truce Extended for Six Months, (BAD FOR GOLD); TS Lombard Warns: 2027 to Bring US Stocks' Last Hurrah, With GDP Growth Plunging to 0.3% (GOOD FOR GOLD); Pope prays for 'peace of Christmas' as Ukraine and Russia truce holds (BAD FOR GOLD)",
         "drivers": [
+          "Bitget UEX Daily | BTC Once Nears $50,000, US-China Trade Truce Extended for Six Months, (BAD FOR GOLD)",
           "TS Lombard Warns: 2027 to Bring US Stocks' Last Hurrah, With GDP Growth Plunging to 0.3% (GOOD FOR GOLD)",
-          "Pope prays for 'peace of Christmas' as Ukraine and Russia truce holds (BAD FOR GOLD)",
-          "Christmas Eve storms bring flight chaos and flood warnings to US (GOOD FOR GOLD)"
+          "Pope prays for 'peace of Christmas' as Ukraine and Russia truce holds (BAD FOR GOLD)"
         ]
       },
       "usd": {
@@ -442,18 +442,18 @@
     }
   },
   "consensus": {
-    "updated_at_wib": "25 Dec 2026 • 14:35 WIB",
+    "updated_at_wib": "25 Dec 2026 • 15:22 WIB",
     "slot_label": "14:00 - 16:00 WIB",
     "gold": {
       "symbol": "XAU/USD",
       "verdict": "GOOD FOR GOLD",
       "bias": "BULLISH XAU/USD",
-      "score": 12.4,
-      "explanation": "Hari ini (14:00 - 16:00 WIB) Emas mendapat dorongan positif karena kombinasi permintaan safe-haven dan ekspektasi suku bunga/yield yang melonggar. Katalis utama: TS Lombard Warns: 2027 to Bring US Stocks' Last Hurrah, With GDP Growth Plunging to 0.3% (GOOD FOR GOLD); Pope prays for 'peace of Christmas' as Ukraine and Russia truce holds (BAD FOR GOLD); Christmas Eve storms bring flight chaos and flood warnings to US (GOOD FOR GOLD)",
+      "score": 10.3,
+      "explanation": "Hari ini (14:00 - 16:00 WIB) Emas mendapat dorongan positif karena kombinasi permintaan safe-haven dan ekspektasi suku bunga/yield yang melonggar. Katalis utama: Bitget UEX Daily | BTC Once Nears $50,000, US-China Trade Truce Extended for Six Months, (BAD FOR GOLD); TS Lombard Warns: 2027 to Bring US Stocks' Last Hurrah, With GDP Growth Plunging to 0.3% (GOOD FOR GOLD); Pope prays for 'peace of Christmas' as Ukraine and Russia truce holds (BAD FOR GOLD)",
       "drivers": [
+        "Bitget UEX Daily | BTC Once Nears $50,000, US-China Trade Truce Extended for Six Months, (BAD FOR GOLD)",
         "TS Lombard Warns: 2027 to Bring US Stocks' Last Hurrah, With GDP Growth Plunging to 0.3% (GOOD FOR GOLD)",
-        "Pope prays for 'peace of Christmas' as Ukraine and Russia truce holds (BAD FOR GOLD)",
-        "Christmas Eve storms bring flight chaos and flood warnings to US (GOOD FOR GOLD)"
+        "Pope prays for 'peace of Christmas' as Ukraine and Russia truce holds (BAD FOR GOLD)"
       ]
     },
     "usd": {
@@ -467,22 +467,22 @@
   },
   "items": [
     {
-      "id": "gfxc-ultra_550b-5676dbfabb68",
+      "id": "gfxc-ultra_550b-ad1f32c3f326",
       "rank": 1,
       "model": "Nemotron Ultra 550B",
       "role": "ultra_550b",
       "repo": "ranahaani/GNews",
       "pillar": "Tenaga Kerja (NFP/Claims/ADP)",
-      "title": "Qereqeretabua could be Fiji’s first female PM: Prasad",
-      "summary": "Fokus utama pada rilis \"Qereqeretabua could be Fiji’s first female PM: Prasad\". Sinyal Tenaga Kerja (NFP/Claims/ADP): NETRAL USD dan berdampak netral gold pada sesi berjalan.",
-      "source": "FBC News",
-      "url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxPeFN3RXBPeTNGMndvWWwzYy1FQVlWNmdSRTMxZ0dZRzhncVJSQklHV0NDa3h6cTdubEFTZFRsWllHYVFYTU1tS2FrWTBOTERBMnFNQURwZW1WWFZxSE9EYmxjb0tfSDRpWVpjY19TRlJjVHJ1MzFkQmkteXNWUloyN2FJaXJyRUpHS0hzbw?oc=5",
-      "published_at": "2026-12-25T08:50:18+07:00",
-      "published_wib": "25 Dec • 08:50 WIB",
+      "title": "Bitget UEX Daily | BTC Once Nears $50,000, US-China Trade Truce Extended for Six Months, Trump Says He Will Sign Chip R…",
+      "summary": "Fokus utama pada rilis \"Bitget UEX Daily | BTC Once Nears $50,000, US-China Trade Truce Extended for Six Months, Trump Says He Will Sign Chip R…\". Sinyal Tenaga Kerja (NFP/Claims/ADP): NETRAL USD dan berdampak bad for gold pada sesi berjalan.",
+      "source": "深潮TechFlow",
+      "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxQUzFLdEZWdkgtalAweFp6VDBqLVZmU09jX0doTmU2MTV5c005S05ZdmxVTko3Wk1PdHF2TzVhMTVwc1kxUi1VU05oYmFXRUJUUTUxZHQzWjNJTy1fSHdYSWN5UVlPS2lfUE51TnZBMlYtdkhJOVFmc1FxaUFSNGpRaUpIMWZWUlVMX0YxV3FHMDhVd3FZU3ludEt0dHM?oc=5",
+      "published_at": "2026-12-25T10:09:21+07:00",
+      "published_wib": "25 Dec • 10:09 WIB",
       "usd_impact": "NETRAL USD",
-      "gold_impact": "NETRAL GOLD",
+      "gold_impact": "BAD FOR GOLD",
       "usd_score": 0.0,
-      "gold_score": 0.0
+      "gold_score": -2.1
     },
     {
       "id": "gfxc-ultra_550b-67acee0b85f5",
@@ -503,8 +503,26 @@
       "gold_score": 0.0
     },
     {
-      "id": "gfxc-ultra_550b-79bcaaa8e653",
+      "id": "gfxc-ultra_550b-5a09769c760d",
       "rank": 3,
+      "model": "Nemotron Ultra 550B",
+      "role": "ultra_550b",
+      "repo": "ranahaani/GNews",
+      "pillar": "Inflasi (CPI/PCE/PPI)",
+      "title": "Tokyo CPI inflation hits 18-mth high in Dec after BOJ hikes rates By Investing.com",
+      "summary": "Fokus utama pada rilis \"Tokyo CPI inflation hits 18-mth high in Dec after BOJ hikes rates By Investing.com\". Sinyal Inflasi (CPI/PCE/PPI): NETRAL USD dan berdampak netral gold pada sesi berjalan.",
+      "source": "Investing.com South Africa",
+      "url": "https://news.google.com/rss/articles/CBMivwFBVV95cUxOMkVaWGVoTUo2QnkxRUpCOGRDNUQ2dVpvbU5EbHRZUzVxQlVMekI5eElGSHFiejhjaHBEZXJzckN0NlMzZGp2S0NFUGMtMTFXWlRGWHQxSVd0ZVFpQUVRWkIxM1JGOEs1VE5zZWNuQzVCaGxJSVhsZW1mTWpTaU5mRnlTNEpSQllEQmszcFNVaHR3WVhnUGNCTFdOeGx6aGhFZ3NYbGNwRlBFcGJXbU1SUVptV2hMVU5va0UxeWxHZw?oc=5",
+      "published_at": "2026-12-25T14:26:27+07:00",
+      "published_wib": "25 Dec • 14:26 WIB",
+      "usd_impact": "NETRAL USD",
+      "gold_impact": "NETRAL GOLD",
+      "usd_score": 0.0,
+      "gold_score": 0.0
+    },
+    {
+      "id": "gfxc-ultra_550b-79bcaaa8e653",
+      "rank": 4,
       "model": "Nemotron Ultra 550B",
       "role": "ultra_550b",
       "repo": "ranahaani/GNews",
@@ -515,24 +533,6 @@
       "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE93X0ZlQl9oVFBUemtBT1NBWndVVVQxVXpkXzU0c0YwYzJjZEtzQ3BGUWhzSy13VC1SaTk3Nk1tYUI2R01SVWIyamsxMXU0ZU5QS1VQaktuMl9qYlZRTGlOVVlQMGxRODBlenkzUWotdGQxclVXOGdPREloeWU?oc=5",
       "published_at": "2026-12-25T10:30:42+07:00",
       "published_wib": "25 Dec • 10:30 WIB",
-      "usd_impact": "NETRAL USD",
-      "gold_impact": "NETRAL GOLD",
-      "usd_score": 0.0,
-      "gold_score": 0.0
-    },
-    {
-      "id": "gfxc-ultra_550b-0d6027a27915",
-      "rank": 4,
-      "model": "Nemotron Ultra 550B",
-      "role": "ultra_550b",
-      "repo": "ranahaani/GNews",
-      "pillar": "Inflasi (CPI/PCE/PPI)",
-      "title": "Goldman Sachs Sees Computer Prices Rising 10% and Smartphone Prices 5% by 2027",
-      "summary": "Fokus utama pada rilis \"Goldman Sachs Sees Computer Prices Rising 10% and Smartphone Prices 5% by 2027\". Sinyal Inflasi (CPI/PCE/PPI): NETRAL USD dan berdampak netral gold pada sesi berjalan.",
-      "source": "TradingView",
-      "url": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxPZGY0ZXItVHJ0ekxkbUtEVVNMU2NwajRwRnU0Q2xUSU4zR2hMcDA0V2VxTHFyenhrd2JjTUhuTVp0MGlLQXFqaXRheWFmQXFsMlNLVjRhMjFHZU5nSlFWa05nbXF5MWZpRElBMzViYUxhUGNUR2h1OHNid2tzVlNFUWoyRERmREJBT2tPUkhyQWoxNEFOVlROY01NU0dIQTJWUXFhODU3aGtJOWg2MUgwQXBuVlQzVHFuZVhKMWZ4TDdGbW1pZWs5el95Nkg2dmstQjhCZ1Rn?oc=5",
-      "published_at": "2026-12-25T12:40:00+07:00",
-      "published_wib": "25 Dec • 12:40 WIB",
       "usd_impact": "NETRAL USD",
       "gold_impact": "NETRAL GOLD",
       "usd_score": 0.0,
@@ -755,8 +755,26 @@
       "gold_score": 0.0
     },
     {
-      "id": "gfxc-bolt_nano-bc499f3b24a5",
+      "id": "gfxc-bolt_nano-bc6e7a4b507a",
       "rank": 1,
+      "model": "Nemotron Bolt & Nano",
+      "role": "bolt_nano",
+      "repo": "nichsedge/indoscraping",
+      "pillar": "Pasar & Komoditas Regional",
+      "title": "Video:Tantangan Pemerintah Capai Target Pertumbuhan Ekonomi 6% di 2027",
+      "summary": "Capai Ambisi Pertumbuhan Ekonomi 6% di 2027, Hal Ini Jadi Tantangan Pemerintah! Sentimen pasar regional mencatat bias NETRAL GOLD dan NETRAL USD.",
+      "source": "IndoScraping • CNBC Indonesia Market",
+      "url": "https://www.cnbcindonesia.com/market/20261215111119-19-794271/videotantangan-pemerintah-capai-target-pertumbuhan-ekonomi-6-di-2027",
+      "published_at": "2026-12-25T15:00:33+07:00",
+      "published_wib": "25 Dec • 15:00 WIB",
+      "usd_impact": "NETRAL USD",
+      "gold_impact": "NETRAL GOLD",
+      "usd_score": 0.0,
+      "gold_score": 0.0
+    },
+    {
+      "id": "gfxc-bolt_nano-bc499f3b24a5",
+      "rank": 2,
       "model": "Nemotron Bolt & Nano",
       "role": "bolt_nano",
       "repo": "nichsedge/indoscraping",
@@ -774,7 +792,7 @@
     },
     {
       "id": "gfxc-bolt_nano-c073a953f016",
-      "rank": 2,
+      "rank": 3,
       "model": "Nemotron Bolt & Nano",
       "role": "bolt_nano",
       "repo": "nichsedge/indoscraping",
@@ -792,7 +810,7 @@
     },
     {
       "id": "gfxc-bolt_nano-269505ffb48d",
-      "rank": 3,
+      "rank": 4,
       "model": "Nemotron Bolt & Nano",
       "role": "bolt_nano",
       "repo": "nichsedge/indoscraping",
@@ -810,7 +828,7 @@
     },
     {
       "id": "gfxc-bolt_nano-b15c37b8af74",
-      "rank": 4,
+      "rank": 5,
       "model": "Nemotron Bolt & Nano",
       "role": "bolt_nano",
       "repo": "nichsedge/indoscraping",
@@ -821,24 +839,6 @@
       "url": "https://www.cnbcindonesia.com/market/20261225061816-17-797130/akhir-2026-jadi-liburan-termahal-dunia-ini-tips-hemat-hotel-pesawat",
       "published_at": "2026-12-25T09:30:00+07:00",
       "published_wib": "25 Dec • 09:30 WIB",
-      "usd_impact": "NETRAL USD",
-      "gold_impact": "NETRAL GOLD",
-      "usd_score": 0.0,
-      "gold_score": 0.0
-    },
-    {
-      "id": "gfxc-bolt_nano-af8d782b59ae",
-      "rank": 5,
-      "model": "Nemotron Bolt & Nano",
-      "role": "bolt_nano",
-      "repo": "nichsedge/indoscraping",
-      "pillar": "Pasar & Komoditas Regional",
-      "title": "Ada 20 Bank Tutup Sepanjang 2026, Tata Kelola Jadi Biang Keladi",
-      "summary": "OJK mencabut izin 20 bank di Indonesia sepanjang 2026, termasuk BPR Wira Ardana Sejahtera. Sentimen pasar regional mencatat bias NETRAL GOLD dan NETRAL USD.",
-      "source": "IndoScraping • CNBC Indonesia Market",
-      "url": "https://www.cnbcindonesia.com/market/20261224200525-17-797098/ada-20-bank-tutup-sepanjang-2026-tata-kelola-jadi-biang-keladi",
-      "published_at": "2026-12-25T09:00:26+07:00",
-      "published_wib": "25 Dec • 09:00 WIB",
       "usd_impact": "NETRAL USD",
       "gold_impact": "NETRAL GOLD",
       "usd_score": 0.0,
