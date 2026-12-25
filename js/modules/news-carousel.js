@@ -16,7 +16,40 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
     return pick(verdict) || pick(bias) || "NEUTRAL";
   }
 
-  function gfxcApplyConsensusToMaster(snap) {
+  
+function gfxcDistributeBuckets(snap) {
+  const keys = ["nemotron_1_ultra", "nemotron_2_lightning", "nemotron_3_super", "nemotron_4_bolt_nano"];
+  const rawBuckets = keys.map((k) => {
+    const b = snap && snap.slides && snap.slides[k];
+    return Array.isArray(b && b.items) ? b.items.slice() : [];
+  });
+  const usedIds = new Set();
+  rawBuckets.forEach((arr) => arr.forEach((it) => { if (it && it.id) usedIds.add(it.id); }));
+
+  // Kumpulkan sisa berita unik dari snap.items jika ada slide yang kosong
+  const allItems = Array.isArray(snap && snap.items) ? snap.items : [];
+  const extras = allItems.filter((it) => it && (!it.id || !usedIds.has(it.id)));
+
+  // Jika sebuah slide kosong, pinjam 1-2 berita unik dari slide yang paling padat agar tidak pernah blank
+  for (let i = 0; i < 4; i++) {
+    if (rawBuckets[i].length === 0 && extras.length > 0) {
+      rawBuckets[i].push(extras.shift());
+    }
+    if (rawBuckets[i].length === 0) {
+      let richest = -1, maxLen = 1;
+      for (let j = 0; j < 4; j++) {
+        if (j !== i && rawBuckets[j].length > maxLen) {
+          maxLen = rawBuckets[j].length;
+          richest = j;
+        }
+      }
+      if (richest !== -1) rawBuckets[i].push(rawBuckets[richest].pop());
+    }
+  }
+  return rawBuckets;
+}
+
+function gfxcApplyConsensusToMaster(snap) {
     const cons = snap && (snap.consensus || (snap.slides && snap.slides.nemotron_5_consensus));
     if (!state.masterSlide || !cons || !cons.gold || !cons.usd) return false;
     const label = cons.slot_label || snap.slot_label || "";
@@ -486,6 +519,7 @@ const ALL_12_FEED_LABELS = [
       }
       .gfxc-news-track::-webkit-scrollbar { display: none; width: 0; height: 0; }
       .gfxc-news-slide {
+  padding-bottom: calc(116px + env(safe-area-inset-bottom, 0px)) !important; /* gfxc-news-bottom-safe */
         flex: 0 0 100%;
         width: 100%;
         min-width: 100%;
@@ -1810,12 +1844,14 @@ function buildBloombergTickerInnerHtml() {
         state.aiSlides = snap.aiSlides;
         if (snap.masterSlide) Object.assign(state.masterSlide, snap.masterSlide);
       } else if (hasNemotronFamily) {
+        const _distBuckets = gfxcDistributeBuckets(snap);
         const _mapKeys = ["nemotron_1_ultra", "nemotron_2_lightning", "nemotron_3_super", "nemotron_4_bolt_nano"];
         const _engTag = snap.engine_meta?.ai_nim_used ? "Rust + Python + NVIDIA NIM" : "Rust + Python Verified";
         _mapKeys.forEach((bk, bi) => {
           const b = snap.slides && snap.slides[bk];
-          if (state.aiSlides[bi] && b && Array.isArray(b.items) && b.items.length) {
-            state.aiSlides[bi].items = b.items.map((it) => ({
+          const bItems = _distBuckets[bi] || [];
+          if (state.aiSlides[bi] && bItems.length) {
+            state.aiSlides[bi].items = bItems.map((it) => ({
               title: it.title || "",
               summary: it.summary || "",
               source: it.source || "Market Feed",
@@ -1823,7 +1859,7 @@ function buildBloombergTickerInnerHtml() {
               currency: it.currency || `${it.usd_impact || "NETRAL USD"} • ${it.gold_impact || "NETRAL GOLD"}`,
             }));
             state.aiSlides[bi].engineUsed = _engTag;
-            state.aiSlides[bi].aboutNews = `${b.items.length} berita lolos saring ketat (${_engTag}) dari ${b.repo || "repo sumber"}.`;
+            state.aiSlides[bi].aboutNews = `${bItems.length} berita lolos saring ketat (${_engTag}) dari ${b.repo || "repo sumber"}.`;
           }
         });
         if (state.masterSlide) {
