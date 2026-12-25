@@ -168,6 +168,8 @@ const ALL_12_FEED_LABELS = [
     filter: ["nvidia/nemotron-3.5-bolt-e4b", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", "nvidia/nemotron-3.5-lightning-30b-a3b"],
     master: ["nvidia/nemotron-3.5-super-v1-120b-a12b", "nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-lightning-30b-a3b"]
   };
+  DOMAIN_NVIDIA_MODELS.volatility = DOMAIN_NVIDIA_MODELS.fx_crypto;
+  DOMAIN_NVIDIA_MODELS.synthesizer = DOMAIN_NVIDIA_MODELS.master;
 
   const verifiedSlugCache = new Map();
   const deadSlugCache = new Set();
@@ -943,7 +945,7 @@ const ALL_12_FEED_LABELS = [
         state.slotKey = parsed.slotKey || curSlot;
         state.lastUpdatedTs = parsed.lastUpdatedTs;
         if (Array.isArray(parsed.feedSourcesActive)) state.feedSourcesActive = parsed.feedSourcesActive;
-        if (Array.isArray(parsed.liveQuotes) && parsed.liveQuotes.length >= 65) {
+        if (Array.isArray(parsed.liveQuotes) && parsed.liveQuotes.length >= 55) {
         state.liveQuotes = parsed.liveQuotes;
       }
         if (Array.isArray(parsed.rawMacroNews) && parsed.rawMacroNews.length) state.rawMacroNews = parsed.rawMacroNews;
@@ -1239,7 +1241,7 @@ function startPepperstoneTickerStreams() {
     "GBP/JPY",
     "BTC/USD",
     "ETH/USD",
-    "SOL/USD",
+    "SOL",
     "XRP/USD",
     "NAS100",
     "US30",
@@ -1341,8 +1343,8 @@ function buildBloombergTickerInnerHtml() {
     });
 
     const headlineSource = [
-      ...(state.aiSlides[0]?.items || state.rawMacroNews),
-      ...(state.aiSlides[2]?.items || state.rawGlobalNews),
+      ...(state.aiSlides[0]?.items?.length ? state.aiSlides[0].items : state.rawMacroNews),
+      ...(state.aiSlides[2]?.items?.length ? state.aiSlides[2].items : state.rawGlobalNews),
     ].slice(0, 5);
 
     const newsItems = headlineSource.map(
@@ -1829,11 +1831,15 @@ function buildBloombergTickerInnerHtml() {
     if (_tierPack && Array.isArray(_tierPack.articles) && _tierPack.articles.length) {
       state.rawMacroNews = _tierPack.articles.slice(0, _pkgSnap.maxArticles);
     }
+      const hasAnySlideItems = Boolean(
+        snap.slides &&
+        ["nemotron_1_ultra", "nemotron_2_lightning", "nemotron_3_super", "nemotron_4_bolt_nano"].some(
+          (k) => Array.isArray(snap.slides[k]?.items) && snap.slides[k].items.length > 0
+        )
+      );
       const hasNemotronFamily = Boolean(
         snap.slides &&
-        snap.slides.nemotron_1_ultra &&
-        Array.isArray(snap.slides.nemotron_1_ultra.items) &&
-        snap.slides.nemotron_1_ultra.items.length > 0 &&
+        (hasAnySlideItems || (Array.isArray(snap.items) && snap.items.length > 0)) &&
         snap.consensus &&
         snap.consensus.gold &&
         snap.consensus.usd
@@ -1859,7 +1865,7 @@ function buildBloombergTickerInnerHtml() {
               currency: it.currency || `${it.usd_impact || "NETRAL USD"} • ${it.gold_impact || "NETRAL GOLD"}`,
             }));
             state.aiSlides[bi].engineUsed = _engTag;
-            state.aiSlides[bi].aboutNews = `${bItems.length} berita lolos saring ketat (${_engTag}) dari ${b.repo || "repo sumber"}.`;
+            state.aiSlides[bi].aboutNews = `${bItems.length} berita lolos saring ketat (${_engTag}) dari ${(b && b.repo) || "repo sumber"}.`;
           }
         });
         if (state.masterSlide) {
@@ -2180,8 +2186,8 @@ Balas HANYA JSON valid persis seperti struktur ini:
   }
 
   function getPillClass(txt) {
-    if (/GOOD/i.test(txt || "")) return "gfxc-pill-good";
-    if (/BAD/i.test(txt || "")) return "gfxc-pill-bad";
+    if (/\bGOOD\b/i.test(txt || "")) return "gfxc-pill-good";
+    if (/\bBAD\b/i.test(txt || "")) return "gfxc-pill-bad";
     return "";
   }
 
@@ -2564,13 +2570,11 @@ Balas HANYA JSON valid persis seperti struktur ini:
   } else {
     init();
   }
-})();
 
-/* Keep News.js v112 as primary owner of #view-news */
-if (window.GenZNewsModule && window.GenZNewsModule.ready) { window.GenZNewsCarousel = window.GenZNewsModule; }
+  /* Keep News.js v112 as primary owner of #view-news */
+  if (window.GenZNewsModule && window.GenZNewsModule.ready) { window.GenZNewsCarousel = window.GenZNewsModule; }
 
-/* GFXC_REALTIME_4REPO_NEMOTRON_BRIDGE_V1 */
-(() => {
+  /* GFXC_REALTIME_4REPO_NEMOTRON_BRIDGE_V1 (merged-scope) */
   const SLIDE_KEYS = [
     "nemotron_1_ultra",
     "nemotron_2_lightning",
@@ -2689,7 +2693,7 @@ if (window.GenZNewsModule && window.GenZNewsModule.ready) { window.GenZNewsCarou
     });
 
     // Isi Slide #5 (All-NVIDIA) dengan Arah Emas & Arah USD Real-Time Hari Ini
-    const consensusSlide = slideNodes[4] || slideNodes[slideNodes.length - 1];
+    let consensusSlide = slideNodes[4] || slideNodes[slideNodes.length - 1];
     const cons = payload.consensus || payload.slides.nemotron_5_consensus;
     if (cons && cons.gold && cons.usd && state.masterSlide) {
       const _masterPending = /MENYUSUN/i.test(`${state.masterSlide.usdVerdict || ""} ${state.masterSlide.goldVerdict || ""} ${state.masterSlide.usdReason || ""} ${state.masterSlide.goldReason || ""}`);
@@ -2697,7 +2701,13 @@ if (window.GenZNewsModule && window.GenZNewsModule.ready) { window.GenZNewsCarou
         if (gfxcApplyConsensusToMaster(payload)) {
           if (snapTs > 0) state.lastUpdatedTs = snapTs;
           try { if (typeof saveCache === "function") saveCache(); } catch (_) {}
-          try { if (typeof renderCarouselContent === "function") renderCarouselContent(); } catch (_) {}
+          try {
+            if (typeof renderCarouselContent === "function") {
+              renderCarouselContent();
+              const freshSlides = Array.from(root.querySelectorAll(".gfxc-news-slide, .swiper-slide, [data-nemotron-slide]"));
+              if (freshSlides.length) consensusSlide = freshSlides[4] || freshSlides[freshSlides.length - 1];
+            }
+          } catch (_) {}
         }
       }
     }
@@ -2747,10 +2757,15 @@ if (window.GenZNewsModule && window.GenZNewsModule.ready) { window.GenZNewsCarou
     } catch (_) {}
   }
 
-  window.addEventListener("DOMContentLoaded", () => {
+  const startRealtimeBridge = () => {
     setTimeout(syncRealtimeNemotronSlides, 450);
     setInterval(() => { if (!document.hidden) syncRealtimeNemotronSlides(); }, 600000);
-  });
+  };
+  if (document.readyState === "loading") {
+    window.addEventListener("DOMContentLoaded", startRealtimeBridge);
+  } else {
+    startRealtimeBridge();
+  }
   document.addEventListener("click", (e) => {
     if (e.target && e.target.closest("#nav-news, [data-view='news'], .liquid-tab")) {
       setTimeout(syncRealtimeNemotronSlides, 250);

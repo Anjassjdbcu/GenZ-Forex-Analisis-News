@@ -93,6 +93,7 @@ def parse_rss_xml(xml_text: str, default_source: str, limit: int = 10) -> list[d
         is_atom = True
 
     for node in nodes[:limit]:
+        src_el = None
         if not is_atom:
             title_el = node.find("title")
             link_el = node.find("link")
@@ -119,13 +120,24 @@ def parse_rss_xml(xml_text: str, default_source: str, limit: int = 10) -> list[d
         if not title or len(title) < 14:
             continue
 
-        if " - " in title and len(title.rsplit(" - ", 1)[1]) <= 36:
+        is_gnews_style = (src_el is not None and bool(src_el.text)) or default_source in (
+            "GNews Macro",
+            "WorldMonitor • Geopolitics & Gold",
+            "IndoScraping • Pasar & Emas ID",
+        )
+        if is_gnews_style and " - " in title and len(title.rsplit(" - ", 1)[1]) <= 36:
             parts = title.rsplit(" - ", 1)
             title = parts[0].strip()
             if source == default_source:
                 source = parts[1].strip()
 
         ts_iso, pub_wib = normalize_pub_time(pub_raw)
+        try:
+            age_hours = (datetime.now(WIB) - datetime.fromisoformat(ts_iso)).total_seconds() / 3600.0
+            if age_hours > 72.0:
+                continue
+        except Exception:
+            pass
         items.append({
             "title": title,
             "url": link,
@@ -142,7 +154,8 @@ def gnews_search(query: str, when: str = "6h", lang: str = "en", country: str = 
     url = f"https://news.google.com/rss/search?q={q_encoded}&hl={lang}&gl={country}&ceid={country}:{lang}"
     try:
         return parse_rss_xml(fetch_url(url, timeout=10), default_source="GNews Macro", limit=limit)
-    except Exception:
+    except Exception as exc:
+        print(f"WARN: GNews gagal ({query[:45]}): {type(exc).__name__} ({exc})")
         return []
 
 
@@ -174,7 +187,8 @@ def collect_all_repos() -> list[dict]:
             for it in parse_rss_xml(fetch_url(url, timeout=10), default_source=src, limit=6):
                 it.update({"bucket": "lightning", "repo": "koala73/worldmonitor", "pillar_hint": "Geopolitik & Safe-Haven XAU/USD"})
                 all_raw.append(it)
-        except Exception:
+        except Exception as exc:
+            print(f"WARN: feed gagal [{src}]: {type(exc).__name__} ({exc})")
             continue
 
     # 3. FreshRSS/FreshRSS -> super
@@ -189,7 +203,8 @@ def collect_all_repos() -> list[dict]:
             for it in parse_rss_xml(fetch_url(url, timeout=10), default_source=src, limit=6):
                 it.update({"bucket": "super", "repo": "FreshRSS/FreshRSS", "pillar_hint": "Yield Obligasi & Sesi Global"})
                 all_raw.append(it)
-        except Exception:
+        except Exception as exc:
+            print(f"WARN: feed gagal [{src}]: {type(exc).__name__} ({exc})")
             continue
 
     # 4. nichsedge/indoscraping -> bolt_nano
@@ -202,7 +217,8 @@ def collect_all_repos() -> list[dict]:
             for it in parse_rss_xml(fetch_url(url, timeout=10), default_source=src, limit=6):
                 it.update({"bucket": "bolt_nano", "repo": "nichsedge/indoscraping", "pillar_hint": "Pasar & Komoditas Regional"})
                 all_raw.append(it)
-        except Exception:
+        except Exception as exc:
+            print(f"WARN: feed gagal [{src}]: {type(exc).__name__} ({exc})")
             continue
 
     return all_raw
@@ -228,7 +244,8 @@ def run_rust_engine(raw_articles: list[dict], slot_key: str, slot_label: str, up
         )
         return json.loads(proc.stdout)
     except Exception as exc:
-        print(f"WARN: Rust CLI gagal, fallback ke Python strict ({exc})")
+        err_detail = (getattr(exc, "stderr", "") or "").strip()[:300]
+        print(f"WARN: Rust CLI gagal, fallback ke Python strict ({exc}) {err_detail}")
         return None
 
 
@@ -241,20 +258,41 @@ def fallback_python_engine(raw_articles: list[dict], slot_key: str, slot_label: 
         "super": "Nemotron Super",
         "bolt_nano": "Nemotron Bolt & Nano",
     }
+    stop_words = {
+        "the", "and", "for", "with", "from", "that", "this", "are", "was", "were",
+        "will", "has", "have", "had", "into", "over", "after", "before", "amid",
+        "dan", "yang", "untuk", "dari", "pada", "ini", "itu", "akan", "atau", "saat",
+    }
+    noise_re = re.compile(
+        r"\b(flight chaos|flood warnings?|tornado|blizzard|storms bring|hurricane warning|football|soccer|premier league|champions league|nba|nfl|mlb|ufc|celebrity|box office|movie review|concert|horoscope|lottery|recipe)\b",
+        re.I,
+    )
+    rel_re = re.compile(
+        r"\b(xau|xauusd|gold|bullion|emas|antam|dxy|dollar|dolar|usd|rupiah|idr|eurusd|gbpusd|usdjpy|forex|fed|fomc|powell|federal reserve|interest rates?|rate cut|rate hike|suku bunga|fedwatch|cme|cpi|pce|ppi|nfp|payrolls?|jobless claims|unemployment|gdp|pmi|ism|retail sales|inflation|inflasi|treasury|yields?|bonds?|ecb|boj|boe|bank indonesia|bi rate|oil|crude|brent|wti|opec|minyak|hormuz|red sea|safe haven|geopolitical|sanctions?|tariffs?|missile|airstrike|bitcoin|btc|crypto|kripto|hawkish|dovish)\b",
+        re.I,
+    )
     seen: list[set[str]] = []
     dropped_dup = 0
+    dropped_irrel = 0
     for it in raw_articles:
         b = it.get("bucket", "bolt_nano")
         if b not in buckets or len(buckets[b]) >= caps[b]:
             continue
-        toks = set(re.findall(r"[a-z0-9]{3,}", it.get("title", "").lower()))
+        title_clean = clean_text(it.get("title", ""))
+        sum_clean = clean_text(it.get("summary", ""))
+        blob = f"{title_clean} {sum_clean}"
+        if len(title_clean) < 14 or noise_re.search(title_clean) or not rel_re.search(blob):
+            dropped_irrel += 1
+            continue
+        toks = {t for t in re.findall(r"[a-z0-9]{3,}", title_clean.lower()) if t not in stop_words}
         if not toks:
+            dropped_irrel += 1
             continue
         if any(len(toks & p) / max(1, len(toks | p)) >= 0.46 for p in seen):
             dropped_dup += 1
             continue
         seen.append(toks)
-        s = score_article_sentiment(it.get("title", ""), it.get("summary", ""))
+        s = score_article_sentiment(title_clean, sum_clean)
         it["_sentiment"] = s
         pillar = detect_macro_pillar(f"{it.get('title','')} {it.get('summary','')}")
         uid = hashlib.sha1(f"{b}:{it.get('title','')}".encode("utf-8")).hexdigest()[:12]
@@ -291,7 +329,7 @@ def fallback_python_engine(raw_articles: list[dict], slot_key: str, slot_label: 
             "engine": "python-strict-fallback",
             "raw_count": len(raw_articles),
             "accepted_count": len(combined),
-            "dropped_irrelevant": 0,
+            "dropped_irrelevant": dropped_irrel,
             "dropped_duplicate": dropped_dup,
             "bucket_counts": {k: len(v) for k, v in buckets.items()},
         },
@@ -346,11 +384,19 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
             with urllib.request.urlopen(req, timeout=35, context=_ssl_ctx()) as resp:
                 data = json.loads(resp.read().decode("utf-8", errors="ignore"))
             content = data["choices"][0]["message"]["content"].strip()
+            content = re.sub(r"<think>[\s\S]*?</think>", "", content, flags=re.I)
+            content = re.sub(r"^```(?:json)?\s*|\s*```$", "", content.strip(), flags=re.I)
             m = re.search(r"\{.*\}", content, re.S)
             if not m:
                 continue
             parsed = json.loads(m.group(0))
-            by_idx = {int(x["idx"]): str(x["summary"]).strip() for x in parsed.get("summaries", []) if "idx" in x and x.get("summary")}
+            by_idx = {}
+            for x in parsed.get("summaries", []):
+                if not isinstance(x, dict) or "idx" not in x or not x.get("summary"):
+                    continue
+                digits = re.sub(r"\D", "", str(x["idx"]))
+                if digits:
+                    by_idx[int(digits)] = str(x["summary"]).strip()
             for i, it in enumerate(combined, 1):
                 if i in by_idx:
                     it["summary"] = by_idx[i]
@@ -373,7 +419,9 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
             result["ai_nim_model"] = model
             return result
         except Exception as exc:
-            print(f"WARN: panggilan NVIDIA NIM dilewati ({type(exc).__name__})")
+            http_code = getattr(exc, "code", None)
+            tag = f"{type(exc).__name__} HTTP {http_code}" if http_code else type(exc).__name__
+            print(f"WARN: panggilan NVIDIA NIM dilewati ({tag})")
             continue
 
     result["ai_nim_used"] = False
@@ -406,6 +454,18 @@ def run_pipeline() -> None:
     consensus = result["consensus"]
     stats = result.get("stats", {})
 
+    featured: list[dict] = []
+    seen_ids: set[str] = set()
+    for bucket in (b1, b2, b3, b4):
+        if bucket and bucket[0]["id"] not in seen_ids:
+            featured.append(bucket[0])
+            seen_ids.add(bucket[0]["id"])
+    for it in combined:
+        if len(featured) >= 4:
+            break
+        if it["id"] not in seen_ids:
+            featured.append(it)
+            seen_ids.add(it["id"])
     major_events = [
         {
             "event": it["title"],
@@ -413,7 +473,7 @@ def run_pipeline() -> None:
             "goldImpact": it["gold_impact"],
             "note": it["summary"],
         }
-        for it in combined[:4]
+        for it in featured
     ]
 
     nemotron_payload = {

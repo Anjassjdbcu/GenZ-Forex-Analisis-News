@@ -222,15 +222,27 @@ fn is_duplicate(sig: &HashSet<String>, seen: &[HashSet<String>]) -> bool {
 
 fn is_noise(title_tokens: &[String], blob_tokens: &[String]) -> bool {
     let hard_noise = [
-        "christmas", "pope", "easter", "santa", "flight chaos", "flood", "flood warning",
-        "flood warnings", "tornado", "blizzard", "storms bring", "hurricane warning",
+        "pope", "flight chaos", "flood", "flood warning", "flood warnings",
+        "tornado", "blizzard", "storms bring", "hurricane warning",
         "weather forecast", "recipe", "football", "soccer", "premier league",
         "champions league", "nba", "nfl", "mlb", "ufc", "celebrity", "box office",
         "movie review", "concert", "horoscope", "lottery", "first female pm",
-        "general election", "local election", "mayor race", "holiday travel",
+        "general election", "local election", "mayor race",
     ];
     if hard_noise.iter().any(|p| contains_phrase(title_tokens, p)) {
         return true;
+    }
+    let holiday_noise = ["christmas", "easter", "santa", "holiday travel"];
+    if holiday_noise.iter().any(|p| contains_phrase(title_tokens, p)) {
+        let market_anchors = [
+            "gold", "xau", "xauusd", "emas", "usd", "dollar", "dolar", "dxy",
+            "forex", "fed", "fomc", "oil", "crude", "brent", "wti", "bitcoin",
+            "btc", "crypto", "inflation", "yield", "yields", "bond", "ecb",
+            "boj", "boe", "rupiah", "idr", "markets", "market",
+        ];
+        if !market_anchors.iter().any(|a| contains_phrase(title_tokens, a)) {
+            return true;
+        }
     }
 
     let is_claims = contains_phrase(blob_tokens, "unemployment claims")
@@ -241,7 +253,8 @@ fn is_noise(title_tokens: &[String], blob_tokens: &[String]) -> bool {
             "michigan", "pennsylvania", "georgia", "arizona", "county", "virginia",
         ];
         let federal_markers = [
-            "federal", "national", "labor department", "u s", "weekly jobless",
+            "federal", "national", "labor department", "department of labor",
+            "bls", "new york fed", "ny fed", "u s", "weekly jobless",
             "initial jobless", "initial claims", "us weekly",
         ];
         if local_states.iter().any(|s| contains_phrase(title_tokens, s))
@@ -406,8 +419,9 @@ fn score_sentiment(blob_tokens: &[String]) -> (f64, f64, String, String, Vec<Str
 
     let gold_bull: &[(&str, f64)] = &[
         ("safe haven", 2.5), ("geopolitical risk", 2.2), ("geopolitical tension", 2.2),
-        ("geopolitical tensions", 2.2), ("conflict escalates", 2.3), ("missile", 2.3),
-        ("airstrike", 2.3), ("strike", 1.8), ("sanctions", 1.7), ("red sea", 2.2),
+        ("geopolitical tensions", 2.2), ("conflict escalates", 2.3), ("missile strike", 2.3),
+        ("drone strike", 2.3), ("military strike", 2.2), ("missile", 2.3),
+        ("airstrike", 2.3), ("sanctions", 1.7), ("red sea", 2.2),
         ("strait of hormuz", 2.4), ("middle east", 1.9), ("central bank buying", 2.4),
         ("gold reserves", 2.1), ("gold surges", 2.1), ("gold rallies", 2.1),
         ("gold climbs", 1.9), ("gold jumps", 2.0), ("dovish", 2.2), ("yields fall", 2.0),
@@ -422,7 +436,19 @@ fn score_sentiment(blob_tokens: &[String]) -> (f64, f64, String, String, Vec<Str
         ("emas turun", 1.8),
     ];
 
+    let has_core_cpi_rises = contains_phrase(blob_tokens, "core cpi rises");
+    let has_treasury_yields_rise = contains_phrase(blob_tokens, "treasury yields rise");
+    let has_treasury_yields_drop = contains_phrase(blob_tokens, "treasury yields drop");
+    let has_jobless_claims_fall = contains_phrase(blob_tokens, "jobless claims fall");
+    let has_missile_strike = contains_phrase(blob_tokens, "missile strike");
+
     for (term, w) in usd_bull {
+        if (*term == "cpi rises" && has_core_cpi_rises)
+            || (*term == "yields rise" && has_treasury_yields_rise)
+            || (*term == "claims fall" && has_jobless_claims_fall)
+        {
+            continue;
+        }
         if contains_phrase(blob_tokens, term) {
             usd += *w;
             push_trig(term);
@@ -434,6 +460,9 @@ fn score_sentiment(blob_tokens: &[String]) -> (f64, f64, String, String, Vec<Str
         push_trig("rate hike");
     }
     for (term, w) in usd_bear {
+        if *term == "yields drop" && has_treasury_yields_drop {
+            continue;
+        }
         if contains_phrase(blob_tokens, term) {
             usd -= *w;
             push_trig(term);
@@ -445,6 +474,9 @@ fn score_sentiment(blob_tokens: &[String]) -> (f64, f64, String, String, Vec<Str
         push_trig("rate cut");
     }
     for (term, w) in gold_bull {
+        if *term == "missile" && has_missile_strike {
+            continue;
+        }
         if contains_phrase(blob_tokens, term) {
             gold += *w;
             push_trig(term);
@@ -870,5 +902,25 @@ mod tests {
         let (_u2, g2, _ut2, gt2, _trigs2) = score_sentiment(&geo);
         assert!(g2 > 1.2);
         assert_eq!(gt2, "GOOD FOR GOLD");
+    }
+
+    #[test]
+    fn keeps_christmas_market_news_and_blocks_strike_false_gold() {
+        let inp = PipelineInput {
+            slot_key: "2026-12-25_WIB_18".to_string(),
+            slot_label: "18:00 - 20:00 WIB".to_string(),
+            updated_at_wib: "2026-12-25 18:02:00 WIB".to_string(),
+            articles: vec![
+                mk("ultra_550b", "Christmas Eve Gold holds steady as Fed stays hawkish", "Reuters"),
+                mk("ultra_550b", "New York Fed reports US weekly jobless claims rise", "Bloomberg"),
+            ],
+        };
+        let out = process_pipeline(inp);
+        assert_eq!(out.stats.accepted_count, 2);
+
+        let (u, g, _ut, _gt, trigs) = score_sentiment(&tokenize("Fed officials strike cautious tone as treasury yields rise"));
+        assert!((u - 2.1).abs() < 1e-6);
+        assert!((g + 2.1).abs() < 1e-6);
+        assert!(!trigs.iter().any(|x| x == "strike"));
     }
 }
