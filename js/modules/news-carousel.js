@@ -140,10 +140,16 @@ function getActiveNewsTier() {
 
 function isSourceAllowedForTier(sourceLabel, pkg) {
   if (!pkg || pkg.locked) return false;
-  const norm = String(sourceLabel || "").trim().toLowerCase();
   if (pkg.unlimited || pkg.tier === "developer" || pkg.tier === "eksklusif") return true;
-  if (pkg.tier === "pro") return GF_PRO_SOURCES.has(norm);
-  return false;
+  if (pkg.tier !== "pro") return false;
+  const raw = String(sourceLabel || "").trim().toLowerCase();
+  if (!raw) return false;
+  if (GF_PRO_SOURCES.has(raw)) return true;
+  const segments = raw.split("•").map((s) => s.trim()).filter(Boolean);
+  return segments.some((seg) =>
+    GF_PRO_SOURCES.has(seg) ||
+    /\b(investing(?:\.com)?|bloomberg(?!\s+technoz)|cme(?:\s+group)?|cnbc(?!\s+indonesia)|fxstreet|marketwatch)\b/.test(seg)
+  );
 }
 
 const ALL_12_FEED_LABELS = [
@@ -226,7 +232,7 @@ const ALL_12_FEED_LABELS = [
     { key: "WTI", name: "WTI (Minyak AS)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
     { key: "NATGAS", name: "NATGAS (Gas Alam)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "$" },
 
-    // 4. SOFT COMODITI (7)
+    // 4. SOFT COMODITI (6)
     { key: "COCOA", name: "COCOA", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
     { key: "COFFEE", name: "COFFEE", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
     { key: "COTTON", name: "COTTON", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
@@ -240,7 +246,7 @@ const ALL_12_FEED_LABELS = [
     { key: "MSFT", name: "MSFT (Microsoft)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
     { key: "AMZN", name: "AMZN (Amazon)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
 
-    // 6. STOCK INTERNASIONAL - UK, ASX, JERMAN, PRANCIS (9)
+    // 6. STOCK INTERNASIONAL - ASX & PRANCIS (4)
 { key: "BHPAU", name: "BHP.AU (BHP Group)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "A$" },
     { key: "CBAAU", name: "CBA.AU (CommBank)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "A$" },
 { key: "MCFR", name: "MC.FR (LVMH)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "€" },
@@ -267,7 +273,7 @@ const ALL_12_FEED_LABELS = [
     { key: "XRPUSDT", name: "XRP/USD (Ripple)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 4, prefix: "$" },
     { key: "BCHUSDT", name: "BCH/USD", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
 
-    // 10. ALT COIN & MEME COIN (6)
+    // 10. ALT COIN & MEME COIN (3)
     { key: "SOLUSDT", name: "SOL (Solana)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 2, prefix: "$" },
     { key: "ADAUSDT", name: "ADA (Cardano)", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 4, prefix: "$" },
 { key: "LINKUSDT", name: "LINK", price: "Memuat...", pct: 0, changeText: "0.00%", digits: 3, prefix: "$" },
@@ -1001,8 +1007,8 @@ const ALL_12_FEED_LABELS = [
         const k = localStorage.key(i) || "";
         if (k.startsWith("sb-") && k.endsWith("-auth-token")) {
           const parsed = JSON.parse(localStorage.getItem(k) || "{}");
-          if (parsed?.access_token) return parsed.access_token;
-          if (parsed?.currentSession?.access_token) return parsed.currentSession.access_token;
+          const tok = parsed?.access_token || parsed?.currentSession?.access_token || parsed?.session?.access_token || "";
+          if (typeof tok === "string" && tok.split(".").length === 3 && tok !== AUTO_SB_ANON) return tok;
         }
       }
     } catch (_) {}
@@ -1253,6 +1259,10 @@ function startPepperstoneTickerStreams() {
     if (!targetItem) return;
 
     const openSse = async () => {
+      if (document.hidden) {
+        setTimeout(openSse, 5000);
+        return;
+      }
       try {
         const streamUrl = `${GFXC_PS_URL}?action=stream&symbol=${encodeURIComponent(psSym)}`;
         const res = await fetch(streamUrl, {
@@ -1273,6 +1283,10 @@ function startPepperstoneTickerStreams() {
         while (true) {
           const { value, done } = await reader.read();
           if (done) break;
+          if (document.hidden) {
+            try { await reader.cancel(); } catch (_) {}
+            break;
+          }
           buf += decoder.decode(value, { stream: true });
           const lines = buf.split("\n");
           buf = lines.pop() || "";
@@ -2272,7 +2286,10 @@ Balas HANYA JSON valid persis seperti struktur ini:
 
     const renderNewsCards = (list) => {
     const pkgLimit = getActiveNewsTier();
-    const filteredBySource = (list || []).filter((it) => isSourceAllowedForTier(String(it.source || "").split("•")[0].trim(), pkgLimit));
+    const filteredBySource = (list || []).filter((it) => isSourceAllowedForTier(it.source, pkgLimit));
+    if (pkgLimit.tier === "pro" && !filteredBySource.length && (list || []).length > 0) {
+      return `<div style="padding:12px;border-radius:12px;background:rgba(15,23,42,0.75);border:1px dashed rgba(56,189,248,0.35);font-size:11px;color:#cbd5e1;text-align:center;">Sumber pada slide ini khusus <b>Paket Eksklusif</b> (12 sumber penuh).</div>`;
+    }
     const sourcePool = filteredBySource.length ? filteredBySource : (list || []);
     const cardsHtml = sourcePool.slice(0, pkgLimit.maxArticles)
       .map(

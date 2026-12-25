@@ -19,13 +19,13 @@
     ],
     balanced: [
       "nvidia/nemotron-3.5-super-v1-120b-a12b",
-      "nvidia/nemotron-3.5-super-v1-120b-a12b",
-      "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "nvidia/llama-3.3-nemotron-super-49b-v1.5",
+      "nvidia/nemotron-3.5-lightning-30b-a3b",
     ],
     deep: [
       "nvidia/nemotron-3-ultra-550b-a55b",
       "nvidia/nemotron-3.5-super-v1-120b-a12b",
-      "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "nvidia/llama-3.3-nemotron-super-49b-v1.5",
     ],
   };
 
@@ -50,6 +50,12 @@
         if (Array.isArray(saved.errorLogs)) healthState.errorLogs = saved.errorLogs.slice(-25);
         if (saved.lastAiDiagnosis) healthState.lastAiDiagnosis = saved.lastAiDiagnosis;
         if (saved.stats) Object.assign(healthState.stats, saved.stats);
+        if (saved.modelCooldowns && typeof saved.modelCooldowns === "object") {
+          const now = Date.now();
+          Object.entries(saved.modelCooldowns).forEach(([m, until]) => {
+            if (Number(until) > now) healthState.modelCooldownUntil.set(m, Number(until));
+          });
+        }
       }
     } catch (_) {}
   }
@@ -62,6 +68,9 @@
           errorLogs: healthState.errorLogs.slice(-25),
           lastAiDiagnosis: healthState.lastAiDiagnosis,
           stats: healthState.stats,
+          modelCooldowns: Object.fromEntries(
+            Array.from(healthState.modelCooldownUntil.entries()).filter(([, until]) => until > Date.now())
+          ),
         })
       );
     } catch (_) {}
@@ -143,11 +152,13 @@
   function resolveSupabaseConfig() {
     const sbObj = window.GenzDB?.sb || window.supabaseClient || window.sb || null;
     const url =
-      (window.APP_CONFIG?.supabase?.url || window.SUPABASE_URL || "https://hirlvprzhpdypjuzfsta.supabase.co") ||
+      window.APP_CONFIG?.supabase?.url ||
+      window.SUPABASE_URL ||
       sbObj?.supabaseUrl ||
       (AUTO_SB_URL && !AUTO_SB_URL.startsWith("__INJECT_") ? AUTO_SB_URL : "");
     const anon =
-      (window.APP_CONFIG?.supabase?.anonKey || window.SUPABASE_ANON_KEY || "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T") ||
+      window.APP_CONFIG?.supabase?.anonKey ||
+      window.SUPABASE_ANON_KEY ||
       sbObj?.supabaseKey ||
       (AUTO_SB_ANON && !AUTO_SB_ANON.startsWith("__INJECT_") ? AUTO_SB_ANON : "");
     return { sbObj, url, anon };
@@ -260,6 +271,7 @@
           if (res.status === 404 || res.status === 410 || res.status === 429) {
             healthState.modelCooldownUntil.set(model, Date.now() + 10 * 60 * 1000);
             healthState.stats.selfHealsTriggered += 1;
+            persistDiagnostics();
           }
           continue;
         }
@@ -295,7 +307,7 @@
     const res = await invokeHybridAI({
       tier: "balanced",
       expectJson: true,
-      maxTokens: 650,
+      maxTokens: 1600,
       systemPrompt:
         "Anda adalah mesin auditor akurasi GenZ Forex. Cocokkan klaim analisis dengan data fakta pasar aktual. Balas HANYA JSON valid.",
       userPrompt: `Periksa apakah narasi analisis berikut konsisten dengan fakta pasar aktual (jangan izinkan halusinasi angka atau arah yang bertolak belakang).
@@ -338,22 +350,29 @@ Balas JSON persis:
     const technicalNotes = params.technicalNotes || "Menunggu struktur candle Pepperstone";
 
     let macroContext = "Data makro belum dimuat.";
+    let macroStamp = "none";
     try {
       const newsCache = JSON.parse(localStorage.getItem(NEWS_CACHE_KEY) || "null");
-      if (newsCache?.masterSlide) {
+      const ms = newsCache?.masterSlide;
+      const isPending = !ms || /menyusun\s+(ringkasan|penjelasan|peta)|menyelaraskan\s+data/i.test(
+        `${ms?.usdVerdict || ""} ${ms?.goldVerdict || ""} ${ms?.unifiedSummary || ""}`
+      );
+      if (ms && !isPending) {
+        macroStamp = String(newsCache.slotKey || newsCache.lastUpdatedTs || "loaded");
         macroContext = compressPayloadForAI(
-          `USD: ${newsCache.masterSlide.usdVerdict} (${newsCache.masterSlide.usdReason}). Gold: ${newsCache.masterSlide.goldVerdict} (${newsCache.masterSlide.goldReason}). Ringkasan: ${newsCache.masterSlide.unifiedSummary}`,
+          `USD: ${ms.usdVerdict} (${ms.usdReason}). Gold: ${ms.goldVerdict} (${ms.goldReason}). Ringkasan: ${ms.unifiedSummary}`,
           1200
         );
       }
     } catch (_) {}
 
-    const cacheKey = `sig_${category}_${symbol}_${timeframe}`;
+    const techFp = String(technicalNotes || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 32) || "default";
+    const cacheKey = `sig_${category}_${symbol}_${timeframe}_${macroStamp}_${techFp}`;
     const swr = await runStaleWhileRevalidate(cacheKey, 15 * 60 * 1000, async () => {
       const aiRes = await invokeHybridAI({
         tier: "balanced",
         expectJson: true,
-        maxTokens: 800,
+        maxTokens: 1800,
         systemPrompt:
           "Anda adalah AI Senior Trading Strategist GenZ Forex (Sumber Data: Pepperstone & 12 Feed Makro). Hasilkan sinyal berkualitas tinggi hanya jika probabilitas selaras. Balas HANYA JSON valid.",
         userPrompt: `Evaluasi kualitas sinyal untuk instrumen berikut:
@@ -419,13 +438,19 @@ Balas JSON persis:
       };
     }
 
-    const compactLogs = compressPayloadForAI(JSON.stringify(healthState.errorLogs.slice(-8)), 1400);
+    const compactLogs = JSON.stringify(
+      healthState.errorLogs.slice(-8).map((e) => ({
+        ts: e.ts,
+        source: e.source,
+        message: String(e.message || "").slice(0, 180),
+      }))
+    );
     const res = await invokeHybridAI({
       tier: "fast",
       expectJson: true,
-      maxTokens: 700,
+      maxTokens: 1400,
       systemPrompt:
-        "Anda adalah AI Code Maintainer untuk aplikasi web GenZ Forex (Vanilla JS + Supabase + Cloudflare Worker + NVIDIA NIM). Diagnosis log error dan berikan solusi perbaikan kode singkat. Balas HANYA JSON valid.",
+        "Anda adalah AI Code Maintainer untuk aplikasi web GenZ Forex (Vanilla JS + Supabase Edge Functions ai-proxy + NVIDIA NIM). Diagnosis log error dan berikan solusi perbaikan kode singkat. Balas HANYA JSON valid.",
       userPrompt: `Analisis log error aplikasi berikut dan berikan diagnosis pemeliharaan kode:
 ${compactLogs}
 
@@ -446,7 +471,7 @@ Balas JSON persis:
     return {
       status: "WARNING",
       rootCause: `${healthState.errorLogs.length} catatan gangguan terdeteksi, auto-fallback codingan aktif menjaga aplikasi tetap berjalan.`,
-      suggestedFix: "Periksa koneksi Worker NIM atau kuota rate-limit API.",
+      suggestedFix: "Periksa koneksi Supabase Edge Function ai-proxy atau kuota rate-limit API.",
     };
   }
 
