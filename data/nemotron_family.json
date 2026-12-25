@@ -2,7 +2,7 @@
   "version": "v28-realtime-4repos",
   "slot_key": "2026-12-25_WIB_14",
   "slot_label": "14:00 - 16:00 WIB",
-  "updated_at_wib": "2026-12-25 15:22:20 WIB",
+  "updated_at_wib": "2026-12-25 15:48:26 WIB",
   "repos": [
     "ranahaani/GNews",
     "koala73/worldmonitor",
@@ -34,8 +34,26 @@
           "gold_score": -2.1
         },
         {
-          "id": "gfxc-ultra_550b-67acee0b85f5",
+          "id": "gfxc-ultra_550b-bcee09b3445a",
           "rank": 2,
+          "model": "Nemotron Ultra 550B",
+          "role": "ultra_550b",
+          "repo": "ranahaani/GNews",
+          "pillar": "Inflasi (CPI/PCE/PPI)",
+          "title": "EUR/USD forecast: Oversold bounce but Fed tightening bets keep dollar underpinned",
+          "summary": "Fokus utama pada rilis \"EUR/USD forecast: Oversold bounce but Fed tightening bets keep dollar underpinned\". Sinyal Inflasi (CPI/PCE/PPI): NETRAL USD dan berdampak netral gold pada sesi berjalan.",
+          "source": "www.stonex.com",
+          "url": "https://news.google.com/rss/articles/CBMixwFBVV95cUxNYXhaczBKeVlXZ014bGdqWHMwaV9FWl9BdE1VcHl6TTFGSTBvc3N5R3dVd1c4Y0xhT2pwbjhqZ3RxZlVuM2wzLVU2QlhFcWx3dWxYeEZfT0RfU1JYWUJITmtLMnV2aHY4ZTNaUFp3UzlYR0FMTkw3cVUxSDVaR091cnYzUTQ0Q3VLdXNBWXJ2dGg0WlUtY2hLeFJpWFNaaUdwZlRVd0ptUTJ5NF9FUXlGUEpVbEdDQVFJRV9ZTVhKSXJfRGJUeFZJ?oc=5",
+          "published_at": "2026-12-25T11:42:35+07:00",
+          "published_wib": "25 Dec • 11:42 WIB",
+          "usd_impact": "NETRAL USD",
+          "gold_impact": "NETRAL GOLD",
+          "usd_score": 0.0,
+          "gold_score": 0.0
+        },
+        {
+          "id": "gfxc-ultra_550b-67acee0b85f5",
+          "rank": 3,
           "model": "Nemotron Ultra 550B",
           "role": "ultra_550b",
           "repo": "ranahaani/GNews",
@@ -53,7 +71,7 @@
         },
         {
           "id": "gfxc-ultra_550b-5a09769c760d",
-          "rank": 3,
+          "rank": 4,
           "model": "Nemotron Ultra 550B",
           "role": "ultra_550b",
           "repo": "ranahaani/GNews",
@@ -64,24 +82,6 @@
           "url": "https://news.google.com/rss/articles/CBMivwFBVV95cUxOMkVaWGVoTUo2QnkxRUpCOGRDNUQ2dVpvbU5EbHRZUzVxQlVMekI5eElGSHFiejhjaHBEZXJzckN0NlMzZGp2S0NFUGMtMTFXWlRGWHQxSVd0ZVFpQUVRWkIxM1JGOEs1VE5zZWNuQzVCaGxJSVhsZW1mTWpTaU5mRnlTNEpSQllEQmszcFNVaHR3WVhnUGNCTFdOeGx6aGhFZ3NYbGNwRlBFcGJXbU1SUVptV2hMVU5va0UxeWxHZw?oc=5",
           "published_at": "2026-12-25T14:26:27+07:00",
           "published_wib": "25 Dec • 14:26 WIB",
-          "usd_impact": "NETRAL USD",
-          "gold_impact": "NETRAL GOLD",
-          "usd_score": 0.0,
-          "gold_score": 0.0
-        },
-        {
-          "id": "gfxc-ultra_550b-79bcaaa8e653",
-          "rank": 4,
-          "model": "Nemotron Ultra 550B",
-          "role": "ultra_550b",
-          "repo": "ranahaani/GNews",
-          "pillar": "Inflasi (CPI/PCE/PPI)",
-          "title": "WPI inflation of non-coking coal, electricity and paper elevated, but prices lag base year",
-          "summary": "Fokus utama pada rilis \"WPI inflation of non-coking coal, electricity and paper elevated, but prices lag base year\". Sinyal Inflasi (CPI/PCE/PPI): NETRAL USD dan berdampak netral gold pada sesi berjalan.",
-          "source": "Substack",
-          "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE93X0ZlQl9oVFBUemtBT1NBWndVVVQxVXpkXzU0c0YwYzJjZEtzQ3BGUWhzSy13VC1SaTk3Nk1tYUI2R01SVWIyamsxMXU0ZU5QS1VQaktuMl9qYlZRTGlOVVlQMGxRODBlenkzUWotdGQxclVXOGdPREloeWU?oc=5",
-          "published_at": "2026-12-25T10:30:42+07:00",
-          "published_wib": "25 Dec • 10:30 WIB",
           "usd_impact": "NETRAL USD",
           "gold_impact": "NETRAL GOLD",
           "usd_score": 0.0,
@@ -417,7 +417,7 @@
       ]
     },
     "nemotron_5_consensus": {
-      "updated_at_wib": "25 Dec 2026 • 15:22 WIB",
+      "updated_at_wib": "25 Dec 2026 • 15:48 WIB",
       "slot_label": "14:00 - 16:00 WIB",
       "gold": {
         "symbol": "XAU/USD",
@@ -442,7 +442,7 @@
     }
   },
   "consensus": {
-    "updated_at_wib": "25 Dec 2026 • 15:22 WIB",
+    "updated_at_wib": "25 Dec 2026 • 15:48 WIB",
     "slot_label": "14:00 - 16:00 WIB",
     "gold": {
       "symbol": "XAU/USD",
@@ -485,8 +485,26 @@
       "gold_score": -2.1
     },
     {
-      "id": "gfxc-ultra_550b-67acee0b85f5",
+      "id": "gfxc-ultra_550b-bcee09b3445a",
       "rank": 2,
+      "model": "Nemotron Ultra 550B",
+      "role": "ultra_550b",
+      "repo": "ranahaani/GNews",
+      "pillar": "Inflasi (CPI/PCE/PPI)",
+      "title": "EUR/USD forecast: Oversold bounce but Fed tightening bets keep dollar underpinned",
+      "summary": "Fokus utama pada rilis \"EUR/USD forecast: Oversold bounce but Fed tightening bets keep dollar underpinned\". Sinyal Inflasi (CPI/PCE/PPI): NETRAL USD dan berdampak netral gold pada sesi berjalan.",
+      "source": "www.stonex.com",
+      "url": "https://news.google.com/rss/articles/CBMixwFBVV95cUxNYXhaczBKeVlXZ014bGdqWHMwaV9FWl9BdE1VcHl6TTFGSTBvc3N5R3dVd1c4Y0xhT2pwbjhqZ3RxZlVuM2wzLVU2QlhFcWx3dWxYeEZfT0RfU1JYWUJITmtLMnV2aHY4ZTNaUFp3UzlYR0FMTkw3cVUxSDVaR091cnYzUTQ0Q3VLdXNBWXJ2dGg0WlUtY2hLeFJpWFNaaUdwZlRVd0ptUTJ5NF9FUXlGUEpVbEdDQVFJRV9ZTVhKSXJfRGJUeFZJ?oc=5",
+      "published_at": "2026-12-25T11:42:35+07:00",
+      "published_wib": "25 Dec • 11:42 WIB",
+      "usd_impact": "NETRAL USD",
+      "gold_impact": "NETRAL GOLD",
+      "usd_score": 0.0,
+      "gold_score": 0.0
+    },
+    {
+      "id": "gfxc-ultra_550b-67acee0b85f5",
+      "rank": 3,
       "model": "Nemotron Ultra 550B",
       "role": "ultra_550b",
       "repo": "ranahaani/GNews",
@@ -504,7 +522,7 @@
     },
     {
       "id": "gfxc-ultra_550b-5a09769c760d",
-      "rank": 3,
+      "rank": 4,
       "model": "Nemotron Ultra 550B",
       "role": "ultra_550b",
       "repo": "ranahaani/GNews",
@@ -515,24 +533,6 @@
       "url": "https://news.google.com/rss/articles/CBMivwFBVV95cUxOMkVaWGVoTUo2QnkxRUpCOGRDNUQ2dVpvbU5EbHRZUzVxQlVMekI5eElGSHFiejhjaHBEZXJzckN0NlMzZGp2S0NFUGMtMTFXWlRGWHQxSVd0ZVFpQUVRWkIxM1JGOEs1VE5zZWNuQzVCaGxJSVhsZW1mTWpTaU5mRnlTNEpSQllEQmszcFNVaHR3WVhnUGNCTFdOeGx6aGhFZ3NYbGNwRlBFcGJXbU1SUVptV2hMVU5va0UxeWxHZw?oc=5",
       "published_at": "2026-12-25T14:26:27+07:00",
       "published_wib": "25 Dec • 14:26 WIB",
-      "usd_impact": "NETRAL USD",
-      "gold_impact": "NETRAL GOLD",
-      "usd_score": 0.0,
-      "gold_score": 0.0
-    },
-    {
-      "id": "gfxc-ultra_550b-79bcaaa8e653",
-      "rank": 4,
-      "model": "Nemotron Ultra 550B",
-      "role": "ultra_550b",
-      "repo": "ranahaani/GNews",
-      "pillar": "Inflasi (CPI/PCE/PPI)",
-      "title": "WPI inflation of non-coking coal, electricity and paper elevated, but prices lag base year",
-      "summary": "Fokus utama pada rilis \"WPI inflation of non-coking coal, electricity and paper elevated, but prices lag base year\". Sinyal Inflasi (CPI/PCE/PPI): NETRAL USD dan berdampak netral gold pada sesi berjalan.",
-      "source": "Substack",
-      "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE93X0ZlQl9oVFBUemtBT1NBWndVVVQxVXpkXzU0c0YwYzJjZEtzQ3BGUWhzSy13VC1SaTk3Nk1tYUI2R01SVWIyamsxMXU0ZU5QS1VQaktuMl9qYlZRTGlOVVlQMGxRODBlenkzUWotdGQxclVXOGdPREloeWU?oc=5",
-      "published_at": "2026-12-25T10:30:42+07:00",
-      "published_wib": "25 Dec • 10:30 WIB",
       "usd_impact": "NETRAL USD",
       "gold_impact": "NETRAL GOLD",
       "usd_score": 0.0,
