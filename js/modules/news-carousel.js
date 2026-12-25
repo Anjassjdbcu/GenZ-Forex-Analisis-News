@@ -5,7 +5,7 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
   const STYLE_ID = "gfxc-news-carousel-style";
   const CAROUSEL_ID = "gfxc-news-swiper-root";
   const TICKER_ID = "gfxc-bloomberg-fixed-bar";
-  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v26";
+  const CACHE_KEY = window.GFXCNewsStore?.CACHE_KEY || "gfxc_news_all_nvidia_cache_v26";
   function gfxcInferDirection(verdict, bias) {
     const pick = (s) => {
       const t = String(s || "").toUpperCase();
@@ -929,62 +929,23 @@ const ALL_12_FEED_LABELS = [
   }
 
   function restoreCache() {
-    try {
-      if (!getActiveUserAccessToken()) {
-        return false;
-      }
-      ["gfxc_news_all_nvidia_cache_v21", "gfxc_news_all_nvidia_cache_v22", "gfxc_news_all_nvidia_cache_v23", "gfxc_news_all_nvidia_cache_v24", "gfxc_news_all_nvidia_cache_v25"].forEach((k) => {
-        try { localStorage.removeItem(k); } catch (_) {}
+    if (window.GFXCNewsStore?.restoreState) {
+      return window.GFXCNewsStore.restoreState(state, {
+        getToken: getActiveUserAccessToken,
+        getSlotKey: gfxcGetWib2hSlotKey,
       });
-      const raw = localStorage.getItem(CACHE_KEY);
-      if (raw && /belum ditemukan|Smart Fallback|HTTP 410/i.test(raw)) {
-        localStorage.removeItem(CACHE_KEY);
-        return false;
-      }
-      if (!raw) return false;
-      const parsed = JSON.parse(raw);
-      if (parsed && parsed.lastUpdatedTs) {
-        const curSlot = gfxcGetWib2hSlotKey();
-        if ((parsed.slotKey && parsed.slotKey !== curSlot) || Date.now() - parsed.lastUpdatedTs >= 2 * 60 * 60 * 1000) {
-          return false;
-        }
-        state.slotKey = parsed.slotKey || curSlot;
-        state.lastUpdatedTs = parsed.lastUpdatedTs;
-        if (Array.isArray(parsed.feedSourcesActive)) state.feedSourcesActive = parsed.feedSourcesActive;
-        if (Array.isArray(parsed.liveQuotes) && parsed.liveQuotes.length >= 55) {
-        state.liveQuotes = parsed.liveQuotes;
-      }
-        if (Array.isArray(parsed.rawMacroNews) && parsed.rawMacroNews.length) state.rawMacroNews = parsed.rawMacroNews;
-        if (Array.isArray(parsed.rawGlobalNews) && parsed.rawGlobalNews.length) state.rawGlobalNews = parsed.rawGlobalNews;
-        if (Array.isArray(parsed.aiSlides) && parsed.aiSlides.length === 4) state.aiSlides = parsed.aiSlides;
-        if (parsed.masterSlide) Object.assign(state.masterSlide, parsed.masterSlide);
-        return true;
-      }
-    } catch (_) {}
+    }
     return false;
   }
 
   function saveCache() {
-    try {
-      if (!getActiveUserAccessToken()) return;
-      if (/belum ditemukan|Smart Fallback|HTTP 410/i.test(JSON.stringify(state.aiSlides || []))) return;
-      const curSlot = gfxcGetWib2hSlotKey();
-      state.slotKey = curSlot;
-      try { localStorage.setItem("gfxc_last_auto2h_slot", curSlot); } catch (_) {}
-      localStorage.setItem(
-        CACHE_KEY,
-        JSON.stringify({
-          slotKey: gfxcGetWib2hSlotKey(),
-          lastUpdatedTs: state.lastUpdatedTs,
-          feedSourcesActive: state.feedSourcesActive,
-          liveQuotes: state.liveQuotes,
-          rawMacroNews: state.rawMacroNews,
-          rawGlobalNews: state.rawGlobalNews,
-          aiSlides: state.aiSlides,
-          masterSlide: state.masterSlide,
-        })
-      );
-    } catch (_) {}
+    if (window.GFXCNewsStore?.saveState) {
+      return window.GFXCNewsStore.saveState(state, {
+        getToken: getActiveUserAccessToken,
+        getSlotKey: gfxcGetWib2hSlotKey,
+      });
+    }
+    return false;
   }
 
   function findGlobalSupabaseClient() {

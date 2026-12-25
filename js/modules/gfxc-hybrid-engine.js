@@ -4,7 +4,7 @@
   const ENGINE_VERSION = "1.0.0-hybrid";
   const ENGINE_CACHE_PREFIX = "gfxc_hybrid_cache_v1_";
   const DIAGNOSTICS_KEY = "gfxc_hybrid_diagnostics_v1";
-  const NEWS_CACHE_KEY = "gfxc_news_all_nvidia_cache_v26";
+  const NEWS_CACHE_KEY = window.GFXCNewsStore?.CACHE_KEY || "gfxc_news_all_nvidia_cache_v26";
 
   const AUTO_SB_URL = "https://hirlvprzhpdypjuzfsta.supabase.co";
   const AUTO_SB_ANON = "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T";
@@ -352,7 +352,9 @@ Balas JSON persis:
     let macroContext = "Data makro belum dimuat.";
     let macroStamp = "none";
     try {
-      const newsCache = JSON.parse(localStorage.getItem(NEWS_CACHE_KEY) || "null");
+      const newsCache = window.GFXCNewsStore?.readPayload
+        ? window.GFXCNewsStore.readPayload()
+        : JSON.parse(localStorage.getItem(NEWS_CACHE_KEY) || "null");
       const ms = newsCache?.masterSlide;
       const isPending = !ms || /menyusun\s+(ringkasan|penjelasan|peta)|menyelaraskan\s+data/i.test(
         `${ms?.usdVerdict || ""} ${ms?.goldVerdict || ""} ${ms?.unifiedSummary || ""}`

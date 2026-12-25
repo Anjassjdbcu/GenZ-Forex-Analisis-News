@@ -170,7 +170,7 @@ window.GenzDB = {
     window.__GF_MFA_SERVER_CACHE__ = null;
     try {
       localStorage.removeItem('genz_profile_cache');
-      localStorage.removeItem('gfxc_news_all_nvidia_cache_v26');
+      if (window.GFXCNewsStore?.clear) window.GFXCNewsStore.clear(); else localStorage.removeItem('gfxc_news_all_nvidia_cache_v26');
       localStorage.removeItem('gfxc_last_auto2h_slot');
     } catch (_) {}
   },
