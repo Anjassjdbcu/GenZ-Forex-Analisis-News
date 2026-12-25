@@ -1,0 +1,11 @@
+[workspace]
+resolver = "2"
+members = [
+    "gfxc-core",
+    "gfxc-wasm",
+]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1

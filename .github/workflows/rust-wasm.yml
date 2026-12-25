@@ -1,0 +1,94 @@
+name: GenZ Forex Rust WASM Build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "rust/**"
+      - ".github/workflows/rust-wasm.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: rust-wasm-build
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Jalankan unit test gfxc-core
+        working-directory: rust
+        run: cargo test --workspace
+
+      - name: Build gfxc-wasm (release)
+        working-directory: rust
+        run: cargo build --release --package gfxc-wasm --target wasm32-unknown-unknown
+
+      - name: Deteksi versi wasm-bindgen dari Cargo.lock
+        id: wb
+        run: |
+          WB_VER=$(python3 -c '
+          import tomllib
+          with open("rust/Cargo.lock", "rb") as f:
+              lock = tomllib.load(f)
+          for pkg in lock.get("package", []):
+              if pkg.get("name") == "wasm-bindgen":
+                  print(pkg["version"])
+                  break
+          ')
+          if [ -z "$WB_VER" ]; then
+            echo "Gagal membaca versi wasm-bindgen dari Cargo.lock"
+            exit 1
+          fi
+          echo "ver=$WB_VER" >> "$GITHUB_OUTPUT"
+          echo "Versi wasm-bindgen: $WB_VER"
+
+      - name: Cache wasm-bindgen-cli
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-bindgen
+          key: wb-cli-${{ runner.os }}-${{ steps.wb.outputs.ver }}
+
+      - name: Pasang wasm-bindgen-cli jika belum tersedia
+        run: |
+          WB_VER="${{ steps.wb.outputs.ver }}"
+          CUR=$(wasm-bindgen --version 2>/dev/null | awk '{print $2}' || true)
+          if [ "$CUR" != "$WB_VER" ]; then
+            cargo install --locked wasm-bindgen-cli --version "$WB_VER"
+          fi
+
+      - name: Generate bundle WebAssembly ke folder wasm/
+        run: |
+          rm -rf wasm && mkdir -p wasm
+          wasm-bindgen \
+            --target web \
+            --out-dir wasm \
+            --out-name gfxc_wasm \
+            rust/target/wasm32-unknown-unknown/release/gfxc_wasm.wasm
+          ls -lh wasm/
+
+      - name: Commit & push hasil wasm/ ke main
+        run: |
+          git config user.name "GenZ-Forex-Bot"
+          git config user.email "bot@zainstore.my.id"
+          git add wasm/
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan pada hasil build wasm/."
+          else
+            git commit -m "chore(wasm): rebuild gfxc_wasm"
+            git pull --rebase origin main
+            git push origin main
+          fi
