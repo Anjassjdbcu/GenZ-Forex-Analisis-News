@@ -19,3 +19,20 @@ __pycache__/
 
 ori_backup/
 rust/target/
+
+# Backup & cache lokal (cegah bentrok saat update/upgrade)
+*.ori.js
+*.ori.py
+*.ori.html
+*.ori.css
+*.ori.rs
+*.before_*
+*.prev_*
+*.bak
+*.orig
+*.old
+*.tmp
+*.swp
+*~
+*.py[co]
+rust/gfxc-news-cli/target/
