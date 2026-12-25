@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "gfxc-core",
     "gfxc-wasm",
+    "gfxc-news-cli",
 ]
 
 [profile.release]

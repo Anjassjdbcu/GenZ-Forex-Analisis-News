@@ -13,12 +13,38 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python3 backend/news_pipeline.py
-      - run: |
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Test & build Rust News Engine (gfxc-news-cli)
+        working-directory: rust
+        run: |
+          cargo test --package gfxc-news-cli
+          cargo build --release --package gfxc-news-cli
+
+      - name: Jalankan pipeline Python + Rust (+ NVIDIA NIM bila secret aktif)
+        env:
+          NVIDIA_API_KEYS: ${{ secrets.NVIDIA_API_KEYS }}
+          NVIDIA_NEWS_MODEL: ${{ vars.NVIDIA_NEWS_MODEL }}
+        run: python3 backend/news_pipeline.py
+
+      - name: Commit & push hasil data/
+        run: |
           git config user.name "GenZ-Forex-Bot"
           git config user.email "bot@zainstore.my.id"
           git add data/nemotron_family.json data/latest_news.json data/news.json
-          git diff --cached --quiet || (git commit -m "chore(news): auto-update 2h" && git push)
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan pada data berita."
+          else
+            git commit -m "chore(news): auto-update 2h (rust+python)"
+            git pull --rebase origin main
+            git push origin main
+          fi

@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
 """
-GenZ Forex - Pipeline Berita Real-Time 2 Jam Sekali (4 Repo GitHub -> 5 Slide AI NVIDIA)
-1. ranahaani/GNews          -> AI #1 Nemotron Ultra 550B (6 Pilar Makro & FedWatch)
-2. koala73/worldmonitor     -> AI #2 Nemotron Lightning (Geopolitik & Safe-Haven Emas)
-3. FreshRSS/FreshRSS        -> AI #3 Nemotron Super (Feed Finansial & Yield Lintas Sesi)
-4. nichsedge/indoscraping   -> AI #4 Nemotron Bolt & Nano (Pasar & Komoditas Indonesia)
-5. Konsensus Gabungan       -> AI #5 All-NVIDIA (Arah Emas & Arah USD Real-Time Hari Ini)
+GenZ Forex - Pipeline Berita Terintegrasi:
+4 Repo GitHub -> Python Fetcher -> Rust Engine (gfxc-news-cli) -> AI NVIDIA NIM (opsional via Secret)
 """
 
 from __future__ import annotations
 import hashlib
 import html
 import json
+import os
 import re
 import ssl
+import subprocess
+import time
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -33,6 +32,7 @@ WIB = timezone(timedelta(hours=7))
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
+RUST_CLI = ROOT / "rust" / "target" / "release" / "gfxc-news-cli"
 
 USER_AGENT = (
     "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 "
@@ -57,6 +57,24 @@ def fetch_url(url: str, timeout: int = 12) -> str:
         return raw.decode("utf-8", errors="ignore")
 
 
+def normalize_pub_time(raw_date: str) -> tuple[str, str]:
+    now_wib = datetime.now(WIB)
+    if raw_date:
+        for parser in (
+            lambda s: parsedate_to_datetime(s),
+            lambda s: datetime.fromisoformat(s.replace("Z", "+00:00")),
+        ):
+            try:
+                dt = parser(raw_date)
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+                dt_wib = dt.astimezone(WIB)
+                return dt_wib.isoformat(), dt_wib.strftime("%d %b • %H:%M WIB")
+            except Exception:
+                continue
+    return now_wib.isoformat(), now_wib.strftime("%d %b • %H:%M WIB")
+
+
 def parse_rss_xml(xml_text: str, default_source: str, limit: int = 10) -> list[dict]:
     items = []
     if not xml_text or "<" not in xml_text:
@@ -68,7 +86,6 @@ def parse_rss_xml(xml_text: str, default_source: str, limit: int = 10) -> list[d
     except ET.ParseError:
         return items
 
-    # Support RSS 2.0 (<item>) & Atom (<entry>)
     nodes = root.findall(".//item")
     is_atom = False
     if not nodes:
@@ -99,10 +116,9 @@ def parse_rss_xml(xml_text: str, default_source: str, limit: int = 10) -> list[d
             pub_raw = clean_text(pub_el.text if pub_el is not None else "")
             source = default_source
 
-        if not title or len(title) < 12:
+        if not title or len(title) < 14:
             continue
 
-        # Bersihkan suffix nama media di belakang judul Google News ("Judul - Reuters")
         if " - " in title and len(title.rsplit(" - ", 1)[1]) <= 36:
             parts = title.rsplit(" - ", 1)
             title = parts[0].strip()
@@ -112,7 +128,7 @@ def parse_rss_xml(xml_text: str, default_source: str, limit: int = 10) -> list[d
         ts_iso, pub_wib = normalize_pub_time(pub_raw)
         items.append({
             "title": title,
-            "link": link,
+            "url": link,
             "summary": desc,
             "source": source,
             "published_at": ts_iso,
@@ -121,258 +137,349 @@ def parse_rss_xml(xml_text: str, default_source: str, limit: int = 10) -> list[d
     return items
 
 
-def normalize_pub_time(raw_date: str) -> tuple[str, str]:
-    now_wib = datetime.now(WIB)
-    if raw_date:
-        try:
-            dt = parsedate_to_datetime(raw_date)
-            if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=timezone.utc)
-            dt_wib = dt.astimezone(WIB)
-            return dt_wib.isoformat(), dt_wib.strftime("%d %b • %H:%M WIB")
-        except Exception:
-            pass
-        try:
-            dt = datetime.fromisoformat(raw_date.replace("Z", "+00:00"))
-            if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=timezone.utc)
-            dt_wib = dt.astimezone(WIB)
-            return dt_wib.isoformat(), dt_wib.strftime("%d %b • %H:%M WIB")
-        except Exception:
-            pass
-    return now_wib.isoformat(), now_wib.strftime("%d %b • %H:%M WIB")
-
-
-def gnews_search(query: str, when: str = "4h", lang: str = "en", country: str = "US", limit: int = 6) -> list[dict]:
-    """
-    Adaptasi native ranahaani/GNews menggunakan endpoint RSS Google News real-time
-    dengan filter jendela waktu ketat (when=2h / 4h).
-    """
+def gnews_search(query: str, when: str = "6h", lang: str = "en", country: str = "US", limit: int = 5) -> list[dict]:
     q_encoded = urllib.parse.quote(f"{query} when:{when}")
     url = f"https://news.google.com/rss/search?q={q_encoded}&hl={lang}&gl={country}&ceid={country}:{lang}"
     try:
-        xml_data = fetch_url(url, timeout=10)
-        return parse_rss_xml(xml_data, default_source="GNews Macro", limit=limit)
+        return parse_rss_xml(fetch_url(url, timeout=10), default_source="GNews Macro", limit=limit)
     except Exception:
         return []
 
 
-# 1. REPO: ranahaani/GNews -> AI #1 Nemotron Ultra 550B (6 Pilar Makro & CME FedWatch)
-def collect_ai1_ultra_macro() -> list[dict]:
-    queries = [
-        ("NFP OR \"Non-Farm Payrolls\" OR \"Unemployment Claims\" OR \"Jobless Claims\" OR \"ADP Employment\"", "Tenaga Kerja (NFP/Claims/ADP)"),
-        ("CPI OR \"Core CPI\" OR PCE OR \"Core PCE\" OR PPI OR \"Core PPI\"", "Inflasi (CPI/PCE/PPI)"),
-        ("US GDP OR \"ISM Manufacturing\" OR \"ISM Services\" OR \"US PMI\"", "Pertumbuhan & Produksi (GDP/PMI/ISM)"),
-        ("\"Retail Sales\" OR \"Core Retail Sales\" OR \"Consumer Confidence\"", "Konsumsi (Retail Sales/Confidence)"),
-        ("FOMC OR \"FOMC Minutes\" OR \"Federal Reserve\" interest rate", "Kebijakan Moneter (FOMC/Minutes)"),
-        ("\"CME Group\" OR FedWatch OR \"rate cut probability\"", "CME Group & FedWatch"),
+def collect_all_repos() -> list[dict]:
+    all_raw: list[dict] = []
+
+    # 1. ranahaani/GNews -> ultra_550b
+    macro_queries = [
+        ('"Non-Farm Payrolls" OR "initial jobless claims" OR "US weekly jobless claims" OR "ADP Employment"', "Tenaga Kerja (NFP/Claims/ADP)"),
+        ('"US CPI" OR "Core CPI" OR "Core PCE" OR "US PPI" OR "US inflation"', "Inflasi (CPI/PCE/PPI)"),
+        ('"US GDP" OR "ISM Manufacturing" OR "ISM Services" OR "US PMI"', "Pertumbuhan & Produksi (GDP/PMI/ISM)"),
+        ('"US Retail Sales" OR "Core Retail Sales" OR "Consumer Confidence"', "Konsumsi (Retail Sales/Confidence)"),
+        ('"FOMC" OR "FOMC Minutes" OR "Federal Reserve" "interest rate"', "Kebijakan Moneter (FOMC/Minutes)"),
+        ('"CME Group" OR "FedWatch" OR "rate cut probability"', "CME Group & FedWatch"),
     ]
-    results = []
-    for q, pillar in queries:
-        batch = gnews_search(q, when="6h", lang="en", country="US", limit=3)
-        for item in batch:
-            item["pillar"] = pillar
-            item["repo_source"] = "ranahaani/GNews"
-            results.append(item)
-    return results
+    for q, pillar in macro_queries:
+        for it in gnews_search(q, when="8h", lang="en", country="US", limit=4):
+            it.update({"bucket": "ultra_550b", "repo": "ranahaani/GNews", "pillar_hint": pillar})
+            all_raw.append(it)
 
-
-# 2. REPO: koala73/worldmonitor -> AI #2 Nemotron Lightning (Geopolitik & Safe-Haven Emas)
-def collect_ai2_lightning_geopolitics() -> list[dict]:
-    feeds = [
+    # 2. koala73/worldmonitor -> lightning
+    geo_feeds = [
         ("https://feeds.bbci.co.uk/news/world/rss.xml", "WorldMonitor • BBC World"),
         ("https://www.aljazeera.com/xml/rss/all.xml", "WorldMonitor • Al Jazeera"),
-        ("https://news.google.com/rss/search?q=" + urllib.parse.quote("gold price XAUUSD OR geopolitical conflict OR Strait of Hormuz OR central bank gold when:8h") + "&hl=en&gl=US&ceid=US:en", "WorldMonitor • Geopolitics & Gold"),
+        ("https://news.google.com/rss/search?q=" + urllib.parse.quote("gold price XAUUSD OR Strait of Hormuz OR geopolitical oil OR central bank gold when:10h") + "&hl=en&gl=US&ceid=US:en", "WorldMonitor • Geopolitics & Gold"),
     ]
-    results = []
-    for url, src in feeds:
+    for url, src in geo_feeds:
         try:
-            xml_data = fetch_url(url, timeout=10)
-            for item in parse_rss_xml(xml_data, default_source=src, limit=5):
-                item["pillar"] = "Geopolitik & Safe-Haven XAU/USD"
-                item["repo_source"] = "koala73/worldmonitor"
-                results.append(item)
+            for it in parse_rss_xml(fetch_url(url, timeout=10), default_source=src, limit=6):
+                it.update({"bucket": "lightning", "repo": "koala73/worldmonitor", "pillar_hint": "Geopolitik & Safe-Haven XAU/USD"})
+                all_raw.append(it)
         except Exception:
             continue
-    return results
 
-
-# 3. REPO: FreshRSS/FreshRSS -> AI #3 Nemotron Super (Feed Finansial & Yield Lintas Sesi)
-def collect_ai3_super_freshrss() -> list[dict]:
-    feeds = [
+    # 3. FreshRSS/FreshRSS -> super
+    rss_feeds = [
         ("https://www.fxstreet.com/rss/news", "FreshRSS • FXStreet"),
         ("https://www.investing.com/rss/news_25.rss", "FreshRSS • Investing Forex"),
         ("https://www.investing.com/rss/news_1.rss", "FreshRSS • Investing Commodities"),
         ("https://feeds.marketwatch.com/marketwatch/topstories/", "FreshRSS • MarketWatch"),
     ]
-    results = []
-    for url, src in feeds:
+    for url, src in rss_feeds:
         try:
-            xml_data = fetch_url(url, timeout=10)
-            for item in parse_rss_xml(xml_data, default_source=src, limit=5):
-                item["pillar"] = "Yield Obligasi & Sesi Global"
-                item["repo_source"] = "FreshRSS/FreshRSS"
-                results.append(item)
+            for it in parse_rss_xml(fetch_url(url, timeout=10), default_source=src, limit=6):
+                it.update({"bucket": "super", "repo": "FreshRSS/FreshRSS", "pillar_hint": "Yield Obligasi & Sesi Global"})
+                all_raw.append(it)
         except Exception:
             continue
-    return results
 
-
-# 4. REPO: nichsedge/indoscraping -> AI #4 Nemotron Bolt & Nano (Pasar & Komoditas Indonesia)
-def collect_ai4_bolt_indoscraping() -> list[dict]:
-    feeds = [
+    # 4. nichsedge/indoscraping -> bolt_nano
+    id_feeds = [
         ("https://www.cnbcindonesia.com/market/rss", "IndoScraping • CNBC Indonesia Market"),
-        ("https://www.cnbcindonesia.com/news/rss", "IndoScraping • CNBC Indonesia News"),
-        ("https://news.google.com/rss/search?q=" + urllib.parse.quote("harga emas antam OR dolar AS rupiah OR The Fed suku bunga when:8h") + "&hl=id&gl=ID&ceid=ID:id", "IndoScraping • Pasar & Emas ID"),
+        ("https://news.google.com/rss/search?q=" + urllib.parse.quote('"harga emas" OR "rupiah" OR "dolar AS" OR "The Fed" OR "BI Rate" when:12h') + "&hl=id&gl=ID&ceid=ID:id", "IndoScraping • Pasar & Emas ID"),
     ]
-    results = []
-    for url, src in feeds:
+    for url, src in id_feeds:
         try:
-            xml_data = fetch_url(url, timeout=10)
-            for item in parse_rss_xml(xml_data, default_source=src, limit=5):
-                item["pillar"] = "Pasar & Komoditas Regional"
-                item["repo_source"] = "nichsedge/indoscraping"
-                results.append(item)
+            for it in parse_rss_xml(fetch_url(url, timeout=10), default_source=src, limit=6):
+                it.update({"bucket": "bolt_nano", "repo": "nichsedge/indoscraping", "pillar_hint": "Pasar & Komoditas Regional"})
+                all_raw.append(it)
         except Exception:
             continue
-    return results
+
+    return all_raw
 
 
-def _token_set(text: str) -> set[str]:
-    words = re.findall(r"[a-z0-9]{3,}", text.lower())
-    stop = {"the", "and", "for", "with", "from", "that", "this", "dan", "yang", "untuk", "dari", "pada"}
-    return {w for w in words if w not in stop}
+def run_rust_engine(raw_articles: list[dict], slot_key: str, slot_label: str, updated_at_wib: str) -> dict | None:
+    if not RUST_CLI.exists() or not os.access(RUST_CLI, os.X_OK):
+        return None
+    payload = {
+        "slot_key": slot_key,
+        "slot_label": slot_label,
+        "updated_at_wib": updated_at_wib,
+        "articles": raw_articles,
+    }
+    try:
+        proc = subprocess.run(
+            [str(RUST_CLI)],
+            input=json.dumps(payload, ensure_ascii=False),
+            text=True,
+            capture_output=True,
+            timeout=25,
+            check=True,
+        )
+        return json.loads(proc.stdout)
+    except Exception as exc:
+        print(f"WARN: Rust CLI gagal, fallback ke Python strict ({exc})")
+        return None
 
 
-def deduplicate_articles(candidates: list[dict], seen_tokens: list[set[str]], max_items: int = 6) -> list[dict]:
-    unique = []
-    for item in candidates:
-        toks = _token_set(item.get("title", ""))
+def fallback_python_engine(raw_articles: list[dict], slot_key: str, slot_label: str, updated_at_wib: str) -> dict:
+    buckets = {"ultra_550b": [], "lightning": [], "super": [], "bolt_nano": []}
+    caps = {"ultra_550b": 6, "lightning": 5, "super": 5, "bolt_nano": 5}
+    names = {
+        "ultra_550b": "Nemotron Ultra 550B",
+        "lightning": "Nemotron Lightning",
+        "super": "Nemotron Super",
+        "bolt_nano": "Nemotron Bolt & Nano",
+    }
+    seen: list[set[str]] = []
+    dropped_dup = 0
+    for it in raw_articles:
+        b = it.get("bucket", "bolt_nano")
+        if b not in buckets or len(buckets[b]) >= caps[b]:
+            continue
+        toks = set(re.findall(r"[a-z0-9]{3,}", it.get("title", "").lower()))
         if not toks:
             continue
-        is_dup = False
-        for prev in seen_tokens:
-            inter = len(toks & prev)
-            union = len(toks | prev)
-            if union > 0 and (inter / union) >= 0.50:
-                is_dup = True
-                break
-        if is_dup:
+        if any(len(toks & p) / max(1, len(toks | p)) >= 0.46 for p in seen):
+            dropped_dup += 1
             continue
-        seen_tokens.append(toks)
-        unique.append(item)
-        if len(unique) >= max_items:
-            break
-    return unique
-
-
-def enrich_model_bucket(items: list[dict], model_role: str, model_name: str) -> list[dict]:
-    enriched = []
-    for idx, it in enumerate(items, 1):
-        sentiment = score_article_sentiment(it.get("title", ""), it.get("summary", ""))
-        it["_sentiment"] = sentiment
-        concise_summary = summarize_concise_id(it, model_role=model_role)
-        uid = hashlib.sha1(f"{model_role}:{it.get('title','')}".encode("utf-8")).hexdigest()[:12]
-        enriched.append({
-            "id": f"gfxc-{model_role}-{uid}",
-            "rank": idx,
-            "model": model_name,
-            "role": model_role,
-            "repo": it.get("repo_source", ""),
-            "pillar": it.get("pillar") or detect_macro_pillar(it.get("title", "")),
+        seen.append(toks)
+        s = score_article_sentiment(it.get("title", ""), it.get("summary", ""))
+        it["_sentiment"] = s
+        pillar = detect_macro_pillar(f"{it.get('title','')} {it.get('summary','')}")
+        uid = hashlib.sha1(f"{b}:{it.get('title','')}".encode("utf-8")).hexdigest()[:12]
+        buckets[b].append({
+            "id": f"gfxc-{b}-{uid}",
+            "rank": len(buckets[b]) + 1,
+            "model": names[b],
+            "role": b,
+            "repo": it.get("repo", ""),
+            "pillar": pillar,
+            "impact": pillar,
+            "currency": f"{s['usd_tag']} • {s['gold_tag']}",
             "title": it.get("title", ""),
-            "summary": concise_summary,
+            "summary": summarize_concise_id(it, b),
             "source": it.get("source", "Market Feed"),
-            "url": it.get("link", ""),
+            "url": it.get("url", ""),
             "published_at": it.get("published_at", ""),
             "published_wib": it.get("published_wib", ""),
-            "usd_impact": sentiment["usd_tag"],
-            "gold_impact": sentiment["gold_tag"],
-            "usd_score": sentiment["usd_score"],
-            "gold_score": sentiment["gold_score"],
+            "usd_impact": s["usd_tag"],
+            "gold_impact": s["gold_tag"],
+            "usd_score": s["usd_score"],
+            "gold_score": s["gold_score"],
+            "engine": "python-strict-fallback",
         })
-    return enriched
+    combined = buckets["ultra_550b"] + buckets["lightning"] + buckets["super"] + buckets["bolt_nano"]
+    return {
+        "slot_key": slot_key,
+        "slot_label": slot_label,
+        "updated_at_wib": updated_at_wib,
+        **buckets,
+        "combined": combined,
+        "consensus": build_realtime_consensus(combined, slot_label),
+        "stats": {
+            "engine": "python-strict-fallback",
+            "raw_count": len(raw_articles),
+            "accepted_count": len(combined),
+            "dropped_irrelevant": 0,
+            "dropped_duplicate": dropped_dup,
+            "bucket_counts": {k: len(v) for k, v in buckets.items()},
+        },
+    }
+
+
+def enrich_with_nvidia_nim(result: dict) -> dict:
+    """Opsional: bila GitHub Secret NVIDIA_API_KEYS diset, sempurnakan ringkasan ke Bahasa Indonesia alami."""
+    raw_keys = os.environ.get("NVIDIA_API_KEYS") or os.environ.get("NVIDIA_API_KEY") or ""
+    keys = [k.strip() for k in re.split(r"[\s,;]+", raw_keys) if k.strip()]
+    combined = result.get("combined") or []
+    if not keys or not combined:
+        result["ai_nim_used"] = False
+        return result
+
+    model = (os.environ.get("NVIDIA_NEWS_MODEL") or "nvidia/llama-3.3-nemotron-super-49b-v1.5").strip()
+    digest_lines = [
+        f"{i}. [{it.get('role')}] {it.get('title')} | USD={it.get('usd_impact')} | GOLD={it.get('gold_impact')} | Sumber={it.get('source')}"
+        for i, it in enumerate(combined, 1)
+    ]
+    prompt = (
+        "Anda adalah analis makro GenZ Forex. Berikut daftar berita yang SUDAH difilter ketat oleh engine Rust.\n"
+        "JANGAN menambah berita fiktif di luar daftar ini. Balas HANYA JSON valid dengan format:\n"
+        '{"summaries":[{"idx":1,"summary":"1-2 kalimat Bahasa Indonesia padat & implikasi USD/XAU"}],'
+        '"usd_reason":"1-2 kalimat penjelasan arah DXY",'
+        '"gold_reason":"1-2 kalimat penjelasan arah XAU/USD",'
+        '"correlation_map":"2 kalimat hubungan lintas berita makro, yield, USD, dan emas",'
+        '"unified_summary":"3-4 poin ringkas Bahasa Indonesia"}\n\n'
+        "Daftar berita:\n" + "\n".join(digest_lines)
+    )
+    body = json.dumps({
+        "model": model,
+        "temperature": 0.2,
+        "max_tokens": 1800,
+        "messages": [
+            {"role": "system", "content": "Balas hanya JSON valid tanpa markdown."},
+            {"role": "user", "content": prompt},
+        ],
+    }).encode("utf-8")
+
+    for api_key in keys[:3]:
+        req = urllib.request.Request(
+            "https://integrate.api.nvidia.com/v1/chat/completions",
+            data=body,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {api_key}",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=35, context=_ssl_ctx()) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+            content = data["choices"][0]["message"]["content"].strip()
+            m = re.search(r"\{.*\}", content, re.S)
+            if not m:
+                continue
+            parsed = json.loads(m.group(0))
+            by_idx = {int(x["idx"]): str(x["summary"]).strip() for x in parsed.get("summaries", []) if "idx" in x and x.get("summary")}
+            for i, it in enumerate(combined, 1):
+                if i in by_idx:
+                    it["summary"] = by_idx[i]
+                    it["engine"] = f"rust+{model}"
+            id_to_sum = {it["id"]: it["summary"] for it in combined}
+            for bkey in ("ultra_550b", "lightning", "super", "bolt_nano"):
+                for it in result.get(bkey, []):
+                    if it["id"] in id_to_sum:
+                        it["summary"] = id_to_sum[it["id"]]
+                        it["engine"] = f"rust+{model}"
+            if parsed.get("usd_reason"):
+                result["consensus"]["usd"]["explanation"] = str(parsed["usd_reason"]).strip()
+            if parsed.get("gold_reason"):
+                result["consensus"]["gold"]["explanation"] = str(parsed["gold_reason"]).strip()
+            if parsed.get("correlation_map"):
+                result["correlation_map"] = str(parsed["correlation_map"]).strip()
+            if parsed.get("unified_summary"):
+                result["unified_summary"] = str(parsed["unified_summary"]).strip()
+            result["ai_nim_used"] = True
+            result["ai_nim_model"] = model
+            return result
+        except Exception as exc:
+            print(f"WARN: panggilan NVIDIA NIM dilewati ({type(exc).__name__})")
+            continue
+
+    result["ai_nim_used"] = False
+    return result
 
 
 def get_wib_2h_slot() -> tuple[str, str]:
     now_wib = datetime.now(WIB)
     slot_hour = (now_wib.hour // 2) * 2
     next_hour = (slot_hour + 2) % 24
-    slot_key = f"{now_wib.strftime('%Y-%m-%d')}_WIB_{slot_hour:02d}"
-    slot_label = f"{slot_hour:02d}:00 - {next_hour:02d}:00 WIB"
-    return slot_key, slot_label
+    return f"{now_wib.strftime('%Y-%m-%d')}_WIB_{slot_hour:02d}", f"{slot_hour:02d}:00 - {next_hour:02d}:00 WIB"
 
 
 def run_pipeline() -> None:
     slot_key, slot_label = get_wib_2h_slot()
     now_wib_str = datetime.now(WIB).strftime("%Y-%m-%d %H:%M:%S WIB")
 
-    raw_ai1 = collect_ai1_ultra_macro()
-    raw_ai2 = collect_ai2_lightning_geopolitics()
-    raw_ai3 = collect_ai3_super_freshrss()
-    raw_ai4 = collect_ai4_bolt_indoscraping()
+    raw_articles = collect_all_repos()
+    result = run_rust_engine(raw_articles, slot_key, slot_label, now_wib_str)
+    if result is None:
+        result = fallback_python_engine(raw_articles, slot_key, slot_label, now_wib_str)
 
-    # Saring duplikasi lintas seluruh 4 slide AI NVIDIA
-    seen_tokens: list[set[str]] = []
-    bucket_1 = enrich_model_bucket(deduplicate_articles(raw_ai1, seen_tokens, max_items=6), "ultra_550b", "Nemotron Ultra 550B")
-    bucket_2 = enrich_model_bucket(deduplicate_articles(raw_ai2, seen_tokens, max_items=5), "lightning", "Nemotron Lightning")
-    bucket_3 = enrich_model_bucket(deduplicate_articles(raw_ai3, seen_tokens, max_items=5), "super", "Nemotron Super")
-    bucket_4 = enrich_model_bucket(deduplicate_articles(raw_ai4, seen_tokens, max_items=5), "bolt_nano", "Nemotron Bolt & Nano")
+    result = enrich_with_nvidia_nim(result)
 
-    combined = bucket_1 + bucket_2 + bucket_3 + bucket_4
-    consensus = build_realtime_consensus(combined, slot_label=slot_label)
+    b1 = result.get("ultra_550b", [])
+    b2 = result.get("lightning", [])
+    b3 = result.get("super", [])
+    b4 = result.get("bolt_nano", [])
+    combined = result.get("combined", [])
+    consensus = result["consensus"]
+    stats = result.get("stats", {})
+
+    major_events = [
+        {
+            "event": it["title"],
+            "usdImpact": it["usd_impact"],
+            "goldImpact": it["gold_impact"],
+            "note": it["summary"],
+        }
+        for it in combined[:4]
+    ]
 
     nemotron_payload = {
-        "version": "v28-realtime-4repos",
+        "version": "v29-rust-python-nvidia-4repos",
         "slot_key": slot_key,
         "slot_label": slot_label,
         "updated_at_wib": now_wib_str,
+        "generatedAtTs": int(time.time() * 1000),
+        "engine_meta": {
+            **stats,
+            "ai_nim_used": bool(result.get("ai_nim_used")),
+            "ai_nim_model": result.get("ai_nim_model", ""),
+        },
         "repos": [
             "ranahaani/GNews",
             "koala73/worldmonitor",
             "FreshRSS/FreshRSS",
-            "nichsedge/indoscraping"
+            "nichsedge/indoscraping",
         ],
         "slides": {
             "nemotron_1_ultra": {
                 "title": "Nemotron Ultra 550B",
                 "subtitle": "Makro & Bank Sentral (6 Pilar USD/DXY & FedWatch)",
                 "repo": "ranahaani/GNews",
-                "items": bucket_1
+                "items": b1,
             },
             "nemotron_2_lightning": {
                 "title": "Nemotron Lightning",
                 "subtitle": "Geopolitik & Safe-Haven Emas (XAU/USD)",
                 "repo": "koala73/worldmonitor",
-                "items": bucket_2
+                "items": b2,
             },
             "nemotron_3_super": {
                 "title": "Nemotron Super",
                 "subtitle": "Yield Obligasi & Feed Finansial Lintas Sesi",
                 "repo": "FreshRSS/FreshRSS",
-                "items": bucket_3
+                "items": b3,
             },
             "nemotron_4_bolt_nano": {
                 "title": "Nemotron Bolt & Nano",
                 "subtitle": "Pasar & Komoditas Regional Indonesia",
                 "repo": "nichsedge/indoscraping",
-                "items": bucket_4
+                "items": b4,
             },
-            "nemotron_5_consensus": consensus
+            "nemotron_5_consensus": consensus,
         },
         "consensus": consensus,
-        "items": combined
+        "majorEvents": major_events,
+        "correlationMap": result.get("correlation_map", ""),
+        "unifiedSummary": result.get("unified_summary", ""),
+        "rawMacroNews": b1,
+        "rawGlobalNews": b2 + b3,
+        "items": combined,
     }
 
     latest_news_payload = {
+        "version": "v29-rust-python-nvidia-4repos",
         "slot_key": slot_key,
         "slot_label": slot_label,
         "updated_at_wib": now_wib_str,
-        "generatedAtTs": int(__import__("time").time() * 1000),
+        "generatedAtTs": nemotron_payload["generatedAtTs"],
         "count": len(combined),
+        "engine_meta": nemotron_payload["engine_meta"],
         "consensus": consensus,
         "articles": combined,
-        "items": combined
+        "items": combined,
     }
 
     (DATA_DIR / "nemotron_family.json").write_text(
@@ -386,8 +493,10 @@ def run_pipeline() -> None:
     )
 
     print(
-        f"SUKSES PIPELINE [{slot_key}]: "
-        f"AI#1={len(bucket_1)}, AI#2={len(bucket_2)}, AI#3={len(bucket_3)}, AI#4={len(bucket_4)} | "
+        f"SUKSES [{slot_key}] engine={stats.get('engine')} nim={result.get('ai_nim_used')} | "
+        f"raw={stats.get('raw_count')} accepted={stats.get('accepted_count')} "
+        f"drop_irrel={stats.get('dropped_irrelevant')} drop_dup={stats.get('dropped_duplicate')} | "
+        f"AI#1={len(b1)} AI#2={len(b2)} AI#3={len(b3)} AI#4={len(b4)} | "
         f"GOLD={consensus['gold']['verdict']} | USD={consensus['usd']['verdict']}"
     )
 

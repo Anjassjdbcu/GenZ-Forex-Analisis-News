@@ -1809,9 +1809,41 @@ function buildBloombergTickerInnerHtml() {
       if (hasFullAi) {
         state.aiSlides = snap.aiSlides;
         if (snap.masterSlide) Object.assign(state.masterSlide, snap.masterSlide);
-      } else if (hasNemotronFamily && state.masterSlide) {
-        if (!gfxcApplyConsensusToMaster(snap)) {
-          state.masterSlide.status = snap.slot_label ? `Auto 2 Jam (${snap.slot_label})` : "Auto 2 Jam";
+      } else if (hasNemotronFamily) {
+        const _mapKeys = ["nemotron_1_ultra", "nemotron_2_lightning", "nemotron_3_super", "nemotron_4_bolt_nano"];
+        const _engTag = snap.engine_meta?.ai_nim_used ? "Rust + Python + NVIDIA NIM" : "Rust + Python Verified";
+        _mapKeys.forEach((bk, bi) => {
+          const b = snap.slides && snap.slides[bk];
+          if (state.aiSlides[bi] && b && Array.isArray(b.items) && b.items.length) {
+            state.aiSlides[bi].items = b.items.map((it) => ({
+              title: it.title || "",
+              summary: it.summary || "",
+              source: it.source || "Market Feed",
+              impact: it.pillar || it.impact || "BERITA PASAR",
+              currency: it.currency || `${it.usd_impact || "NETRAL USD"} • ${it.gold_impact || "NETRAL GOLD"}`,
+            }));
+            state.aiSlides[bi].engineUsed = _engTag;
+            state.aiSlides[bi].aboutNews = `${b.items.length} berita lolos saring ketat (${_engTag}) dari ${b.repo || "repo sumber"}.`;
+          }
+        });
+        if (state.masterSlide) {
+          if (!gfxcApplyConsensusToMaster(snap)) {
+            state.masterSlide.status = snap.slot_label ? `Auto 2 Jam (${snap.slot_label})` : "Auto 2 Jam";
+          }
+          if (Array.isArray(snap.majorEvents) && snap.majorEvents.length) {
+            state.masterSlide.majorEvents = snap.majorEvents;
+          }
+          if (snap.correlationMap) {
+            state.masterSlide.correlationMap = snap.correlationMap;
+          } else if (snap.consensus?.gold && snap.consensus?.usd) {
+            state.masterSlide.correlationMap = `Konsensus ${_engTag} menilai XAU/USD: ${snap.consensus.gold.verdict} (skor ${snap.consensus.gold.score}) dan USD/DXY: ${snap.consensus.usd.verdict} (skor ${snap.consensus.usd.score}).`;
+          }
+          if (snap.unifiedSummary) {
+            state.masterSlide.unifiedSummary = snap.unifiedSummary;
+          } else if (snap.engine_meta) {
+            const em = snap.engine_meta;
+            state.masterSlide.unifiedSummary = `Pipeline memeriksa ${em.raw_count || 0} artikel dari 4 repo, meloloskan ${em.accepted_count || 0} berita relevan, membuang ${em.dropped_irrelevant || 0} berita tak relevan/noise dan ${em.dropped_duplicate || 0} duplikat.`;
+          }
         }
       }
 
@@ -2226,7 +2258,7 @@ Balas HANYA JSON valid persis seperti struktur ini:
 
     const fourAiSlidesHtml = state.aiSlides
       .map((slide, idx) => {
-        const fallbackList = idx % 2 === 0 ? state.rawMacroNews.slice(0, 4) : state.rawGlobalNews.slice(0, 4);
+        const fallbackList = idx === 0 ? state.rawMacroNews.slice(0, 6) : idx === 1 ? state.rawGlobalNews.slice(0, 5) : [];
         const cardsList = slide.items && slide.items.length ? slide.items : fallbackList;
 
         return `
@@ -2547,10 +2579,10 @@ if (window.GenZNewsModule && window.GenZNewsModule.ready) { window.GenZNewsCarou
 
     if (!getActiveUserAccessToken() || getActiveNewsTier().locked) {
       root.querySelectorAll("[data-gfxc-realtime-list='1'], [data-gfxc-realtime-consensus='1']").forEach((el) => el.remove());
-      root.querySelectorAll(".swiper-slide, [data-nemotron-slide]").forEach((slideEl) => {
+      root.querySelectorAll(".gfxc-news-slide, .swiper-slide, [data-nemotron-slide]").forEach((slideEl) => {
         Array.from(slideEl.children).forEach((ch) => {
           const txt = (ch.textContent || "").toLowerCase();
-          if (txt.includes("swiss national bank") || txt.includes("0.8890 francs") || txt.includes("uk inflation")) {
+          if (txt.includes("swiss national bank") || txt.includes("0.8890 francs") || txt.includes("uk inflation") || txt.includes("menarik berita pasar valas") || txt.includes("menarik berita makro as")) {
             ch.style.display = "none";
           }
         });
@@ -2574,7 +2606,7 @@ if (window.GenZNewsModule && window.GenZNewsModule.ready) { window.GenZNewsCarou
     );
     const snapSig = `${snapTs || payload.slot_label || slot}|${(payload.consensus && payload.consensus.updated_at_wib) || ""}`;
 
-    const slideNodes = Array.from(root.querySelectorAll(".swiper-slide, [data-nemotron-slide]"));
+    const slideNodes = Array.from(root.querySelectorAll(".gfxc-news-slide, .swiper-slide, [data-nemotron-slide]"));
     if (!slideNodes.length) return;
 
     // Isi Slide #1 - #4 masing-masing dengan berita khusus repo-nya (anti duplikasi)
@@ -2582,13 +2614,14 @@ if (window.GenZNewsModule && window.GenZNewsModule.ready) { window.GenZNewsCarou
       const slideEl = slideNodes[idx];
       const bucket = payload.slides[key];
       if (!slideEl || !bucket || !Array.isArray(bucket.items) || !bucket.items.length) return;
+      if (slideEl.querySelector(".gfxc-news-list") && state.aiSlides[idx] && Array.isArray(state.aiSlides[idx].items) && state.aiSlides[idx].items.length) return;
 
       let host = slideEl.querySelector("[data-gfxc-realtime-list='1']");
       if (!host) {
         // Sembunyikan kartu fallback statis lama di dalam slide ini
         Array.from(slideEl.children).forEach((ch) => {
           const txt = (ch.textContent || "").toLowerCase();
-          if (txt.includes("swiss national bank") || txt.includes("0.8890 francs") || txt.includes("uk inflation")) {
+          if (txt.includes("swiss national bank") || txt.includes("0.8890 francs") || txt.includes("uk inflation") || txt.includes("menarik berita pasar valas") || txt.includes("menarik berita makro as")) {
             ch.style.display = "none";
           }
         });
@@ -2603,16 +2636,16 @@ if (window.GenZNewsModule && window.GenZNewsModule.ready) { window.GenZNewsCarou
       host.innerHTML = bucket.items.map((item) => `
         <article style="padding:12px 14px;border-radius:14px;background:rgba(15,23,42,0.84);border:1px solid rgba(56,189,248,0.22);">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-            <span style="font-size:10px;font-weight:800;letter-spacing:0.4px;color:#38bdf8;text-transform:uppercase;">${escHtml(item.pillar || bucket.subtitle)}</span>
-            <span style="font-size:10px;color:#94a3b8;">${escHtml(item.published_wib || payload.slot_label)}</span>
+            <span style="font-size:10px;font-weight:800;letter-spacing:0.4px;color:#38bdf8;text-transform:uppercase;">${escapeHtml(item.pillar || bucket.subtitle)}</span>
+            <span style="font-size:10px;color:#94a3b8;">${escapeHtml(item.published_wib || payload.slot_label)}</span>
           </div>
-          <h4 style="margin:0 0 6px 0;font-size:13.5px;font-weight:700;line-height:1.38;color:#f8fafc;">${escHtml(item.title)}</h4>
-          <p style="margin:0 0 8px 0;font-size:12px;line-height:1.48;color:#cbd5e1;">${escHtml(item.summary)}</p>
+          <h4 style="margin:0 0 6px 0;font-size:13.5px;font-weight:700;line-height:1.38;color:#f8fafc;">${escapeHtml(item.title)}</h4>
+          <p style="margin:0 0 8px 0;font-size:12px;line-height:1.48;color:#cbd5e1;">${escapeHtml(item.summary)}</p>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-            <span style="font-size:10px;color:#94a3b8;">Sumber: ${escHtml(item.source)}</span>
+            <span style="font-size:10px;color:#94a3b8;">Sumber: ${escapeHtml(item.source)}</span>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <span style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;${badgeColor(item.usd_impact)}">${escHtml(item.usd_impact)}</span>
-              <span style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;${badgeColor(item.gold_impact)}">${escHtml(item.gold_impact)}</span>
+              <span style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;${badgeColor(item.usd_impact)}">${escapeHtml(item.usd_impact)}</span>
+              <span style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;${badgeColor(item.gold_impact)}">${escapeHtml(item.gold_impact)}</span>
             </div>
           </div>
         </article>
@@ -2646,18 +2679,18 @@ if (window.GenZNewsModule && window.GenZNewsModule.ready) { window.GenZNewsCarou
           <div style="padding:13px 14px;border-radius:14px;background:rgba(15,23,42,0.9);border:1px solid rgba(250,204,21,0.35);">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
               <strong style="font-size:12px;letter-spacing:0.5px;color:#facc15;">ARAH EMAS (XAU/USD) • REAL-TIME HARI INI</strong>
-              <span style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;${badgeColor(cons.gold.verdict)}">${escHtml(cons.gold.verdict)}</span>
+              <span style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;${badgeColor(cons.gold.verdict)}">${escapeHtml(cons.gold.verdict)}</span>
             </div>
-            <div style="font-size:11px;font-weight:700;color:#e2e8f0;margin-bottom:4px;">Bias: ${escHtml(cons.gold.bias)} • Slot ${escHtml(cons.slot_label || payload.slot_label || "")}${cons.updated_at_wib ? " • Update " + escHtml(cons.updated_at_wib) : ""}</div>
-            <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escHtml(cons.gold.explanation)}</p>
+            <div style="font-size:11px;font-weight:700;color:#e2e8f0;margin-bottom:4px;">Bias: ${escapeHtml(cons.gold.bias)} • Slot ${escapeHtml(cons.slot_label || payload.slot_label || "")}${cons.updated_at_wib ? " • Update " + escapeHtml(cons.updated_at_wib) : ""}</div>
+            <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escapeHtml(cons.gold.explanation)}</p>
           </div>
           <div style="padding:13px 14px;border-radius:14px;background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.35);">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
               <strong style="font-size:12px;letter-spacing:0.5px;color:#38bdf8;">ARAH DOLAR AS (USD / DXY) • REAL-TIME HARI INI</strong>
-              <span style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;${badgeColor(cons.usd.verdict)}">${escHtml(cons.usd.verdict)}</span>
+              <span style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;${badgeColor(cons.usd.verdict)}">${escapeHtml(cons.usd.verdict)}</span>
             </div>
-            <div style="font-size:11px;font-weight:700;color:#e2e8f0;margin-bottom:4px;">Bias: ${escHtml(cons.usd.bias)} • Slot ${escHtml(cons.slot_label || payload.slot_label || "")} • Update ${escHtml(cons.updated_at_wib || payload.updated_at_wib || "")}</div>
-            <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escHtml(cons.usd.explanation)}</p>
+            <div style="font-size:11px;font-weight:700;color:#e2e8f0;margin-bottom:4px;">Bias: ${escapeHtml(cons.usd.bias)} • Slot ${escapeHtml(cons.slot_label || payload.slot_label || "")} • Update ${escapeHtml(cons.updated_at_wib || payload.updated_at_wib || "")}</div>
+            <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escapeHtml(cons.usd.explanation)}</p>
           </div>
         `;
       }
