@@ -261,7 +261,7 @@ serve(async (req) => {
 
     for (let i = 0; i < keys.length; i++) {
       const ctrl = new AbortController();
-      const timeoutMs = isServiceCall ? 55000 : 20000;
+      const timeoutMs = isServiceCall ? 40000 : 20000;
       const timer = setTimeout(() => ctrl.abort(), timeoutMs);
       try {
         const upstream = await fetch(NVIDIA_ENDPOINT, {
@@ -271,7 +271,16 @@ serve(async (req) => {
             Authorization: `Bearer ${keys[i]}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ model, messages, temperature, max_tokens: maxTokens }),
+          body: JSON.stringify({
+            model,
+            messages,
+            temperature,
+            max_tokens: maxTokens,
+            stream: false,
+            ...(typeof body?.chat_template_kwargs?.enable_thinking === "boolean"
+              ? { chat_template_kwargs: { enable_thinking: body.chat_template_kwargs.enable_thinking } }
+              : {}),
+          }),
         });
         if (upstream.ok) {
           const text = await upstream.text();
@@ -281,12 +290,21 @@ serve(async (req) => {
           });
         }
         lastStatus = upstream.status;
-        lastErr = `Upstream NVIDIA HTTP ${upstream.status}`;
+        let errDetail = "";
+        if (isServiceCall) {
+          const rawErr = (await upstream.text().catch(() => ""))
+            .replace(/nvapi-[A-Za-z0-9_-]+/g, "[REDACTED]")
+            .replace(/\s+/g, " ")
+            .trim()
+            .slice(0, 140);
+          if (rawErr) errDetail = ` | ${rawErr}`;
+        }
+        lastErr = `Upstream NVIDIA HTTP ${upstream.status}${errDetail}`;
         if (![401, 403, 429].includes(upstream.status) || i === keys.length - 1) {
           return jsonResp(upstream.status, { error: lastErr }, origin);
         }
       } catch (err) {
-        lastErr = (err as Error)?.name === "AbortError" ? `Timeout ${isServiceCall ? 55 : 20}s NVIDIA` : "Koneksi upstream gagal.";
+        lastErr = (err as Error)?.name === "AbortError" ? `Timeout ${isServiceCall ? 40 : 20}s NVIDIA` : "Koneksi upstream gagal.";
       } finally {
         clearTimeout(timer);
       }

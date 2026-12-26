@@ -429,11 +429,16 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
         result["ai_nim_used"] = False
         return result
 
-    model = (os.environ.get("NVIDIA_NEWS_MODEL") or "nvidia/nemotron-3.5-super-v1-120b-a12b").strip()
+    model = (os.environ.get("NVIDIA_NEWS_MODEL") or "nvidia/nemotron-3.5-lightning-30b-a3b").strip()
+    if model == "nvidia/nemotron-3.5-super-v1-120b-a12b":
+        model = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    if not model.startswith("nvidia/"):
+        print(f"WARN: model {model} bukan nvidia/* — kembali ke nvidia/nemotron-3.5-lightning-30b-a3b")
+        model = "nvidia/nemotron-3.5-lightning-30b-a3b"
     digest_lines = []
     for i, it in enumerate(combined, 1):
         src = re.sub(r"^(?:FreshRSS|IndoScraping|GNews|WorldMonitor)\s*[-•|:]\s*", "", str(it.get("source") or ""), flags=re.I).strip()
-        snip = str(it.get("snippet") or it.get("description") or "")[:240].replace("\n", " ").strip()
+        snip = str(it.get("snippet") or it.get("description") or "")[:160].replace("\n", " ").strip()
         extra = f" | Cuplikan={snip}" if snip else ""
         digest_lines.append(f"{i}. [{it.get('role')}] {it.get('title')} | Sumber={src}{extra}")
 
@@ -453,7 +458,9 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
     body = json.dumps({
         "model": model,
         "temperature": 0.2,
-        "max_tokens": 3600,
+        "max_tokens": 2000,
+        "stream": False,
+        "chat_template_kwargs": {"enable_thinking": False},
         "messages": [
             {"role": "system", "content": "Balas hanya JSON valid dalam Bahasa Indonesia tanpa blok kode markdown."},
             {"role": "user", "content": prompt},
@@ -465,8 +472,9 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
     for _m in (
         model,
         "nvidia/nemotron-3.5-lightning-30b-a3b",
-        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+        "nvidia/nemotron-3.5-super-vl-120b-a12b",
         "nvidia/nemotron-3.5-bolt-e4b",
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
         "nvidia/nemotron-3-ultra-550b-a55b",
     ):
         if _m and _m not in model_candidates:
