@@ -394,8 +394,34 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
     if not keys:
         keys = _load_nvidia_keys_from_supabase()
     combined = result.get("combined", [])
-    if not keys:
-        print("WARN: NVIDIA_API_KEYS kosong — ringkasan AI NVIDIA NIM dilewati (cek GitHub Secrets).")
+    sb_url = (os.environ.get("SUPABASE_URL") or "").strip().rstrip("/")
+    sb_key = (os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or "").strip()
+    targets = [
+        (
+            f"key#{idx}",
+            "https://integrate.api.nvidia.com/v1/chat/completions",
+            {
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {k}",
+                "User-Agent": "GenZForex-NewsPipeline/1.0",
+            },
+        )
+        for idx, k in enumerate(keys[:3], 1)
+    ]
+    if not targets and sb_url and sb_key:
+        targets = [(
+            "ai-proxy",
+            f"{sb_url}/functions/v1/ai-proxy",
+            {
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {sb_key}",
+                "apikey": sb_key,
+                "User-Agent": "GenZForex-NewsPipeline/1.0",
+            },
+        )]
+        print("INFO: memanggil Supabase Edge Function ai-proxy (server-to-server).")
+    if not targets:
+        print("WARN: NVIDIA_API_KEYS & fallback ai-proxy tidak tersedia — ringkasan AI dilewati.")
         result["ai_nim_used"] = False
         return result
     if not combined:
@@ -434,14 +460,12 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
         ],
     }).encode("utf-8")
 
-    for ki, api_key in enumerate(keys[:3], 1):
+    for ki, (target_label, endpoint_url, req_headers) in enumerate(targets, 1):
+        api_key = target_label
         req = urllib.request.Request(
-            "https://integrate.api.nvidia.com/v1/chat/completions",
+            endpoint_url,
             data=body,
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {api_key}",
-            },
+            headers=req_headers,
             method="POST",
         )
         try:
