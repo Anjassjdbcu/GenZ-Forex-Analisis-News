@@ -2,20 +2,9 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
 (() => {
   "use strict";
 
-  const STYLE_ID = "gfxc-news-carousel-style";
   const CAROUSEL_ID = "gfxc-news-swiper-root";
   const TICKER_ID = "gfxc-bloomberg-fixed-bar";
   const CACHE_KEY = window.GFXCNewsStore?.CACHE_KEY || "gfxc_news_all_nvidia_cache_v26";
-  function gfxcInferDirection(verdict, bias) {
-    const pick = (s) => {
-      const t = String(s || "").toUpperCase();
-      if (/\b(BULLISH|BULL|NAIK|MENGUAT|BUY|POSITIF|POSITIVE|UPSIDE|UPTREND)\b/.test(t)) return "BULLISH";
-      if (/\b(BEARISH|BEAR|TURUN|MELEMAH|SELL|NEGATIF|NEGATIVE|DOWNSIDE|DOWNTREND)\b/.test(t)) return "BEARISH";
-      return "";
-    };
-    return pick(verdict) || pick(bias) || "NEUTRAL";
-  }
-
   
 const {
   gfxcDistributeBuckets,
@@ -26,30 +15,6 @@ const {
   getDirClass,
 } = window.GFXCNewsUtils;
 
-function gfxcApplyConsensusToMaster(snap) {
-    const cons = snap && (snap.consensus || (snap.slides && snap.slides.nemotron_5_consensus));
-    if (!state.masterSlide || !cons || !cons.gold || !cons.usd) return false;
-    const label = cons.slot_label || snap.slot_label || "";
-    state.masterSlide.status = label ? `Auto 2 Jam (${label})` : "Auto 2 Jam";
-    state.masterSlide.usdVerdict = cons.usd.verdict || cons.usd.bias || "NETRAL";
-    state.masterSlide.usdDirection = gfxcInferDirection(cons.usd.verdict, cons.usd.bias);
-    state.masterSlide.usdReason = cons.usd.explanation || cons.usd.bias || state.masterSlide.usdReason;
-    state.masterSlide.goldVerdict = cons.gold.verdict || cons.gold.bias || "NETRAL";
-    state.masterSlide.goldDirection = gfxcInferDirection(cons.gold.verdict, cons.gold.bias);
-    state.masterSlide.goldReason = cons.gold.explanation || cons.gold.bias || state.masterSlide.goldReason;
-    return true;
-  }
-  function gfxcParseWibTimestamp(raw) {
-    if (typeof raw === "number" && Number.isFinite(raw)) return raw;
-    if (!raw || typeof raw !== "string") return 0;
-    const m = raw.trim().match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})(?::(\d{2}))?/);
-    if (!m) {
-      const f = Date.parse(raw);
-      return Number.isFinite(f) ? f : 0;
-    }
-    const ts = Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6] || "00"}+07:00`);
-    return Number.isFinite(ts) ? ts : 0;
-  }
   function gfxcGetWib2hSlotKey(nowMs = Date.now()) {
     const wib = new Date(nowMs + 7 * 60 * 60 * 1000);
     const y = wib.getUTCFullYear();
@@ -71,13 +36,6 @@ function gfxcApplyConsensusToMaster(snap) {
   // Aturan baru update otomatis 2 jam sekali berlaku mulai Senin, 7 Desember 2026 pukul 00:00:00 WIB
   const TWO_HOUR_RULE_START_TS = Date.parse("2026-12-07T00:00:00+07:00");
 
-  const TICKER_HEIGHT = 54;
-  const CARD_TOP_GAP = 8;
-
-  const AUTO_SB_URL = "https://hirlvprzhpdypjuzfsta.supabase.co";
-  const AUTO_SB_ANON = "sb_publishable_xUIc0Uo8g6bKe2ol3DHTKA_SQAHXO8T";
-  const DEFAULT_NIM_PROXY = "https://hirlvprzhpdypjuzfsta.supabase.co/functions/v1/ai-proxy";
-
   function isTwoHourRuleActive(nowTs = Date.now()) {
     return nowTs >= TWO_HOUR_RULE_START_TS;
   }
@@ -91,59 +49,6 @@ function gfxcApplyConsensusToMaster(snap) {
   }
 
   
-const GF_PRO_SOURCES = new Set([
-  "investing.com",
-  "bloomberg feed",
-  "cme group",
-  "cnbc",
-  "fxstreet",
-  "marketwatch",
-]);
-
-function getActiveNewsTier() {
-  if (typeof window.GenzGetUserPackage === "function") {
-    return window.GenzGetUserPackage();
-  }
-  return {
-    tier: "unsubscribed",
-    label: "BELUM BERLANGGANAN • TERKUNCI",
-    unlimited: false,
-    locked: true,
-    maxSources: 0,
-    maxArticles: 0,
-    nemotronLevel: "locked",
-  };
-}
-
-function isSourceAllowedForTier(sourceLabel, pkg) {
-  if (!pkg || pkg.locked) return false;
-  if (pkg.unlimited || pkg.tier === "developer" || pkg.tier === "eksklusif") return true;
-  if (pkg.tier !== "pro") return false;
-  const raw = String(sourceLabel || "").trim().toLowerCase();
-  if (!raw) return false;
-  if (GF_PRO_SOURCES.has(raw)) return true;
-  const segments = raw.split("•").map((s) => s.trim()).filter(Boolean);
-  return segments.some((seg) =>
-    GF_PRO_SOURCES.has(seg) ||
-    /\b(investing(?:\.com)?|bloomberg(?!\s+technoz)|cme(?:\s+group)?|cnbc(?!\s+indonesia)|fxstreet|marketwatch)\b/.test(seg)
-  );
-}
-
-const ALL_12_FEED_LABELS = [
-    "Investing.com",
-    "Bloomberg Technoz",
-    "Bloomberg Feed",
-    "CME Group",
-    "The Feed",
-    "CNBC",
-    "FXStreet",
-    "Crypto Global",
-    "Forex Global",
-    "MarketWatch",
-    "Economy Global",
-    "FedWatch",
-  ];
-
   const DOMAIN_NVIDIA_MODELS = {
     macro: ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-v1-120b-a12b", "nvidia/nemotron-3.5-lightning-30b-a3b"],
     fx_crypto: ["nvidia/nemotron-3.5-lightning-30b-a3b", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", "nvidia/nemotron-3.5-super-v1-120b-a12b"],
@@ -154,14 +59,8 @@ const ALL_12_FEED_LABELS = [
   DOMAIN_NVIDIA_MODELS.volatility = DOMAIN_NVIDIA_MODELS.fx_crypto;
   DOMAIN_NVIDIA_MODELS.synthesizer = DOMAIN_NVIDIA_MODELS.master;
 
-  const verifiedSlugCache = new Map();
-  const deadSlugCache = new Set();
-
-  let isMounting = false;
   let bybitWs = null;
   let wsReconnectTimer = null;
-  let layoutRafScheduled = false;
-
   // marqueeAnim dipindah ke js/modules/news-quotes.js
 
   // pendingQuotePaints dipindah ke js/modules/news-quotes.js
@@ -334,29 +233,9 @@ const ALL_12_FEED_LABELS = [
     },
   };
 
-  function injectStyles() {
-    if (document.querySelector('link[href*="css/news-carousel.css"]')) return;
-    if (document.getElementById(STYLE_ID)) return;
-    const link = document.createElement("link");
-    link.id = STYLE_ID;
-    link.rel = "stylesheet";
-    link.href = "css/news-carousel.css?v=1798211156";
-    document.head.appendChild(link);
-  }
-
-  function formatRichText(str) {
-    return escapeHtml(str)
-      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-      .replace(/\*([^*]+)\*/g, "<em>$1</em>");
-  }
-
   // stripThinking dipindah ke js/modules/news-utils.js
 
   // parseJsonSafely dipindah ke js/modules/news-utils.js
-
-  function getTopHeaderBottom() {
-    return globalThis.GenzUtils.getTopHeaderBottom({ excludeId: TICKER_ID, respectNoTopHeader: true });
-  }
 
   const {
     ensureBloombergFixedBar,
@@ -368,158 +247,76 @@ const ALL_12_FEED_LABELS = [
     resolvePepperstoneSymbol: window.GFXCNewsHelpers.resolvePepperstoneSymbol,
   });
 
+  const {
+    getActiveNewsTier,
+    isSourceAllowedForTier,
+    getActiveUserAccessToken,
+    loadNvidiaOnlyPools,
+    fetchRealTimeGlobalFeeds,
+    runNvidiaDomainTask,
+    isValidText,
+  } = window.GFXCNewsFeeds.createFeedsController({
+    state,
+    DOMAIN_NVIDIA_MODELS,
+    MULTI_SOURCE_FEEDS,
+    deduplicateNews,
+    stripThinking,
+    fetchLiveBloombergTickerQuotes,
+    updateTickerTrackOnly,
+  });
+
+  const {
+    injectStyles,
+    scheduleSyncFlushLayout,
+    badgeColor,
+    renderCarouselContent,
+    mountNewsCarouselSafely,
+  } = window.GFXCNewsUi.createUiController({
+    state,
+    CAROUSEL_ID,
+    TICKER_ID,
+    ensureBloombergFixedBar,
+    getActiveNewsTier,
+    isSourceAllowedForTier,
+    getActiveUserAccessToken,
+    getDirClass,
+    updateTickerTrackOnly,
+    getScheduleShortLabel,
+    getActiveUpdateIntervalMs,
+    hasPendingSummaries: (...a) => hasPendingSummaries(...a),
+    runScheduledAllNvidiaUpdate: (...a) => runScheduledAllNvidiaUpdate(...a),
+  });
+
+  const {
+    hasPendingSummaries,
+    restoreCache,
+    syncRealtimeNemotronSlides,
+    runScheduledAllNvidiaUpdate,
+  } = window.GFXCNewsAi.createAiController({
+    state,
+    CACHE_KEY,
+    gfxcDistributeBuckets,
+    buildDeterministicMaster,
+    buildSmartOfflineFallback,
+    explainSingleNewsFallback,
+    parseJsonSafely,
+    fetchLiveBloombergTickerQuotes,
+    updateTickerTrackOnly,
+    getActiveNewsTier,
+    getActiveUserAccessToken,
+    fetchRealTimeGlobalFeeds,
+    isValidText,
+    loadNvidiaOnlyPools,
+    runNvidiaDomainTask,
+    badgeColor,
+    renderCarouselContent,
+    gfxcGetWib2hSlotKey,
+    getActiveUpdateIntervalMs,
+    getScheduleShortLabel,
+  });
+
+
   // ensureBloombergFixedBar dipindah ke js/modules/news-quotes.js
-
-  function scheduleSyncFlushLayout() {
-    if (layoutRafScheduled) return;
-    layoutRafScheduled = true;
-    requestAnimationFrame(() => {
-      layoutRafScheduled = false;
-      syncFlushLayout();
-    });
-  }
-
-  function syncFlushLayout() {
-    const bar = ensureBloombergFixedBar();
-    const newsPanel = document.querySelector('[data-gfxc-news-host="1"]');
-    const root = document.getElementById(CAROUSEL_ID);
-
-    const isNewsActive = Boolean(newsPanel && newsPanel.offsetParent !== null && root);
-    if (!isNewsActive) {
-      if (bar.style.display !== "none") bar.style.display = "none";
-      return;
-    }
-
-    const _topHdr = document.querySelector('.app-header, [data-gz-full-topbar="1"]');
-    const _isTopHdrHidden = document.body.classList.contains('gz-no-top-header') || !_topHdr || _topHdr.offsetParent === null || getComputedStyle(_topHdr).display === 'none';
-    const headerBottom = _isTopHdrHidden ? 0 : getTopHeaderBottom();
-    if (bar.style.display !== "flex") bar.style.display = "flex";
-    const desiredTop = `${headerBottom}px`;
-    if (bar.style.top !== desiredTop) bar.style.top = desiredTop;
-
-    let p = root.parentElement;
-    while (p && p !== document.body) {
-      const pRect = p.getBoundingClientRect();
-      if (pRect.top > headerBottom + 4) {
-        const cs = getComputedStyle(p);
-        if (parseFloat(cs.paddingTop) > 2) p.style.paddingTop = "0px";
-        if (parseFloat(cs.marginTop) > 2) p.style.marginTop = "0px";
-      }
-      p = p.parentElement;
-    }
-
-    const targetCardTop = headerBottom + TICKER_HEIGHT + CARD_TOP_GAP;
-    const currentMarginTop = parseFloat(root.style.marginTop || "0") || 0;
-    const currentRectTop = root.getBoundingClientRect().top;
-    const delta = Math.round(targetCardTop - currentRectTop);
-
-    if (Math.abs(delta) > 1) {
-      root.style.marginTop = `${currentMarginTop + delta}px`;
-    }
-
-    const exactBottomHeight = `${Math.max(420, Math.floor(window.innerHeight - targetCardTop))}px`;
-    if (root.style.height !== exactBottomHeight) {
-      root.style.height = exactBottomHeight;
-    }
-  }
-
-  function hasPendingSummaries() {
-    const slidePending = state.aiSlides.some((s) =>
-      /menyusun ringkasan|merangkum intisari|python-filter|pending-browser-ai|menyinkronkan/i.test(
-        `${s.aboutNews || ""} ${s.engineUsed || ""}`
-      )
-    );
-    const masterPending = /menyusun ringkasan|menyusun penjelasan|menyusun peta|menyelaraskan data/i.test(
-      `${state.masterSlide.usdVerdict} ${state.masterSlide.goldVerdict} ${state.masterSlide.unifiedSummary}`
-    );
-    return slidePending || masterPending;
-  }
-
-  function restoreCache() {
-    if (window.GFXCNewsStore?.restoreState) {
-      return window.GFXCNewsStore.restoreState(state, {
-        getToken: getActiveUserAccessToken,
-        getSlotKey: gfxcGetWib2hSlotKey,
-      });
-    }
-    return false;
-  }
-
-  function saveCache() {
-    if (window.GFXCNewsStore?.saveState) {
-      return window.GFXCNewsStore.saveState(state, {
-        getToken: getActiveUserAccessToken,
-        getSlotKey: gfxcGetWib2hSlotKey,
-      });
-    }
-    return false;
-  }
-
-  function findGlobalSupabaseClient() {
-    const direct = window.GenzDB?.sb || window.supabaseClient || window.sb;
-    if (direct && typeof direct.from === "function") return direct;
-    try {
-      for (const k of Object.keys(window)) {
-        const val = window[k];
-        if (val && typeof val === "object" && typeof val.from === "function" && val.supabaseUrl) {
-          return val;
-        }
-      }
-    } catch (_) {}
-    return null;
-  }
-
-  function getActiveUserAccessToken() {
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i) || "";
-        if (k.startsWith("sb-") && k.endsWith("-auth-token")) {
-          const parsed = JSON.parse(localStorage.getItem(k) || "{}");
-          const tok = parsed?.access_token || parsed?.currentSession?.access_token || parsed?.session?.access_token || "";
-          if (typeof tok === "string" && tok.split(".").length === 3 && tok !== AUTO_SB_ANON) return tok;
-        }
-      }
-    } catch (_) {}
-    return "";
-  }
-
-  function resolveSupabaseCredentials() {
-    const sbObj = findGlobalSupabaseClient();
-    const url =
-      window.SUPABASE_URL ||
-      sbObj?.supabaseUrl ||
-      (AUTO_SB_URL && !AUTO_SB_URL.startsWith("__INJECT_") ? AUTO_SB_URL : "");
-    const anon =
-      window.SUPABASE_ANON_KEY ||
-      sbObj?.supabaseKey ||
-      (AUTO_SB_ANON && !AUTO_SB_ANON.startsWith("__INJECT_") ? AUTO_SB_ANON : "");
-    return { sbObj, url, anon };
-  }
-
-  async function loadNvidiaOnlyPools() {
-    const pools = {
-      nvidia: [],
-      nvidiaProxies: [DEFAULT_NIM_PROXY],
-      nvidiaModelsFromDb: [],
-      totalRows: 0,
-    };
-
-    const pushUnique = (arr, val) => {
-      if (arr && val && !arr.includes(val)) arr.push(val);
-    };
-
-    const { url, anon } = resolveSupabaseCredentials();
-    const userJwt = getActiveUserAccessToken();
-    const proxyUrl = url
-      ? `${url.replace(/\/+$/, "")}/functions/v1/ai-proxy`
-      : DEFAULT_NIM_PROXY;
-
-    pools.nvidiaProxies = [proxyUrl];
-    pools.nvidia = userJwt && anon ? ["__AI_PROXY__"] : [];
-    pools.totalRows = 0;
-
-    return pools;
-  }
 
   // flushQuoteDomPaints dipindah ke js/modules/news-quotes.js
 
@@ -553,911 +350,16 @@ const {
 
   // updateTickerTrackOnly dipindah ke js/modules/news-quotes.js
 
-  function isMarketRelevant(title, desc, skipKeywordCheck = false) {
-    const text = `${title} ${desc}`.toLowerCase();
-    if (
-      /elon musk|post on x|regrets them|asteroid|space mining|lithium extraction|rock types|celebrity|movie|football|soccer|sepak bola|liga|artis|gosip|bank holiday|aktual:\s*menunggu rilis/i.test(
-        text
-      )
-    ) {
-      return false;
-    }
-    if (skipKeywordCheck) return true;
-    return /usd|dollar|dolar|rupiah|idr|dxy|fed|powell|fomc|fedwatch|cpi|ppi|nfp|pmi|payroll|jobs|unemployment|inflation|inflasi|suku bunga|interest rate|yield|treasury|bond|obligasi|gold|emas|xau|silver|oil|minyak|brent|wti|opec|crude|war|perang|conflict|konflik|sanction|tariff|tarif|iran|israel|russia|ukraine|ecb|boe|boj|snb|bi rate|bank indonesia|euro|yen|pound|crypto|kripto|bitcoin|btc|eth|solana|recession|resesi|central bank|bank sentral|oecd|cme/i.test(
-      text
-    );
-  }
-
-  async function fetchRssItemsDual(feedUrl) {
-    try {
-      const apiUrl = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(feedUrl);
-      const res = await fetchWithTimeout(apiUrl, {}, 7500);
-      if (res.ok) {
-        const json = await res.json();
-        if (json.status === "ok" && Array.isArray(json.items) && json.items.length) {
-          return json.items.map((it) => ({
-            title: String(it.title || "").trim(),
-            description: String(it.description || it.content || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
-            pubDate: it.pubDate || "",
-          }));
-        }
-      }
-    } catch (_) {}
-
-    try {
-      const proxyUrl = "https://api.allorigins.win/raw?url=" + encodeURIComponent(feedUrl);
-      const res = await fetchWithTimeout(proxyUrl, {}, 7500);
-      if (res.ok) {
-        const xmlText = await res.text();
-        const doc = new DOMParser().parseFromString(xmlText, "text/xml");
-        const nodes = Array.from(doc.querySelectorAll("item, entry")).slice(0, 8);
-        if (nodes.length) {
-          return nodes.map((node) => ({
-            title: (node.querySelector("title")?.textContent || "").trim(),
-            description: (node.querySelector("description, summary, content")?.textContent || "")
-              .replace(/<[^>]*>/g, " ")
-              .replace(/\s+/g, " ")
-              .trim(),
-            pubDate: (node.querySelector("pubDate, updated, published")?.textContent || "").trim(),
-          }));
-        }
-      }
-    } catch (_) {}
-
-    return [];
-  }
-
   // deduplicateNews dipindah ke js/modules/news-utils.js
 
   // HANYA menarik 12 sumber BERITA AKTUAL (tanpa kalender rilis data Forex Factory)
-  async function fetchRealTimeGlobalFeeds() {
-    const activeSources = [];
-    const macroItems = [];
-    const globalItems = [];
-
-    const multiSourceFeeds = MULTI_SOURCE_FEEDS;
-
-    await Promise.allSettled([
-      fetchLiveBloombergTickerQuotes(),
-
-      ...multiSourceFeeds.map(async (src) => {
-        for (const url of src.urls) {
-          const rawList = await fetchRssItemsDual(url);
-          if (!rawList.length) continue;
-
-          const filtered = rawList
-            .filter((it) => isMarketRelevant(it.title, it.description, Boolean(src.trusted)))
-            .slice(0, 3);
-
-          if (!filtered.length) continue;
-
-          activeSources.push(src.label);
-          filtered.forEach((it) => {
-            const cleanTitle = it.title.replace(/\s+-\s+[^-]+$/, "").trim();
-            const cleanDesc = (it.description || "")
-              .replace(/\s+-\s+[^-]+$/, "")
-              .trim()
-              .slice(0, 240);
-
-            const entry = {
-              source: src.tag,
-              impact: src.bucket === "macro" ? "BERITA MAKRO" : "BERITA PASAR",
-              currency: it.pubDate
-                ? new Date(it.pubDate).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB"
-                : "LIVE NEWS",
-              title: cleanTitle,
-              summary:
-                cleanDesc && cleanDesc.toLowerCase() !== cleanTitle.toLowerCase()
-                  ? cleanDesc
-                  : `Laporan pasar terkini dari ${src.label}: ${cleanTitle}.`,
-            };
-            if (src.bucket === "macro") macroItems.push(entry);
-            else globalItems.push(entry);
-          });
-          break;
-        }
-      }),
-    ]);
-
-    state.feedSourcesActive = Array.from(new Set(activeSources));
-    const dedupMacro = deduplicateNews(macroItems);
-    const dedupGlobal = deduplicateNews(globalItems);
-
-    if (dedupMacro.length) state.rawMacroNews = dedupMacro.slice(0, 10);
-    if (dedupGlobal.length) state.rawGlobalNews = dedupGlobal.slice(0, 10);
-
-      updateTickerTrackOnly();
-    return { macroItems: state.rawMacroNews, globalItems: state.rawGlobalNews };
-  }
-
-  function getDomainModelCandidates(domainKey, dbModels = []) {
-    const preferred = DOMAIN_NVIDIA_MODELS[domainKey] || DOMAIN_NVIDIA_MODELS.macro;
-    const cached = verifiedSlugCache.get(domainKey);
-    const ordered = [
-      ...(cached ? [cached] : []),
-      ...preferred,
-      ...dbModels,
-    ];
-    return Array.from(new Set(ordered.filter((m) => m && !deadSlugCache.has(m))));
-  }
-
-  async function runNvidiaDomainTask(domainKey, pools, systemPrompt, userPrompt, maxTokens = 1400) {
-    const { url, anon: sbAnon } = resolveSupabaseCredentials();
-    const userJwt = getActiveUserAccessToken();
-    if (!userJwt || !sbAnon) {
-      return { ok: false, error: "Login diperlukan untuk ringkasan AI." };
-    }
-
-    const proxyEp =
-      (Array.isArray(pools?.nvidiaProxies) && pools.nvidiaProxies.find((u) => String(u).includes("/functions/v1/ai-proxy"))) ||
-      (url ? `${url.replace(/\/+$/, "")}/functions/v1/ai-proxy` : DEFAULT_NIM_PROXY);
-
-    let lastErr = "AI Proxy gagal dihubungi";
-    const candidates = getDomainModelCandidates(domainKey, pools?.nvidiaModelsFromDb || []);
-
-    for (const model of candidates) {
-      try {
-        const res = await fetchWithTimeout(
-          proxyEp,
-          {
-            method: "POST",
-            headers: {
-              apikey: sbAnon,
-              Authorization: `Bearer ${userJwt}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              model,
-              messages: [
-                { role: "system", content: systemPrompt },
-                { role: "user", content: userPrompt },
-              ],
-              temperature: 0.2,
-              max_tokens: maxTokens,
-            }),
-          },
-          21000
-        );
-
-        if (!res.ok) {
-          lastErr = `HTTP ${res.status}`;
-          if (res.status === 401 || res.status === 403) {
-            return { ok: false, error: "Sesi login diperlukan untuk ringkasan AI." };
-          }
-          if (res.status === 404 || res.status === 410) {
-            deadSlugCache.add(model);
-          }
-          continue;
-        }
-
-        const json = await res.json();
-        const rawText = json.choices?.[0]?.message?.content?.trim() || "";
-        const cleanText = stripThinking(rawText);
-        if (cleanText) {
-          verifiedSlugCache.set(domainKey, model);
-          const shortSlug = model.split("/").pop();
-          return {
-            ok: true,
-            text: cleanText,
-            rawModel: shortSlug,
-            engine: `NVIDIA (${shortSlug})`,
-          };
-        }
-      } catch (err) {
-        lastErr = err?.name === "AbortError" ? "Timeout 21s AI Proxy" : "AI Proxy gagal dihubungi";
-      }
-    }
-    return { ok: false, error: lastErr };
-  }
-
   // buildSmartOfflineFallback dipindah ke js/modules/news-utils.js
 
   // explainSingleNewsFallback dipindah ke js/modules/news-helpers.js
 
   // buildDeterministicMaster dipindah ke js/modules/news-helpers.js
 
-  function isValidText(val, minLen = 10) {
-    const s = String(val || "").trim();
-    if (s.length < minLen) return false;
-    if (/menyusun ringkasan|menyusun penjelasan|menyusun peta|menyelaraskan data|python-filter|verifikasi silang python/i.test(s)) return false;
-    if (minLen >= 45 && !/[.!?]$/.test(s) && s.split(/\s+/).length < 8) return false;
-    return true;
-  }
-
-  async function tryLoadPythonAiSnapshot(activeIntervalMs) {
-    try {
-      if (!getActiveUserAccessToken()) return { gotNews: false, hasFullAi: false };
-      const res = await fetchWithTimeout("./data/nemotron_family.json?t=" + Math.floor(Date.now() / 60000), {
-        cache: "no-store",
-      }, 4500);
-      if (!res.ok) return { gotNews: false, hasFullAi: false };
-      const snap = await res.json();
-      const _snapTs = gfxcParseWibTimestamp(
-        (snap && snap.generatedAtTs) ||
-        (snap && snap.updated_at_wib) ||
-        (snap && snap.consensus && snap.consensus.updated_at_wib) ||
-        ""
-      );
-      if (!snap || !_snapTs) return { gotNews: false, hasFullAi: false };
-      const snapAgeMs = Date.now() - _snapTs;
-      const snapGraceMs = 35 * 60 * 1000;
-      if (snapAgeMs >= activeIntervalMs + snapGraceMs) return { gotNews: false, hasFullAi: false };
-      const isWithinGrace = snapAgeMs >= activeIntervalMs;
-      if (!Array.isArray(snap.rawMacroNews) && Array.isArray(snap.items) && snap.items.length) {
-        snap.rawMacroNews = snap.items;
-      }
-
-      if (Array.isArray(snap.feedSourcesActive)) state.feedSourcesActive = snap.feedSourcesActive;
-      if (Array.isArray(snap.rawMacroNews) && snap.rawMacroNews.length) {
-        state.rawMacroNews = snap.rawMacroNews.filter((x) => !/forex factory|menunggu rilis/i.test(`${x.source} ${x.summary}`));
-      }
-      if (Array.isArray(snap.rawGlobalNews) && snap.rawGlobalNews.length) {
-        state.rawGlobalNews = snap.rawGlobalNews.filter((x) => !/forex factory|menunggu rilis/i.test(`${x.source} ${x.summary}`));
-      }
-
-      const hasFullAi = Boolean(
-        snap.hasFullAi &&
-        Array.isArray(snap.aiSlides) &&
-        snap.aiSlides.length === 4 &&
-        snap.aiSlides.every((s) => s.engineUsed && !/python-filter|pending|fallback/i.test(s.engineUsed))
-      );
-
-      const _pkgSnap = getActiveNewsTier();
-    const _tierPack = snap?.tier_packages?.[_pkgSnap.tier];
-    if (_tierPack && Array.isArray(_tierPack.articles) && _tierPack.articles.length) {
-      state.rawMacroNews = _tierPack.articles.slice(0, _pkgSnap.maxArticles);
-    }
-      const hasAnySlideItems = Boolean(
-        snap.slides &&
-        ["nemotron_1_ultra", "nemotron_2_lightning", "nemotron_3_super", "nemotron_4_bolt_nano"].some(
-          (k) => Array.isArray(snap.slides[k]?.items) && snap.slides[k].items.length > 0
-        )
-      );
-      const hasNemotronFamily = Boolean(
-        snap.slides &&
-        (hasAnySlideItems || (Array.isArray(snap.items) && snap.items.length > 0)) &&
-        snap.consensus &&
-        snap.consensus.gold &&
-        snap.consensus.usd
-      );
-      const isSnapshotUsable = hasFullAi || hasNemotronFamily;
-
-      if (hasFullAi) {
-        state.aiSlides = snap.aiSlides;
-        if (snap.masterSlide) Object.assign(state.masterSlide, snap.masterSlide);
-      } else if (hasNemotronFamily) {
-        const _distBuckets = gfxcDistributeBuckets(snap);
-        const _mapKeys = ["nemotron_1_ultra", "nemotron_2_lightning", "nemotron_3_super", "nemotron_4_bolt_nano"];
-        const _engTag = snap.engine_meta?.ai_nim_used ? "Rust + Python + NVIDIA NIM" : "Rust + Python Verified";
-        _mapKeys.forEach((bk, bi) => {
-          const b = snap.slides && snap.slides[bk];
-          const bItems = _distBuckets[bi] || [];
-          if (state.aiSlides[bi] && bItems.length) {
-            state.aiSlides[bi].items = bItems.map((it) => ({
-              title: it.title || "",
-              summary: it.summary || "",
-              source: it.source || "Market Feed",
-              impact: it.pillar || it.impact || "BERITA PASAR",
-              currency: it.currency || `${it.usd_impact || "NETRAL USD"} • ${it.gold_impact || "NETRAL GOLD"}`,
-            }));
-            state.aiSlides[bi].engineUsed = _engTag;
-            state.aiSlides[bi].aboutNews = `${bItems.length} berita lolos saring ketat (${_engTag}) dari ${(b && b.repo) || "repo sumber"}.`;
-          }
-        });
-        if (state.masterSlide) {
-          if (!gfxcApplyConsensusToMaster(snap)) {
-            state.masterSlide.status = snap.slot_label ? `Auto 2 Jam (${snap.slot_label})` : "Auto 2 Jam";
-          }
-          if (Array.isArray(snap.majorEvents) && snap.majorEvents.length) {
-            state.masterSlide.majorEvents = snap.majorEvents;
-          }
-          if (snap.correlationMap) {
-            state.masterSlide.correlationMap = snap.correlationMap;
-          } else if (snap.consensus?.gold && snap.consensus?.usd) {
-            state.masterSlide.correlationMap = `Konsensus ${_engTag} menilai XAU/USD: ${snap.consensus.gold.verdict} (skor ${snap.consensus.gold.score}) dan USD/DXY: ${snap.consensus.usd.verdict} (skor ${snap.consensus.usd.score}).`;
-          }
-          if (snap.unifiedSummary) {
-            state.masterSlide.unifiedSummary = snap.unifiedSummary;
-          } else if (snap.engine_meta) {
-            const em = snap.engine_meta;
-            state.masterSlide.unifiedSummary = `Pipeline memeriksa ${em.raw_count || 0} artikel dari 4 repo, meloloskan ${em.accepted_count || 0} berita relevan, membuang ${em.dropped_irrelevant || 0} berita tak relevan/noise dan ${em.dropped_duplicate || 0} duplikat.`;
-          }
-        }
-      }
-
-      if (isSnapshotUsable) {
-        state.lastUpdatedTs = _snapTs;
-        try {
-          if (typeof gfxcGetWib2hSlotKey === "function") {
-            const _slotNow = gfxcGetWib2hSlotKey();
-            state.slotKey = _slotNow;
-            localStorage.setItem("gfxc_last_auto2h_slot", _slotNow);
-          }
-        } catch (_) {}
-      }
-
-      return {
-        gotNews: state.rawMacroNews.length > 0 || state.rawGlobalNews.length > 0 || hasNemotronFamily,
-        hasFullAi: isSnapshotUsable,
-        isNemotronFamily: hasNemotronFamily,
-        isWithinGrace,
-        generatedAtTs: _snapTs,
-      };
-    } catch (_) {
-      return { gotNews: false, hasFullAi: false };
-    }
-  }
-
-  async function runScheduledAllNvidiaUpdate(force = false) {
-    const _nowTs = Date.now();
-    if (state.loading) {
-      if (_nowTs - (state._loadingStartedAt || 0) < 90000) return;
-      state.loading = false;
-    }
-    const _activePkg = getActiveNewsTier();
-    if (!getActiveUserAccessToken() || _activePkg.locked) {
-      await fetchLiveBloombergTickerQuotes();
-      state.loading = false;
-      renderCarouselContent();
-      return;
-    }
-    const activeIntervalMs = getActiveUpdateIntervalMs();
-    const _lastTs = Number(state.lastUpdatedTs || 0);
-    const _curSlot = typeof gfxcGetWib2hSlotKey === "function" ? gfxcGetWib2hSlotKey() : "";
-    const _savedSlot = (() => { try { return localStorage.getItem("gfxc_last_auto2h_slot") || ""; } catch (_) { return ""; } })();
-    const _hasFreshTs = Boolean(_lastTs && _nowTs - _lastTs < activeIntervalMs);
-    const _sameSlot = Boolean(_curSlot && _savedSlot && _curSlot === _savedSlot);
-    const _liveCooldownUntil = (() => { try { return Number(localStorage.getItem("gfxc_auto2h_live_retry_after") || 0); } catch (_) { return 0; } })();
-
-    if (!force && _hasFreshTs && (_sameSlot || !hasPendingSummaries())) {
-      return;
-    }
-
-    const _preSnap = await tryLoadPythonAiSnapshot(activeIntervalMs);
-    if (!force && _preSnap.hasFullAi) {
-      if (!_preSnap.isWithinGrace || !_lastTs || _lastTs !== _preSnap.generatedAtTs) {
-        await fetchLiveBloombergTickerQuotes();
-        updateTickerTrackOnly();
-        saveCache();
-        renderCarouselContent();
-        if (_preSnap.isNemotronFamily && typeof syncRealtimeNemotronSlides === "function") {
-          setTimeout(syncRealtimeNemotronSlides, 0);
-        }
-      }
-      state.loading = false;
-      return;
-    }
-
-    if (!force && _liveCooldownUntil > _nowTs && (_lastTs || _preSnap.gotNews)) {
-      return;
-    }
-
-    try { localStorage.setItem("gfxc_auto2h_live_retry_after", String(_nowTs + 15 * 60 * 1000)); } catch (_) {}
-    state._loadingStartedAt = _nowTs;
-    state.loading = true;
-    renderCarouselContent();
-
-    try {
-      const snapStatus = _preSnap;
-      if (!force && snapStatus.hasFullAi) {
-        await fetchLiveBloombergTickerQuotes();
-        updateTickerTrackOnly();
-        state.loading = false;
-        saveCache();
-        renderCarouselContent();
-        return;
-      }
-
-      const [pools, feeds] = await Promise.all([
-        loadNvidiaOnlyPools(),
-        snapStatus.gotNews
-          ? fetchLiveBloombergTickerQuotes().then(() => ({
-              macroItems: state.rawMacroNews,
-              globalItems: state.rawGlobalNews,
-            }))
-          : fetchRealTimeGlobalFeeds(),
-      ]);
-
-      const macroDigest = feeds.macroItems
-        .slice(0, 6)
-        .map((m, i) => `${i + 1}. [${m.source}] ${m.title} — ${m.summary}`)
-        .join("\n");
-
-      const globalDigest = feeds.globalItems
-        .slice(0, 6)
-        .map((g, i) => `${i + 1}. [${g.source}] ${g.title} — ${g.summary}`)
-        .join("\n");
-
-      const allNewsDigest = `BERITA MAKRO & BANK SENTRAL:\n${macroDigest}\n\nBERITA VALAS, KRIPTO & GEOPOLITIK:\n${globalDigest}`;
-
-      const tasks = [
-        {
-          idx: 0,
-          domain: "macro",
-          sys: "Anda adalah jurnalis dan analis makroekonomi GenZ Forex. Ringkas isi berita makro berikut dalam 3 kalimat Bahasa Indonesia yang jelas dan informatif untuk trader.",
-          prompt: `Ringkas berita makro AS, arah suku bunga The Fed, DXY, dan Emas (XAU/USD) dari daftar berita berikut:\n\n${allNewsDigest}`,
-          maxTokens: 2400,
-        },
-        {
-          idx: 1,
-          domain: "volatility",
-          sys: "Anda adalah analis pasar Forex & Crypto GenZ Forex. Ringkas isi berita valas & kripto berikut dalam 3 kalimat Bahasa Indonesia yang jelas.",
-          prompt: `Ringkas berita pergerakan Forex mayor (EUR/USD, GBP/USD, USD/JPY, USD/IDR) dan Crypto (BTC/ETH/SOL) dari daftar berikut:\n\n${allNewsDigest}`,
-          maxTokens: 2200,
-        },
-        {
-          idx: 2,
-          domain: "geopolitics",
-          sys: "Anda adalah analis geopolitik & komoditas GenZ Forex. Ringkas berita geopolitik, energi, dan safe-haven Emas dalam 3 kalimat Bahasa Indonesia.",
-          prompt: `Ringkas berita geopolitik, harga minyak dunia, dan dampaknya terhadap Emas (XAU/USD) dari daftar berikut:\n\n${allNewsDigest}`,
-          maxTokens: 2200,
-        },
-        {
-          idx: 3,
-          domain: "filter",
-          sys: "Anda adalah editor berita utama GenZ Forex. Rangkum 3 poin/kalimat intisari berita paling penting yang terkonfirmasi di lintas media hari ini dalam Bahasa Indonesia (JANGAN menyebut kata Python atau jumlah berita).",
-          prompt: `Rangkum intisari berita paling krusial lintas 12 sumber berita berikut:\n\n${allNewsDigest}`,
-          maxTokens: 2200,
-        },
-      ];
-
-      const slideResults = await Promise.all(
-        tasks.map((t) => runNvidiaDomainTask(t.domain, pools, t.sys, t.prompt, t.maxTokens))
-      );
-
-      slideResults.forEach((res, i) => {
-        const domain = tasks[i].domain;
-        if (res.ok && isValidText(res.text, 55)) {
-          state.aiSlides[i].aboutNews = res.text;
-          state.aiSlides[i].engineUsed = res.engine;
-          state.aiSlides[i].keyStatus = `Ringkasan AI Aktif • 12 Sumber Berita`;
-        } else {
-          state.aiSlides[i].aboutNews = buildSmartOfflineFallback(feeds, domain);
-          state.aiSlides[i].engineUsed = "NVIDIA Ringkasan";
-          state.aiSlides[i].keyStatus = `12 Sumber Berita Terhubung`;
-        }
-      });
-
-      const translateItemsToIndo = async (itemsList) => {
-        if (!itemsList.length) return itemsList;
-        const rawJson = JSON.stringify(
-          itemsList.slice(0, 4).map((x) => ({ title: x.title, summary: x.summary }))
-        );
-        const trPrompt = `Terjemahkan dan ringkas judul serta isi berita finansial berikut ke Bahasa Indonesia yang natural dan jelas (pertahankan istilah pasar seperti The Fed, FOMC, DXY, XAU/USD). Balas HANYA JSON array [{"title":"...","summary":"..."}]:\n${rawJson}`;
-
-        const trRes = await runNvidiaDomainTask(
-          "filter",
-          pools,
-          "Terjemahkan JSON berita finansial ke Bahasa Indonesia yang jelas. Balas HANYA JSON array valid.",
-          trPrompt,
-          1100
-        );
-
-        if (trRes.ok) {
-          const arr = parseJsonSafely(trRes.text);
-          if (Array.isArray(arr)) {
-            return itemsList.slice(0, 4).map((orig, i) => ({
-              ...orig,
-              title: arr[i]?.title || orig.title,
-              summary: arr[i]?.summary || orig.summary,
-            }));
-          }
-        }
-        return itemsList.slice(0, 4);
-      };
-
-      const [indoMacro, indoGlobal] = await Promise.all([
-        translateItemsToIndo(feeds.macroItems),
-        translateItemsToIndo(feeds.globalItems),
-      ]);
-
-      state.aiSlides[0].items = indoMacro.slice(0, 4);
-      state.aiSlides[1].items = [...indoGlobal.slice(0, 2), ...indoMacro.slice(1, 3)].slice(0, 4);
-      state.aiSlides[2].items = [...indoGlobal.slice(2, 4), ...indoMacro.slice(0, 2)].slice(0, 4);
-      state.aiSlides[3].items = [...indoMacro.slice(2, 4), ...indoGlobal.slice(0, 2)].slice(0, 4);
-
-      const fourReports = state.aiSlides
-        .map((s, idx) => `Ringkasan ${idx + 1} (${s.aiName}): ${s.aboutNews}`)
-        .join("\n\n");
-
-      const masterPrompt = `Anda adalah NVIDIA Llama-3.3-Nemotron-Super-49B untuk GenZ Forex.
-Tugas Anda adalah MERINGKAS BERITA UTAMA dari 12 sumber berikut dan MENJELASKAN dampaknya terhadap Dolar AS (USD/DXY) dan Emas (XAU/USD) dalam Bahasa Indonesia yang jelas dan mendalam (JANGAN membuat jadwal kalender atau menulis kata Python/detik proses).
-
-Ringkasan 4 Cabang:
-${fourReports}
-
-Daftar Berita Aktual:
-${allNewsDigest}
-
-Balas HANYA JSON valid persis seperti struktur ini:
-{
-  "usdDirection": "BULLISH atau BEARISH atau NEUTRAL",
-  "usdVerdict": "GOOD FOR USD (Menguat) atau BAD FOR USD (Melemah) atau NETRAL / MIXED",
-  "usdReason": "Penjelasan 1-2 kalimat kenapa berita hari ini Good/Bad for USD",
-  "goldDirection": "BULLISH atau BEARISH atau NEUTRAL",
-  "goldVerdict": "GOOD FOR GOLD (Naik) atau BAD FOR GOLD (Turun) atau NETRAL / MIXED",
-  "goldReason": "Penjelasan 1-2 kalimat kenapa berita hari ini Good/Bad for Gold",
-  "majorEvents": [
-    {
-      "event": "Judul berita utama dalam Bahasa Indonesia yang jelas",
-      "usdImpact": "GOOD FOR USD atau BAD FOR USD atau NETRAL",
-      "goldImpact": "GOOD FOR GOLD atau BAD FOR GOLD atau NETRAL",
-      "note": "Ringkasan isi berita tersebut dan penjelasan 2 kalimat kenapa berdampak terhadap USD dan Emas"
-    }
-  ],
-  "correlationMap": "Penjelasan 2-3 kalimat hubungan antar-berita makro, geopolitik, harga minyak, DXY, dan XAU/USD.",
-  "unifiedSummary": "Ringkasan berita & penjelasan lengkap dalam 4 poin (• Inti Berita Makro, • Berita Geopolitik & Komoditas, • Pengaruh ke USD, Emas & Forex, • Kesimpulan Praktis Trader)."
-}`;
-
-      const masterRes = await runNvidiaDomainTask(
-        "synthesizer",
-        pools,
-        "Anda adalah NVIDIA Llama-3.3-Nemotron-Super-49B untuk GenZ Forex. Balas HANYA objek JSON valid tanpa teks tambahan.",
-        masterPrompt,
-        2400
-      );
-
-      const guaranteedMaster = buildDeterministicMaster({ macroItems: indoMacro, globalItems: indoGlobal });
-      const parsedMaster = masterRes.ok ? parseJsonSafely(masterRes.text) : null;
-
-      if (parsedMaster && typeof parsedMaster === "object") {
-        if (isValidText(parsedMaster.usdDirection)) guaranteedMaster.usdDirection = String(parsedMaster.usdDirection).toUpperCase();
-        if (isValidText(parsedMaster.usdVerdict)) guaranteedMaster.usdVerdict = parsedMaster.usdVerdict;
-        if (isValidText(parsedMaster.usdReason)) guaranteedMaster.usdReason = parsedMaster.usdReason;
-        if (isValidText(parsedMaster.goldDirection)) guaranteedMaster.goldDirection = String(parsedMaster.goldDirection).toUpperCase();
-        if (isValidText(parsedMaster.goldVerdict)) guaranteedMaster.goldVerdict = parsedMaster.goldVerdict;
-        if (isValidText(parsedMaster.goldReason)) guaranteedMaster.goldReason = parsedMaster.goldReason;
-
-        if (Array.isArray(parsedMaster.majorEvents) && parsedMaster.majorEvents.length) {
-          const validEvents = parsedMaster.majorEvents
-            .filter((ev) => ev && isValidText(ev.event))
-            .slice(0, 4)
-            .map((ev) => ({
-              event: ev.event,
-              usdImpact: isValidText(ev.usdImpact) ? ev.usdImpact : guaranteedMaster.majorEvents[0]?.usdImpact || "NETRAL",
-              goldImpact: isValidText(ev.goldImpact) ? ev.goldImpact : guaranteedMaster.majorEvents[0]?.goldImpact || "NETRAL",
-              note: isValidText(ev.note) ? ev.note : explainSingleNewsFallback({ title: ev.event, summary: "", source: "12 Feed" }),
-            }));
-          if (validEvents.length) guaranteedMaster.majorEvents = validEvents;
-        }
-
-        if (isValidText(parsedMaster.correlationMap)) {
-          guaranteedMaster.correlationMap = parsedMaster.correlationMap;
-        }
-        if (isValidText(parsedMaster.unifiedSummary)) {
-          guaranteedMaster.unifiedSummary = parsedMaster.unifiedSummary;
-        }
-      }
-
-      const nowTs = Date.now();
-      const jam = new Date(nowTs).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-      const schedTag = getScheduleShortLabel(nowTs);
-      const modelTag = masterRes.rawModel || "llama-3.3-nemotron-super-49b-v1.5";
-
-      Object.assign(state.masterSlide, guaranteedMaster);
-      state.masterSlide.activeSynthesizerModel = modelTag;
-      state.masterSlide.status = `Update ${jam} WIB • ${schedTag} (${modelTag})`;
-      state.lastUpdatedTs = nowTs;
-    } finally {
-      state.loading = false;
-      saveCache();
-      renderCarouselContent();
-    }
-  }
-
   // getDirClass dipindah ke js/modules/news-utils.js
-
-  function getPillClass(txt) {
-    if (/\bGOOD\b/i.test(txt || "")) return "gfxc-pill-good";
-    if (/\bBAD\b/i.test(txt || "")) return "gfxc-pill-bad";
-    return "";
-  }
-
-  function renderCarouselContent() {
-    const root = document.getElementById(CAROUSEL_ID);
-    if (!root) return;
-  if (!getActiveUserAccessToken()) {
-    updateTickerTrackOnly();
-    const _swRoot = document.getElementById("gfxc-news-swiper-root") || document.getElementById("view-news");
-    if (_swRoot) {
-      _swRoot.querySelectorAll("[data-gfxc-realtime-list='1'], [data-gfxc-realtime-consensus='1']").forEach((el) => el.remove());
-    }
-    root.innerHTML = `
-      <section class="gfxc-news-slide" style="padding:20px 14px;text-align:center;border:1px solid rgba(148,163,184,0.28);background:rgba(15,23,42,0.92);">
-        <div style="font-size:26px;line-height:1;margin-bottom:8px;">🔒</div>
-        <div style="font-size:14px;font-weight:800;color:#f8fafc;margin-bottom:6px;">Login Diperlukan</div>
-        <div style="font-size:12px;line-height:1.5;color:#cbd5e1;">Masuk ke akun Anda untuk mengakses berita pasar dan analisis AI.</div>
-      </section>
-    `;
-    return;
-  }
-  const _gatePkg = getActiveNewsTier();
-  if (_gatePkg.locked) {
-    updateTickerTrackOnly();
-    const lockedChipsHtml = ALL_12_FEED_LABELS.map((s) =>
-      `<span class="gfxc-source-chip" style="opacity:0.42;">🔒 ${escapeHtml(s)}</span>`
-    ).join("");
-    const reasonText = _gatePkg.tier === "pemula"
-      ? "Akun Anda aktif di <b>Paket Pemula</b>. Sesuai ketentuan paket, seluruh fitur <b>News, Kalender, Kalkulator, AI Scanner &amp; SNR/SND terkunci</b>."
-      : "Akun Anda <b>belum berlangganan</b> paket aktif. Silakan aktifkan <b>Paket Pro</b> atau <b>Paket Eksklusif</b> untuk membuka akses News &amp; Keluarga NVIDIA Nemotron.";
-    root.innerHTML = `
-      <section class="gfxc-news-slide" style="padding:16px 14px;border:1px solid rgba(244,63,94,0.42);background:linear-gradient(180deg,rgba(15,23,42,0.97),rgba(9,13,22,0.99));">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;margin-bottom:12px;border-radius:10px;background:rgba(244,63,94,0.15);border:1px solid rgba(244,63,94,0.45);color:#fda4af;font-size:11px;font-weight:800;">
-          <span>🔒 ${escapeHtml(_gatePkg.label)}</span>
-          <span>0 / 12 SUMBER</span>
-        </div>
-        <div style="text-align:center;padding:12px 6px 14px;">
-          <div style="font-size:30px;line-height:1;margin-bottom:8px;">🔒</div>
-          <div style="font-size:15px;font-weight:800;color:#f8fafc;margin-bottom:6px;">Akses News &amp; NVIDIA Nemotron Terkunci</div>
-          <div style="font-size:12px;line-height:1.55;color:#cbd5e1;margin-bottom:14px;">${reasonText}</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
-            <button type="button" onclick="window.openPaketCheckout ? window.openPaketCheckout('pro') : document.querySelector('[data-tab=paket]')?.click()" style="padding:10px 10px;border-radius:10px;border:none;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;">Buka Paket Pro<br><span style="font-size:10px;font-weight:600;opacity:0.92;">6 Sumber • Nemotron Stabil</span></button>
-            <button type="button" onclick="window.openPaketCheckout ? window.openPaketCheckout('eksklusif') : document.querySelector('[data-tab=paket]')?.click()" style="padding:10px 10px;border-radius:10px;border:none;background:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a;font-weight:800;font-size:11.5px;cursor:pointer;">Ambil Eksklusif<br><span style="font-size:10px;font-weight:700;opacity:0.92;">12 Sumber • Ultra 550B</span></button>
-          </div>
-        </div>
-        <div style="font-size:10.5px;font-weight:700;color:#94a3b8;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.4px;">12 Sumber Berita Terkunci:</div>
-        <div class="gfxc-source-strip">${lockedChipsHtml}</div>
-      </section>
-    `;
-    return;
-  }
-
-    updateTickerTrackOnly();
-
-    const schedLabel = getScheduleShortLabel();
-    const jamStr = state.lastUpdatedTs
-      ? new Date(state.lastUpdatedTs).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB"
-      : schedLabel;
-
-    const activePkg = getActiveNewsTier();
-  const activeSet = new Set(state.feedSourcesActive.map((x) => x.toLowerCase()));
-  const badgeColor = activePkg.tier === "developer"
-    ? "rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.42);color:#6ee7b7"
-    : activePkg.tier === "eksklusif"
-    ? "rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.42);color:#fcd34d"
-    : activePkg.tier === "pro"
-    ? "rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.42);color:#7dd3fc"
-    : "rgba(244,63,94,0.14);border:1px solid rgba(244,63,94,0.42);color:#fda4af";
-
-  const tierBannerHtml = `<div style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;margin-bottom:8px;border-radius:10px;background:${badgeColor};font-size:11px;font-weight:800;">
-    <span>${escapeHtml(activePkg.label)}</span>
-    ${activePkg.tier === "pemula"
-      ? `<button type="button" onclick="window.openPaketCheckout ? window.openPaketCheckout('pro') : document.querySelector('[data-tab=paket]')?.click()" style="padding:4px 10px;border-radius:7px;border:none;background:#10b981;color:#052e16;font-weight:800;font-size:10.5px;cursor:pointer;">Buka Pro / Eksklusif</button>`
-      : `<span>${activePkg.unlimited ? "UNLIMITED • 12 SUMBER" : activePkg.maxSources + " SUMBER AKTIF"}</span>`}
-  </div>`;
-
-  const sourcesHtml = tierBannerHtml + ALL_12_FEED_LABELS.map((s) => {
-    const allowed = isSourceAllowedForTier(s, activePkg);
-    const isLive = allowed && activeSet.has(s.toLowerCase());
-    return `<span class="gfxc-source-chip ${isLive ? "gfxc-source-chip-live" : ""}" style="${allowed ? "" : "opacity:0.45;"}">${allowed ? "" : "🔒 "}${escapeHtml(s)}</span>`;
-  }).join("");
-
-    const renderNewsCards = (list) => {
-    const pkgLimit = getActiveNewsTier();
-    const filteredBySource = (list || []).filter((it) => isSourceAllowedForTier(it.source, pkgLimit));
-    if (pkgLimit.tier === "pro" && !filteredBySource.length && (list || []).length > 0) {
-      return `<div style="padding:12px;border-radius:12px;background:rgba(15,23,42,0.75);border:1px dashed rgba(56,189,248,0.35);font-size:11px;color:#cbd5e1;text-align:center;">Sumber pada slide ini khusus <b>Paket Eksklusif</b> (12 sumber penuh).</div>`;
-    }
-    const sourcePool = filteredBySource.length ? filteredBySource : (list || []);
-    const cardsHtml = sourcePool.slice(0, pkgLimit.maxArticles)
-      .map(
-          (item) => `
-          <div class="gfxc-news-item-card">
-            <div class="gfxc-news-meta">
-              <span class="gfxc-impact-badge">${escapeHtml(item.impact || "BERITA PASAR")}</span>
-              <span class="gfxc-curr-tag">${escapeHtml(item.source || "LIVE")} • ${escapeHtml(item.currency || "")}</span>
-            </div>
-            <div class="gfxc-news-item-title">${escapeHtml(item.title)}</div>
-            <div class="gfxc-news-item-desc">${escapeHtml(item.summary)}</div>
-          </div>
-        `
-        )
-      .join("");
-    if (pkgLimit.tier === "pemula") {
-      return cardsHtml + `<div style="margin-top:10px;padding:12px;border-radius:12px;background:rgba(15,23,42,0.9);border:1px dashed rgba(56,189,248,0.45);text-align:center;">
-        <div style="font-size:12px;font-weight:800;color:#f8fafc;margin-bottom:4px;">🔒 10 Sumber Berita & Keluarga NVIDIA Nemotron Terkunci</div>
-        <div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">Akun Anda saat ini memakai <b>Paket Pemula</b>. Aktifkan <b>Paket Pro</b> (6 Sumber + Nemotron Stabil) atau <b>Eksklusif</b> (12 Sumber Real-Time + Ultra 550B).</div>
-        <button type="button" onclick="window.openPaketCheckout ? window.openPaketCheckout('pro') : document.querySelector('[data-tab=paket]')?.click()" style="padding:7px 14px;border-radius:9px;border:none;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;">Upgrade Paket Sekarang</button>
-      </div>`;
-    }
-    return cardsHtml;
-  };
-
-    const fourAiSlidesHtml = state.aiSlides
-      .map((slide, idx) => {
-        const fallbackList = idx === 0 ? state.rawMacroNews.slice(0, 6) : idx === 1 ? state.rawGlobalNews.slice(0, 5) : [];
-        const cardsList = slide.items && slide.items.length ? slide.items : fallbackList;
-
-        return `
-          <section class="gfxc-news-slide">
-            <div class="gfxc-slide-head">
-              <div>
-                <div class="gfxc-slide-title">${escapeHtml(slide.aiName)}</div>
-                <div class="gfxc-slide-sub">${escapeHtml(schedLabel)} (${escapeHtml(jamStr)}) • 12 Sumber • Geser →</div>
-              </div>
-              <span class="gfxc-ai-filter-pill">${escapeHtml(slide.roleBadge)}</span>
-            </div>
-
-            <div class="gfxc-source-strip">${sourcesHtml}</div>
-
-            <div class="gfxc-ai-about-box">
-              <div class="gfxc-ai-about-label">
-                <span>Ringkasan ${escapeHtml(slide.aiName)} — Berita Tentang Apa:</span>
-                ${slide.engineUsed ? `<span style="opacity:0.88;">${escapeHtml(slide.engineUsed)}</span>` : ""}
-              </div>
-              <div class="gfxc-ai-about-text">${formatRichText(slide.aboutNews)}</div>
-              ${slide.keyStatus ? `<div class="gfxc-key-note">${escapeHtml(slide.keyStatus)}</div>` : ""}
-            </div>
-
-            <div class="gfxc-news-list">
-              ${renderNewsCards(cardsList)}
-            </div>
-          </section>
-        `;
-      })
-      .join("");
-
-    const majorEventsHtml = state.masterSlide.majorEvents
-      .map(
-        (ev) => `
-        <div class="gfxc-major-row">
-          <div class="gfxc-major-top">
-            <span>${escapeHtml(ev.event)}</span>
-            <div class="gfxc-tag-row">
-              <span class="gfxc-mini-pill ${getPillClass(ev.usdImpact)}">${escapeHtml(ev.usdImpact)}</span>
-              <span class="gfxc-mini-pill ${getPillClass(ev.goldImpact)}">${escapeHtml(ev.goldImpact)}</span>
-            </div>
-          </div>
-          <div class="gfxc-major-note">${formatRichText(ev.note)}</div>
-        </div>
-      `
-      )
-      .join("");
-
-    const masterBadgeLabel = state.loading ? "MERANGKUM..." : schedLabel.toUpperCase();
-
-    const masterSlideHtml = `
-      <section class="gfxc-news-slide">
-        <div class="gfxc-slide-head">
-          <div>
-            <div class="gfxc-slide-title">Ringkasan Berita &amp; All-NVIDIA</div>
-            <div class="gfxc-slide-sub">${escapeHtml(state.masterSlide.status)}</div>
-          </div>
-          <span class="gfxc-ai-filter-pill">${escapeHtml(masterBadgeLabel)}</span>
-        </div>
-
-        <div class="gfxc-direction-grid">
-          <div class="gfxc-dir-card ${getDirClass(state.masterSlide.usdDirection, state.masterSlide.usdVerdict)}">
-            <div class="gfxc-dir-asset">ARAH DOLAR AS (USD / DXY)</div>
-            <div class="gfxc-dir-verdict">${escapeHtml(state.masterSlide.usdVerdict)}</div>
-            <div class="gfxc-dir-reason">${formatRichText(state.masterSlide.usdReason)}</div>
-          </div>
-          <div class="gfxc-dir-card ${getDirClass(state.masterSlide.goldDirection, state.masterSlide.goldVerdict)}">
-            <div class="gfxc-dir-asset">ARAH EMAS (XAU/USD)</div>
-            <div class="gfxc-dir-verdict">${escapeHtml(state.masterSlide.goldVerdict)}</div>
-            <div class="gfxc-dir-reason">${formatRichText(state.masterSlide.goldReason)}</div>
-          </div>
-        </div>
-
-        <div class="gfxc-major-events-box">
-          <div style="font-size:10px;font-weight:800;letter-spacing:0.3px;color:#fcd34d;">
-            RINGKASAN BERITA UTAMA 12 SUMBER &amp; PENJELASAN DAMPAKNYA
-          </div>
-          ${majorEventsHtml}
-        </div>
-
-        <div id="gfxc-nvidia-final-summary" class="gfxc-nvidia-master-slot">
-          <div class="gfxc-nvidia-header">
-            <span class="gfxc-nvidia-badge">ALL-NVIDIA NEMOTRON • RANGKUMAN BERITA 12 SUMBER</span>
-            <span style="font-size:9.5px;opacity:0.86;">Ultra 550B + Lightning + Super 120B + Super 49B</span>
-          </div>
-
-          <div class="gfxc-sub-section-title">Hubungan Lintas Berita (Llama-3.3-Nemotron-Super-49B)</div>
-          <div class="gfxc-nvidia-final-text">${formatRichText(state.masterSlide.correlationMap)}</div>
-
-          <div class="gfxc-sub-section-title">Ringkasan Berita &amp; Penjelasan Lengkap</div>
-          <div class="gfxc-nvidia-final-text">${formatRichText(state.masterSlide.unifiedSummary)}</div>
-
-          <div class="gfxc-why-49b-box">
-            <div class="gfxc-why-49b-title">Kenapa Menggunakan Model Llama-3.3-Nemotron-Super-49B?</div>
-            <div class="gfxc-why-49b-text">${escapeHtml(state.masterSlide.whyNemotron49B)}</div>
-          </div>
-        </div>
-      </section>
-    `;
-
-    root.innerHTML = `
-      <div class="gfxc-news-track" aria-label="Slide Berita All-NVIDIA">
-        ${fourAiSlidesHtml}
-        ${masterSlideHtml}
-      </div>
-    `;
-
-    scheduleSyncFlushLayout();
-  }
-
-  function findNewsContainer() {
-    const existingHost = document.querySelector('[data-gfxc-news-host="1"]');
-    if (existingHost) return existingHost;
-
-    const allNodes = Array.from(document.querySelectorAll("div, section, article, h1, h2, h3, p"));
-    const marker = allNodes.find(
-      (el) =>
-        el.children.length <= 2 &&
-        (/kalender ekonomi\s*&\s*news/i.test((el.textContent || "").trim()) ||
-          /slot berita high impact/i.test((el.textContent || "").trim()))
-    );
-    if (!marker) return null;
-
-    let candidate = marker;
-    while (candidate.parentElement && candidate.parentElement !== document.body) {
-      const parent = candidate.parentElement;
-      const txt = parent.textContent || "";
-
-      const touchesHeaderOrNav =
-        (/gelap/i.test(txt) && /aurora/i.test(txt)) ||
-        (/beranda/i.test(txt) && /paket/i.test(txt) && /menu/i.test(txt)) ||
-        parent.querySelector("nav") !== null;
-
-      const touchesOtherTabs =
-        /akun:\s*anjas|ringkasan market|kartu sinyal cepat/i.test(txt) ||
-        /ai chart pattern scanner/i.test(txt);
-
-      if (touchesHeaderOrNav || touchesOtherTabs) break;
-      candidate = parent;
-    }
-
-    return candidate;
-  }
-
-  function mountNewsCarouselSafely() {
-    if (isMounting) return;
-    isMounting = true;
-
-    try {
-      ensureBloombergFixedBar();
-      const newsPanel = findNewsContainer();
-      if (!newsPanel) {
-        scheduleSyncFlushLayout();
-        return;
-      }
-
-      newsPanel.setAttribute("data-gfxc-news-host", "1");
-
-      Array.from(newsPanel.children).forEach((child) => {
-        if (child.id !== CAROUSEL_ID && child.style.display !== "none") {
-          child.style.display = "none";
-        }
-      });
-
-      if (!newsPanel.querySelector(`#${CAROUSEL_ID}`)) {
-        newsPanel.style.paddingTop = "0px";
-        newsPanel.style.paddingBottom = "0px";
-        newsPanel.style.marginBottom = "0px";
-        newsPanel.style.boxSizing = "border-box";
-
-        const container = document.createElement("div");
-        container.id = CAROUSEL_ID;
-        newsPanel.appendChild(container);
-        renderCarouselContent();
-      }
-
-      scheduleSyncFlushLayout();
-
-      if (newsPanel.offsetParent !== null) {
-        const activeIntervalMs = getActiveUpdateIntervalMs();
-        if (
-          hasPendingSummaries() ||
-          !state.lastUpdatedTs ||
-          Date.now() - state.lastUpdatedTs >= activeIntervalMs
-        ) {
-          runScheduledAllNvidiaUpdate(false);
-        }
-      }
-    } finally {
-      isMounting = false;
-    }
-  }
 
   function setupDynamicScheduleWatcher() {
     let wasTwoHourMode = isTwoHourRuleActive();
@@ -1540,188 +442,6 @@ Balas HANYA JSON valid persis seperti struktur ini:
   if (window.GenZNewsModule && window.GenZNewsModule.ready) { window.GenZNewsCarousel = window.GenZNewsModule; }
 
   /* GFXC_REALTIME_4REPO_NEMOTRON_BRIDGE_V1 (merged-scope) */
-  const SLIDE_KEYS = [
-    "nemotron_1_ultra",
-    "nemotron_2_lightning",
-    "nemotron_3_super",
-    "nemotron_4_bolt_nano"
-  ];
-
-  function badgeColor(tag) {
-    const t = String(tag || "").toUpperCase();
-    if (t.includes("GOOD")) return "background:rgba(8,153,129,0.22);color:#34d399;border:1px solid rgba(52,211,153,0.45);";
-    if (t.includes("BAD")) return "background:rgba(242,54,69,0.22);color:#fb7185;border:1px solid rgba(251,113,133,0.45);";
-    return "background:rgba(148,163,184,0.18);color:#cbd5e1;border:1px solid rgba(148,163,184,0.35);";
-  }
-
-  function purgeOldSlotCaches(currentSlot) {
-    try {
-      const legacyKeys = [
-        "gfxc_news_all_nvidia_cache_v21",
-        "gfxc_news_all_nvidia_cache_v22",
-        "gfxc_news_all_nvidia_cache_v23",
-        "gfxc_news_all_nvidia_cache_v24",
-        "gfxc_news_all_nvidia_cache_v25"
-      ];
-      legacyKeys.forEach((k) => {
-        try { localStorage.removeItem(k); } catch (_) {}
-      });
-      const rawActive = localStorage.getItem(CACHE_KEY);
-      if (rawActive) {
-        const parsedActive = JSON.parse(rawActive);
-        if (parsedActive && parsedActive.slotKey && parsedActive.slotKey !== currentSlot) {
-          localStorage.removeItem(CACHE_KEY);
-        }
-      }
-    } catch (_) {}
-  }
-
-  async function syncRealtimeNemotronSlides() {
-    const root = document.getElementById("gfxc-news-swiper-root") || document.getElementById("view-news");
-    if (!root) return;
-    const slot = typeof gfxcGetWib2hSlotKey === "function" ? gfxcGetWib2hSlotKey() : String(Math.floor((Date.now() + 7 * 3600000) / 7200000));
-    purgeOldSlotCaches(slot);
-
-    if (!getActiveUserAccessToken() || getActiveNewsTier().locked) {
-      root.querySelectorAll("[data-gfxc-realtime-list='1'], [data-gfxc-realtime-consensus='1']").forEach((el) => el.remove());
-      root.querySelectorAll(".gfxc-news-slide, .swiper-slide, [data-nemotron-slide]").forEach((slideEl) => {
-        Array.from(slideEl.children).forEach((ch) => {
-          const txt = (ch.textContent || "").toLowerCase();
-          if (txt.includes("swiss national bank") || txt.includes("0.8890 francs") || txt.includes("uk inflation") || txt.includes("menarik berita pasar valas") || txt.includes("menarik berita makro as")) {
-            ch.style.display = "none";
-          }
-        });
-      });
-      // Jangan hapus CACHE_KEY & gfxc_last_auto2h_slot agar auth async tidak mereset siklus
-      return;
-    }
-
-    let payload = null;
-    try {
-      const res = await fetchWithTimeout(`./data/nemotron_family.json?slot=${encodeURIComponent(slot)}&t=${Math.floor(Date.now() / 300000)}`, { cache: "no-store" }, 6000);
-      if (res.ok) payload = await res.json();
-    } catch (_) {}
-
-    if (!payload || !payload.slides) return;
-    const snapTs = gfxcParseWibTimestamp(
-      payload.generatedAtTs ||
-      payload.updated_at_wib ||
-      (payload.consensus && payload.consensus.updated_at_wib) ||
-      ""
-    );
-    const snapSig = `${snapTs || payload.slot_label || slot}|${(payload.consensus && payload.consensus.updated_at_wib) || ""}`;
-
-    const slideNodes = Array.from(root.querySelectorAll(".gfxc-news-slide, .swiper-slide, [data-nemotron-slide]"));
-    if (!slideNodes.length) return;
-
-    // Isi Slide #1 - #4 masing-masing dengan berita khusus repo-nya (anti duplikasi)
-    SLIDE_KEYS.forEach((key, idx) => {
-      const slideEl = slideNodes[idx];
-      const bucket = payload.slides[key];
-      if (!slideEl || !bucket || !Array.isArray(bucket.items) || !bucket.items.length) return;
-      if (slideEl.querySelector(".gfxc-news-list") && state.aiSlides[idx] && Array.isArray(state.aiSlides[idx].items) && state.aiSlides[idx].items.length) return;
-
-      let host = slideEl.querySelector("[data-gfxc-realtime-list='1']");
-      if (!host) {
-        // Sembunyikan kartu fallback statis lama di dalam slide ini
-        Array.from(slideEl.children).forEach((ch) => {
-          const txt = (ch.textContent || "").toLowerCase();
-          if (txt.includes("swiss national bank") || txt.includes("0.8890 francs") || txt.includes("uk inflation") || txt.includes("menarik berita pasar valas") || txt.includes("menarik berita makro as")) {
-            ch.style.display = "none";
-          }
-        });
-        host = document.createElement("div");
-        host.setAttribute("data-gfxc-realtime-list", "1");
-        host.style.cssText = "display:flex;flex-direction:column;gap:10px;margin-top:10px;";
-        slideEl.appendChild(host);
-      }
-
-      if (host.getAttribute("data-gfxc-snap-sig") === snapSig && host.children.length === bucket.items.length) return;
-      host.setAttribute("data-gfxc-snap-sig", snapSig);
-      host.innerHTML = bucket.items.map((item) => `
-        <article style="padding:12px 14px;border-radius:14px;background:rgba(15,23,42,0.84);border:1px solid rgba(56,189,248,0.22);">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-            <span style="font-size:10px;font-weight:800;letter-spacing:0.4px;color:#38bdf8;text-transform:uppercase;">${escapeHtml(item.pillar || bucket.subtitle)}</span>
-            <span style="font-size:10px;color:#94a3b8;">${escapeHtml(item.published_wib || payload.slot_label)}</span>
-          </div>
-          <h4 style="margin:0 0 6px 0;font-size:13.5px;font-weight:700;line-height:1.38;color:#f8fafc;">${escapeHtml(item.title)}</h4>
-          <p style="margin:0 0 8px 0;font-size:12px;line-height:1.48;color:#cbd5e1;">${escapeHtml(item.summary)}</p>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-            <span style="font-size:10px;color:#94a3b8;">Sumber: ${escapeHtml(item.source)}</span>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <span style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;${badgeColor(item.usd_impact)}">${escapeHtml(item.usd_impact)}</span>
-              <span style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;${badgeColor(item.gold_impact)}">${escapeHtml(item.gold_impact)}</span>
-            </div>
-          </div>
-        </article>
-      `).join("");
-    });
-
-    // Isi Slide #5 (All-NVIDIA) dengan Arah Emas & Arah USD Real-Time Hari Ini
-    let consensusSlide = slideNodes[4] || slideNodes[slideNodes.length - 1];
-    const cons = payload.consensus || payload.slides.nemotron_5_consensus;
-    if (cons && cons.gold && cons.usd && state.masterSlide) {
-      const _masterPending = /MENYUSUN/i.test(`${state.masterSlide.usdVerdict || ""} ${state.masterSlide.goldVerdict || ""} ${state.masterSlide.usdReason || ""} ${state.masterSlide.goldReason || ""}`);
-      if (_masterPending || (snapTs > 0 && Number(state.lastUpdatedTs || 0) !== snapTs)) {
-        if (gfxcApplyConsensusToMaster(payload)) {
-          if (snapTs > 0) state.lastUpdatedTs = snapTs;
-          try { if (typeof saveCache === "function") saveCache(); } catch (_) {}
-          try {
-            if (typeof renderCarouselContent === "function") {
-              renderCarouselContent();
-              const freshSlides = Array.from(root.querySelectorAll(".gfxc-news-slide, .swiper-slide, [data-nemotron-slide]"));
-              if (freshSlides.length) consensusSlide = freshSlides[4] || freshSlides[freshSlides.length - 1];
-            }
-          } catch (_) {}
-        }
-      }
-    }
-    if (consensusSlide && cons && cons.gold && cons.usd) {
-      let cHost = consensusSlide.querySelector("[data-gfxc-realtime-consensus='1']");
-      if (!cHost) {
-        cHost = document.createElement("div");
-        cHost.setAttribute("data-gfxc-realtime-consensus", "1");
-        cHost.style.cssText = "display:flex;flex-direction:column;gap:10px;margin-top:10px;";
-        consensusSlide.appendChild(cHost);
-      }
-      if (cHost.getAttribute("data-gfxc-snap-sig") !== snapSig || !cHost.children.length) {
-        cHost.setAttribute("data-gfxc-snap-sig", snapSig);
-        cHost.innerHTML = `
-          <div style="padding:13px 14px;border-radius:14px;background:rgba(15,23,42,0.9);border:1px solid rgba(250,204,21,0.35);">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-              <strong style="font-size:12px;letter-spacing:0.5px;color:#facc15;">ARAH EMAS (XAU/USD) • REAL-TIME HARI INI</strong>
-              <span style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;${badgeColor(cons.gold.verdict)}">${escapeHtml(cons.gold.verdict)}</span>
-            </div>
-            <div style="font-size:11px;font-weight:700;color:#e2e8f0;margin-bottom:4px;">Bias: ${escapeHtml(cons.gold.bias)} • Slot ${escapeHtml(cons.slot_label || payload.slot_label || "")}${cons.updated_at_wib ? " • Update " + escapeHtml(cons.updated_at_wib) : ""}</div>
-            <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escapeHtml(cons.gold.explanation)}</p>
-          </div>
-          <div style="padding:13px 14px;border-radius:14px;background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.35);">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-              <strong style="font-size:12px;letter-spacing:0.5px;color:#38bdf8;">ARAH DOLAR AS (USD / DXY) • REAL-TIME HARI INI</strong>
-              <span style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;${badgeColor(cons.usd.verdict)}">${escapeHtml(cons.usd.verdict)}</span>
-            </div>
-            <div style="font-size:11px;font-weight:700;color:#e2e8f0;margin-bottom:4px;">Bias: ${escapeHtml(cons.usd.bias)} • Slot ${escapeHtml(cons.slot_label || payload.slot_label || "")} • Update ${escapeHtml(cons.updated_at_wib || payload.updated_at_wib || "")}</div>
-            <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escapeHtml(cons.usd.explanation)}</p>
-          </div>
-        `;
-      }
-    }
-
-    try {
-      const existingRaw = localStorage.getItem(CACHE_KEY);
-      const existing = existingRaw ? JSON.parse(existingRaw) : null;
-      const effectiveTs = snapTs > 0 ? snapTs : (Number(state.lastUpdatedTs || 0) || Date.now());
-      if (!existing || existing.slotKey !== slot || (snapTs > 0 && Number(existing.lastUpdatedTs || 0) !== snapTs)) {
-        localStorage.setItem("gfxc_last_auto2h_slot", slot);
-        state.slotKey = slot;
-        state.lastUpdatedTs = effectiveTs;
-        if (typeof saveCache === "function") {
-          saveCache();
-        }
-      }
-    } catch (_) {}
-  }
-
   const startRealtimeBridge = () => {
     setTimeout(syncRealtimeNemotronSlides, 450);
     setInterval(() => { if (!document.hidden) syncRealtimeNemotronSlides(); }, 600000);
