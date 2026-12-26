@@ -238,6 +238,14 @@ const {
   // parseJsonSafely dipindah ke js/modules/news-utils.js
 
   const {
+    GFXC_PS_SYMBOLS,
+    resolvePepperstoneSymbol,
+    explainSingleNewsFallback,
+    buildDeterministicMaster,
+    MULTI_SOURCE_FEEDS,
+  } = window.GFXCNewsHelpers;
+
+  const {
     ensureBloombergFixedBar,
     fetchLiveBloombergTickerQuotes,
     updateTickerTrackOnly,
@@ -326,13 +334,6 @@ const {
 
 // GFXC_PS_URL dipindah ke js/modules/news-quotes.js
 // GFXC_PS_ANON dipindah ke js/modules/news-quotes.js
-const {
-  GFXC_PS_SYMBOLS,
-  resolvePepperstoneSymbol,
-  explainSingleNewsFallback,
-  buildDeterministicMaster,
-  MULTI_SOURCE_FEEDS,
-} = window.GFXCNewsHelpers;
 // gfxcPsStreamsStarted dipindah ke js/modules/news-quotes.js
 // gfxcPsPollRunning dipindah ke js/modules/news-quotes.js
 
