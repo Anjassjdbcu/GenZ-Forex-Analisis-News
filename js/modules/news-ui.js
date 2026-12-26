@@ -349,14 +349,14 @@
 
           <div class="gfxc-major-events-box">
             <div style="font-size:10px;font-weight:800;letter-spacing:0.3px;color:#fcd34d;">
-              POIN PENTING DARI SLIDE 4 &amp; DAMPAKNYA KE MARKET
+              POIN PENTING LINTAS SLIDE (1–4) &amp; DAMPAKNYA KE MARKET
             </div>
             ${majorEventsHtml}
           </div>
 
           <div id="gfxc-nvidia-final-summary" class="gfxc-nvidia-master-slot">
             <div class="gfxc-nvidia-header">
-              <span class="gfxc-nvidia-badge">ALL-NVIDIA NEMOTRON • SINTESIS DARI SLIDE 4</span>
+              <span class="gfxc-nvidia-badge">ALL-NVIDIA NEMOTRON • SINTESIS DARI SLIDE 1–4</span>
               <span style="font-size:9.5px;opacity:0.86;">${escapeHtml(state.masterSlide.activeSynthesizerModel || "nvidia/nemotron-3.5-lightning-30b-a3b")} • Slide 1–3 → 4 → 5</span>
             </div>
 
