@@ -1,18 +1,18 @@
 {
-  "version": "v29-rust-python-nvidia-4repos",
+  "version": "v30-nemotron-chain-s13-s4-s5",
   "slot_key": "2026-12-26_WIB_22",
   "slot_label": "22:00 - 00:00 WIB",
-  "updated_at_wib": "2026-12-26 22:35:24 WIB",
-  "generatedAtTs": 1798299347887,
+  "updated_at_wib": "2026-12-26 23:11:53 WIB",
+  "generatedAtTs": 1798301586982,
   "engine_meta": {
     "engine": "rust-gfxc-news-cli/0.1.0",
-    "raw_count": 63,
-    "accepted_count": 21,
-    "dropped_irrelevant": 32,
-    "dropped_duplicate": 3,
+    "raw_count": 64,
+    "accepted_count": 20,
+    "dropped_irrelevant": 34,
+    "dropped_duplicate": 4,
     "bucket_counts": {
       "ultra_550b": 6,
-      "lightning": 5,
+      "lightning": 4,
       "super": 5,
       "bolt_nano": 5
     },
@@ -41,7 +41,7 @@
           "impact": "Kebijakan Moneter (FOMC/Minutes)",
           "currency": "GOOD FOR USD • BAD FOR GOLD",
           "title": "Gold, Silver Prices Down On Weekly Basis Amid Fed Rate Hike Fears",
-          "summary": "Gold, Silver Prices Down On Weekly Basis Amid Fed Rate Hike Fears",
+          "summary": "Harga emas dan perak turun mingguan karena khawatir peningkatan suku bunga Fed yang membuat dolar kuat dan mengurangi permintaan logam mulia.",
           "source": "Ommcom News",
           "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxQc19zQnFHX3VaeXBXRFFRT2FDMjh2RTd4U0pSNUVxTFJqNWJBcU5td3BINW5yamc1UFp3LWRBR0pyUVMzaGdhcTNPSjhBSldtYUdPZk5ydkVNYVhxZjA3WGoyWnp6YWRyTkVnMFJKaHZOek9iamNIR2dmZVpiUDNPUEZ1b3Y0eW9sTjNIZFZndEFGVHF2bElZalB5M2NMTWF0UFBYMg?oc=5",
           "published_at": "2026-12-26T19:02:57+07:00",
@@ -55,7 +55,9 @@
           "triggers": [
             "rate hike"
           ],
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+          "raw_excerpt": "",
+          "excerpt_status": "headline_only"
         },
         {
           "id": "gfxc-ultra_550b-bdff53052e0c",
@@ -67,7 +69,7 @@
           "impact": "Inflasi (CPI/PCE/PPI)",
           "currency": "NETRAL USD • NETRAL GOLD",
           "title": "US core PCE inflation reached 3.4%, while the S...",
-          "summary": "US core PCE inflation reached 3.4%, indicating persistent price pressures",
+          "summary": "Inflasi PCE inti AS mencapai 3,4%, yang masih di atas target Fed, menandakan tekanan harga masih signifikan meski mungkin sedang menurun.",
           "source": "Pluang",
           "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxPaEItOFMzT182TmtDM2J2NFU3R0M4eGdfRFduS3NDZ1JfbC1oNzEta1hURXNERVNnRkZUN3U1aVNGYlF0VGxFSi10OGtab2t6RGNLbHJJUHllanlLZlRQaWNKSlpEWE84bUxMYTdQcWtjOHJmSE1VMEdxcENhWkI4SnJEMmhKeEdNU25YYjV3?oc=5",
           "published_at": "2026-12-26T17:07:37+07:00",
@@ -79,7 +81,9 @@
           "relevance_score": 7.0,
           "credibility_weight": 0.9,
           "triggers": [],
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+          "raw_excerpt": "",
+          "excerpt_status": "headline_only"
         },
         {
           "id": "gfxc-ultra_550b-3716f81b1389",
@@ -91,7 +95,7 @@
           "impact": "Inflasi (CPI/PCE/PPI)",
           "currency": "NETRAL USD • NETRAL GOLD",
           "title": "Federal Reserve minutes dominate a holiday-shortened week, providing insight into inflation fight",
-          "summary": "Federal Reserve minutes reveal ongoing inflation fight with potential for further rate hikes",
+          "summary": "Menit Federal Reserve mendominasi minggu yang disingkat libur, memberikan wawasan tentang pertempuran Fed terhadap inflasi yang masih berkepanjangan.",
           "source": "WRAL",
           "url": "https://news.google.com/rss/articles/CBMizAFBVV95cUxPZWoyeHNJN2pHT3FKeXBjdWFydHhSeEpncjZ4NkhDTlNPTkY4V205OHVVZmxsVmdsb3hOWXN5dFNfVWVaN3dia2JQLTRiZVpLN1hYZmdMM0tFMWhHNG1GdDhXVTlhUjEyVlFsSXhTLXhCbzVaTzdZQ2c4X3RZMzdhSDV0eEFYbjFDd05HaXBJdkotMVhGdWJZS1MyWFUwbUZGYkNyMjg4ZXNDY2MtV1pNY1FEbklidTFQLWNVM2duckV4RzNFMDRGclF1dDU?oc=5",
           "published_at": "2026-12-26T16:05:21+07:00",
@@ -103,7 +107,9 @@
           "relevance_score": 4.8,
           "credibility_weight": 0.9,
           "triggers": [],
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+          "raw_excerpt": "",
+          "excerpt_status": "headline_only"
         },
         {
           "id": "gfxc-ultra_550b-e2693a736669",
@@ -115,7 +121,7 @@
           "impact": "Inflasi (CPI/PCE/PPI)",
           "currency": "NETRAL USD • NETRAL GOLD",
           "title": "Fed may raise rates further in 2027 amid persistent inflation",
-          "summary": "Fed may raise rates further in 2027 amid persistent inflation",
+          "summary": "Fed mungkin menaikkan suku bunga lebih lanjut pada 2027 karena inflasi masih bertahan, menunjukkan komitmen untuk mengejar target 2% meski sudah lama.",
           "source": "UA.NEWS",
           "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxQQ3VGXzNrN0NhUUQ5UVdtakk2RFlKdVJzd0RQM0kzWXNXMzZIYVQySTBVdG0xUTdJamFKMzk0ZUlxSHl2WWVucnVwSjRVRG10bVlFcHc5dDdzUm9SM1d2VVc0YnBCdnBndUtsUG80LVNxM25LbWJ5cU16U01Dal9ZMkwyU3NnWWxhQ0xWdXJ3d0xFaEQtQWRLelFVZjVQWTNQYWdtNThfMFFMV0VMS0w4NEViQTRHV1RpMnZYQ3ln?oc=5",
           "published_at": "2026-12-26T16:35:21+07:00",
@@ -127,7 +133,9 @@
           "relevance_score": 4.4,
           "credibility_weight": 0.9,
           "triggers": [],
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+          "raw_excerpt": "",
+          "excerpt_status": "headline_only"
         },
         {
           "id": "gfxc-ultra_550b-4515224fafbd",
@@ -139,7 +147,7 @@
           "impact": "Kebijakan Moneter (FOMC/Minutes)",
           "currency": "NETRAL USD • NETRAL GOLD",
           "title": "S&P500 Forecast: SPX slips ahead of the FOMC rate decision & Nvidia filing deadline",
-          "summary": "S&P500 slips ahead of FOMC rate decision and Nvidia filing deadline",
+          "summary": "SPX 500 menggeser turun sebelum keputusan suku bunga FOMC dan tenggat pengajuan filing Nvidia, menandakan ketidakpastian sebelum kebijakan moneter.",
           "source": "Forex.com",
           "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxQelNYcjNzOXdtZnhBVHJodThvMkY3Q204Q1hLYk5MVU5tRTVhSjY4bkJja0huSlY4aHBUMjZzeGZwWXI0Y2lPRmpkanpWUjdmUGRNUV9oVURHLUVIS2FLOEk4RVllaWNhS3RqMnhUTVZXZm1xN0JCY1BGTnJlbDRMMjNzYVFsdlFUZEhiVXpveU5lTlNDVnVpQ3ZHd2U4Xzg1ZV9XbDlyVkdhbzNQR0t0VERrbzQyNm9DY2xZLW15MWZpY0VoR0NkSzZhVTRKZw?oc=5",
           "published_at": "2026-12-26T18:01:35+07:00",
@@ -151,7 +159,9 @@
           "relevance_score": 3.79,
           "credibility_weight": 0.9,
           "triggers": [],
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+          "raw_excerpt": "",
+          "excerpt_status": "headline_only"
         },
         {
           "id": "gfxc-ultra_550b-aa674f0d61f3",
@@ -163,7 +173,7 @@
           "impact": "Kebijakan Moneter (FOMC/Minutes)",
           "currency": "NETRAL USD • NETRAL GOLD",
           "title": "Trump and Federal Reserve set for confrontation in 2027",
-          "summary": "Trump and Federal Reserve set for confrontation in 2027",
+          "summary": "Trump dan Federal Reserve akan menghadapi konfrontasi pada 2027, yang bisa memengaruhi kebijakan suku bunga dan stabilitas pasar keuangan AS.",
           "source": "The Hill",
           "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE1uRTN0c0hYRlczdE5HM3JvVVhEYmtHc0dLbUtvcDJHMVJiVGZrZ2JMcC1zLWMzU0thMEpSZEROdGRMYS1fcUtFQm9YU1YxVGFNc2NmQ0xyTGhiY0pXRnQ1NWNYRVliYWM0NHZuRHJYYlFRNUd2Qmh5NGhUY9IBgAFBVV95cUxOdmVRUWVESHdIUlV6MGxicEFFdXFBN1IyMlM4d3JPVU95ZnFEdGFYaElHOUdCSlNESVNReklfbXdObWVFcHN5MEZyMU03OU5RTU16OHZ0N1E5WjA4elVYUUhqRXlweXh2UExDSHNlQzdFaVVEWGhmRXVONDd3WTh1OQ?oc=5",
           "published_at": "2026-12-26T18:00:00+07:00",
@@ -175,10 +185,12 @@
           "relevance_score": 2.8,
           "credibility_weight": 0.9,
           "triggers": [],
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+          "raw_excerpt": "",
+          "excerpt_status": "headline_only"
         }
       ],
-      "aboutNews": "Fed minutes dominate a holiday-shortened week, providing insight into inflation fight"
+      "aboutNews": "• ['Peningkatan suku bunga Fed menurunkan harga emas & perak mingguan', 'Dolar kuat menekan permintaan logam mulia', 'Khawatir pasar terhadap kebijakan moneter yang ketat']\n• ['PCE inti 3,4% masih di atas target Fed', 'Menunjukkan tekanan inflasi masih kuat', 'Membutuhkan kebijakan lebih lanjut untuk menstabilkan harga']\n• [\"Menit Fed memberikan gambaran tentang 'inflation fight'\", 'Minggu disingkat libur namun tetap mempengaruhi pasar', 'Arah kebijakan akan terlihat dari detail menit tersebut']\n• ['Fed potensial menaikkan suku 2027 meski sudah lama', 'Mengindikasikan komitmen panjang terhadap target 2%', 'Menciptakan volatilitas jangka panjang bagi pasar']\n• ['SPX 500 turun sebelum FOMC & filing Nvidia', 'Ketidakpastian sebelum keputusan suku bunga', 'Mungkin terjadi koreksi sebelum arah baru muncul']"
     },
     "nemotron_2_lightning": {
       "title": "Nemotron Lightning",
@@ -195,7 +207,7 @@
           "impact": "Geopolitik & Safe-Haven XAU/USD",
           "currency": "NETRAL USD • NETRAL GOLD",
           "title": "Gold Weekend Trading Explained",
-          "summary": "Gold Weekend Trading Explained",
+          "summary": "Artikel menjelaskan konsep trading emas selama akhir pekan, yang merujuk pada dinamika pasar yang biasanya lebih tenang atau memiliki volatilitas berbeda saat pasar utama tutup. Maknanya meliputi potensi perubahan pola harga dan strategi yang bisa diterapkan trader untuk menghadapi kondisi likuiditas yang menurun.",
           "source": "Forex.com",
           "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE0tSm82dnRKOXA1Ql9JbDQ4UHF4TXdZU3dsb2JCVlBaQmhMYURVS2NxQWZwZEhERE9ueE5aMElackZmMHRnM0RZZkJoS3J6SWlEVlZuSVJPck5pdUVybzc1YnNVbUdhZThQZThV?oc=5",
           "published_at": "2026-12-26T19:01:25+07:00",
@@ -207,7 +219,9 @@
           "relevance_score": 3.39,
           "credibility_weight": 0.9,
           "triggers": [],
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+          "raw_excerpt": "",
+          "excerpt_status": "headline_only"
         },
         {
           "id": "gfxc-lightning-bb73a4bd02b9",
@@ -219,7 +233,7 @@
           "impact": "Geopolitik & Safe-Haven XAU/USD",
           "currency": "NETRAL USD • GOOD FOR GOLD",
           "title": "Finland accuses Russia of new airspace violation, days after shooting down suspected missile",
-          "summary": "Finland accuses Russia of new airspace violation after suspected missile shootdown",
+          "summary": "Menteri Pertahanan Finlandia mengakui pelanggaran ruang udara yang diduga dan memulai investigasi serius setelah kejadian penembakan missile curang. Peristiwa ini menegangkan tegangan di region Borea dan mengingatkan akan ketegangan keamanan regional yang berpotensi memengaruhi sentimen pasar.",
           "source": "WorldMonitor • BBC World",
           "url": "https://www.bbc.co.uk/news/articles/cmq55l7xl5qpo?at_medium=RSS&at_campaign=rss",
           "published_at": "2026-12-26T20:50:26+07:00",
@@ -233,7 +247,9 @@
           "triggers": [
             "missile"
           ],
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+          "raw_excerpt": "Finland's defence minister said it took the \"suspected territorial violation\" seriously and an investigation has been launched.",
+          "excerpt_status": "rss"
         },
         {
           "id": "gfxc-lightning-07a3709fb09a",
@@ -245,7 +261,7 @@
           "impact": "Geopolitik & Safe-Haven XAU/USD",
           "currency": "NETRAL USD • NETRAL GOLD",
           "title": "Wall Street Analysts Expect Gold to Resume Rally in 2027",
-          "summary": "Wall Street Analysts Expect Gold to Resume Rally in 2027",
+          "summary": "Analis Wall Street memperkirakan emas akan memulai kembali tren naik pada tahun 2027, menandai perubahan arah setelah periode konsolidasi atau penurunan. Hal ini dipicu oleh ekspektasi kebijakan moneter stricter di masa depan dan perubahan alokasi aset jangka panjang oleh investor institusional.",
           "source": "Sada Elbalad English",
           "url": "https://news.google.com/rss/articles/CBMifkFVX3lxTFB2QlhzQUI3ZWdwQ085SFpwSnJIYVg3SEdvWEZ6N3hPTnJoNzNlMjBobEliTDU3c05oQ0hkQ2VPWXFBcElGSTV5OGx0SVVMZTZZaHFTZDJqT1YtOG4tTG1NaFVLeHZMV3pZMnlvbW83M3VqRU5PUDg2SFBFazN1Zw?oc=5",
           "published_at": "2026-12-26T21:09:35+07:00",
@@ -257,10 +273,12 @@
           "relevance_score": 2.4,
           "credibility_weight": 0.9,
           "triggers": [],
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+          "raw_excerpt": "",
+          "excerpt_status": "headline_only"
         },
         {
-          "id": "gfxc-lightning-2cb80b68845b",
+          "id": "gfxc-lightning-9ed820f24a32",
           "rank": 4,
           "model": "Nemotron Lightning",
           "role": "lightning",
@@ -268,32 +286,8 @@
           "pillar": "Geopolitik & Safe-Haven XAU/USD",
           "impact": "Geopolitik & Safe-Haven XAU/USD",
           "currency": "NETRAL USD • NETRAL GOLD",
-          "title": "Gold Plunges 16% Year-to-Date! Wall Street Unanimously Bullish: A New Surge Expected Next Year",
-          "summary": "Gold Plunges 16% Year-to-Date! Wall Street Unanimously Bullish: A New Surge Expected Next Year",
-          "source": "Moomoo",
-          "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxOWnhhWHFQcklYYmpHRm1oV1psNm9VRml5ekdsMm9DTGhHT2ZmNE9ubktHeVJRSDUyTkVVWWd3cmR2ZUF0N0NucXo0TER5SnQwZHVjakVhWTU3Z0RINk1rLVFBS3E2YXBQS1NQUXliNklLTUZzMURUcE43Nmk2LWFnR01PcDZuOWN0WGhTNHpySzNZLWxMN0N6endPOGFIY0lOR3pmSnJ3RQ?oc=5",
-          "published_at": "2026-12-26T12:44:11+07:00",
-          "published_wib": "26 Dec • 12:44 WIB",
-          "usd_impact": "NETRAL USD",
-          "gold_impact": "NETRAL GOLD",
-          "usd_score": 0.0,
-          "gold_score": 0.0,
-          "relevance_score": 2.4,
-          "credibility_weight": 0.9,
-          "triggers": [],
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
-        },
-        {
-          "id": "gfxc-lightning-9ed820f24a32",
-          "rank": 5,
-          "model": "Nemotron Lightning",
-          "role": "lightning",
-          "repo": "koala73/worldmonitor",
-          "pillar": "Geopolitik & Safe-Haven XAU/USD",
-          "impact": "Geopolitik & Safe-Haven XAU/USD",
-          "currency": "NETRAL USD • NETRAL GOLD",
           "title": "Ghalibaf courts China as Iran's oil exports to its biggest buyer dry up",
-          "summary": "Ghalibaf courts China as Iran's oil exports to its biggest buyer dry up",
+          "summary": "Kepala Parlemen Iran, Ghalibaf, mempererat hubungan dengan China saat ekspor minyak Iran ke China, pembeli terbesarnya, semakin kering. Situasi ini mencerminkan tekanan sanksi dan upaya Iran untuk mencari pasar alternatif atau memperkuat hubungan dagang untuk mempertahankan pendapatan asing.",
           "source": "Iran International",
           "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTFBkWWVxcEJoc0Vpc3ZpdjdOR3JSMUFJTjdBUlVMT2VZZFFLRm5TaUQ3OFp5emtNVDdfZEpGczMwM25DWF9UVmJ3S2drSEd6NktPQmc?oc=5",
           "published_at": "2026-12-26T17:21:57+07:00",
@@ -305,10 +299,12 @@
           "relevance_score": 1.8,
           "credibility_weight": 0.9,
           "triggers": [],
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+          "raw_excerpt": "",
+          "excerpt_status": "headline_only"
         }
       ],
-      "aboutNews": "Gold market dynamics and geopolitical tensions"
+      "aboutNews": "• Konsep trading emas akhir pekan merujuk pada dinamika pasar yang berbeda saat aktivitas utama berakhir, memerlukan strategi fleksibel dari trader.\n• Finland menduga pelanggaran ruang udara dan menembak missile curang, menegangkan situasi keamanan di region Borea.\n• Ekspektasi analis menunjukkan emas akan memulai tren naik baru pada 2027, menandai transisi dari fase konsolidasi.\n• Iran mempererat hubungannya dengan China saat ekspor minyaknya ke pembeli terbesarnya semakin tertekan oleh sanksi."
     },
     "nemotron_3_super": {
       "title": "Nemotron Super",
@@ -325,7 +321,7 @@
           "impact": "Inflasi (CPI/PCE/PPI)",
           "currency": "NETRAL USD • BAD FOR GOLD",
           "title": "Dollar eases as China trade truce lifts yuan, inflation limits losses",
-          "summary": "Dollar eases as China trade truce lifts yuan, inflation limits losses",
+          "summary": "Dollar melemah karena perdagangan China kembali lancar, yang memperkuat yuan. Inflasi tetap menjadi faktor pembatas kerugian dollar. Pasar menunggu dinamika kebijakan moneter kedua negara ini.",
           "source": "FreshRSS • Investing Commodities",
           "url": "https://www.investing.com/news/forex-news/asian-currencies-gain-as-dollar-retreats-after-us-inflation-data-won-yuan-lead-5103658",
           "published_at": "2026-12-25T05:26:04+07:00",
@@ -339,7 +335,9 @@
           "triggers": [
             "truce"
           ],
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+          "raw_excerpt": "",
+          "excerpt_status": "headline_only"
         },
         {
           "id": "gfxc-super-2c06d2d1ebc7",
@@ -351,7 +349,7 @@
           "impact": "Inflasi (CPI/PCE/PPI)",
           "currency": "NETRAL USD • NETRAL GOLD",
           "title": "U.S. yields hover above 5% after hitting two-week highs on sticky inflation fears",
-          "summary": "U.S. yields hover above 5% after hitting two-week highs on sticky inflation fears",
+          "summary": "Yield obligasi AS menahan level di atas 5% setelah mencapai puncak dua minggu terakhir. Inflasi yang menempel memicu khawatir tentang kedaulatan harga. Tingkat yield ini menjadi referensi utama bagi investor asing.",
           "source": "FreshRSS • Investing Commodities",
           "url": "https://www.investing.com/news/forex-news/us-yields-hover-above-5-after-hitting-twoweek-highs-on-sticky-inflation-fears-5103843",
           "published_at": "2026-12-24T20:14:44+07:00",
@@ -363,7 +361,9 @@
           "relevance_score": 3.9,
           "credibility_weight": 1.1,
           "triggers": [],
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+          "raw_excerpt": "",
+          "excerpt_status": "headline_only"
         },
         {
           "id": "gfxc-super-e2a084feb739",
@@ -375,7 +375,7 @@
           "impact": "Yield Obligasi & Sesi Global",
           "currency": "NETRAL USD • NETRAL GOLD",
           "title": "Citi’s 2027 USD/JPY forecast: Key rate drivers and currency targets",
-          "summary": "Citi’s 2027 USD/JPY forecast: Key rate drivers and currency targets",
+          "summary": "Citi memperkirakan arah USD/JPY hingga 2027 berdasarkan driver suku bunga kunci. Analisis fokus pada perbedaan kebijakan moneter AS dan Jepang. Target mata uang ini menjadi acuan bagi trader jangka panjang.",
           "source": "FreshRSS • Investing Commodities",
           "url": "https://www.investing.com/news/forex-news/citis-2027-usdjpy-forecast-key-rate-drivers-and-currency-targets-5104134",
           "published_at": "2026-12-26T14:33:52+07:00",
@@ -387,7 +387,9 @@
           "relevance_score": 2.2,
           "credibility_weight": 1.1,
           "triggers": [],
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+          "raw_excerpt": "",
+          "excerpt_status": "headline_only"
         },
         {
           "id": "gfxc-super-9229d4e726d2",
@@ -399,7 +401,7 @@
           "impact": "Yield Obligasi & Sesi Global",
           "currency": "NETRAL USD • NETRAL GOLD",
           "title": "RBI sells net $23.8B in forex market in October",
-          "summary": "RBI sells net $23.8B in forex market in October",
+          "summary": "RBI (Bank Sentral India) menjual asing $23,8 miliar di pasar forex pada Oktober. Transaksi ini dilakukan untuk menstabilisasi nilai mata uang domestik. Aksi ini mencerminkan upaya menambah cadangan asing.",
           "source": "FreshRSS • Investing Commodities",
           "url": "https://www.investing.com/news/forex-news/rbi-sells-net-238b-in-forex-market-in-october-93CH-5103862",
           "published_at": "2026-12-24T20:32:59+07:00",
@@ -411,7 +413,9 @@
           "relevance_score": 2.2,
           "credibility_weight": 1.1,
           "triggers": [],
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+          "raw_excerpt": "",
+          "excerpt_status": "headline_only"
         },
         {
           "id": "gfxc-super-361905b39736",
@@ -423,7 +427,7 @@
           "impact": "Yield Obligasi & Sesi Global",
           "currency": "NETRAL USD • NETRAL GOLD",
           "title": "Loonie steady as growth worries and firm US dollar restrain gains on Christmas Eve",
-          "summary": "Loonie steady as growth worries and firm US dollar restrain gains on Christmas Eve",
+          "summary": "Dolar AS kuat dan kekhawatir pertumbuhan menahan kenaikan Loonie (dolar Kanada) pada hari Natal. Pasar menunjukkan kecenderungan konservatif saat akhir tahun. Keseimbangan antara permintaan dalam negeri dan luar negeri menjadi kunci.",
           "source": "FreshRSS • Investing Commodities",
           "url": "https://www.investing.com/news/forex-news/loonie-steady-as-growth-worries-and-firm-us-dollar-restrain-gains-on-christmas-eve-5103966",
           "published_at": "2026-12-24T23:20:09+07:00",
@@ -435,148 +439,84 @@
           "relevance_score": 2.0,
           "credibility_weight": 1.1,
           "triggers": [],
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+          "raw_excerpt": "",
+          "excerpt_status": "headline_only"
         }
       ],
-      "aboutNews": "Dollar easing supported by China trade truce, inflation concerns persist"
+      "aboutNews": "• Dollar melemah karena perdagangan China dan tekanan inflasi.\n• Yield obligasi AS di atas 5% karena inflasi menempel, memengaruhi sentimen pasar.\n• Citi meramal USD/JPY 2027 berdasarkan driver suku bunga dan kebijakan moneter.\n• RBI menjual $23,8B forex Oktober untuk menstabilisasi rupiah India."
     },
     "nemotron_4_bolt_nano": {
-      "title": "Nemotron Bolt & Nano",
-      "subtitle": "Pasar & Komoditas Regional Indonesia",
-      "repo": "nichsedge/indoscraping",
+      "title": "Nemotron 4 • Rangkuman Slide 1–3",
+      "subtitle": "Kumpulan Ringkasan & Poin Penting dari Slide 1, 2 & 3",
+      "repo": "Sintesis Slide 1–3 (All-NVIDIA)",
       "items": [
         {
-          "id": "gfxc-bolt_nano-7af1330a7031",
+          "id": "s4_digest_1",
           "rank": 1,
-          "model": "Nemotron Bolt & Nano",
-          "role": "bolt_nano",
-          "repo": "nichsedge/indoscraping",
-          "pillar": "Pasar & Komoditas Regional",
-          "impact": "Pasar & Komoditas Regional",
-          "currency": "NETRAL USD • NETRAL GOLD",
-          "title": "Proyeksi Rupiah 2027, Berpotensi ke Rp17.915 hingga Rp20.939 per Dolar AS - Bisnis.com",
-          "summary": "Proyeksi Rupiah 2027, Berpotensi ke Rp17.915 hingga Rp20.939 per Dolar AS",
-          "source": "Bisnis.com - Market",
-          "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxOME9JVGk4YTdQWXZmbGprTjdkei1QS2xRdnYtazQ3cFVtSThYZlVqZzc2YTc4RFpVU3F6N0Y3Qkd1VjhFb2loVlFoRUgwOFhWY2FpNHFaMTNIMmJNeHpTb1hwZkhzQ2NKdVk4aHF2UkJlQ2hqMjJmWnk3SHdkc1Z0U2ZQQzgtc2hWMG1pTEdtbVczcXNwTTViMjFwWDRyZW1kNnM4X2tmWWh1R0w2QlJEQWhFMUZPRXd3S3N2VEp3?oc=5",
-          "published_at": "2026-12-26T18:40:00+07:00",
-          "published_wib": "26 Dec • 18:40 WIB",
-          "usd_impact": "NETRAL USD",
-          "gold_impact": "NETRAL GOLD",
-          "usd_score": 0.0,
-          "gold_score": 0.0,
-          "relevance_score": 4.2,
-          "credibility_weight": 1.1,
-          "triggers": [],
+          "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "role": "slide4_digest_1",
+          "repo": "Sintesis Slide 1-3",
+          "pillar": "MAKRO & FED",
+          "impact": "MAKRO & FED",
+          "currency": "USD / XAU",
+          "title": "Intisari Slide 1 • Makro AS & The Fed",
+          "summary": "• Suku bunga Fed yang masih tinggi menurunkan harga emas dan memperkuat dolar AS\n• PCE inti 3,4% menunjukkan inflasi masih di atas target 2%, memaksa kebijakan moneter yang ketat\n• Menit Fed akan menjadi fokus arah kebijakan dan volatilitas jangka panjang menuju target 2%",
+          "source": "Rangkuman Slide 1–3",
+          "url": "",
+          "published_at": "2026-12-26 23:11:53 WIB",
+          "published_wib": "Dari Slide 1",
+          "is_digest": true,
           "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
         },
         {
-          "id": "gfxc-bolt_nano-36d3fc00897b",
+          "id": "s4_digest_2",
           "rank": 2,
-          "model": "Nemotron Bolt & Nano",
-          "role": "bolt_nano",
-          "repo": "nichsedge/indoscraping",
-          "pillar": "Pasar & Komoditas Regional",
-          "impact": "Pasar & Komoditas Regional",
-          "currency": "NETRAL USD • NETRAL GOLD",
-          "title": "Harga Emas Hari Ini Antam di Pegadaian Rp2.333.000 per Gram (26 Desember 2026)",
-          "summary": "Harga Emas Hari Ini Antam di Pegadaian Rp2.333.000 per Gram",
-          "source": "Databoks",
-          "url": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxPbzhvcU9DWnNsNEd3bURnWXFDM0k1NGNrVm00S0ZCR241X2NMNEFWN1ctaDBoTEwzQXdNYzFwZjRpN2xrUVJuQk5JazlFNUwzbTlIa0JyYndFWkNOR1o2SWpuUjF5Tmw2WDc4S0Uzbk1HU0xxZlloamhqMFBRNy1qZW1neTN0U3M2bHBmNjhBTUR6NzZPMTZ3MDFXTl95T3Vtb1VrYnRYVzNrT2FSUndzZ25BZkhMWVBBS245OTN1d2JIcXgtbnB5b2kyM1RiN1dMbHhKT3NVNW1HdzhGT3c?oc=5",
-          "published_at": "2026-12-26T13:04:25+07:00",
-          "published_wib": "26 Dec • 13:04 WIB",
-          "usd_impact": "NETRAL USD",
-          "gold_impact": "NETRAL GOLD",
-          "usd_score": 0.0,
-          "gold_score": 0.0,
-          "relevance_score": 4.6,
-          "credibility_weight": 0.9,
-          "triggers": [],
+          "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "role": "slide4_digest_2",
+          "repo": "Sintesis Slide 1-3",
+          "pillar": "GEOPOLITIK & XAU",
+          "impact": "GEOPOLITIK & XAU",
+          "currency": "USD / XAU",
+          "title": "Intisari Slide 2 • Geopolitik & Emas XAU/USD",
+          "summary": "• Dinamika trading emas akhir pekan memerlukan strategi fleksibel saat aktivitas utama berakhir\n• Finland menduga pelanggaran ruang udara dan menembak missile curang, menegangkan keamanan region Borea\n• Ekspektasi emas naik tren baru pada 2027 menandai transisi dari fase konsolidasi saat ini",
+          "source": "Rangkuman Slide 1–3",
+          "url": "",
+          "published_at": "2026-12-26 23:11:53 WIB",
+          "published_wib": "Dari Slide 2",
+          "is_digest": true,
           "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
         },
         {
-          "id": "gfxc-bolt_nano-4a9d0e866bd5",
+          "id": "s4_digest_3",
           "rank": 3,
-          "model": "Nemotron Bolt & Nano",
-          "role": "bolt_nano",
-          "repo": "nichsedge/indoscraping",
-          "pillar": "Pasar & Komoditas Regional",
-          "impact": "Pasar & Komoditas Regional",
-          "currency": "NETRAL USD • NETRAL GOLD",
-          "title": "Foto : Harga Emas Antam di Pegadaian 26 Desember 2026, Cek Daftar Terbarunya",
-          "summary": "Foto : Harga Emas Antam di Pegadaian 26 Desember 2026, Cek Daftar Terbarunya",
-          "source": "Kompas.com",
-          "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxOTE42ZmxDTGZwWnBtSnhnWEp5clRoR3kwTk9GZ1QxVmFBS29lMTZveWRpWlVycktLUF9vX0pfbWRuRWE4SkQxMzFRUGhRVGU0VFdxSnkyQ1FncmpZdmZFOEs3Uy1hSWVyNmpZYTd3UWxBa2tha1FUa3JWOGZ2QnNwOVRmdE1LSHFEMVRNOFBOamUzMjFNRUlFV3FmYkU2UnA0SDE3X2RWVU1SUm1hX1YyZzkyUFFzRjY5VnVFYg?oc=5",
-          "published_at": "2026-12-26T21:11:49+07:00",
-          "published_wib": "26 Dec • 21:11 WIB",
-          "usd_impact": "NETRAL USD",
-          "gold_impact": "NETRAL GOLD",
-          "usd_score": 0.0,
-          "gold_score": 0.0,
-          "relevance_score": 4.6,
-          "credibility_weight": 0.9,
-          "triggers": [],
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
-        },
-        {
-          "id": "gfxc-bolt_nano-4312f0e133bd",
-          "rank": 4,
-          "model": "Nemotron Bolt & Nano",
-          "role": "bolt_nano",
-          "repo": "nichsedge/indoscraping",
-          "pillar": "Pasar & Komoditas Regional",
-          "impact": "Pasar & Komoditas Regional",
-          "currency": "NETRAL USD • NETRAL GOLD",
-          "title": "Bareskrim Polri Tangkap Jaringan Pengedar Dollar AS-Rupiah Palsu di Purwakarta",
-          "summary": "Bareskrim Polri Tangkap Jaringan Pengedar Dollar AS-Rupiah Palsu di Purwakarta",
-          "source": "Tribratanews",
-          "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxQcHNLNHM3WlF1UENwR3I2VDVBSVpOblNYcDg1RmJGcGJDM01STkZhS2Z4bmhRdFItWjkzVEE5cUUzaEhSNk9zR2hNV3VYc0ZMb01wVjVUYWgxcExickJDSnBPcUVxZXVhUi1RbXA3Nkk4Q2Q4MGMtV01DVFNJQzRLaG9kYTFqYkg5YWJlRXl4RG5WMkdKR1VxN3F3SWx5dktXR3NKVkxTVTl5ZHRJUW5MNDBBMjFaSE5lRk1F?oc=5",
-          "published_at": "2026-12-26T18:47:27+07:00",
-          "published_wib": "26 Dec • 18:47 WIB",
-          "usd_impact": "NETRAL USD",
-          "gold_impact": "NETRAL GOLD",
-          "usd_score": 0.0,
-          "gold_score": 0.0,
-          "relevance_score": 4.2,
-          "credibility_weight": 0.9,
-          "triggers": [],
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
-        },
-        {
-          "id": "gfxc-bolt_nano-a8ad6c158968",
-          "rank": 5,
-          "model": "Nemotron Bolt & Nano",
-          "role": "bolt_nano",
-          "repo": "nichsedge/indoscraping",
-          "pillar": "Pasar & Komoditas Regional",
-          "impact": "Pasar & Komoditas Regional",
-          "currency": "NETRAL USD • NETRAL GOLD",
-          "title": "10 Mata Uang Terlemah di Asia Sepanjang 2026, Rupiah Nomor Berapa?",
-          "summary": "10 Mata Uang Terlemah di Asia Sepanjang 2026, Rupiah Nomor Berapa?",
-          "source": "CNBC Indonesia",
-          "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxNVXZ6eFNKdm92SnFPT1JHR1hNTElHejU3SGtRckhYMUN4R3M3MmRWQVQ3ZXZrUk5RcEVlT0tpd1lYY3R2MURhcTdTS1p6ME01YmVPVllyc2liS0oxbXpDQ2ZqbXFMeEt5aGtGVkFDa3B0Z0l2eWFqMEVWcUhJX0RLM1dHcmtLR0xBZmxnT2h3emh5eTk5WS1DZEVnWFJwRDd3ZjNzZ2JDeTlPU1d3YmZpY2hyZnFFUGxsSXhKYkJnMGdhMHdsUFRGWQ?oc=5",
-          "published_at": "2026-12-26T15:00:03+07:00",
-          "published_wib": "26 Dec • 15:00 WIB",
-          "usd_impact": "NETRAL USD",
-          "gold_impact": "NETRAL GOLD",
-          "usd_score": 0.0,
-          "gold_score": 0.0,
-          "relevance_score": 2.2,
-          "credibility_weight": 1.25,
-          "triggers": [],
+          "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "role": "slide4_digest_3",
+          "repo": "Sintesis Slide 1-3",
+          "pillar": "YIELD & FX",
+          "impact": "YIELD & FX",
+          "currency": "USD / XAU",
+          "title": "Intisari Slide 3 • Yield, FX & Komoditas",
+          "summary": "• Dollar melemah akibat tekanan inflasi China dan perdagangan global\n• Yield obligasi AS di atas 5% karena inflasi menempel, memengaruhi sentimen pasar global\n• RBI menjual $23,8B forex Oktober untuk menstabilisasi nilai tukar rupiah India",
+          "source": "Rangkuman Slide 1–3",
+          "url": "",
+          "published_at": "2026-12-26 23:11:53 WIB",
+          "published_wib": "Dari Slide 3",
+          "is_digest": true,
           "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
         }
       ],
-      "aboutNews": "Rupiah projection and domestic gold price updates for 2027"
+      "aboutNews": "Slide 1-3 menggambarkan kondisi makro yang ketat dengan suku bunga Fed yang masih tinggi dan inflasi cekak, diiringi tekanan geopolitik di region Borea dan dinamika pasar komoditas yang berubah. Kuatnya dolar AS menjadi faktor utama menekan permintaan logam mulia sementara menguatkan tekanan terhadap mata uang emerging market, namun juga menciptakan peluang dalam yield obligasi dan strategi hedging di level tertentu.\n• Kuatnya dolar AS menjadi faktor utama menekan logam mulia namun memperkuat tekanan terhadap mata uang emerging market\n• Inflasi yang menempel di atas target Fed mendorong yield obligasi AS di level di atas 5%\n• Geopolitik di region Borea menambah volatilitas dan memerlukan strategi hedging di pasar komoditas"
     },
     "nemotron_5_consensus": {
-      "updated_at_wib": "2026-12-26 22:35:24 WIB",
+      "updated_at_wib": "2026-12-26 23:11:53 WIB",
       "slot_label": "22:00 - 00:00 WIB",
       "gold": {
         "symbol": "XAU/USD",
         "verdict": "NETRAL UNTUK GOLD",
         "bias": "SIDEWAYS / KONSOLIDASI XAU/USD",
         "score": -1.63,
-        "explanation": "Persistent inflation fears and high yields keep XAU/USD under pressure, while occasional safe-haven demand from geopolitical risks provides limited support, maintaining a bearish to sideways bias.",
+        "explanation": "Kuatnya dolar AS menjadi faktor utama menekan permintaan logam mulia. Inflasi tinggi mendorong yield obligasi AS di atas 5% yang menekan sentimen emas.",
         "drivers": [
           "Gold, Silver Prices Down On Weekly Basis Amid Fed Rate Hike Fears (BAD FOR GOLD)",
           "Finland accuses Russia of new airspace violation, days after shooting down suspect... (GOOD FOR GOLD)",
@@ -588,7 +528,7 @@
         "verdict": "GOOD FOR USD",
         "bias": "BULLISH DXY",
         "score": 2.25,
-        "explanation": "Fed minutes indicate persistent inflation and potential further rate hikes in 2027, supporting USD strength despite some easing on China trade truce news, resulting in a mixed but generally bullish DXY outlook.",
+        "explanation": "Kuatnya dolar AS menekan logam mulia namun memperkuat tekanan terhadap mata uang emerging market. Inflasi menempel di atas target mendorong yield obligasi AS di level di atas 5%.",
         "drivers": [
           "Gold, Silver Prices Down On Weekly Basis Amid Fed Rate Hike Fears (GOOD FOR USD)"
         ]
@@ -596,14 +536,14 @@
     }
   },
   "consensus": {
-    "updated_at_wib": "2026-12-26 22:35:24 WIB",
+    "updated_at_wib": "2026-12-26 23:11:53 WIB",
     "slot_label": "22:00 - 00:00 WIB",
     "gold": {
       "symbol": "XAU/USD",
       "verdict": "NETRAL UNTUK GOLD",
       "bias": "SIDEWAYS / KONSOLIDASI XAU/USD",
       "score": -1.63,
-      "explanation": "Persistent inflation fears and high yields keep XAU/USD under pressure, while occasional safe-haven demand from geopolitical risks provides limited support, maintaining a bearish to sideways bias.",
+      "explanation": "Kuatnya dolar AS menjadi faktor utama menekan permintaan logam mulia. Inflasi tinggi mendorong yield obligasi AS di atas 5% yang menekan sentimen emas.",
       "drivers": [
         "Gold, Silver Prices Down On Weekly Basis Amid Fed Rate Hike Fears (BAD FOR GOLD)",
         "Finland accuses Russia of new airspace violation, days after shooting down suspect... (GOOD FOR GOLD)",
@@ -615,7 +555,7 @@
       "verdict": "GOOD FOR USD",
       "bias": "BULLISH DXY",
       "score": 2.25,
-      "explanation": "Fed minutes indicate persistent inflation and potential further rate hikes in 2027, supporting USD strength despite some easing on China trade truce news, resulting in a mixed but generally bullish DXY outlook.",
+      "explanation": "Kuatnya dolar AS menekan logam mulia namun memperkuat tekanan terhadap mata uang emerging market. Inflasi menempel di atas target mendorong yield obligasi AS di level di atas 5%.",
       "drivers": [
         "Gold, Silver Prices Down On Weekly Basis Amid Fed Rate Hike Fears (GOOD FOR USD)"
       ]
@@ -623,32 +563,14 @@
   },
   "majorEvents": [
     {
-      "event": "Gold, Silver Prices Down On Weekly Basis Amid Fed Rate Hike Fears",
+      "event": "Kondisi makro ketat dengan suku bunga Fed tinggi dan inflasi cekak",
       "usdImpact": "GOOD FOR USD",
       "goldImpact": "BAD FOR GOLD",
-      "note": "Gold, Silver Prices Down On Weekly Basis Amid Fed Rate Hike Fears"
-    },
-    {
-      "event": "Gold Weekend Trading Explained",
-      "usdImpact": "NETRAL USD",
-      "goldImpact": "NETRAL GOLD",
-      "note": "Gold Weekend Trading Explained"
-    },
-    {
-      "event": "Dollar eases as China trade truce lifts yuan, inflation limits losses",
-      "usdImpact": "NETRAL USD",
-      "goldImpact": "BAD FOR GOLD",
-      "note": "Dollar eases as China trade truce lifts yuan, inflation limits losses"
-    },
-    {
-      "event": "Proyeksi Rupiah 2027, Berpotensi ke Rp17.915 hingga Rp20.939 per Dolar AS - Bisnis.com",
-      "usdImpact": "NETRAL USD",
-      "goldImpact": "NETRAL GOLD",
-      "note": "Proyeksi Rupiah 2027, Berpotensi ke Rp17.915 hingga Rp20.939 per Dolar AS"
+      "note": "Kuatnya dolar AS menekan logam mulia namun memperkuat tekanan terhadap mata uang emerging market. Inflasi tinggi mendorong yield obligasi AS di atas 5%."
     }
   ],
-  "correlationMap": "High US yields above 5% strengthen USD and pressure Gold inversely; Fed hawkishness correlates with yield spikes and USD appreciation, while geopolitical tensions offer brief safe-haven support to Gold.",
-  "unifiedSummary": "Fed minutes dominate market focus, signaling persistent inflation and potential 2027 rate hikes, which underpin USD strength and weigh on Gold prices. China trade truce offers mild USD relief. Geopolitical risks provide limited safe-haven support to Gold. Rupiah projections and domestic gold prices are influenced by USD dynamics and local demand.",
+  "correlationMap": "Kuatnya dolar AS menekan emas namun memperkuat tekanan terhadap mata uang emerging market. Inflasi menempel mendorong yield obligasi AS di atas 5%, memengaruhi sentimen pasar global. Geopolitik di region Borea menambah volatilitas dan memerlukan strategi hedging di pasar komoditas.",
+  "unifiedSummary": "• Faktor USD: Kuatnya dolar AS menekan emas namun memperkuat tekanan terhadap mata uang emerging market. • Faktor XAU/USD: Inflasi tinggi mendorong yield obligasi AS di atas 5% yang menekan sentimen emas. • Efek ke Yield, FX & Komoditas: Geopolitik di region Borea menambah volatilitas dan memerlukan strategi hedging. • Poin 4 (Kesimpulan Trader): Dolar kuat menekan emas sementara yield AS tinggi memengaruhi dinamika pasar global.",
   "rawMacroNews": [
     {
       "id": "gfxc-ultra_550b-c7fcbf309f03",
@@ -660,7 +582,7 @@
       "impact": "Kebijakan Moneter (FOMC/Minutes)",
       "currency": "GOOD FOR USD • BAD FOR GOLD",
       "title": "Gold, Silver Prices Down On Weekly Basis Amid Fed Rate Hike Fears",
-      "summary": "Gold, Silver Prices Down On Weekly Basis Amid Fed Rate Hike Fears",
+      "summary": "Harga emas dan perak turun mingguan karena khawatir peningkatan suku bunga Fed yang membuat dolar kuat dan mengurangi permintaan logam mulia.",
       "source": "Ommcom News",
       "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxQc19zQnFHX3VaeXBXRFFRT2FDMjh2RTd4U0pSNUVxTFJqNWJBcU5td3BINW5yamc1UFp3LWRBR0pyUVMzaGdhcTNPSjhBSldtYUdPZk5ydkVNYVhxZjA3WGoyWnp6YWRyTkVnMFJKaHZOek9iamNIR2dmZVpiUDNPUEZ1b3Y0eW9sTjNIZFZndEFGVHF2bElZalB5M2NMTWF0UFBYMg?oc=5",
       "published_at": "2026-12-26T19:02:57+07:00",
@@ -674,7 +596,9 @@
       "triggers": [
         "rate hike"
       ],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     },
     {
       "id": "gfxc-ultra_550b-bdff53052e0c",
@@ -686,7 +610,7 @@
       "impact": "Inflasi (CPI/PCE/PPI)",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "US core PCE inflation reached 3.4%, while the S...",
-      "summary": "US core PCE inflation reached 3.4%, indicating persistent price pressures",
+      "summary": "Inflasi PCE inti AS mencapai 3,4%, yang masih di atas target Fed, menandakan tekanan harga masih signifikan meski mungkin sedang menurun.",
       "source": "Pluang",
       "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxPaEItOFMzT182TmtDM2J2NFU3R0M4eGdfRFduS3NDZ1JfbC1oNzEta1hURXNERVNnRkZUN3U1aVNGYlF0VGxFSi10OGtab2t6RGNLbHJJUHllanlLZlRQaWNKSlpEWE84bUxMYTdQcWtjOHJmSE1VMEdxcENhWkI4SnJEMmhKeEdNU25YYjV3?oc=5",
       "published_at": "2026-12-26T17:07:37+07:00",
@@ -698,7 +622,9 @@
       "relevance_score": 7.0,
       "credibility_weight": 0.9,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     },
     {
       "id": "gfxc-ultra_550b-3716f81b1389",
@@ -710,7 +636,7 @@
       "impact": "Inflasi (CPI/PCE/PPI)",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Federal Reserve minutes dominate a holiday-shortened week, providing insight into inflation fight",
-      "summary": "Federal Reserve minutes reveal ongoing inflation fight with potential for further rate hikes",
+      "summary": "Menit Federal Reserve mendominasi minggu yang disingkat libur, memberikan wawasan tentang pertempuran Fed terhadap inflasi yang masih berkepanjangan.",
       "source": "WRAL",
       "url": "https://news.google.com/rss/articles/CBMizAFBVV95cUxPZWoyeHNJN2pHT3FKeXBjdWFydHhSeEpncjZ4NkhDTlNPTkY4V205OHVVZmxsVmdsb3hOWXN5dFNfVWVaN3dia2JQLTRiZVpLN1hYZmdMM0tFMWhHNG1GdDhXVTlhUjEyVlFsSXhTLXhCbzVaTzdZQ2c4X3RZMzdhSDV0eEFYbjFDd05HaXBJdkotMVhGdWJZS1MyWFUwbUZGYkNyMjg4ZXNDY2MtV1pNY1FEbklidTFQLWNVM2duckV4RzNFMDRGclF1dDU?oc=5",
       "published_at": "2026-12-26T16:05:21+07:00",
@@ -722,7 +648,9 @@
       "relevance_score": 4.8,
       "credibility_weight": 0.9,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     },
     {
       "id": "gfxc-ultra_550b-e2693a736669",
@@ -734,7 +662,7 @@
       "impact": "Inflasi (CPI/PCE/PPI)",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Fed may raise rates further in 2027 amid persistent inflation",
-      "summary": "Fed may raise rates further in 2027 amid persistent inflation",
+      "summary": "Fed mungkin menaikkan suku bunga lebih lanjut pada 2027 karena inflasi masih bertahan, menunjukkan komitmen untuk mengejar target 2% meski sudah lama.",
       "source": "UA.NEWS",
       "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxQQ3VGXzNrN0NhUUQ5UVdtakk2RFlKdVJzd0RQM0kzWXNXMzZIYVQySTBVdG0xUTdJamFKMzk0ZUlxSHl2WWVucnVwSjRVRG10bVlFcHc5dDdzUm9SM1d2VVc0YnBCdnBndUtsUG80LVNxM25LbWJ5cU16U01Dal9ZMkwyU3NnWWxhQ0xWdXJ3d0xFaEQtQWRLelFVZjVQWTNQYWdtNThfMFFMV0VMS0w4NEViQTRHV1RpMnZYQ3ln?oc=5",
       "published_at": "2026-12-26T16:35:21+07:00",
@@ -746,7 +674,9 @@
       "relevance_score": 4.4,
       "credibility_weight": 0.9,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     },
     {
       "id": "gfxc-ultra_550b-4515224fafbd",
@@ -758,7 +688,7 @@
       "impact": "Kebijakan Moneter (FOMC/Minutes)",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "S&P500 Forecast: SPX slips ahead of the FOMC rate decision & Nvidia filing deadline",
-      "summary": "S&P500 slips ahead of FOMC rate decision and Nvidia filing deadline",
+      "summary": "SPX 500 menggeser turun sebelum keputusan suku bunga FOMC dan tenggat pengajuan filing Nvidia, menandakan ketidakpastian sebelum kebijakan moneter.",
       "source": "Forex.com",
       "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxQelNYcjNzOXdtZnhBVHJodThvMkY3Q204Q1hLYk5MVU5tRTVhSjY4bkJja0huSlY4aHBUMjZzeGZwWXI0Y2lPRmpkanpWUjdmUGRNUV9oVURHLUVIS2FLOEk4RVllaWNhS3RqMnhUTVZXZm1xN0JCY1BGTnJlbDRMMjNzYVFsdlFUZEhiVXpveU5lTlNDVnVpQ3ZHd2U4Xzg1ZV9XbDlyVkdhbzNQR0t0VERrbzQyNm9DY2xZLW15MWZpY0VoR0NkSzZhVTRKZw?oc=5",
       "published_at": "2026-12-26T18:01:35+07:00",
@@ -770,7 +700,9 @@
       "relevance_score": 3.79,
       "credibility_weight": 0.9,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     },
     {
       "id": "gfxc-ultra_550b-aa674f0d61f3",
@@ -782,7 +714,7 @@
       "impact": "Kebijakan Moneter (FOMC/Minutes)",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Trump and Federal Reserve set for confrontation in 2027",
-      "summary": "Trump and Federal Reserve set for confrontation in 2027",
+      "summary": "Trump dan Federal Reserve akan menghadapi konfrontasi pada 2027, yang bisa memengaruhi kebijakan suku bunga dan stabilitas pasar keuangan AS.",
       "source": "The Hill",
       "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE1uRTN0c0hYRlczdE5HM3JvVVhEYmtHc0dLbUtvcDJHMVJiVGZrZ2JMcC1zLWMzU0thMEpSZEROdGRMYS1fcUtFQm9YU1YxVGFNc2NmQ0xyTGhiY0pXRnQ1NWNYRVliYWM0NHZuRHJYYlFRNUd2Qmh5NGhUY9IBgAFBVV95cUxOdmVRUWVESHdIUlV6MGxicEFFdXFBN1IyMlM4d3JPVU95ZnFEdGFYaElHOUdCSlNESVNReklfbXdObWVFcHN5MEZyMU03OU5RTU16OHZ0N1E5WjA4elVYUUhqRXlweXh2UExDSHNlQzdFaVVEWGhmRXVONDd3WTh1OQ?oc=5",
       "published_at": "2026-12-26T18:00:00+07:00",
@@ -794,7 +726,9 @@
       "relevance_score": 2.8,
       "credibility_weight": 0.9,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     }
   ],
   "rawGlobalNews": [
@@ -808,7 +742,7 @@
       "impact": "Geopolitik & Safe-Haven XAU/USD",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Gold Weekend Trading Explained",
-      "summary": "Gold Weekend Trading Explained",
+      "summary": "Artikel menjelaskan konsep trading emas selama akhir pekan, yang merujuk pada dinamika pasar yang biasanya lebih tenang atau memiliki volatilitas berbeda saat pasar utama tutup. Maknanya meliputi potensi perubahan pola harga dan strategi yang bisa diterapkan trader untuk menghadapi kondisi likuiditas yang menurun.",
       "source": "Forex.com",
       "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE0tSm82dnRKOXA1Ql9JbDQ4UHF4TXdZU3dsb2JCVlBaQmhMYURVS2NxQWZwZEhERE9ueE5aMElackZmMHRnM0RZZkJoS3J6SWlEVlZuSVJPck5pdUVybzc1YnNVbUdhZThQZThV?oc=5",
       "published_at": "2026-12-26T19:01:25+07:00",
@@ -820,7 +754,9 @@
       "relevance_score": 3.39,
       "credibility_weight": 0.9,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     },
     {
       "id": "gfxc-lightning-bb73a4bd02b9",
@@ -832,7 +768,7 @@
       "impact": "Geopolitik & Safe-Haven XAU/USD",
       "currency": "NETRAL USD • GOOD FOR GOLD",
       "title": "Finland accuses Russia of new airspace violation, days after shooting down suspected missile",
-      "summary": "Finland accuses Russia of new airspace violation after suspected missile shootdown",
+      "summary": "Menteri Pertahanan Finlandia mengakui pelanggaran ruang udara yang diduga dan memulai investigasi serius setelah kejadian penembakan missile curang. Peristiwa ini menegangkan tegangan di region Borea dan mengingatkan akan ketegangan keamanan regional yang berpotensi memengaruhi sentimen pasar.",
       "source": "WorldMonitor • BBC World",
       "url": "https://www.bbc.co.uk/news/articles/cmq55l7xl5qpo?at_medium=RSS&at_campaign=rss",
       "published_at": "2026-12-26T20:50:26+07:00",
@@ -846,7 +782,9 @@
       "triggers": [
         "missile"
       ],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "Finland's defence minister said it took the \"suspected territorial violation\" seriously and an investigation has been launched.",
+      "excerpt_status": "rss"
     },
     {
       "id": "gfxc-lightning-07a3709fb09a",
@@ -858,7 +796,7 @@
       "impact": "Geopolitik & Safe-Haven XAU/USD",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Wall Street Analysts Expect Gold to Resume Rally in 2027",
-      "summary": "Wall Street Analysts Expect Gold to Resume Rally in 2027",
+      "summary": "Analis Wall Street memperkirakan emas akan memulai kembali tren naik pada tahun 2027, menandai perubahan arah setelah periode konsolidasi atau penurunan. Hal ini dipicu oleh ekspektasi kebijakan moneter stricter di masa depan dan perubahan alokasi aset jangka panjang oleh investor institusional.",
       "source": "Sada Elbalad English",
       "url": "https://news.google.com/rss/articles/CBMifkFVX3lxTFB2QlhzQUI3ZWdwQ085SFpwSnJIYVg3SEdvWEZ6N3hPTnJoNzNlMjBobEliTDU3c05oQ0hkQ2VPWXFBcElGSTV5OGx0SVVMZTZZaHFTZDJqT1YtOG4tTG1NaFVLeHZMV3pZMnlvbW83M3VqRU5PUDg2SFBFazN1Zw?oc=5",
       "published_at": "2026-12-26T21:09:35+07:00",
@@ -870,10 +808,12 @@
       "relevance_score": 2.4,
       "credibility_weight": 0.9,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     },
     {
-      "id": "gfxc-lightning-2cb80b68845b",
+      "id": "gfxc-lightning-9ed820f24a32",
       "rank": 4,
       "model": "Nemotron Lightning",
       "role": "lightning",
@@ -881,32 +821,8 @@
       "pillar": "Geopolitik & Safe-Haven XAU/USD",
       "impact": "Geopolitik & Safe-Haven XAU/USD",
       "currency": "NETRAL USD • NETRAL GOLD",
-      "title": "Gold Plunges 16% Year-to-Date! Wall Street Unanimously Bullish: A New Surge Expected Next Year",
-      "summary": "Gold Plunges 16% Year-to-Date! Wall Street Unanimously Bullish: A New Surge Expected Next Year",
-      "source": "Moomoo",
-      "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxOWnhhWHFQcklYYmpHRm1oV1psNm9VRml5ekdsMm9DTGhHT2ZmNE9ubktHeVJRSDUyTkVVWWd3cmR2ZUF0N0NucXo0TER5SnQwZHVjakVhWTU3Z0RINk1rLVFBS3E2YXBQS1NQUXliNklLTUZzMURUcE43Nmk2LWFnR01PcDZuOWN0WGhTNHpySzNZLWxMN0N6endPOGFIY0lOR3pmSnJ3RQ?oc=5",
-      "published_at": "2026-12-26T12:44:11+07:00",
-      "published_wib": "26 Dec • 12:44 WIB",
-      "usd_impact": "NETRAL USD",
-      "gold_impact": "NETRAL GOLD",
-      "usd_score": 0.0,
-      "gold_score": 0.0,
-      "relevance_score": 2.4,
-      "credibility_weight": 0.9,
-      "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "id": "gfxc-lightning-9ed820f24a32",
-      "rank": 5,
-      "model": "Nemotron Lightning",
-      "role": "lightning",
-      "repo": "koala73/worldmonitor",
-      "pillar": "Geopolitik & Safe-Haven XAU/USD",
-      "impact": "Geopolitik & Safe-Haven XAU/USD",
-      "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Ghalibaf courts China as Iran's oil exports to its biggest buyer dry up",
-      "summary": "Ghalibaf courts China as Iran's oil exports to its biggest buyer dry up",
+      "summary": "Kepala Parlemen Iran, Ghalibaf, mempererat hubungan dengan China saat ekspor minyak Iran ke China, pembeli terbesarnya, semakin kering. Situasi ini mencerminkan tekanan sanksi dan upaya Iran untuk mencari pasar alternatif atau memperkuat hubungan dagang untuk mempertahankan pendapatan asing.",
       "source": "Iran International",
       "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTFBkWWVxcEJoc0Vpc3ZpdjdOR3JSMUFJTjdBUlVMT2VZZFFLRm5TaUQ3OFp5emtNVDdfZEpGczMwM25DWF9UVmJ3S2drSEd6NktPQmc?oc=5",
       "published_at": "2026-12-26T17:21:57+07:00",
@@ -918,7 +834,9 @@
       "relevance_score": 1.8,
       "credibility_weight": 0.9,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     },
     {
       "id": "gfxc-super-a229bab64295",
@@ -930,7 +848,7 @@
       "impact": "Inflasi (CPI/PCE/PPI)",
       "currency": "NETRAL USD • BAD FOR GOLD",
       "title": "Dollar eases as China trade truce lifts yuan, inflation limits losses",
-      "summary": "Dollar eases as China trade truce lifts yuan, inflation limits losses",
+      "summary": "Dollar melemah karena perdagangan China kembali lancar, yang memperkuat yuan. Inflasi tetap menjadi faktor pembatas kerugian dollar. Pasar menunggu dinamika kebijakan moneter kedua negara ini.",
       "source": "FreshRSS • Investing Commodities",
       "url": "https://www.investing.com/news/forex-news/asian-currencies-gain-as-dollar-retreats-after-us-inflation-data-won-yuan-lead-5103658",
       "published_at": "2026-12-25T05:26:04+07:00",
@@ -944,7 +862,9 @@
       "triggers": [
         "truce"
       ],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     },
     {
       "id": "gfxc-super-2c06d2d1ebc7",
@@ -956,7 +876,7 @@
       "impact": "Inflasi (CPI/PCE/PPI)",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "U.S. yields hover above 5% after hitting two-week highs on sticky inflation fears",
-      "summary": "U.S. yields hover above 5% after hitting two-week highs on sticky inflation fears",
+      "summary": "Yield obligasi AS menahan level di atas 5% setelah mencapai puncak dua minggu terakhir. Inflasi yang menempel memicu khawatir tentang kedaulatan harga. Tingkat yield ini menjadi referensi utama bagi investor asing.",
       "source": "FreshRSS • Investing Commodities",
       "url": "https://www.investing.com/news/forex-news/us-yields-hover-above-5-after-hitting-twoweek-highs-on-sticky-inflation-fears-5103843",
       "published_at": "2026-12-24T20:14:44+07:00",
@@ -968,7 +888,9 @@
       "relevance_score": 3.9,
       "credibility_weight": 1.1,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     },
     {
       "id": "gfxc-super-e2a084feb739",
@@ -980,7 +902,7 @@
       "impact": "Yield Obligasi & Sesi Global",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Citi’s 2027 USD/JPY forecast: Key rate drivers and currency targets",
-      "summary": "Citi’s 2027 USD/JPY forecast: Key rate drivers and currency targets",
+      "summary": "Citi memperkirakan arah USD/JPY hingga 2027 berdasarkan driver suku bunga kunci. Analisis fokus pada perbedaan kebijakan moneter AS dan Jepang. Target mata uang ini menjadi acuan bagi trader jangka panjang.",
       "source": "FreshRSS • Investing Commodities",
       "url": "https://www.investing.com/news/forex-news/citis-2027-usdjpy-forecast-key-rate-drivers-and-currency-targets-5104134",
       "published_at": "2026-12-26T14:33:52+07:00",
@@ -992,7 +914,9 @@
       "relevance_score": 2.2,
       "credibility_weight": 1.1,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     },
     {
       "id": "gfxc-super-9229d4e726d2",
@@ -1004,7 +928,7 @@
       "impact": "Yield Obligasi & Sesi Global",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "RBI sells net $23.8B in forex market in October",
-      "summary": "RBI sells net $23.8B in forex market in October",
+      "summary": "RBI (Bank Sentral India) menjual asing $23,8 miliar di pasar forex pada Oktober. Transaksi ini dilakukan untuk menstabilisasi nilai mata uang domestik. Aksi ini mencerminkan upaya menambah cadangan asing.",
       "source": "FreshRSS • Investing Commodities",
       "url": "https://www.investing.com/news/forex-news/rbi-sells-net-238b-in-forex-market-in-october-93CH-5103862",
       "published_at": "2026-12-24T20:32:59+07:00",
@@ -1016,7 +940,9 @@
       "relevance_score": 2.2,
       "credibility_weight": 1.1,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     },
     {
       "id": "gfxc-super-361905b39736",
@@ -1028,7 +954,7 @@
       "impact": "Yield Obligasi & Sesi Global",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Loonie steady as growth worries and firm US dollar restrain gains on Christmas Eve",
-      "summary": "Loonie steady as growth worries and firm US dollar restrain gains on Christmas Eve",
+      "summary": "Dolar AS kuat dan kekhawatir pertumbuhan menahan kenaikan Loonie (dolar Kanada) pada hari Natal. Pasar menunjukkan kecenderungan konservatif saat akhir tahun. Keseimbangan antara permintaan dalam negeri dan luar negeri menjadi kunci.",
       "source": "FreshRSS • Investing Commodities",
       "url": "https://www.investing.com/news/forex-news/loonie-steady-as-growth-worries-and-firm-us-dollar-restrain-gains-on-christmas-eve-5103966",
       "published_at": "2026-12-24T23:20:09+07:00",
@@ -1040,7 +966,83 @@
       "relevance_score": 2.0,
       "credibility_weight": 1.1,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
+    }
+  ],
+  "rawLocalNews": [
+    {
+      "id": "gfxc-bolt_nano-36d3fc00897b",
+      "rank": 1,
+      "model": "Nemotron Bolt & Nano",
+      "role": "bolt_nano",
+      "repo": "nichsedge/indoscraping",
+      "pillar": "Pasar & Komoditas Regional",
+      "impact": "Pasar & Komoditas Regional",
+      "currency": "NETRAL USD • NETRAL GOLD",
+      "title": "Harga Emas Hari Ini Antam di Pegadaian Rp2.333.000 per Gram (26 Desember 2026)",
+      "summary": "Sentimen pasar & komoditas regional (Pasar & Komoditas Regional) — belum ada katalis arah kuat pada teks judul/ringkasan. Ringkasan AI belum tersedia untuk artikel ini.",
+      "source": "Databoks",
+      "url": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxPbzhvcU9DWnNsNEd3bURnWXFDM0k1NGNrVm00S0ZCR241X2NMNEFWN1ctaDBoTEwzQXdNYzFwZjRpN2xrUVJuQk5JazlFNUwzbTlIa0JyYndFWkNOR1o2SWpuUjF5Tmw2WDc4S0Uzbk1HU0xxZlloamhqMFBRNy1qZW1neTN0U3M2bHBmNjhBTUR6NzZPMTZ3MDFXTl95T3Vtb1VrYnRYVzNrT2FSUndzZ25BZkhMWVBBS245OTN1d2JIcXgtbnB5b2kyM1RiN1dMbHhKT3NVNW1HdzhGT3c?oc=5",
+      "published_at": "2026-12-26T13:04:25+07:00",
+      "published_wib": "26 Dec • 13:04 WIB",
+      "usd_impact": "NETRAL USD",
+      "gold_impact": "NETRAL GOLD",
+      "usd_score": 0.0,
+      "gold_score": 0.0,
+      "relevance_score": 4.6,
+      "credibility_weight": 0.9,
+      "triggers": [],
+      "engine": "rust-gfxc-news-cli/0.1.0"
+    },
+    {
+      "id": "gfxc-bolt_nano-f8462fb95928",
+      "rank": 4,
+      "model": "Nemotron Bolt & Nano",
+      "role": "bolt_nano",
+      "repo": "nichsedge/indoscraping",
+      "pillar": "Pasar & Komoditas Regional",
+      "impact": "Pasar & Komoditas Regional",
+      "currency": "NETRAL USD • NETRAL GOLD",
+      "title": "Rupiah Tak Ikut Pesta, Won-Ringgit Pimpin Penguatan Sepekan Ini",
+      "summary": "Sentimen pasar & komoditas regional (Pasar & Komoditas Regional) — belum ada katalis arah kuat pada teks judul/ringkasan. Ringkasan AI belum tersedia untuk artikel ini.",
+      "source": "CNBC Indonesia",
+      "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxNUG0yRjJBaFZCeDRraC1lbFkySmctdEJuSnBJbzdnUjczYXBSYVU5cXNmc2VtV05tZTM4djEtLVNKb2xrMHFyYUVIRm1zOXZRZE83ZFJUWVJIenR4NGlyM25MVUV2b2NxRC1oZGFqTkJFS1NxS29QTTg0c01nVTJMdi1uWk1tbVJTRlI0djc5OGRpU21SUWRvSW95UGpxRkkzYlAwRS1HZWFybUJIaVlvcXo2SWdLYUwxZFpqVDkwdUVOSjBMQ2c?oc=5",
+      "published_at": "2026-12-26T12:45:02+07:00",
+      "published_wib": "26 Dec • 12:45 WIB",
+      "usd_impact": "NETRAL USD",
+      "gold_impact": "NETRAL GOLD",
+      "usd_score": 0.0,
+      "gold_score": 0.0,
+      "relevance_score": 2.2,
+      "credibility_weight": 1.25,
+      "triggers": [],
+      "engine": "rust-gfxc-news-cli/0.1.0"
+    },
+    {
+      "id": "gfxc-bolt_nano-8171bc8e1572",
+      "rank": 5,
+      "model": "Nemotron Bolt & Nano",
+      "role": "bolt_nano",
+      "repo": "nichsedge/indoscraping",
+      "pillar": "Pasar & Komoditas Regional",
+      "impact": "Pasar & Komoditas Regional",
+      "currency": "NETRAL USD • NETRAL GOLD",
+      "title": "Prospek Rupiah Pada 2027 Dibayangi Triple Defisit Ekonomi Hingga Sentimen MSCI",
+      "summary": "Sentimen pasar & komoditas regional (Pasar & Komoditas Regional) — belum ada katalis arah kuat pada teks judul/ringkasan. Ringkasan AI belum tersedia untuk artikel ini.",
+      "source": "TradingView",
+      "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9FUFplSGhiX2pBSlNtelppb2ZZTVJSMlBfaHpUUVhFNkJYWGlaYmVGVllYczBBN0lvTTVQZGNRakIxN2Vxb19oVFVrMExQTHN0RlBtY1BydDhxT0dacWx5WGNfVndOQQ?oc=5",
+      "published_at": "2026-12-26T11:20:59+07:00",
+      "published_wib": "26 Dec • 11:20 WIB",
+      "usd_impact": "NETRAL USD",
+      "gold_impact": "NETRAL GOLD",
+      "usd_score": 0.0,
+      "gold_score": 0.0,
+      "relevance_score": 2.2,
+      "credibility_weight": 1.1,
+      "triggers": [],
+      "engine": "rust-gfxc-news-cli/0.1.0"
     }
   ],
   "items": [
@@ -1054,7 +1056,7 @@
       "impact": "Kebijakan Moneter (FOMC/Minutes)",
       "currency": "GOOD FOR USD • BAD FOR GOLD",
       "title": "Gold, Silver Prices Down On Weekly Basis Amid Fed Rate Hike Fears",
-      "summary": "Gold, Silver Prices Down On Weekly Basis Amid Fed Rate Hike Fears",
+      "summary": "Harga emas dan perak turun mingguan karena khawatir peningkatan suku bunga Fed yang membuat dolar kuat dan mengurangi permintaan logam mulia.",
       "source": "Ommcom News",
       "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxQc19zQnFHX3VaeXBXRFFRT2FDMjh2RTd4U0pSNUVxTFJqNWJBcU5td3BINW5yamc1UFp3LWRBR0pyUVMzaGdhcTNPSjhBSldtYUdPZk5ydkVNYVhxZjA3WGoyWnp6YWRyTkVnMFJKaHZOek9iamNIR2dmZVpiUDNPUEZ1b3Y0eW9sTjNIZFZndEFGVHF2bElZalB5M2NMTWF0UFBYMg?oc=5",
       "published_at": "2026-12-26T19:02:57+07:00",
@@ -1068,7 +1070,9 @@
       "triggers": [
         "rate hike"
       ],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     },
     {
       "id": "gfxc-ultra_550b-bdff53052e0c",
@@ -1080,7 +1084,7 @@
       "impact": "Inflasi (CPI/PCE/PPI)",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "US core PCE inflation reached 3.4%, while the S...",
-      "summary": "US core PCE inflation reached 3.4%, indicating persistent price pressures",
+      "summary": "Inflasi PCE inti AS mencapai 3,4%, yang masih di atas target Fed, menandakan tekanan harga masih signifikan meski mungkin sedang menurun.",
       "source": "Pluang",
       "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxPaEItOFMzT182TmtDM2J2NFU3R0M4eGdfRFduS3NDZ1JfbC1oNzEta1hURXNERVNnRkZUN3U1aVNGYlF0VGxFSi10OGtab2t6RGNLbHJJUHllanlLZlRQaWNKSlpEWE84bUxMYTdQcWtjOHJmSE1VMEdxcENhWkI4SnJEMmhKeEdNU25YYjV3?oc=5",
       "published_at": "2026-12-26T17:07:37+07:00",
@@ -1092,7 +1096,9 @@
       "relevance_score": 7.0,
       "credibility_weight": 0.9,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     },
     {
       "id": "gfxc-ultra_550b-3716f81b1389",
@@ -1104,7 +1110,7 @@
       "impact": "Inflasi (CPI/PCE/PPI)",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Federal Reserve minutes dominate a holiday-shortened week, providing insight into inflation fight",
-      "summary": "Federal Reserve minutes reveal ongoing inflation fight with potential for further rate hikes",
+      "summary": "Menit Federal Reserve mendominasi minggu yang disingkat libur, memberikan wawasan tentang pertempuran Fed terhadap inflasi yang masih berkepanjangan.",
       "source": "WRAL",
       "url": "https://news.google.com/rss/articles/CBMizAFBVV95cUxPZWoyeHNJN2pHT3FKeXBjdWFydHhSeEpncjZ4NkhDTlNPTkY4V205OHVVZmxsVmdsb3hOWXN5dFNfVWVaN3dia2JQLTRiZVpLN1hYZmdMM0tFMWhHNG1GdDhXVTlhUjEyVlFsSXhTLXhCbzVaTzdZQ2c4X3RZMzdhSDV0eEFYbjFDd05HaXBJdkotMVhGdWJZS1MyWFUwbUZGYkNyMjg4ZXNDY2MtV1pNY1FEbklidTFQLWNVM2duckV4RzNFMDRGclF1dDU?oc=5",
       "published_at": "2026-12-26T16:05:21+07:00",
@@ -1116,7 +1122,9 @@
       "relevance_score": 4.8,
       "credibility_weight": 0.9,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     },
     {
       "id": "gfxc-ultra_550b-e2693a736669",
@@ -1128,7 +1136,7 @@
       "impact": "Inflasi (CPI/PCE/PPI)",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Fed may raise rates further in 2027 amid persistent inflation",
-      "summary": "Fed may raise rates further in 2027 amid persistent inflation",
+      "summary": "Fed mungkin menaikkan suku bunga lebih lanjut pada 2027 karena inflasi masih bertahan, menunjukkan komitmen untuk mengejar target 2% meski sudah lama.",
       "source": "UA.NEWS",
       "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxQQ3VGXzNrN0NhUUQ5UVdtakk2RFlKdVJzd0RQM0kzWXNXMzZIYVQySTBVdG0xUTdJamFKMzk0ZUlxSHl2WWVucnVwSjRVRG10bVlFcHc5dDdzUm9SM1d2VVc0YnBCdnBndUtsUG80LVNxM25LbWJ5cU16U01Dal9ZMkwyU3NnWWxhQ0xWdXJ3d0xFaEQtQWRLelFVZjVQWTNQYWdtNThfMFFMV0VMS0w4NEViQTRHV1RpMnZYQ3ln?oc=5",
       "published_at": "2026-12-26T16:35:21+07:00",
@@ -1140,7 +1148,9 @@
       "relevance_score": 4.4,
       "credibility_weight": 0.9,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     },
     {
       "id": "gfxc-ultra_550b-4515224fafbd",
@@ -1152,7 +1162,7 @@
       "impact": "Kebijakan Moneter (FOMC/Minutes)",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "S&P500 Forecast: SPX slips ahead of the FOMC rate decision & Nvidia filing deadline",
-      "summary": "S&P500 slips ahead of FOMC rate decision and Nvidia filing deadline",
+      "summary": "SPX 500 menggeser turun sebelum keputusan suku bunga FOMC dan tenggat pengajuan filing Nvidia, menandakan ketidakpastian sebelum kebijakan moneter.",
       "source": "Forex.com",
       "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxQelNYcjNzOXdtZnhBVHJodThvMkY3Q204Q1hLYk5MVU5tRTVhSjY4bkJja0huSlY4aHBUMjZzeGZwWXI0Y2lPRmpkanpWUjdmUGRNUV9oVURHLUVIS2FLOEk4RVllaWNhS3RqMnhUTVZXZm1xN0JCY1BGTnJlbDRMMjNzYVFsdlFUZEhiVXpveU5lTlNDVnVpQ3ZHd2U4Xzg1ZV9XbDlyVkdhbzNQR0t0VERrbzQyNm9DY2xZLW15MWZpY0VoR0NkSzZhVTRKZw?oc=5",
       "published_at": "2026-12-26T18:01:35+07:00",
@@ -1164,7 +1174,9 @@
       "relevance_score": 3.79,
       "credibility_weight": 0.9,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     },
     {
       "id": "gfxc-ultra_550b-aa674f0d61f3",
@@ -1176,7 +1188,7 @@
       "impact": "Kebijakan Moneter (FOMC/Minutes)",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Trump and Federal Reserve set for confrontation in 2027",
-      "summary": "Trump and Federal Reserve set for confrontation in 2027",
+      "summary": "Trump dan Federal Reserve akan menghadapi konfrontasi pada 2027, yang bisa memengaruhi kebijakan suku bunga dan stabilitas pasar keuangan AS.",
       "source": "The Hill",
       "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE1uRTN0c0hYRlczdE5HM3JvVVhEYmtHc0dLbUtvcDJHMVJiVGZrZ2JMcC1zLWMzU0thMEpSZEROdGRMYS1fcUtFQm9YU1YxVGFNc2NmQ0xyTGhiY0pXRnQ1NWNYRVliYWM0NHZuRHJYYlFRNUd2Qmh5NGhUY9IBgAFBVV95cUxOdmVRUWVESHdIUlV6MGxicEFFdXFBN1IyMlM4d3JPVU95ZnFEdGFYaElHOUdCSlNESVNReklfbXdObWVFcHN5MEZyMU03OU5RTU16OHZ0N1E5WjA4elVYUUhqRXlweXh2UExDSHNlQzdFaVVEWGhmRXVONDd3WTh1OQ?oc=5",
       "published_at": "2026-12-26T18:00:00+07:00",
@@ -1188,7 +1200,9 @@
       "relevance_score": 2.8,
       "credibility_weight": 0.9,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     },
     {
       "id": "gfxc-lightning-2a7e9f7af7c9",
@@ -1200,7 +1214,7 @@
       "impact": "Geopolitik & Safe-Haven XAU/USD",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Gold Weekend Trading Explained",
-      "summary": "Gold Weekend Trading Explained",
+      "summary": "Artikel menjelaskan konsep trading emas selama akhir pekan, yang merujuk pada dinamika pasar yang biasanya lebih tenang atau memiliki volatilitas berbeda saat pasar utama tutup. Maknanya meliputi potensi perubahan pola harga dan strategi yang bisa diterapkan trader untuk menghadapi kondisi likuiditas yang menurun.",
       "source": "Forex.com",
       "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE0tSm82dnRKOXA1Ql9JbDQ4UHF4TXdZU3dsb2JCVlBaQmhMYURVS2NxQWZwZEhERE9ueE5aMElackZmMHRnM0RZZkJoS3J6SWlEVlZuSVJPck5pdUVybzc1YnNVbUdhZThQZThV?oc=5",
       "published_at": "2026-12-26T19:01:25+07:00",
@@ -1212,7 +1226,9 @@
       "relevance_score": 3.39,
       "credibility_weight": 0.9,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     },
     {
       "id": "gfxc-lightning-bb73a4bd02b9",
@@ -1224,7 +1240,7 @@
       "impact": "Geopolitik & Safe-Haven XAU/USD",
       "currency": "NETRAL USD • GOOD FOR GOLD",
       "title": "Finland accuses Russia of new airspace violation, days after shooting down suspected missile",
-      "summary": "Finland accuses Russia of new airspace violation after suspected missile shootdown",
+      "summary": "Menteri Pertahanan Finlandia mengakui pelanggaran ruang udara yang diduga dan memulai investigasi serius setelah kejadian penembakan missile curang. Peristiwa ini menegangkan tegangan di region Borea dan mengingatkan akan ketegangan keamanan regional yang berpotensi memengaruhi sentimen pasar.",
       "source": "WorldMonitor • BBC World",
       "url": "https://www.bbc.co.uk/news/articles/cmq55l7xl5qpo?at_medium=RSS&at_campaign=rss",
       "published_at": "2026-12-26T20:50:26+07:00",
@@ -1238,7 +1254,9 @@
       "triggers": [
         "missile"
       ],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "Finland's defence minister said it took the \"suspected territorial violation\" seriously and an investigation has been launched.",
+      "excerpt_status": "rss"
     },
     {
       "id": "gfxc-lightning-07a3709fb09a",
@@ -1250,7 +1268,7 @@
       "impact": "Geopolitik & Safe-Haven XAU/USD",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Wall Street Analysts Expect Gold to Resume Rally in 2027",
-      "summary": "Wall Street Analysts Expect Gold to Resume Rally in 2027",
+      "summary": "Analis Wall Street memperkirakan emas akan memulai kembali tren naik pada tahun 2027, menandai perubahan arah setelah periode konsolidasi atau penurunan. Hal ini dipicu oleh ekspektasi kebijakan moneter stricter di masa depan dan perubahan alokasi aset jangka panjang oleh investor institusional.",
       "source": "Sada Elbalad English",
       "url": "https://news.google.com/rss/articles/CBMifkFVX3lxTFB2QlhzQUI3ZWdwQ085SFpwSnJIYVg3SEdvWEZ6N3hPTnJoNzNlMjBobEliTDU3c05oQ0hkQ2VPWXFBcElGSTV5OGx0SVVMZTZZaHFTZDJqT1YtOG4tTG1NaFVLeHZMV3pZMnlvbW83M3VqRU5PUDg2SFBFazN1Zw?oc=5",
       "published_at": "2026-12-26T21:09:35+07:00",
@@ -1262,10 +1280,12 @@
       "relevance_score": 2.4,
       "credibility_weight": 0.9,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     },
     {
-      "id": "gfxc-lightning-2cb80b68845b",
+      "id": "gfxc-lightning-9ed820f24a32",
       "rank": 4,
       "model": "Nemotron Lightning",
       "role": "lightning",
@@ -1273,32 +1293,8 @@
       "pillar": "Geopolitik & Safe-Haven XAU/USD",
       "impact": "Geopolitik & Safe-Haven XAU/USD",
       "currency": "NETRAL USD • NETRAL GOLD",
-      "title": "Gold Plunges 16% Year-to-Date! Wall Street Unanimously Bullish: A New Surge Expected Next Year",
-      "summary": "Gold Plunges 16% Year-to-Date! Wall Street Unanimously Bullish: A New Surge Expected Next Year",
-      "source": "Moomoo",
-      "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxOWnhhWHFQcklYYmpHRm1oV1psNm9VRml5ekdsMm9DTGhHT2ZmNE9ubktHeVJRSDUyTkVVWWd3cmR2ZUF0N0NucXo0TER5SnQwZHVjakVhWTU3Z0RINk1rLVFBS3E2YXBQS1NQUXliNklLTUZzMURUcE43Nmk2LWFnR01PcDZuOWN0WGhTNHpySzNZLWxMN0N6endPOGFIY0lOR3pmSnJ3RQ?oc=5",
-      "published_at": "2026-12-26T12:44:11+07:00",
-      "published_wib": "26 Dec • 12:44 WIB",
-      "usd_impact": "NETRAL USD",
-      "gold_impact": "NETRAL GOLD",
-      "usd_score": 0.0,
-      "gold_score": 0.0,
-      "relevance_score": 2.4,
-      "credibility_weight": 0.9,
-      "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "id": "gfxc-lightning-9ed820f24a32",
-      "rank": 5,
-      "model": "Nemotron Lightning",
-      "role": "lightning",
-      "repo": "koala73/worldmonitor",
-      "pillar": "Geopolitik & Safe-Haven XAU/USD",
-      "impact": "Geopolitik & Safe-Haven XAU/USD",
-      "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Ghalibaf courts China as Iran's oil exports to its biggest buyer dry up",
-      "summary": "Ghalibaf courts China as Iran's oil exports to its biggest buyer dry up",
+      "summary": "Kepala Parlemen Iran, Ghalibaf, mempererat hubungan dengan China saat ekspor minyak Iran ke China, pembeli terbesarnya, semakin kering. Situasi ini mencerminkan tekanan sanksi dan upaya Iran untuk mencari pasar alternatif atau memperkuat hubungan dagang untuk mempertahankan pendapatan asing.",
       "source": "Iran International",
       "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTFBkWWVxcEJoc0Vpc3ZpdjdOR3JSMUFJTjdBUlVMT2VZZFFLRm5TaUQ3OFp5emtNVDdfZEpGczMwM25DWF9UVmJ3S2drSEd6NktPQmc?oc=5",
       "published_at": "2026-12-26T17:21:57+07:00",
@@ -1310,7 +1306,9 @@
       "relevance_score": 1.8,
       "credibility_weight": 0.9,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     },
     {
       "id": "gfxc-super-a229bab64295",
@@ -1322,7 +1320,7 @@
       "impact": "Inflasi (CPI/PCE/PPI)",
       "currency": "NETRAL USD • BAD FOR GOLD",
       "title": "Dollar eases as China trade truce lifts yuan, inflation limits losses",
-      "summary": "Dollar eases as China trade truce lifts yuan, inflation limits losses",
+      "summary": "Dollar melemah karena perdagangan China kembali lancar, yang memperkuat yuan. Inflasi tetap menjadi faktor pembatas kerugian dollar. Pasar menunggu dinamika kebijakan moneter kedua negara ini.",
       "source": "FreshRSS • Investing Commodities",
       "url": "https://www.investing.com/news/forex-news/asian-currencies-gain-as-dollar-retreats-after-us-inflation-data-won-yuan-lead-5103658",
       "published_at": "2026-12-25T05:26:04+07:00",
@@ -1336,7 +1334,9 @@
       "triggers": [
         "truce"
       ],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     },
     {
       "id": "gfxc-super-2c06d2d1ebc7",
@@ -1348,7 +1348,7 @@
       "impact": "Inflasi (CPI/PCE/PPI)",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "U.S. yields hover above 5% after hitting two-week highs on sticky inflation fears",
-      "summary": "U.S. yields hover above 5% after hitting two-week highs on sticky inflation fears",
+      "summary": "Yield obligasi AS menahan level di atas 5% setelah mencapai puncak dua minggu terakhir. Inflasi yang menempel memicu khawatir tentang kedaulatan harga. Tingkat yield ini menjadi referensi utama bagi investor asing.",
       "source": "FreshRSS • Investing Commodities",
       "url": "https://www.investing.com/news/forex-news/us-yields-hover-above-5-after-hitting-twoweek-highs-on-sticky-inflation-fears-5103843",
       "published_at": "2026-12-24T20:14:44+07:00",
@@ -1360,7 +1360,9 @@
       "relevance_score": 3.9,
       "credibility_weight": 1.1,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     },
     {
       "id": "gfxc-super-e2a084feb739",
@@ -1372,7 +1374,7 @@
       "impact": "Yield Obligasi & Sesi Global",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Citi’s 2027 USD/JPY forecast: Key rate drivers and currency targets",
-      "summary": "Citi’s 2027 USD/JPY forecast: Key rate drivers and currency targets",
+      "summary": "Citi memperkirakan arah USD/JPY hingga 2027 berdasarkan driver suku bunga kunci. Analisis fokus pada perbedaan kebijakan moneter AS dan Jepang. Target mata uang ini menjadi acuan bagi trader jangka panjang.",
       "source": "FreshRSS • Investing Commodities",
       "url": "https://www.investing.com/news/forex-news/citis-2027-usdjpy-forecast-key-rate-drivers-and-currency-targets-5104134",
       "published_at": "2026-12-26T14:33:52+07:00",
@@ -1384,7 +1386,9 @@
       "relevance_score": 2.2,
       "credibility_weight": 1.1,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     },
     {
       "id": "gfxc-super-9229d4e726d2",
@@ -1396,7 +1400,7 @@
       "impact": "Yield Obligasi & Sesi Global",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "RBI sells net $23.8B in forex market in October",
-      "summary": "RBI sells net $23.8B in forex market in October",
+      "summary": "RBI (Bank Sentral India) menjual asing $23,8 miliar di pasar forex pada Oktober. Transaksi ini dilakukan untuk menstabilisasi nilai mata uang domestik. Aksi ini mencerminkan upaya menambah cadangan asing.",
       "source": "FreshRSS • Investing Commodities",
       "url": "https://www.investing.com/news/forex-news/rbi-sells-net-238b-in-forex-market-in-october-93CH-5103862",
       "published_at": "2026-12-24T20:32:59+07:00",
@@ -1408,7 +1412,9 @@
       "relevance_score": 2.2,
       "credibility_weight": 1.1,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     },
     {
       "id": "gfxc-super-361905b39736",
@@ -1420,7 +1426,7 @@
       "impact": "Yield Obligasi & Sesi Global",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Loonie steady as growth worries and firm US dollar restrain gains on Christmas Eve",
-      "summary": "Loonie steady as growth worries and firm US dollar restrain gains on Christmas Eve",
+      "summary": "Dolar AS kuat dan kekhawatir pertumbuhan menahan kenaikan Loonie (dolar Kanada) pada hari Natal. Pasar menunjukkan kecenderungan konservatif saat akhir tahun. Keseimbangan antara permintaan dalam negeri dan luar negeri menjadi kunci.",
       "source": "FreshRSS • Investing Commodities",
       "url": "https://www.investing.com/news/forex-news/loonie-steady-as-growth-worries-and-firm-us-dollar-restrain-gains-on-christmas-eve-5103966",
       "published_at": "2026-12-24T23:20:09+07:00",
@@ -1432,127 +1438,9 @@
       "relevance_score": 2.0,
       "credibility_weight": 1.1,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "id": "gfxc-bolt_nano-7af1330a7031",
-      "rank": 1,
-      "model": "Nemotron Bolt & Nano",
-      "role": "bolt_nano",
-      "repo": "nichsedge/indoscraping",
-      "pillar": "Pasar & Komoditas Regional",
-      "impact": "Pasar & Komoditas Regional",
-      "currency": "NETRAL USD • NETRAL GOLD",
-      "title": "Proyeksi Rupiah 2027, Berpotensi ke Rp17.915 hingga Rp20.939 per Dolar AS - Bisnis.com",
-      "summary": "Proyeksi Rupiah 2027, Berpotensi ke Rp17.915 hingga Rp20.939 per Dolar AS",
-      "source": "Bisnis.com - Market",
-      "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxOME9JVGk4YTdQWXZmbGprTjdkei1QS2xRdnYtazQ3cFVtSThYZlVqZzc2YTc4RFpVU3F6N0Y3Qkd1VjhFb2loVlFoRUgwOFhWY2FpNHFaMTNIMmJNeHpTb1hwZkhzQ2NKdVk4aHF2UkJlQ2hqMjJmWnk3SHdkc1Z0U2ZQQzgtc2hWMG1pTEdtbVczcXNwTTViMjFwWDRyZW1kNnM4X2tmWWh1R0w2QlJEQWhFMUZPRXd3S3N2VEp3?oc=5",
-      "published_at": "2026-12-26T18:40:00+07:00",
-      "published_wib": "26 Dec • 18:40 WIB",
-      "usd_impact": "NETRAL USD",
-      "gold_impact": "NETRAL GOLD",
-      "usd_score": 0.0,
-      "gold_score": 0.0,
-      "relevance_score": 4.2,
-      "credibility_weight": 1.1,
-      "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "id": "gfxc-bolt_nano-36d3fc00897b",
-      "rank": 2,
-      "model": "Nemotron Bolt & Nano",
-      "role": "bolt_nano",
-      "repo": "nichsedge/indoscraping",
-      "pillar": "Pasar & Komoditas Regional",
-      "impact": "Pasar & Komoditas Regional",
-      "currency": "NETRAL USD • NETRAL GOLD",
-      "title": "Harga Emas Hari Ini Antam di Pegadaian Rp2.333.000 per Gram (26 Desember 2026)",
-      "summary": "Harga Emas Hari Ini Antam di Pegadaian Rp2.333.000 per Gram",
-      "source": "Databoks",
-      "url": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxPbzhvcU9DWnNsNEd3bURnWXFDM0k1NGNrVm00S0ZCR241X2NMNEFWN1ctaDBoTEwzQXdNYzFwZjRpN2xrUVJuQk5JazlFNUwzbTlIa0JyYndFWkNOR1o2SWpuUjF5Tmw2WDc4S0Uzbk1HU0xxZlloamhqMFBRNy1qZW1neTN0U3M2bHBmNjhBTUR6NzZPMTZ3MDFXTl95T3Vtb1VrYnRYVzNrT2FSUndzZ25BZkhMWVBBS245OTN1d2JIcXgtbnB5b2kyM1RiN1dMbHhKT3NVNW1HdzhGT3c?oc=5",
-      "published_at": "2026-12-26T13:04:25+07:00",
-      "published_wib": "26 Dec • 13:04 WIB",
-      "usd_impact": "NETRAL USD",
-      "gold_impact": "NETRAL GOLD",
-      "usd_score": 0.0,
-      "gold_score": 0.0,
-      "relevance_score": 4.6,
-      "credibility_weight": 0.9,
-      "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "id": "gfxc-bolt_nano-4a9d0e866bd5",
-      "rank": 3,
-      "model": "Nemotron Bolt & Nano",
-      "role": "bolt_nano",
-      "repo": "nichsedge/indoscraping",
-      "pillar": "Pasar & Komoditas Regional",
-      "impact": "Pasar & Komoditas Regional",
-      "currency": "NETRAL USD • NETRAL GOLD",
-      "title": "Foto : Harga Emas Antam di Pegadaian 26 Desember 2026, Cek Daftar Terbarunya",
-      "summary": "Foto : Harga Emas Antam di Pegadaian 26 Desember 2026, Cek Daftar Terbarunya",
-      "source": "Kompas.com",
-      "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxOTE42ZmxDTGZwWnBtSnhnWEp5clRoR3kwTk9GZ1QxVmFBS29lMTZveWRpWlVycktLUF9vX0pfbWRuRWE4SkQxMzFRUGhRVGU0VFdxSnkyQ1FncmpZdmZFOEs3Uy1hSWVyNmpZYTd3UWxBa2tha1FUa3JWOGZ2QnNwOVRmdE1LSHFEMVRNOFBOamUzMjFNRUlFV3FmYkU2UnA0SDE3X2RWVU1SUm1hX1YyZzkyUFFzRjY5VnVFYg?oc=5",
-      "published_at": "2026-12-26T21:11:49+07:00",
-      "published_wib": "26 Dec • 21:11 WIB",
-      "usd_impact": "NETRAL USD",
-      "gold_impact": "NETRAL GOLD",
-      "usd_score": 0.0,
-      "gold_score": 0.0,
-      "relevance_score": 4.6,
-      "credibility_weight": 0.9,
-      "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "id": "gfxc-bolt_nano-4312f0e133bd",
-      "rank": 4,
-      "model": "Nemotron Bolt & Nano",
-      "role": "bolt_nano",
-      "repo": "nichsedge/indoscraping",
-      "pillar": "Pasar & Komoditas Regional",
-      "impact": "Pasar & Komoditas Regional",
-      "currency": "NETRAL USD • NETRAL GOLD",
-      "title": "Bareskrim Polri Tangkap Jaringan Pengedar Dollar AS-Rupiah Palsu di Purwakarta",
-      "summary": "Bareskrim Polri Tangkap Jaringan Pengedar Dollar AS-Rupiah Palsu di Purwakarta",
-      "source": "Tribratanews",
-      "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxQcHNLNHM3WlF1UENwR3I2VDVBSVpOblNYcDg1RmJGcGJDM01STkZhS2Z4bmhRdFItWjkzVEE5cUUzaEhSNk9zR2hNV3VYc0ZMb01wVjVUYWgxcExickJDSnBPcUVxZXVhUi1RbXA3Nkk4Q2Q4MGMtV01DVFNJQzRLaG9kYTFqYkg5YWJlRXl4RG5WMkdKR1VxN3F3SWx5dktXR3NKVkxTVTl5ZHRJUW5MNDBBMjFaSE5lRk1F?oc=5",
-      "published_at": "2026-12-26T18:47:27+07:00",
-      "published_wib": "26 Dec • 18:47 WIB",
-      "usd_impact": "NETRAL USD",
-      "gold_impact": "NETRAL GOLD",
-      "usd_score": 0.0,
-      "gold_score": 0.0,
-      "relevance_score": 4.2,
-      "credibility_weight": 0.9,
-      "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "id": "gfxc-bolt_nano-a8ad6c158968",
-      "rank": 5,
-      "model": "Nemotron Bolt & Nano",
-      "role": "bolt_nano",
-      "repo": "nichsedge/indoscraping",
-      "pillar": "Pasar & Komoditas Regional",
-      "impact": "Pasar & Komoditas Regional",
-      "currency": "NETRAL USD • NETRAL GOLD",
-      "title": "10 Mata Uang Terlemah di Asia Sepanjang 2026, Rupiah Nomor Berapa?",
-      "summary": "10 Mata Uang Terlemah di Asia Sepanjang 2026, Rupiah Nomor Berapa?",
-      "source": "CNBC Indonesia",
-      "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxNVXZ6eFNKdm92SnFPT1JHR1hNTElHejU3SGtRckhYMUN4R3M3MmRWQVQ3ZXZrUk5RcEVlT0tpd1lYY3R2MURhcTdTS1p6ME01YmVPVllyc2liS0oxbXpDQ2ZqbXFMeEt5aGtGVkFDa3B0Z0l2eWFqMEVWcUhJX0RLM1dHcmtLR0xBZmxnT2h3emh5eTk5WS1DZEVnWFJwRDd3ZjNzZ2JDeTlPU1d3YmZpY2hyZnFFUGxsSXhKYkJnMGdhMHdsUFRGWQ?oc=5",
-      "published_at": "2026-12-26T15:00:03+07:00",
-      "published_wib": "26 Dec • 15:00 WIB",
-      "usd_impact": "NETRAL USD",
-      "gold_impact": "NETRAL GOLD",
-      "usd_score": 0.0,
-      "gold_score": 0.0,
-      "relevance_score": 2.2,
-      "credibility_weight": 1.25,
-      "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "raw_excerpt": "",
+      "excerpt_status": "headline_only"
     }
   ]
 }
