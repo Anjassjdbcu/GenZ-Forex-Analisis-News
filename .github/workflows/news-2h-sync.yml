@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - uses: actions/setup-python@v5
         with:
@@ -47,6 +49,6 @@ jobs:
             echo "Tidak ada perubahan pada data berita."
           else
             git commit -m "chore(news): auto-update 2h (rust+python)"
-            git pull --rebase origin main
+            git pull --rebase -X theirs origin main
             git push origin main
           fi
