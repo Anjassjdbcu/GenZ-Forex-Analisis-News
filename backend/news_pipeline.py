@@ -460,11 +460,33 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
         ],
     }).encode("utf-8")
 
-    for ki, (target_label, endpoint_url, req_headers) in enumerate(targets, 1):
+    base_payload = json.loads(body.decode("utf-8") if isinstance(body, (bytes, bytearray)) else body)
+    model_candidates = []
+    for _m in (
+        model,
+        "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+        "nvidia/nemotron-3.5-bolt-e4b",
+        "nvidia/nemotron-3-ultra-550b-a55b",
+    ):
+        if _m and _m not in model_candidates:
+            model_candidates.append(_m)
+    attempts = [
+        (ki, target_label, endpoint_url, req_headers, cand_model)
+        for ki, (target_label, endpoint_url, req_headers) in enumerate(targets, 1)
+        for cand_model in model_candidates
+    ]
+    skip_targets = set()
+    seen_4xx = set()
+    for ki, target_label, endpoint_url, req_headers, cand_model in attempts:
+        if ki in skip_targets:
+            continue
         api_key = target_label
+        model = cand_model
+        req_body = json.dumps(dict(base_payload, model=cand_model), ensure_ascii=False).encode("utf-8")
         req = urllib.request.Request(
             endpoint_url,
-            data=body,
+            data=req_body,
             headers=req_headers,
             method="POST",
         )
@@ -524,9 +546,22 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
                     detail = " | " + re.sub(r"nvapi-[A-Za-z0-9_-]+", "[REDACTED]", raw_err)
                 except Exception:
                     detail = ""
+            if http_code:
+                seen_4xx.add(http_code)
+            if http_code in (401, 403) or (http_code == 503 and "belum diatur" in detail):
+                skip_targets.add(ki)
             tag = f"{type(exc).__name__} HTTP {http_code}{detail}" if http_code else type(exc).__name__
-            print(f"WARN: NVIDIA NIM key#{ki} dilewati ({tag})")
+            print(f"WARN: NVIDIA NIM key#{ki} model={model} dilewati ({tag})")
             continue
+    if not result.get("ai_nim_used") and (404 in seen_4xx or 410 in seen_4xx):
+        try:
+            _mr = urllib.request.Request("https://integrate.api.nvidia.com/v1/models", headers={"User-Agent": "GenZForex-NewsPipeline/1.0"})
+            with urllib.request.urlopen(_mr, timeout=15, context=_ssl_ctx()) as _resp:
+                _md = json.loads(_resp.read().decode("utf-8", errors="ignore")).get("data") or []
+                _ids = sorted({str(_x.get("id", "")) for _x in _md if isinstance(_x, dict) and _x.get("id")})
+                print(f"INFO: /v1/models ({len(_ids)}): " + ", ".join(_ids))
+        except Exception as _me:
+            print(f"WARN: gagal cek /v1/models: {type(_me).__name__}")
 
     result["ai_nim_used"] = False
     return result
