@@ -179,7 +179,18 @@
           const resD1 = await fetchWithTimeout(d1Url, { method: "GET", headers }, 5000);
           if (resD1.ok) {
             const jsonD1 = await resD1.json();
-            const bars = extractCandlesArray(jsonD1);
+            const _gfxcBarTs = (x) => {
+        const v = x?.time ?? x?.t ?? x?.timestamp ?? x?.date ?? x?.datetime;
+        if (typeof v === "number" && isFinite(v)) return v;
+        if (typeof v === "string") {
+          const tr = v.trim();
+          if (/^\d+(?:\.\d+)?$/.test(tr)) return Number(tr);
+          const ms = Date.parse(tr);
+          return isFinite(ms) ? ms : 0;
+        }
+        return 0;
+      };
+      const bars = extractCandlesArray(jsonD1).slice().sort((a, b) => _gfxcBarTs(a) - _gfxcBarTs(b));
             if (bars.length > 0) {
               const lastBar = bars[bars.length - 1];
               const prevBar = bars.length >= 2 ? bars[bars.length - 2] : lastBar;

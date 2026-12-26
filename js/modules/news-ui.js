@@ -410,7 +410,7 @@
 
         if (!newsPanel.querySelector(`#${CAROUSEL_ID}`)) {
           newsPanel.style.paddingTop = "0px";
-          newsPanel.style.paddingBottom = "0px";
+          newsPanel.style.paddingBottom = "calc(112px + env(safe-area-inset-bottom, 0px))";
           newsPanel.style.marginBottom = "0px";
           newsPanel.style.boxSizing = "border-box";
 

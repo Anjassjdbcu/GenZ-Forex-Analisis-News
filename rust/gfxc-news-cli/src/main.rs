@@ -558,9 +558,9 @@ fn build_fallback_summary(
         "super" => "Aliran yield & lintas sesi",
         _ => "Sentimen pasar & komoditas regional",
     };
+    let _ = (usd_tag, gold_tag, title);
     format!(
-        "{focus} [{pillar}] — {trig}. Dampak terukur Rust: {usd_tag} dan {gold_tag}. (Sumber judul: \"{}\")",
-        truncate_chars(title, 110)
+        "{focus} ({pillar}) — {trig}. Ringkasan AI belum tersedia untuk artikel ini."
     )
 }
 

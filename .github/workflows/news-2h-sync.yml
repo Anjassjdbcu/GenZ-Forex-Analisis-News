@@ -34,6 +34,8 @@ jobs:
         env:
           NVIDIA_API_KEYS: ${{ secrets.NVIDIA_API_KEYS }}
           NVIDIA_NEWS_MODEL: ${{ vars.NVIDIA_NEWS_MODEL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python3 backend/news_pipeline.py
 
       - name: Commit & push hasil data/

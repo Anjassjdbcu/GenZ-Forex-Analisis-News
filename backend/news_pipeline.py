@@ -336,10 +336,63 @@ def fallback_python_engine(raw_articles: list[dict], slot_key: str, slot_label: 
     }
 
 
+def _load_nvidia_keys_from_supabase() -> list[str]:
+    """Fallback: baca key NVIDIA (nvapi-...) dari Supabase public.ai_keys/api_keys memakai Service Role Key."""
+    sb_url = (os.environ.get("SUPABASE_URL") or "").strip().rstrip("/")
+    sb_key = (os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or "").strip()
+    if not sb_url or not sb_key:
+        return []
+    found: list[str] = []
+    seen: set[str] = set()
+    headers = {
+        "apikey": sb_key,
+        "Authorization": f"Bearer {sb_key}",
+        "Accept": "application/json",
+    }
+    inactive_states = {"inactive", "disabled", "revoked", "banned", "deleted", "paused"}
+    for table in ("ai_keys", "api_keys"):
+        url = f"{sb_url}/rest/v1/{table}?select=*"
+        req = urllib.request.Request(url, headers=headers, method="GET")
+        try:
+            with urllib.request.urlopen(req, timeout=15, context=_ssl_ctx()) as resp:
+                rows = json.loads(resp.read().decode("utf-8", errors="ignore"))
+        except Exception as exc:
+            code = getattr(exc, "code", None)
+            tag = f"HTTP {code}" if code else type(exc).__name__
+            print(f"INFO: skip tabel Supabase {table} ({tag})")
+            continue
+        if not isinstance(rows, list):
+            continue
+        tbl_count = 0
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            if row.get("is_active") is False or row.get("enabled") is False or row.get("active") is False:
+                continue
+            status = str(row.get("status") or "").strip().lower()
+            if status in inactive_states:
+                continue
+            for v in row.values():
+                if not isinstance(v, str):
+                    continue
+                for tok in re.findall(r"nvapi-[A-Za-z0-9_-]{20,}", v):
+                    if tok not in seen:
+                        seen.add(tok)
+                        found.append(tok)
+                        tbl_count += 1
+        if tbl_count:
+            print(f"INFO: memuat {tbl_count} key NVIDIA aktif dari Supabase ({table}).")
+    if not found:
+        print("WARN: tabel Supabase ai_keys/api_keys tidak berisi key nvapi-... aktif (cek apakah key hanya ada di Edge Function Secrets).")
+    return found
+
+
 def enrich_with_nvidia_nim(result: dict) -> dict:
     """Bila GitHub Secret NVIDIA_API_KEYS diset, hasilkan ringkasan Bahasa Indonesia per berita & konsensus Slide 5."""
     raw_keys = os.environ.get("NVIDIA_API_KEYS") or os.environ.get("NVIDIA_API_KEY") or ""
     keys = [k.strip() for k in re.split(r"[\s,;]+", raw_keys) if k.strip()]
+    if not keys:
+        keys = _load_nvidia_keys_from_supabase()
     combined = result.get("combined", [])
     if not keys:
         print("WARN: NVIDIA_API_KEYS kosong — ringkasan AI NVIDIA NIM dilewati (cek GitHub Secrets).")
@@ -503,6 +556,7 @@ def run_pipeline() -> None:
         for it in featured
     ]
 
+    slide_sums = result.get("slide_summaries") or {}
     nemotron_payload = {
         "version": "v29-rust-python-nvidia-4repos",
         "slot_key": slot_key,
@@ -526,24 +580,28 @@ def run_pipeline() -> None:
                 "subtitle": "Makro & Bank Sentral (6 Pilar USD/DXY & FedWatch)",
                 "repo": "ranahaani/GNews",
                 "items": b1,
+                "aboutNews": slide_sums.get("ultra_550b", ""),
             },
             "nemotron_2_lightning": {
                 "title": "Nemotron Lightning",
                 "subtitle": "Geopolitik & Safe-Haven Emas (XAU/USD)",
                 "repo": "koala73/worldmonitor",
                 "items": b2,
+                "aboutNews": slide_sums.get("lightning", ""),
             },
             "nemotron_3_super": {
                 "title": "Nemotron Super",
                 "subtitle": "Yield Obligasi & Feed Finansial Lintas Sesi",
                 "repo": "FreshRSS/FreshRSS",
                 "items": b3,
+                "aboutNews": slide_sums.get("super", ""),
             },
             "nemotron_4_bolt_nano": {
                 "title": "Nemotron Bolt & Nano",
                 "subtitle": "Pasar & Komoditas Regional Indonesia",
                 "repo": "nichsedge/indoscraping",
                 "items": b4,
+                "aboutNews": slide_sums.get("bolt_nano", ""),
             },
             "nemotron_5_consensus": consensus,
         },
