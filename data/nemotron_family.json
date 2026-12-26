@@ -2,8 +2,8 @@
   "version": "v29-rust-python-nvidia-4repos",
   "slot_key": "2026-12-26_WIB_18",
   "slot_label": "18:00 - 20:00 WIB",
-  "updated_at_wib": "2026-12-26 18:00:29 WIB",
-  "generatedAtTs": 1798282836134,
+  "updated_at_wib": "2026-12-26 18:10:34 WIB",
+  "generatedAtTs": 1798283441221,
   "engine_meta": {
     "engine": "rust-gfxc-news-cli/0.1.0",
     "raw_count": 64,
@@ -32,35 +32,8 @@
       "repo": "ranahaani/GNews",
       "items": [
         {
-          "id": "gfxc-ultra_550b-5907caf0c3e4",
-          "rank": 1,
-          "model": "Nemotron Ultra 550B",
-          "role": "ultra_550b",
-          "repo": "ranahaani/GNews",
-          "pillar": "Kebijakan Moneter (FOMC/Minutes)",
-          "impact": "Kebijakan Moneter (FOMC/Minutes)",
-          "currency": "NETRAL USD • NETRAL GOLD",
-          "title": "US dollar forecast: Fed set to deliver a dovish rate hike?",
-          "summary": "Fokus makro AS & FedWatch (Kebijakan Moneter (FOMC/Minutes)) — katalis terdeteksi: rate hike, dovish. Ringkasan AI belum tersedia untuk artikel ini.",
-          "source": "Forex.com",
-          "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxQQnJpd3RJTElDVFZoRm1VSTlPZWJ4TDV5MVpBNkpuRXdmMUU1NE9OTUdTQWowdkRZMTZ2U2g4SW1RYUNSSDFESDgxTl9JRWxRTkEyRWRPalo2YV83YUR4QnFYblcyVVV3aHNfaUxzVG13VTNGUTdFXzE4R2diZWZmVkVJdDJUenNOeGZPT1MzYjlsOWxzeTZpc1hhSXpRWi1mY0VNVUpB?oc=5",
-          "published_at": "2026-12-26T13:38:20+07:00",
-          "published_wib": "26 Dec • 13:38 WIB",
-          "usd_impact": "NETRAL USD",
-          "gold_impact": "NETRAL GOLD",
-          "usd_score": 0.1,
-          "gold_score": -0.1,
-          "relevance_score": 10.29,
-          "credibility_weight": 0.9,
-          "triggers": [
-            "rate hike",
-            "dovish"
-          ],
-          "engine": "rust-gfxc-news-cli/0.1.0"
-        },
-        {
           "id": "gfxc-ultra_550b-b2f7f949d4ce",
-          "rank": 2,
+          "rank": 1,
           "model": "Nemotron Ultra 550B",
           "role": "ultra_550b",
           "repo": "ranahaani/GNews",
@@ -84,7 +57,7 @@
         },
         {
           "id": "gfxc-ultra_550b-684239d7246a",
-          "rank": 3,
+          "rank": 2,
           "model": "Nemotron Ultra 550B",
           "role": "ultra_550b",
           "repo": "ranahaani/GNews",
@@ -108,7 +81,7 @@
         },
         {
           "id": "gfxc-ultra_550b-7fbddd8b49a4",
-          "rank": 4,
+          "rank": 3,
           "model": "Nemotron Ultra 550B",
           "role": "ultra_550b",
           "repo": "ranahaani/GNews",
@@ -126,6 +99,30 @@
           "usd_score": 0.0,
           "gold_score": 0.0,
           "relevance_score": 7.1,
+          "credibility_weight": 0.9,
+          "triggers": [],
+          "engine": "rust-gfxc-news-cli/0.1.0"
+        },
+        {
+          "id": "gfxc-ultra_550b-bdff53052e0c",
+          "rank": 4,
+          "model": "Nemotron Ultra 550B",
+          "role": "ultra_550b",
+          "repo": "ranahaani/GNews",
+          "pillar": "Inflasi (CPI/PCE/PPI)",
+          "impact": "Inflasi (CPI/PCE/PPI)",
+          "currency": "NETRAL USD • NETRAL GOLD",
+          "title": "US core PCE inflation reached 3.4%, while the S...",
+          "summary": "Fokus makro AS & FedWatch (Inflasi (CPI/PCE/PPI)) — belum ada katalis arah kuat pada teks judul/ringkasan. Ringkasan AI belum tersedia untuk artikel ini.",
+          "source": "Pluang",
+          "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxPaEItOFMzT182TmtDM2J2NFU3R0M4eGdfRFduS3NDZ1JfbC1oNzEta1hURXNERVNnRkZUN3U1aVNGYlF0VGxFSi10OGtab2t6RGNLbHJJUHllanlLZlRQaWNKSlpEWE84bUxMYTdQcWtjOHJmSE1VMEdxcENhWkI4SnJEMmhKeEdNU25YYjV3?oc=5",
+          "published_at": "2026-12-26T17:07:37+07:00",
+          "published_wib": "26 Dec • 17:07 WIB",
+          "usd_impact": "NETRAL USD",
+          "gold_impact": "NETRAL GOLD",
+          "usd_score": 0.0,
+          "gold_score": 0.0,
+          "relevance_score": 7.0,
           "credibility_weight": 0.9,
           "triggers": [],
           "engine": "rust-gfxc-news-cli/0.1.0"
@@ -548,13 +545,13 @@
       "aboutNews": ""
     },
     "nemotron_5_consensus": {
-      "updated_at_wib": "2026-12-26 18:00:29 WIB",
+      "updated_at_wib": "2026-12-26 18:10:34 WIB",
       "slot_label": "18:00 - 20:00 WIB",
       "gold": {
         "symbol": "XAU/USD",
         "verdict": "BAD FOR GOLD",
         "bias": "BEARISH XAU/USD",
-        "score": -2.18,
+        "score": -2.09,
         "explanation": "Slot 18:00 - 20:00 WIB (20 berita terverifikasi Rust): XAU/USD tertekan oleh penguatan USD, kenaikan yield, atau meredanya risiko geopolitik. Pemicu utama: Gold prices updated today, December 26th, are temporarily 'dormant', while the US ... (BAD FOR GOLD); Crude oil's 40% rally set for biggest gain since 2021 thanks to Iran war. What exp... (GOOD FOR GOLD); Dollar eases as China trade truce lifts yuan, inflation limits losses (BAD FOR GOLD).",
         "drivers": [
           "Gold prices updated today, December 26th, are temporarily 'dormant', while the US ... (BAD FOR GOLD)",
@@ -566,7 +563,7 @@
         "symbol": "USD / DXY",
         "verdict": "GOOD FOR USD",
         "bias": "BULLISH DXY",
-        "score": 1.89,
+        "score": 1.8,
         "explanation": "Slot 18:00 - 20:00 WIB (20 berita terverifikasi Rust): Dolar AS ditopang nada hawkish The Fed, yield tinggi, atau data makro AS solid. Pemicu utama: Gold prices updated today, December 26th, are temporarily 'dormant', while the US ... (GOOD FOR USD).",
         "drivers": [
           "Gold prices updated today, December 26th, are temporarily 'dormant', while the US ... (GOOD FOR USD)"
@@ -575,13 +572,13 @@
     }
   },
   "consensus": {
-    "updated_at_wib": "2026-12-26 18:00:29 WIB",
+    "updated_at_wib": "2026-12-26 18:10:34 WIB",
     "slot_label": "18:00 - 20:00 WIB",
     "gold": {
       "symbol": "XAU/USD",
       "verdict": "BAD FOR GOLD",
       "bias": "BEARISH XAU/USD",
-      "score": -2.18,
+      "score": -2.09,
       "explanation": "Slot 18:00 - 20:00 WIB (20 berita terverifikasi Rust): XAU/USD tertekan oleh penguatan USD, kenaikan yield, atau meredanya risiko geopolitik. Pemicu utama: Gold prices updated today, December 26th, are temporarily 'dormant', while the US ... (BAD FOR GOLD); Crude oil's 40% rally set for biggest gain since 2021 thanks to Iran war. What exp... (GOOD FOR GOLD); Dollar eases as China trade truce lifts yuan, inflation limits losses (BAD FOR GOLD).",
       "drivers": [
         "Gold prices updated today, December 26th, are temporarily 'dormant', while the US ... (BAD FOR GOLD)",
@@ -593,7 +590,7 @@
       "symbol": "USD / DXY",
       "verdict": "GOOD FOR USD",
       "bias": "BULLISH DXY",
-      "score": 1.89,
+      "score": 1.8,
       "explanation": "Slot 18:00 - 20:00 WIB (20 berita terverifikasi Rust): Dolar AS ditopang nada hawkish The Fed, yield tinggi, atau data makro AS solid. Pemicu utama: Gold prices updated today, December 26th, are temporarily 'dormant', while the US ... (GOOD FOR USD).",
       "drivers": [
         "Gold prices updated today, December 26th, are temporarily 'dormant', while the US ... (GOOD FOR USD)"
@@ -602,10 +599,10 @@
   },
   "majorEvents": [
     {
-      "event": "US dollar forecast: Fed set to deliver a dovish rate hike?",
+      "event": "U.S. Treasury Yield Spread Narrows to Two-Year Low on Prospect of More Fed Hikes",
       "usdImpact": "NETRAL USD",
       "goldImpact": "NETRAL GOLD",
-      "note": "Fokus makro AS & FedWatch (Kebijakan Moneter (FOMC/Minutes)) — katalis terdeteksi: rate hike, dovish. Ringkasan AI belum tersedia untuk artikel ini."
+      "note": "Fokus makro AS & FedWatch (Kebijakan Moneter (FOMC/Minutes)) — belum ada katalis arah kuat pada teks judul/ringkasan. Ringkasan AI belum tersedia untuk artikel ini."
     },
     {
       "event": "Crude Oil and Nasdaq Outlook: Geopolitical and Cyber Risks in Focus",
@@ -630,35 +627,8 @@
   "unifiedSummary": "",
   "rawMacroNews": [
     {
-      "id": "gfxc-ultra_550b-5907caf0c3e4",
-      "rank": 1,
-      "model": "Nemotron Ultra 550B",
-      "role": "ultra_550b",
-      "repo": "ranahaani/GNews",
-      "pillar": "Kebijakan Moneter (FOMC/Minutes)",
-      "impact": "Kebijakan Moneter (FOMC/Minutes)",
-      "currency": "NETRAL USD • NETRAL GOLD",
-      "title": "US dollar forecast: Fed set to deliver a dovish rate hike?",
-      "summary": "Fokus makro AS & FedWatch (Kebijakan Moneter (FOMC/Minutes)) — katalis terdeteksi: rate hike, dovish. Ringkasan AI belum tersedia untuk artikel ini.",
-      "source": "Forex.com",
-      "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxQQnJpd3RJTElDVFZoRm1VSTlPZWJ4TDV5MVpBNkpuRXdmMUU1NE9OTUdTQWowdkRZMTZ2U2g4SW1RYUNSSDFESDgxTl9JRWxRTkEyRWRPalo2YV83YUR4QnFYblcyVVV3aHNfaUxzVG13VTNGUTdFXzE4R2diZWZmVkVJdDJUenNOeGZPT1MzYjlsOWxzeTZpc1hhSXpRWi1mY0VNVUpB?oc=5",
-      "published_at": "2026-12-26T13:38:20+07:00",
-      "published_wib": "26 Dec • 13:38 WIB",
-      "usd_impact": "NETRAL USD",
-      "gold_impact": "NETRAL GOLD",
-      "usd_score": 0.1,
-      "gold_score": -0.1,
-      "relevance_score": 10.29,
-      "credibility_weight": 0.9,
-      "triggers": [
-        "rate hike",
-        "dovish"
-      ],
-      "engine": "rust-gfxc-news-cli/0.1.0"
-    },
-    {
       "id": "gfxc-ultra_550b-b2f7f949d4ce",
-      "rank": 2,
+      "rank": 1,
       "model": "Nemotron Ultra 550B",
       "role": "ultra_550b",
       "repo": "ranahaani/GNews",
@@ -682,7 +652,7 @@
     },
     {
       "id": "gfxc-ultra_550b-684239d7246a",
-      "rank": 3,
+      "rank": 2,
       "model": "Nemotron Ultra 550B",
       "role": "ultra_550b",
       "repo": "ranahaani/GNews",
@@ -706,7 +676,7 @@
     },
     {
       "id": "gfxc-ultra_550b-7fbddd8b49a4",
-      "rank": 4,
+      "rank": 3,
       "model": "Nemotron Ultra 550B",
       "role": "ultra_550b",
       "repo": "ranahaani/GNews",
@@ -724,6 +694,30 @@
       "usd_score": 0.0,
       "gold_score": 0.0,
       "relevance_score": 7.1,
+      "credibility_weight": 0.9,
+      "triggers": [],
+      "engine": "rust-gfxc-news-cli/0.1.0"
+    },
+    {
+      "id": "gfxc-ultra_550b-bdff53052e0c",
+      "rank": 4,
+      "model": "Nemotron Ultra 550B",
+      "role": "ultra_550b",
+      "repo": "ranahaani/GNews",
+      "pillar": "Inflasi (CPI/PCE/PPI)",
+      "impact": "Inflasi (CPI/PCE/PPI)",
+      "currency": "NETRAL USD • NETRAL GOLD",
+      "title": "US core PCE inflation reached 3.4%, while the S...",
+      "summary": "Fokus makro AS & FedWatch (Inflasi (CPI/PCE/PPI)) — belum ada katalis arah kuat pada teks judul/ringkasan. Ringkasan AI belum tersedia untuk artikel ini.",
+      "source": "Pluang",
+      "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxPaEItOFMzT182TmtDM2J2NFU3R0M4eGdfRFduS3NDZ1JfbC1oNzEta1hURXNERVNnRkZUN3U1aVNGYlF0VGxFSi10OGtab2t6RGNLbHJJUHllanlLZlRQaWNKSlpEWE84bUxMYTdQcWtjOHJmSE1VMEdxcENhWkI4SnJEMmhKeEdNU25YYjV3?oc=5",
+      "published_at": "2026-12-26T17:07:37+07:00",
+      "published_wib": "26 Dec • 17:07 WIB",
+      "usd_impact": "NETRAL USD",
+      "gold_impact": "NETRAL GOLD",
+      "usd_score": 0.0,
+      "gold_score": 0.0,
+      "relevance_score": 7.0,
       "credibility_weight": 0.9,
       "triggers": [],
       "engine": "rust-gfxc-news-cli/0.1.0"
@@ -1003,35 +997,8 @@
   ],
   "items": [
     {
-      "id": "gfxc-ultra_550b-5907caf0c3e4",
-      "rank": 1,
-      "model": "Nemotron Ultra 550B",
-      "role": "ultra_550b",
-      "repo": "ranahaani/GNews",
-      "pillar": "Kebijakan Moneter (FOMC/Minutes)",
-      "impact": "Kebijakan Moneter (FOMC/Minutes)",
-      "currency": "NETRAL USD • NETRAL GOLD",
-      "title": "US dollar forecast: Fed set to deliver a dovish rate hike?",
-      "summary": "Fokus makro AS & FedWatch (Kebijakan Moneter (FOMC/Minutes)) — katalis terdeteksi: rate hike, dovish. Ringkasan AI belum tersedia untuk artikel ini.",
-      "source": "Forex.com",
-      "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxQQnJpd3RJTElDVFZoRm1VSTlPZWJ4TDV5MVpBNkpuRXdmMUU1NE9OTUdTQWowdkRZMTZ2U2g4SW1RYUNSSDFESDgxTl9JRWxRTkEyRWRPalo2YV83YUR4QnFYblcyVVV3aHNfaUxzVG13VTNGUTdFXzE4R2diZWZmVkVJdDJUenNOeGZPT1MzYjlsOWxzeTZpc1hhSXpRWi1mY0VNVUpB?oc=5",
-      "published_at": "2026-12-26T13:38:20+07:00",
-      "published_wib": "26 Dec • 13:38 WIB",
-      "usd_impact": "NETRAL USD",
-      "gold_impact": "NETRAL GOLD",
-      "usd_score": 0.1,
-      "gold_score": -0.1,
-      "relevance_score": 10.29,
-      "credibility_weight": 0.9,
-      "triggers": [
-        "rate hike",
-        "dovish"
-      ],
-      "engine": "rust-gfxc-news-cli/0.1.0"
-    },
-    {
       "id": "gfxc-ultra_550b-b2f7f949d4ce",
-      "rank": 2,
+      "rank": 1,
       "model": "Nemotron Ultra 550B",
       "role": "ultra_550b",
       "repo": "ranahaani/GNews",
@@ -1055,7 +1022,7 @@
     },
     {
       "id": "gfxc-ultra_550b-684239d7246a",
-      "rank": 3,
+      "rank": 2,
       "model": "Nemotron Ultra 550B",
       "role": "ultra_550b",
       "repo": "ranahaani/GNews",
@@ -1079,7 +1046,7 @@
     },
     {
       "id": "gfxc-ultra_550b-7fbddd8b49a4",
-      "rank": 4,
+      "rank": 3,
       "model": "Nemotron Ultra 550B",
       "role": "ultra_550b",
       "repo": "ranahaani/GNews",
@@ -1097,6 +1064,30 @@
       "usd_score": 0.0,
       "gold_score": 0.0,
       "relevance_score": 7.1,
+      "credibility_weight": 0.9,
+      "triggers": [],
+      "engine": "rust-gfxc-news-cli/0.1.0"
+    },
+    {
+      "id": "gfxc-ultra_550b-bdff53052e0c",
+      "rank": 4,
+      "model": "Nemotron Ultra 550B",
+      "role": "ultra_550b",
+      "repo": "ranahaani/GNews",
+      "pillar": "Inflasi (CPI/PCE/PPI)",
+      "impact": "Inflasi (CPI/PCE/PPI)",
+      "currency": "NETRAL USD • NETRAL GOLD",
+      "title": "US core PCE inflation reached 3.4%, while the S...",
+      "summary": "Fokus makro AS & FedWatch (Inflasi (CPI/PCE/PPI)) — belum ada katalis arah kuat pada teks judul/ringkasan. Ringkasan AI belum tersedia untuk artikel ini.",
+      "source": "Pluang",
+      "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxPaEItOFMzT182TmtDM2J2NFU3R0M4eGdfRFduS3NDZ1JfbC1oNzEta1hURXNERVNnRkZUN3U1aVNGYlF0VGxFSi10OGtab2t6RGNLbHJJUHllanlLZlRQaWNKSlpEWE84bUxMYTdQcWtjOHJmSE1VMEdxcENhWkI4SnJEMmhKeEdNU25YYjV3?oc=5",
+      "published_at": "2026-12-26T17:07:37+07:00",
+      "published_wib": "26 Dec • 17:07 WIB",
+      "usd_impact": "NETRAL USD",
+      "gold_impact": "NETRAL GOLD",
+      "usd_score": 0.0,
+      "gold_score": 0.0,
+      "relevance_score": 7.0,
       "credibility_weight": 0.9,
       "triggers": [],
       "engine": "rust-gfxc-news-cli/0.1.0"
