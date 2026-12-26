@@ -429,7 +429,7 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
         result["ai_nim_used"] = False
         return result
 
-    model = (os.environ.get("NVIDIA_NEWS_MODEL") or "nvidia/llama-3.3-nemotron-super-49b-v1.5").strip()
+    model = (os.environ.get("NVIDIA_NEWS_MODEL") or "nvidia/nemotron-3.5-super-v1-120b-a12b").strip()
     digest_lines = []
     for i, it in enumerate(combined, 1):
         src = re.sub(r"^(?:FreshRSS|IndoScraping|GNews|WorldMonitor)\s*[-•|:]\s*", "", str(it.get("source") or ""), flags=re.I).strip()
