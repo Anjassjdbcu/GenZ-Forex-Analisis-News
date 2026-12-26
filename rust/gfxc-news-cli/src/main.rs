@@ -391,6 +391,16 @@ fn score_sentiment(blob_tokens: &[String]) -> (f64, f64, String, String, Vec<Str
         .iter()
         .any(|p| contains_phrase(blob_tokens, p));
 
+    let hawk_muted = [
+        "lose voting", "loses voting", "lost voting", "losing voting",
+        "lose their vote", "loses their vote", "lost their vote",
+        "no longer voting", "no longer a voting", "fewer hawks",
+        "hawks lose", "hawks lost", "hawkish members lose",
+        "hawkish dissenter leaves", "hawkish dissenters leave",
+    ]
+    .iter()
+    .any(|p| contains_phrase(blob_tokens, p));
+
     let usd_bull: &[(&str, f64)] = &[
         ("hawkish", 2.4), ("higher for longer", 2.4), ("hold rates", 1.6),
         ("hot inflation", 2.3), ("inflation rises", 2.2), ("cpi rises", 2.3),
@@ -449,6 +459,9 @@ fn score_sentiment(blob_tokens: &[String]) -> (f64, f64, String, String, Vec<Str
         {
             continue;
         }
+        if hawk_muted && (*term == "hawkish" || *term == "higher for longer") {
+            continue;
+        }
         if contains_phrase(blob_tokens, term) {
             usd += *w;
             push_trig(term);
@@ -494,6 +507,9 @@ fn score_sentiment(blob_tokens: &[String]) -> (f64, f64, String, String, Vec<Str
         push_trig("war");
     }
     for (term, w) in gold_bear {
+        if hawk_muted && (*term == "hawkish" || *term == "higher for longer") {
+            continue;
+        }
         if contains_phrase(blob_tokens, term) {
             gold -= *w;
             push_trig(term);
@@ -922,5 +938,15 @@ mod tests {
         assert!((u - 2.1).abs() < 1e-6);
         assert!((g + 2.1).abs() < 1e-6);
         assert!(!trigs.iter().any(|x| x == "strike"));
+    }
+
+    #[test]
+    fn hawkish_lose_voting_stays_neutral() {
+        let (u, g, ut, gt, trigs) = score_sentiment(&tokenize("Hawkish Fed officials lose voting rights in 2027 rotation"));
+        assert!(u.abs() < 1e-6);
+        assert!(g.abs() < 1e-6);
+        assert_eq!(ut, "NETRAL USD");
+        assert_eq!(gt, "NETRAL GOLD");
+        assert!(!trigs.iter().any(|x| x == "hawkish"));
     }
 }
