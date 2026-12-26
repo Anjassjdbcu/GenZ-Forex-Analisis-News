@@ -200,7 +200,7 @@ const {
       {
         id: "filter",
         aiName: "NVIDIA Nemotron Bolt & Nano",
-        roleBadge: "NVIDIA #4 • Rangkuman Slide 1–3",
+        roleBadge: "NVIDIA #4 • Bolt & Nano",
         engineUsed: "",
         keyStatus: "",
         aboutNews: "Kumpulan ringkasan dan poin-poin penting yang dirangkum dari Slide 1, 2, dan 3...",

@@ -240,7 +240,7 @@
             <div class="gfxc-news-item-card">
               <div class="gfxc-news-meta">
                 <span class="gfxc-impact-badge">${escapeHtml(item.impact || (isDigest ? "POIN PENTING" : "BERITA PASAR"))}</span>
-                <span class="gfxc-curr-tag">${escapeHtml(String(item.source || (isDigest ? "Rangkuman Slide 1–3" : "Sumber")).replace(/^(?:FreshRSS|IndoScraping|GNews|WorldMonitor)\s*[-•|:]\s*/i, ""))}${item.published_wib ? " • " + escapeHtml(item.published_wib) : ""}</span>
+                <span class="gfxc-curr-tag">${escapeHtml(String(item.source || (isDigest ? "Nvidia Nemotron Bolt & Nano" : "Sumber")).replace(/^(?:FreshRSS|IndoScraping|GNews|WorldMonitor)\s*[-•|:]\s*/i, ""))}${item.published_wib ? " • " + escapeHtml(item.published_wib) : ""}</span>
               </div>
               <div class="gfxc-news-item-title">${escapeHtml(cleanTitle)}</div>
               ${showEx ? `<div class="gfxc-news-excerpt"><b style="color:#7dd3fc;">Isi berita:</b> ${escapeHtml(rawEx.slice(0, 320))}${rawEx.length > 320 ? "…" : ""}</div>` : ""}
@@ -267,11 +267,11 @@
           const fallbackList = idx === 0 ? state.rawMacroNews.slice(0, 6) : idx === 1 ? state.rawGlobalNews.slice(0, 5) : [];
           const cardsList = slide.items && slide.items.length ? slide.items : fallbackList;
           const subLine = isSlide4
-            ? "Kumpulan Ringkasan Slide 1–3 • Poin Penting • Geser →"
+            ? "3 Poin Utama dari Slide 1–3 • Geser →"
             : `${schedLabel} (${jamStr}) • Isi Berita & Ringkasan • Geser →`;
           const aboutLbl = isSlide4
-            ? "Ringkasan Gabungan Slide 1–3:"
-            : `Ringkasan ${slide.aiName} — Poin Gabungan Slide ${idx + 1}:`;
+            ? "Ringkasan AI Nvidia Nemotron Bolt & Nano"
+            : `Ringkasan AI ${slide.aiName}`;
           const stripHtml = isSlide4
             ? `<div class="gfxc-digest-strip">Disintesis dari ringkasan &amp; poin penting Slide 1, Slide 2, dan Slide 3 (All-NVIDIA Nemotron)</div>`
             : `<div class="gfxc-source-strip">${sourcesHtml}</div>`;
@@ -280,7 +280,7 @@
             <section class="gfxc-news-slide">
               <div class="gfxc-slide-head">
                 <div>
-                  <div class="gfxc-slide-title">${escapeHtml(isSlide4 ? "Rangkuman Slide 1–3 (All-NVIDIA)" : slide.aiName)}</div>
+                  <div class="gfxc-slide-title">${escapeHtml(isSlide4 ? "Nvidia Nemotron Bolt & Nano" : slide.aiName)}</div>
                   <div class="gfxc-slide-sub">${escapeHtml(subLine)}</div>
                 </div>
                 <span class="gfxc-ai-filter-pill">${escapeHtml(slide.roleBadge)}</span>
@@ -328,7 +328,7 @@
         <section class="gfxc-news-slide">
           <div class="gfxc-slide-head">
             <div>
-              <div class="gfxc-slide-title">Ringkasan Akhir &amp; Dampak Market (Slide 5)</div>
+              <div class="gfxc-slide-title">Ringkasan All Nvidia</div>
               <div class="gfxc-slide-sub">${escapeHtml(state.masterSlide.status)}</div>
             </div>
             <span class="gfxc-ai-filter-pill">${escapeHtml(masterBadgeLabel)}</span>
@@ -349,14 +349,14 @@
 
           <div class="gfxc-major-events-box">
             <div style="font-size:10px;font-weight:800;letter-spacing:0.3px;color:#fcd34d;">
-              POIN PENTING LINTAS SLIDE (1–4) &amp; DAMPAKNYA KE MARKET
+              POIN PENTING DARI SLIDE 4 &amp; DAMPAKNYA KE MARKET
             </div>
             ${majorEventsHtml}
           </div>
 
           <div id="gfxc-nvidia-final-summary" class="gfxc-nvidia-master-slot">
             <div class="gfxc-nvidia-header">
-              <span class="gfxc-nvidia-badge">ALL-NVIDIA NEMOTRON • SINTESIS DARI SLIDE 1–4</span>
+              <span class="gfxc-nvidia-badge">All-Nvidia-Nemotron Ringkasan dan penjelasan</span>
               <span style="font-size:9.5px;opacity:0.86;">${escapeHtml(state.masterSlide.activeSynthesizerModel || "nvidia/nemotron-3.5-lightning-30b-a3b")} • Slide 1–3 → 4 → 5</span>
             </div>
 

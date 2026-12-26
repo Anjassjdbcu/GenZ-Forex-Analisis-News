@@ -213,11 +213,8 @@ def collect_all_repos() -> list[dict]:
             print(f"WARN: feed gagal [{src}]: {type(exc).__name__} ({exc})")
             continue
 
-    # 4. nichsedge/indoscraping -> bolt_nano
-    id_feeds = [
-        ("https://www.cnbcindonesia.com/market/rss", "IndoScraping • CNBC Indonesia Market"),
-        ("https://news.google.com/rss/search?q=" + urllib.parse.quote('"harga emas" OR "rupiah" OR "dolar AS" OR "The Fed" OR "BI Rate" when:12h') + "&hl=id&gl=ID&ceid=ID:id", "IndoScraping • Pasar & Emas ID"),
-    ]
+    # 4. Slide 4 (Nvidia Nemotron Bolt & Nano) murni sintesis Slide 1-3 (tanpa feed regional)
+    id_feeds = []
     for url, src in id_feeds:
         try:
             for it in parse_rss_xml(fetch_url(url, timeout=10), default_source=src, limit=6):
@@ -791,7 +788,7 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
     )
     s4_prompt = (
         "Berikut adalah hasil ringkasan dari Slide 1, Slide 2, dan Slide 3.\n"
-        "Tugas Anda menyusun SLIDE 4 (Kumpulan Ringkasan Slide 1-3) dalam BAHASA INDONESIA:\n"
+        "Tugas Anda menyusun SLIDE 4 (Nvidia Nemotron Bolt & Nano) dalam BAHASA INDONESIA:\n"
         "- `overview`: 2-3 kalimat pengantar yang menyatukan inti kabar penting dari Slide 1-3.\n"
         "- `cards`: tepat 3 objek merangkum masing-masing Slide 1, 2, dan 3 beserta poin-poin paling penting (`points` array isi 2-3 kalimat/poin padat).\n"
         "- `key_takeaways`: 3 poin lintas slide yang paling menentukan arah pasar.\n"
@@ -829,7 +826,7 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
                     "currency": "USD / XAU",
                     "title": ctitle,
                     "summary": cpts,
-                    "source": "Rangkuman Slide 1–3",
+                    "source": "Nvidia Nemotron Bolt & Nano",
                     "url": "",
                     "published_at": result.get("updated_at_wib", ""),
                     "published_wib": f"Dari Slide {ci}",
@@ -854,7 +851,7 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
                 "currency": "USD / XAU",
                 "title": stitle,
                 "summary": slide_sums.get(skey) or "Belum ada poin ringkasan pada slide ini.",
-                "source": "Rangkuman Slide 1–3",
+                "source": "Nvidia Nemotron Bolt & Nano",
                 "url": "",
                 "published_wib": f"Dari Slide {ci}",
                 "is_digest": True,
@@ -872,9 +869,14 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
         "Anda menyusun SLIDE 5 (Kesimpulan Pasar Akhir) yang merangkum ulang HANYA dari HASIL SLIDE 4 berikut ini.\n"
         f"Skor konsensus dasar mesin Rust saat ini -> USD/DXY: {cons_usd.get('verdict')} ({cons_usd.get('bias')}) | XAU/USD: {cons_gold.get('verdict')} ({cons_gold.get('bias')}).\n"
         "Jaga konsistensi sebab-akibat: pelemahan Dolar AS umumnya menopang emas, sementara kenaikan yield AS & sikap hawkish The Fed menekan emas.\n"
+        "Wajib jelaskan DUA SISI skenario berdasarkan poin Slide 4: kapan/kenapa XAU bisa GOOD FOR dan kapan/kenapa bisa BAD FOR, begitu pula sebaliknya untuk USD/DXY.\n"
         "Format JSON wajib (SEMUA BAHASA INDONESIA, tanpa ulang judul mentah):\n"
         '{"usd_reason":"2 kalimat sebab-akibat paling penting dari Slide 4 terhadap USD/DXY.",'
         '"gold_reason":"2 kalimat sebab-akibat paling penting dari Slide 4 terhadap Emas (XAU/USD).",'
+        '"usd_good_for":"1-2 kalimat spesifik dari Slide 4 kapan dan kenapa USD bisa menguat (GOOD FOR USD).",'
+        '"usd_bad_for":"1-2 kalimat spesifik dari Slide 4 kapan dan kenapa USD bisa melemah (BAD FOR USD).",'
+        '"gold_good_for":"1-2 kalimat spesifik dari Slide 4 kapan dan kenapa Emas (XAU/USD) bisa naik (GOOD FOR GOLD).",'
+        '"gold_bad_for":"1-2 kalimat spesifik dari Slide 4 kapan dan kenapa Emas (XAU/USD) bisa tertekan (BAD FOR GOLD).",'
         '"correlation_map":"3 kalimat hubungan lintas pasar dari Slide 4: USD/DXY, XAU/USD, yield obligasi US, pair FX mayor (EUR/USD, USD/JPY), minyak, dan indeks saham.",'
         '"unified_summary":"• Poin 1 (Faktor USD)\\n• Poin 2 (Faktor XAU/USD)\\n• Poin 3 (Efek ke Yield, FX & Komoditas)\\n• Poin 4 (Kesimpulan Trader)",'
         '"major_events":['
@@ -890,6 +892,14 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
             result["consensus"]["usd"]["explanation"] = str(s5_parsed["usd_reason"]).strip()
         if s5_parsed.get("gold_reason"):
             result["consensus"]["gold"]["explanation"] = str(s5_parsed["gold_reason"]).strip()
+        for _src_k, _asset, _dst_k in (
+            ("usd_good_for", "usd", "goodFor"),
+            ("usd_bad_for", "usd", "badFor"),
+            ("gold_good_for", "gold", "goodFor"),
+            ("gold_bad_for", "gold", "badFor"),
+        ):
+            if s5_parsed.get(_src_k):
+                result["consensus"][_asset][_dst_k] = str(s5_parsed[_src_k]).strip()
         if s5_parsed.get("correlation_map"):
             result["correlation_map"] = str(s5_parsed["correlation_map"]).strip()
         if s5_parsed.get("unified_summary"):
@@ -1009,7 +1019,7 @@ def run_pipeline() -> None:
                 "aboutNews": slide_sums.get("super", ""),
             },
             "nemotron_4_bolt_nano": {
-                "title": "Nemotron 4 • Rangkuman Slide 1–3",
+                "title": "Nvidia Nemotron Bolt & Nano",
                 "subtitle": "Kumpulan Ringkasan & Poin Penting dari Slide 1, 2 & 3",
                 "repo": "Sintesis Slide 1–3 (All-NVIDIA)",
                 "items": b4,

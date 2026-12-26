@@ -51,10 +51,10 @@
         state.masterSlide.status = label ? `Auto 2 Jam (${label})` : "Auto 2 Jam";
         state.masterSlide.usdVerdict = cons.usd.verdict || cons.usd.bias || "NETRAL";
         state.masterSlide.usdDirection = gfxcInferDirection(cons.usd.verdict, cons.usd.bias);
-        state.masterSlide.usdReason = cons.usd.explanation || cons.usd.bias || state.masterSlide.usdReason;
+        const _usdTwoWay = [cons.usd.goodFor ? "GOOD FOR USD: " + cons.usd.goodFor : "", cons.usd.badFor ? "BAD FOR USD: " + cons.usd.badFor : ""].filter(Boolean).join(" | "); state.masterSlide.usdReason = [cons.usd.explanation || cons.usd.bias || "", _usdTwoWay].filter(Boolean).join(" — ") || state.masterSlide.usdReason;
         state.masterSlide.goldVerdict = cons.gold.verdict || cons.gold.bias || "NETRAL";
         state.masterSlide.goldDirection = gfxcInferDirection(cons.gold.verdict, cons.gold.bias);
-        state.masterSlide.goldReason = cons.gold.explanation || cons.gold.bias || state.masterSlide.goldReason;
+        const _goldTwoWay = [cons.gold.goodFor ? "GOOD FOR XAU: " + cons.gold.goodFor : "", cons.gold.badFor ? "BAD FOR XAU: " + cons.gold.badFor : ""].filter(Boolean).join(" | "); state.masterSlide.goldReason = [cons.gold.explanation || cons.gold.bias || "", _goldTwoWay].filter(Boolean).join(" — ") || state.masterSlide.goldReason;
         return true;
       }
 
@@ -387,8 +387,8 @@
                 <strong style="font-size:12px;letter-spacing:0.5px;color:#facc15;">ARAH EMAS (XAU/USD) • REAL-TIME HARI INI</strong>
                 <span style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;${badgeColor(cons.gold.verdict)}">${escapeHtml(cons.gold.verdict)}</span>
               </div>
-              <div style="font-size:11px;font-weight:700;color:#e2e8f0;margin-bottom:4px;">Bias: ${escapeHtml(cons.gold.bias)} • Slot ${escapeHtml(cons.slot_label || payload.slot_label || "")}${cons.updated_at_wib ? " • Update " + escapeHtml(cons.updated_at_wib) : ""}</div>
-              <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escapeHtml(cons.gold.explanation)}</p>
+              <div style="font-size:11px;font-weight:700;color:#e2e8f0;margin-bottom:4px;">Bias: ${escapeHtml(cons.gold.bias)} • Slot ${escapeHtml(cons.slot_label || payload.slot_label || "")}${(cons.updated_at_wib || payload.updated_at_wib) ? " · Update " + escapeHtml(cons.updated_at_wib || payload.updated_at_wib) : ""}</div>
+              <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escapeHtml(cons.gold.explanation)}</p>${(cons.gold.goodFor || cons.gold.badFor) ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:11.5px;line-height:1.45;">${cons.gold.goodFor ? `<div style="color:#86efac;"><strong style="color:#4ade80;">GOOD FOR XAU:</strong> ${escapeHtml(cons.gold.goodFor)}</div>` : ""}${cons.gold.badFor ? `<div style="color:#fca5a5;"><strong style="color:#f87171;">BAD FOR XAU:</strong> ${escapeHtml(cons.gold.badFor)}</div>` : ""}</div>` : ""}
             </div>
             <div style="padding:13px 14px;border-radius:14px;background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.35);">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
@@ -396,7 +396,7 @@
                 <span style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;${badgeColor(cons.usd.verdict)}">${escapeHtml(cons.usd.verdict)}</span>
               </div>
               <div style="font-size:11px;font-weight:700;color:#e2e8f0;margin-bottom:4px;">Bias: ${escapeHtml(cons.usd.bias)} • Slot ${escapeHtml(cons.slot_label || payload.slot_label || "")} • Update ${escapeHtml(cons.updated_at_wib || payload.updated_at_wib || "")}</div>
-              <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escapeHtml(cons.usd.explanation)}</p>
+              <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escapeHtml(cons.usd.explanation)}</p>${(cons.usd.goodFor || cons.usd.badFor) ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:11.5px;line-height:1.45;">${cons.usd.goodFor ? `<div style="color:#86efac;"><strong style="color:#4ade80;">GOOD FOR USD:</strong> ${escapeHtml(cons.usd.goodFor)}</div>` : ""}${cons.usd.badFor ? `<div style="color:#fca5a5;"><strong style="color:#f87171;">BAD FOR USD:</strong> ${escapeHtml(cons.usd.badFor)}</div>` : ""}</div>` : ""}
             </div>
           `;
         }
@@ -584,9 +584,9 @@
           state.aiSlides[1].items = [...indoGlobal.slice(0, 2), ...indoMacro.slice(1, 3)].slice(0, 4);
           state.aiSlides[2].items = [...indoGlobal.slice(2, 4), ...indoMacro.slice(0, 2)].slice(0, 4);
           state.aiSlides[3].items = [
-            { title: "Intisari Slide 1 • Makro AS & The Fed", impact: "MAKRO & FED", source: "Rangkuman Slide 1–3", published_wib: "Dari Slide 1", summary: state.aiSlides[0].aboutNews, is_digest: true },
-            { title: "Intisari Slide 2 • Geopolitik & Emas", impact: "GEOPOLITIK & XAU", source: "Rangkuman Slide 1–3", published_wib: "Dari Slide 2", summary: state.aiSlides[1].aboutNews, is_digest: true },
-            { title: "Intisari Slide 3 • Yield, FX & Komoditas", impact: "YIELD & FX", source: "Rangkuman Slide 1–3", published_wib: "Dari Slide 3", summary: state.aiSlides[2].aboutNews, is_digest: true },
+            { title: "Intisari Slide 1 • Makro AS & The Fed", impact: "MAKRO & FED", source: "Nvidia Nemotron Bolt & Nano", published_wib: "Dari Slide 1", summary: state.aiSlides[0].aboutNews, is_digest: true },
+            { title: "Intisari Slide 2 • Geopolitik & Emas", impact: "GEOPOLITIK & XAU", source: "Nvidia Nemotron Bolt & Nano", published_wib: "Dari Slide 2", summary: state.aiSlides[1].aboutNews, is_digest: true },
+            { title: "Intisari Slide 3 • Yield, FX & Komoditas", impact: "YIELD & FX", source: "Nvidia Nemotron Bolt & Nano", published_wib: "Dari Slide 3", summary: state.aiSlides[2].aboutNews, is_digest: true },
           ];
 
           const fourReports = state.aiSlides
@@ -606,10 +606,10 @@
     {
       "usdDirection": "BULLISH atau BEARISH atau NEUTRAL",
       "usdVerdict": "GOOD FOR USD (Menguat) atau BAD FOR USD (Melemah) atau NETRAL / MIXED",
-      "usdReason": "Penjelasan 1-2 kalimat kenapa berita hari ini Good/Bad for USD",
+      "usdReason": "Penjelasan dua sisi: kapan/kenapa berita membuat GOOD FOR USD dan kapan/kenapa membuat BAD FOR USD",
       "goldDirection": "BULLISH atau BEARISH atau NEUTRAL",
       "goldVerdict": "GOOD FOR GOLD (Naik) atau BAD FOR GOLD (Turun) atau NETRAL / MIXED",
-      "goldReason": "Penjelasan 1-2 kalimat kenapa berita hari ini Good/Bad for Gold",
+      "goldReason": "Penjelasan dua sisi: kapan/kenapa berita membuat GOOD FOR XAU/USD dan kapan/kenapa membuat BAD FOR XAU/USD",
       "majorEvents": [
         {
           "event": "Judul berita utama dalam Bahasa Indonesia yang jelas",
