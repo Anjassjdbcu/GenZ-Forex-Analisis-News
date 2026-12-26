@@ -583,13 +583,17 @@
           state.aiSlides[0].items = indoMacro.slice(0, 4);
           state.aiSlides[1].items = [...indoGlobal.slice(0, 2), ...indoMacro.slice(1, 3)].slice(0, 4);
           state.aiSlides[2].items = [...indoGlobal.slice(2, 4), ...indoMacro.slice(0, 2)].slice(0, 4);
-          state.aiSlides[3].items = [...indoMacro.slice(2, 4), ...indoGlobal.slice(0, 2)].slice(0, 4);
+          state.aiSlides[3].items = [
+            { title: "Intisari Slide 1 • Makro AS & The Fed", impact: "MAKRO & FED", source: "Rangkuman Slide 1–3", published_wib: "Dari Slide 1", summary: state.aiSlides[0].aboutNews, is_digest: true },
+            { title: "Intisari Slide 2 • Geopolitik & Emas", impact: "GEOPOLITIK & XAU", source: "Rangkuman Slide 1–3", published_wib: "Dari Slide 2", summary: state.aiSlides[1].aboutNews, is_digest: true },
+            { title: "Intisari Slide 3 • Yield, FX & Komoditas", impact: "YIELD & FX", source: "Rangkuman Slide 1–3", published_wib: "Dari Slide 3", summary: state.aiSlides[2].aboutNews, is_digest: true },
+          ];
 
           const fourReports = state.aiSlides
             .map((s, idx) => `Ringkasan ${idx + 1} (${s.aiName}): ${s.aboutNews}`)
             .join("\n\n");
 
-          const masterPrompt = `Anda adalah NVIDIA Llama-3.3-Nemotron-Super-49B untuk GenZ Forex.
+          const masterPrompt = `Anda adalah keluarga NVIDIA Nemotron (nvidia/nemotron-3.5-lightning-30b-a3b) untuk GenZ Forex.
     Tugas Anda adalah MERINGKAS BERITA UTAMA dari 12 sumber berikut dan MENJELASKAN dampaknya terhadap Dolar AS (USD/DXY) dan Emas (XAU/USD) dalam Bahasa Indonesia yang jelas dan mendalam (JANGAN membuat jadwal kalender atau menulis kata Python/detik proses).
 
     Ringkasan 4 Cabang:
@@ -621,7 +625,7 @@
           const masterRes = await runNvidiaDomainTask(
             "synthesizer",
             pools,
-            "Anda adalah NVIDIA Llama-3.3-Nemotron-Super-49B untuk GenZ Forex. Balas HANYA objek JSON valid tanpa teks tambahan.",
+            "Anda adalah keluarga NVIDIA Nemotron (nvidia/nemotron-3.5-lightning-30b-a3b) untuk GenZ Forex. Balas HANYA objek JSON valid tanpa teks tambahan.",
             masterPrompt,
             2400
           );
@@ -661,7 +665,7 @@
           const nowTs = Date.now();
           const jam = new Date(nowTs).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
           const schedTag = getScheduleShortLabel(nowTs);
-          const modelTag = masterRes.rawModel || "llama-3.3-nemotron-super-49b-v1.5";
+          const modelTag = masterRes.rawModel || "nvidia/nemotron-3.5-lightning-30b-a3b";
 
           Object.assign(state.masterSlide, guaranteedMaster);
           state.masterSlide.activeSynthesizerModel = modelTag;

@@ -210,26 +210,46 @@
       return `<span class="gfxc-source-chip ${isLive ? "gfxc-source-chip-live" : ""}" style="${allowed ? "" : "opacity:0.45;"}">${allowed ? "" : "🔒 "}${escapeHtml(s)}</span>`;
     }).join("");
 
-      const renderNewsCards = (list) => {
+      const _gfxcNormTxt = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      const renderNewsCards = (list, slideOpts = {}) => {
+      const isDigest = Boolean(slideOpts && slideOpts.isDigest);
       const pkgLimit = getActiveNewsTier();
-      const filteredBySource = (list || []).filter((it) => isSourceAllowedForTier(it.source, pkgLimit));
-      if (pkgLimit.tier === "pro" && !filteredBySource.length && (list || []).length > 0) {
+      const filteredBySource = isDigest
+        ? (list || [])
+        : (list || []).filter((it) => isSourceAllowedForTier(it.source, pkgLimit));
+      if (!isDigest && pkgLimit.tier === "pro" && !filteredBySource.length && (list || []).length > 0) {
         return `<div style="padding:12px;border-radius:12px;background:rgba(15,23,42,0.75);border:1px dashed rgba(56,189,248,0.35);font-size:11px;color:#cbd5e1;text-align:center;">Sumber pada slide ini khusus <b>Paket Eksklusif</b> (12 sumber penuh).</div>`;
       }
       const sourcePool = filteredBySource.length ? filteredBySource : (list || []);
-      const cardsHtml = sourcePool.slice(0, pkgLimit.maxArticles)
-        .map(
-            (item) => `
+      const cardLimit = isDigest ? (pkgLimit.tier === "pemula" ? 1 : 4) : pkgLimit.maxArticles;
+      const cardsHtml = sourcePool.slice(0, cardLimit)
+        .map((item) => {
+          const cleanTitle = String(item.title || "").trim();
+          const cleanSum = String(item.summary || "")
+            .replace(/\s*Dampak terukur Rust:[^.]*\./gi, "")
+            .replace(/\s*Ringkasan AI belum tersedia untuk artikel ini\.?/gi, "")
+            .replace(/\s*\(Sumber judul:\s*["“]?[\s\S]*?["”]?\)\s*$/i, "")
+            .trim();
+          const rawEx = String(item.raw_excerpt || item.excerpt || "").trim();
+          const showEx = !isDigest && rawEx.length >= 45 && _gfxcNormTxt(rawEx) !== _gfxcNormTxt(cleanTitle);
+          const sumIsDup = !isDigest && cleanSum && _gfxcNormTxt(cleanSum) === _gfxcNormTxt(cleanTitle);
+          const showSum = Boolean(cleanSum) && !sumIsDup;
+          const descLabel = isDigest ? "" : '<b style="color:#fcd34d;font-size:10px;letter-spacing:0.2px;">PENJELASAN &amp; RINGKASAN:</b><br>';
+          const isHeadlineOnly = !isDigest && !showEx && item.excerpt_status === "headline_only";
+          return `
             <div class="gfxc-news-item-card">
               <div class="gfxc-news-meta">
-                <span class="gfxc-impact-badge">${escapeHtml(item.impact || "BERITA PASAR")}</span>
-                <span class="gfxc-curr-tag">${escapeHtml(String(item.source || "Sumber").replace(/^(?:FreshRSS|IndoScraping|GNews|WorldMonitor)\s*[-•|:]\s*/i, ""))}${item.published_wib ? " • " + escapeHtml(item.published_wib) : ""}</span>
+                <span class="gfxc-impact-badge">${escapeHtml(item.impact || (isDigest ? "POIN PENTING" : "BERITA PASAR"))}</span>
+                <span class="gfxc-curr-tag">${escapeHtml(String(item.source || (isDigest ? "Rangkuman Slide 1–3" : "Sumber")).replace(/^(?:FreshRSS|IndoScraping|GNews|WorldMonitor)\s*[-•|:]\s*/i, ""))}${item.published_wib ? " • " + escapeHtml(item.published_wib) : ""}</span>
               </div>
-              <div class="gfxc-news-item-title">${escapeHtml(item.title)}</div>
-              <div class="gfxc-news-item-desc">${escapeHtml(String(item.summary || "").replace(/\s*Dampak terukur Rust:[^.]*\./gi, "").replace(/\s*\(Sumber judul:\s*["“]?[\s\S]*?["”]?\)\s*$/i, "").trim())}</div>${/^https?:\/\//i.test(String(item.url || "")) ? '<a href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;font-size:10.5px;font-weight:700;color:#38bdf8;text-decoration:none;">Baca sumber ↗</a>' : ""}
+              <div class="gfxc-news-item-title">${escapeHtml(cleanTitle)}</div>
+              ${showEx ? `<div class="gfxc-news-excerpt"><b style="color:#7dd3fc;">Isi berita:</b> ${escapeHtml(rawEx.slice(0, 320))}${rawEx.length > 320 ? "…" : ""}</div>` : ""}
+              ${showSum ? `<div class="gfxc-news-item-desc">${descLabel}${formatRichText(cleanSum)}</div>` : ""}
+              ${isHeadlineOnly ? `<div style="margin-top:4px;font-size:9.5px;opacity:0.68;">Catatan: feed sumber hanya menyediakan judul; penjelasan fokus pada konteks makro tanpa angka tambahan.</div>` : ""}
+              ${!isDigest && /^https?:\/\//i.test(String(item.url || "")) ? '<a href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;font-size:10.5px;font-weight:700;color:#38bdf8;text-decoration:none;">Baca sumber ↗</a>' : ""}
             </div>
-          `
-          )
+          `;
+        })
         .join("");
       if (pkgLimit.tier === "pemula") {
         return cardsHtml + `<div style="margin-top:10px;padding:12px;border-radius:12px;background:rgba(15,23,42,0.9);border:1px dashed rgba(56,189,248,0.45);text-align:center;">
@@ -243,24 +263,34 @@
 
       const fourAiSlidesHtml = state.aiSlides
         .map((slide, idx) => {
+          const isSlide4 = slide.id === "filter" || idx === 3;
           const fallbackList = idx === 0 ? state.rawMacroNews.slice(0, 6) : idx === 1 ? state.rawGlobalNews.slice(0, 5) : [];
           const cardsList = slide.items && slide.items.length ? slide.items : fallbackList;
+          const subLine = isSlide4
+            ? "Kumpulan Ringkasan Slide 1–3 • Poin Penting • Geser →"
+            : `${schedLabel} (${jamStr}) • Isi Berita & Ringkasan • Geser →`;
+          const aboutLbl = isSlide4
+            ? "Ringkasan Gabungan Slide 1–3:"
+            : `Ringkasan ${slide.aiName} — Poin Gabungan Slide ${idx + 1}:`;
+          const stripHtml = isSlide4
+            ? `<div class="gfxc-digest-strip">Disintesis dari ringkasan &amp; poin penting Slide 1, Slide 2, dan Slide 3 (All-NVIDIA Nemotron)</div>`
+            : `<div class="gfxc-source-strip">${sourcesHtml}</div>`;
 
           return `
             <section class="gfxc-news-slide">
               <div class="gfxc-slide-head">
                 <div>
-                  <div class="gfxc-slide-title">${escapeHtml(slide.aiName)}</div>
-                  <div class="gfxc-slide-sub">${escapeHtml(schedLabel)} (${escapeHtml(jamStr)}) • 12 Sumber • Geser →</div>
+                  <div class="gfxc-slide-title">${escapeHtml(isSlide4 ? "Rangkuman Slide 1–3 (All-NVIDIA)" : slide.aiName)}</div>
+                  <div class="gfxc-slide-sub">${escapeHtml(subLine)}</div>
                 </div>
                 <span class="gfxc-ai-filter-pill">${escapeHtml(slide.roleBadge)}</span>
               </div>
 
-              <div class="gfxc-source-strip">${sourcesHtml}</div>
+              ${stripHtml}
 
               <div class="gfxc-ai-about-box">
                 <div class="gfxc-ai-about-label">
-                  <span>Ringkasan ${escapeHtml(slide.aiName)} — Berita Tentang Apa:</span>
+                  <span>${escapeHtml(aboutLbl)}</span>
                   ${slide.engineUsed ? `<span style="opacity:0.88;">${escapeHtml(slide.engineUsed)}</span>` : ""}
                 </div>
                 <div class="gfxc-ai-about-text">${formatRichText(slide.aboutNews)}</div>
@@ -268,7 +298,7 @@
               </div>
 
               <div class="gfxc-news-list">
-                ${renderNewsCards(cardsList)}
+                ${renderNewsCards(cardsList, { isDigest: isSlide4 })}
               </div>
             </section>
           `;
@@ -298,7 +328,7 @@
         <section class="gfxc-news-slide">
           <div class="gfxc-slide-head">
             <div>
-              <div class="gfxc-slide-title">Ringkasan Berita &amp; All-NVIDIA</div>
+              <div class="gfxc-slide-title">Ringkasan Akhir &amp; Dampak Market (Slide 5)</div>
               <div class="gfxc-slide-sub">${escapeHtml(state.masterSlide.status)}</div>
             </div>
             <span class="gfxc-ai-filter-pill">${escapeHtml(masterBadgeLabel)}</span>
@@ -319,25 +349,25 @@
 
           <div class="gfxc-major-events-box">
             <div style="font-size:10px;font-weight:800;letter-spacing:0.3px;color:#fcd34d;">
-              RINGKASAN BERITA UTAMA 12 SUMBER &amp; PENJELASAN DAMPAKNYA
+              POIN PENTING DARI SLIDE 4 &amp; DAMPAKNYA KE MARKET
             </div>
             ${majorEventsHtml}
           </div>
 
           <div id="gfxc-nvidia-final-summary" class="gfxc-nvidia-master-slot">
             <div class="gfxc-nvidia-header">
-              <span class="gfxc-nvidia-badge">ALL-NVIDIA NEMOTRON • RANGKUMAN BERITA 12 SUMBER</span>
-              <span style="font-size:9.5px;opacity:0.86;">Ultra 550B + Lightning + Super 120B + Super 49B</span>
+              <span class="gfxc-nvidia-badge">ALL-NVIDIA NEMOTRON • SINTESIS DARI SLIDE 4</span>
+              <span style="font-size:9.5px;opacity:0.86;">${escapeHtml(state.masterSlide.activeSynthesizerModel || "nvidia/nemotron-3.5-lightning-30b-a3b")} • Slide 1–3 → 4 → 5</span>
             </div>
 
-            <div class="gfxc-sub-section-title">Hubungan Lintas Berita (Llama-3.3-Nemotron-Super-49B)</div>
+            <div class="gfxc-sub-section-title">Hubungan Lintas Market (USD, XAU/USD, Yield, FX &amp; Komoditas)</div>
             <div class="gfxc-nvidia-final-text">${formatRichText(state.masterSlide.correlationMap)}</div>
 
-            <div class="gfxc-sub-section-title">Ringkasan Berita &amp; Penjelasan Lengkap</div>
+            <div class="gfxc-sub-section-title">Ringkasan Akhir dari Slide 4 (USD, XAU &amp; Market Lain)</div>
             <div class="gfxc-nvidia-final-text">${formatRichText(state.masterSlide.unifiedSummary)}</div>
 
             <div class="gfxc-why-49b-box">
-              <div class="gfxc-why-49b-title">Kenapa Menggunakan Model Llama-3.3-Nemotron-Super-49B?</div>
+              <div class="gfxc-why-49b-title">Alur Ringkasan Keluarga NVIDIA Nemotron (Slide 1–3 → Slide 4 → Slide 5)</div>
               <div class="gfxc-why-49b-text">${escapeHtml(state.masterSlide.whyNemotron49B)}</div>
             </div>
           </div>

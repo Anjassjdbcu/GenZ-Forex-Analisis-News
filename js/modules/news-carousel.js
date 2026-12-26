@@ -200,16 +200,16 @@ const {
       {
         id: "filter",
         aiName: "NVIDIA Nemotron Bolt & Nano",
-        roleBadge: "NVIDIA #4 • Intisari Lintas 12 Sumber",
+        roleBadge: "NVIDIA #4 • Rangkuman Slide 1–3",
         engineUsed: "",
         keyStatus: "",
-        aboutNews: "Merangkum intisari berita paling penting yang terkonfirmasi di lintas media finansial hari ini...",
+        aboutNews: "Kumpulan ringkasan dan poin-poin penting yang dirangkum dari Slide 1, 2, dan 3...",
         items: [],
       },
     ],
     masterSlide: {
       status: `${getScheduleShortLabel()} • 12-Source All-NVIDIA NIM`,
-      activeSynthesizerModel: "Llama-3.3-Nemotron-Super-49B",
+      activeSynthesizerModel: "nvidia/nemotron-3.5-lightning-30b-a3b",
       usdVerdict: "MENYUSUN RINGKASAN...",
       usdDirection: "NEUTRAL",
       usdReason: "Menyusun penjelasan dampak berita makro terhadap Dolar AS (DXY)...",
@@ -227,9 +227,9 @@ const {
       correlationMap:
         "Menyusun peta hubungan antar-berita makro, kebijakan suku bunga The Fed, harga energi, dan pergerakan DXY serta XAU/USD...",
       unifiedSummary:
-        "Menyusun ringkasan menyeluruh dari 12 sumber berita finansial dan geopolitik oleh Llama-3.3-Nemotron-Super-49B...",
+        "Menyusun ringkasan akhir dari hasil rangkuman Slide 4 untuk dampak USD, XAU/USD, dan pasar lainnya oleh keluarga NVIDIA Nemotron...",
       whyNemotron49B:
-        "Llama-3.3-Nemotron-Super-49B dipilih sebagai perajut akhir setelah penyaringan 12 sumber berita oleh Nemotron 3.5 Bolt/Lightning, bedah makro Nemotron 3 Ultra 550B, dan analisis ekonomi global Nemotron 3.5 Super karena memiliki penalaran multi-dokumen yang presisi untuk memverifikasi konsensus antar-sumber tanpa halusinasi.",
+        "Alur 100% keluarga NVIDIA Nemotron berjalan berantai: Slide 1–3 menampilkan isi berita beserta ringkasan poin per kategori, Slide 4 mengumpulkan ringkasan dan poin penting dari Slide 1–3, lalu Slide 5 merangkum ulang hasil Slide 4 menjadi analisis dampak terhadap USD/DXY, XAU/USD, yield obligasi, FX mayor, minyak, dan indeks saham.",
     },
   };
 

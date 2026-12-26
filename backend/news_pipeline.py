@@ -98,11 +98,17 @@ def parse_rss_xml(xml_text: str, default_source: str, limit: int = 10) -> list[d
             title_el = node.find("title")
             link_el = node.find("link")
             desc_el = node.find("description")
+            content_el = node.find("{http://purl.org/rss/1.0/modules/content/}encoded")
+            media_desc_el = node.find("{http://search.yahoo.com/mrss/}description")
             pub_el = node.find("pubDate")
             src_el = node.find("source")
             title = html.unescape(clean_text(title_el.text if title_el is not None else ""))
             link = clean_text(link_el.text if link_el is not None else "")
-            desc = html.unescape(clean_text(desc_el.text if desc_el is not None else ""))
+            _d_list = [
+                html.unescape(clean_text(_el.text if _el is not None else ""))
+                for _el in (content_el, desc_el, media_desc_el)
+            ]
+            desc = max(_d_list, key=len) if _d_list else ""
             pub_raw = clean_text(pub_el.text if pub_el is not None else "")
             source = clean_text(src_el.text if src_el is not None and src_el.text else default_source)
         else:
@@ -387,13 +393,191 @@ def _load_nvidia_keys_from_supabase() -> list[str]:
     return found
 
 
-def enrich_with_nvidia_nim(result: dict) -> dict:
-    """Bila GitHub Secret NVIDIA_API_KEYS diset, hasilkan ringkasan Bahasa Indonesia per berita & konsensus Slide 5."""
+_CRIME_JUNK_RE = re.compile(
+    r"(?:\buang\s+palsu\b|\bdolar\s+palsu\b|\brupiah\s+palsu\b|\bbareskrim\b|\bpolri\b|\bpolda\b|\bpolres\b"
+    r"|\bkriminal\b|\btangkap\s+jaringan\b|\bpengedar\b|\bnarkoba\b|\bpembunuhan\b|\bpencurian\b"
+    r"|\bpenipuan\b|\btersangka\b|\bterdakwa\b|\bkejaksaan\b|\bkorupsi\b|\bkecelakaan\b|\bkebakaran\b"
+    r"|\bgempa\s+bumi\b|\bbanjir\b|\bselebriti\b|\bartis\b|\bsepak\s+bola\b|\btimnas\b|\bpersib\b|\bpersija\b"
+    r"|\bpilkada\b|\bpemilu\b|\blowongan\s+kerja\b|\bresep\s+|\bhoroskop\b|\bzodiak\b"
+    r"|^\s*(?:foto|video|infografis)\s*:)",
+    re.I,
+)
+
+_GOOGLE_BOILERPLATE_RE = re.compile(
+    r"(?:comprehensive up-to-date news coverage|aggregated from sources all over the world"
+    r"|enable javascript|please turn on javascript|access denied|just a moment|cloudflare"
+    r"|we use cookies|accept cookies|subscribe to continue|sign in to read|log in to continue"
+    r"|page not found|403 forbidden|404 not found)",
+    re.I,
+)
+
+
+def _norm_alnum(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", str(text or "").lower()).strip()
+
+
+def _is_crime_or_junk(item: dict) -> bool:
+    return bool(_CRIME_JUNK_RE.search(str(item.get("title") or "")))
+
+
+def _is_redundant_excerpt(title: str, excerpt: str, source: str = "") -> bool:
+    ex = str(excerpt or "").strip()
+    if len(ex) < 50 or _GOOGLE_BOILERPLATE_RE.search(ex):
+        return True
+    nt = _norm_alnum(title)
+    ne = _norm_alnum(ex)
+    if not ne:
+        return True
+    ns = _norm_alnum(re.sub(r"^(?:FreshRSS|IndoScraping|GNews|WorldMonitor)\s*[-•|:]\s*", "", source, flags=re.I))
+    if ns and ne.endswith(ns):
+        ne = ne[: -len(ns)].strip()
+    if ne == nt or ne in nt:
+        return True
+    t_toks = set(nt.split())
+    e_toks = set(ne.split())
+    if e_toks and len(e_toks - t_toks) <= 3:
+        return True
+    if len(ne) <= int(len(nt) * 1.18) and t_toks and len(t_toks & e_toks) / max(1, len(t_toks)) >= 0.72:
+        return True
+    return False
+
+
+def _extract_html_excerpt(raw_html: str) -> str:
+    if not raw_html:
+        return ""
+    cands: list[str] = []
+    meta_pats = (
+        r'<meta[^>]+property=["\']og:description["\'][^>]+content=["\']([^"\']+)["\']',
+        r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:description["\']',
+        r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']+)["\']',
+        r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+name=["\']description["\']',
+        r'<meta[^>]+name=["\']twitter:description["\'][^>]+content=["\']([^"\']+)["\']',
+    )
+    for pat in meta_pats:
+        m = re.search(pat, raw_html, flags=re.I)
+        if m:
+            txt = html.unescape(clean_text(m.group(1)))
+            if len(txt) >= 65 and not _GOOGLE_BOILERPLATE_RE.search(txt):
+                cands.append(txt)
+                break
+    cleaned_html = re.sub(r"<(script|style|noscript|header|footer|nav|aside)[^>]*>[\s\S]*?</\1>", " ", raw_html, flags=re.I)
+    paras: list[str] = []
+    for pm in re.finditer(r"<p[^>]*>([\s\S]*?)</p>", cleaned_html, flags=re.I):
+        pt = html.unescape(clean_text(pm.group(1)))
+        if len(pt) < 75 or _GOOGLE_BOILERPLATE_RE.search(pt):
+            continue
+        if re.search(r"(?:copyright|all rights reserved|hak cipta|redaksi|baca juga|simak juga|ikuti kami)", pt, re.I):
+            continue
+        if pt not in paras:
+            paras.append(pt)
+        if sum(len(x) for x in paras) >= 520 or len(paras) >= 3:
+            break
+    if paras:
+        joined = " ".join(paras)
+        if len(joined) >= len(cands[0] if cands else ""):
+            cands.insert(0, joined)
+    return (cands[0] if cands else "")[:650].strip()
+
+
+def _fetch_article_excerpt(url: str, timeout: int = 5) -> str:
+    if not url or not url.startswith(("http://", "https://")):
+        return ""
+    if "news.google.com/rss/articles/" in url:
+        return ""
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36",
+                "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5",
+                "Accept-Language": "id,en;q=0.9",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=timeout, context=_ssl_ctx()) as resp:
+            ctype = str(resp.headers.get("Content-Type") or "").lower()
+            if ctype and "html" not in ctype and "xml" not in ctype and "text" not in ctype:
+                return ""
+            raw = resp.read(140_000).decode("utf-8", errors="ignore")
+            return _extract_html_excerpt(raw)
+    except Exception:
+        return ""
+
+
+def _enrich_raw_excerpts(raw_articles: list[dict], target_items: list[dict]) -> None:
+    by_url: dict[str, dict] = {}
+    by_title: dict[str, dict] = {}
+    for ra in raw_articles:
+        u = str(ra.get("url") or "").strip()
+        if u:
+            by_url[u] = ra
+        nt = _norm_alnum(ra.get("title") or "")
+        if nt:
+            by_title[nt] = ra
+
+    need_fetch: list[dict] = []
+    for it in target_items:
+        u = str(it.get("url") or "").strip()
+        nt = _norm_alnum(it.get("title") or "")
+        src = str(it.get("source") or "")
+        ra = by_url.get(u) or by_title.get(nt)
+        raw_desc = str((ra or {}).get("summary") or "").strip()
+        if raw_desc and not _is_redundant_excerpt(it.get("title") or "", raw_desc, src):
+            it["raw_excerpt"] = raw_desc[:650].strip()
+            it["excerpt_status"] = "rss"
+        else:
+            it["raw_excerpt"] = ""
+            it["excerpt_status"] = "headline_only"
+            if u.startswith(("http://", "https://")) and "news.google.com/rss/articles/" not in u:
+                need_fetch.append(it)
+
+    if need_fetch:
+        from concurrent.futures import ThreadPoolExecutor
+        capped = need_fetch[:16]
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            futs = {ex.submit(_fetch_article_excerpt, it["url"], 5): it for it in capped}
+            for fut, it in futs.items():
+                try:
+                    fetched = fut.result(timeout=7)
+                except Exception:
+                    fetched = ""
+                if fetched and not _is_redundant_excerpt(it.get("title") or "", fetched, str(it.get("source") or "")):
+                    it["raw_excerpt"] = fetched[:650].strip()
+                    it["excerpt_status"] = "article"
+
+    n_rss = sum(1 for it in target_items if it.get("excerpt_status") == "rss")
+    n_art = sum(1 for it in target_items if it.get("excerpt_status") == "article")
+    print(f"INFO: isi berita didapat rss={n_rss} artikel={n_art} total={len(target_items)}")
+
+
+def _rebalance_slides_clean(result: dict) -> list[dict]:
+    local_raw = [it for it in (result.get("bolt_nano") or []) if not _is_crime_or_junk(it)]
+    b1 = [it for it in (result.get("ultra_550b") or []) if not _is_crime_or_junk(it)]
+    b2 = [it for it in (result.get("lightning") or []) if not _is_crime_or_junk(it)]
+    b3 = [it for it in (result.get("super") or []) if not _is_crime_or_junk(it)]
+
+    used_ids: set[str] = {it["id"] for it in (b1 + b2 + b3) if it.get("id")}
+    pool = [it for it in local_raw if it.get("id") not in used_ids]
+    for it in (result.get("combined") or []):
+        if not _is_crime_or_junk(it) and it.get("id") not in used_ids:
+            pool.append(it)
+            used_ids.add(it["id"])
+
+    for bucket, min_len in ((b1, 5), (b2, 4), (b3, 5)):
+        while len(bucket) < min_len and pool:
+            bucket.append(pool.pop(0))
+
+    result["ultra_550b"] = b1[:6]
+    result["lightning"] = b2[:6]
+    result["super"] = b3[:6]
+    result["local_clean"] = local_raw[:6]
+    return result["ultra_550b"] + result["lightning"] + result["super"]
+
+
+def _build_nemotron_targets() -> list[tuple[str, str, dict]]:
     raw_keys = os.environ.get("NVIDIA_API_KEYS") or os.environ.get("NVIDIA_API_KEY") or ""
     keys = [k.strip() for k in re.split(r"[\s,;]+", raw_keys) if k.strip()]
     if not keys:
         keys = _load_nvidia_keys_from_supabase()
-    combined = result.get("combined", [])
     sb_url = (os.environ.get("SUPABASE_URL") or "").strip().rstrip("/")
     sb_key = (os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or "").strip()
     targets = [
@@ -420,57 +604,115 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
             },
         )]
         print("INFO: memanggil Supabase Edge Function ai-proxy (server-to-server).")
+    return targets
+
+
+def _call_nemotron_json(
+    targets: list[tuple[str, str, dict]],
+    model_candidates: list[str],
+    system_msg: str,
+    user_msg: str,
+    max_tokens: int,
+    label: str,
+) -> tuple[dict | None, str]:
+    skip_targets: set[int] = set()
+    seen_4xx: set[int] = set()
+    for ki, (_tl, endpoint_url, req_headers) in enumerate(targets, 1):
+        if ki in skip_targets:
+            continue
+        for cand_model in model_candidates:
+            if ki in skip_targets:
+                break
+            req_body = json.dumps({
+                "model": cand_model,
+                "temperature": 0.2,
+                "max_tokens": max_tokens,
+                "stream": False,
+                "chat_template_kwargs": {"enable_thinking": False},
+                "messages": [
+                    {"role": "system", "content": system_msg},
+                    {"role": "user", "content": user_msg},
+                ],
+            }, ensure_ascii=False).encode("utf-8")
+            req = urllib.request.Request(endpoint_url, data=req_body, headers=req_headers, method="POST")
+            try:
+                with urllib.request.urlopen(req, timeout=45, context=_ssl_ctx()) as resp:
+                    data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+                choice = (data.get("choices") or [{}])[0]
+                finish_reason = choice.get("finish_reason", "")
+                content = ((choice.get("message") or {}).get("content") or "").strip()
+                content = re.sub(r"<think>[\s\S]*?</think>", "", content, flags=re.I).strip()
+                content = re.sub(r"^```(?:json)?\s*|\s*```$", "", content, flags=re.I).strip()
+                m = re.search(r"\{.*\}", content, re.S)
+                if not m:
+                    print(f"WARN: [{label}] key#{ki} model={cand_model} tanpa JSON (finish={finish_reason}, len={len(content)})")
+                    continue
+                parsed = json.loads(m.group(0))
+                if isinstance(parsed, dict):
+                    print(f"OK: [{label}] key#{ki} model={cand_model} finish={finish_reason}")
+                    return parsed, cand_model
+            except Exception as exc:
+                http_code = getattr(exc, "code", None)
+                detail = ""
+                if http_code and hasattr(exc, "read"):
+                    try:
+                        raw_err = exc.read().decode("utf-8", errors="ignore")[:160].replace("\n", " ")
+                        detail = " | " + re.sub(r"nvapi-[A-Za-z0-9_-]+", "[REDACTED]", raw_err)
+                    except Exception:
+                        detail = ""
+                if http_code:
+                    seen_4xx.add(http_code)
+                if http_code in (401, 403) or (http_code == 503 and "belum diatur" in detail):
+                    skip_targets.add(ki)
+                tag = f"{type(exc).__name__} HTTP {http_code}{detail}" if http_code else type(exc).__name__
+                print(f"WARN: [{label}] key#{ki} model={cand_model} dilewati ({tag})")
+    if 404 in seen_4xx or 410 in seen_4xx:
+        print(f"INFO: [{label}] status {sorted(seen_4xx)} pada kandidat Nemotron.")
+    return None, ""
+
+
+def _is_copy_of_title(title: str, text: str) -> bool:
+    t = _norm_alnum(title)
+    s = _norm_alnum(text)
+    if not s or len(s) < 25 or s == t:
+        return True
+    t_toks = set(t.split())
+    s_toks = set(s.split())
+    return bool(s_toks and len(s_toks - t_toks) <= 2)
+
+
+def _format_slide_bullets(val) -> str:
+    if isinstance(val, list):
+        lines = [f"• {str(x).lstrip('•-* ').strip()}" for x in val if str(x).strip()]
+        return "\n".join(lines[:5])
+    return str(val or "").strip()
+
+
+def enrich_with_nvidia_nim(result: dict) -> dict:
+    b1 = result.get("ultra_550b") or []
+    b2 = result.get("lightning") or []
+    b3 = result.get("super") or []
+    if not (b1 or b2 or b3):
+        print("WARN: Slide 1-3 kosong — ringkasan AI Nemotron dilewati.")
+        result["ai_nim_used"] = False
+        return result
+
+    targets = _build_nemotron_targets()
     if not targets:
         print("WARN: NVIDIA_API_KEYS & fallback ai-proxy tidak tersedia — ringkasan AI dilewati.")
         result["ai_nim_used"] = False
         return result
-    if not combined:
-        print("WARN: daftar berita kosong — ringkasan AI NVIDIA NIM dilewati.")
-        result["ai_nim_used"] = False
-        return result
 
-    model = (os.environ.get("NVIDIA_NEWS_MODEL") or "nvidia/nemotron-3.5-lightning-30b-a3b").strip()
-    if model == "nvidia/nemotron-3.5-super-v1-120b-a12b":
-        model = "nvidia/nemotron-3.5-super-vl-120b-a12b"
-    if not model.startswith("nvidia/"):
-        print(f"WARN: model {model} bukan nvidia/* — kembali ke nvidia/nemotron-3.5-lightning-30b-a3b")
-        model = "nvidia/nemotron-3.5-lightning-30b-a3b"
-    digest_lines = []
-    for i, it in enumerate(combined, 1):
-        src = re.sub(r"^(?:FreshRSS|IndoScraping|GNews|WorldMonitor)\s*[-•|:]\s*", "", str(it.get("source") or ""), flags=re.I).strip()
-        snip = str(it.get("snippet") or it.get("description") or "")[:160].replace("\n", " ").strip()
-        extra = f" | Cuplikan={snip}" if snip else ""
-        digest_lines.append(f"{i}. [{it.get('role')}] {it.get('title')} | Sumber={src}{extra}")
+    primary_model = (os.environ.get("NVIDIA_NEWS_MODEL") or "nvidia/nemotron-3.5-lightning-30b-a3b").strip()
+    if primary_model == "nvidia/nemotron-3.5-super-v1-120b-a12b":
+        primary_model = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    if not primary_model.startswith("nvidia/"):
+        print(f"WARN: model {primary_model} bukan nvidia/* — kembali ke nvidia/nemotron-3.5-lightning-30b-a3b")
+        primary_model = "nvidia/nemotron-3.5-lightning-30b-a3b"
 
-    prompt = (
-        "Anda adalah analis makro GenZ Forex. Jawab HANYA dalam Bahasa Indonesia dan HANYA JSON valid tanpa markdown.\n"
-        "JANGAN menambah berita fiktif di luar daftar. Perhatikan negasi secara teliti "
-        "(contoh: 'hawkish members lose voting rights' berarti FOMC menjadi lebih dovish, BUKAN hawkish).\n"
-        "Format JSON wajib:\n"
-        '{"summaries":[{"idx":1,"summary":"1-2 kalimat ringkas inti berita (tanpa label GOOD/BAD USD/GOLD)."}],'
-        '"slide_summaries":{"ultra_550b":"1-2 kalimat tema utama","lightning":"1-2 kalimat tema utama","super":"1-2 kalimat tema utama","bolt_nano":"1-2 kalimat tema utama"},'
-        '"usd_reason":"2 kalimat sebab-akibat arah USD/DXY khusus slide kesimpulan akhir.",'
-        '"gold_reason":"2 kalimat sebab-akibat arah XAU/USD khusus slide kesimpulan akhir.",'
-        '"correlation_map":"2 kalimat hubungan lintas berita makro, yield, USD, dan emas.",'
-        '"unified_summary":"3-4 kalimat ringkasan eksekutif untuk slide terakhir."}\n\n'
-        "Daftar berita:\n" + "\n".join(digest_lines)
-    )
-    body = json.dumps({
-        "model": model,
-        "temperature": 0.2,
-        "max_tokens": 2000,
-        "stream": False,
-        "chat_template_kwargs": {"enable_thinking": False},
-        "messages": [
-            {"role": "system", "content": "Balas hanya JSON valid dalam Bahasa Indonesia tanpa blok kode markdown."},
-            {"role": "user", "content": prompt},
-        ],
-    }).encode("utf-8")
-
-    base_payload = json.loads(body.decode("utf-8") if isinstance(body, (bytes, bytearray)) else body)
-    model_candidates = []
+    model_candidates: list[str] = []
     for _m in (
-        model,
+        primary_model,
         "nvidia/nemotron-3.5-lightning-30b-a3b",
         "nvidia/nemotron-3.5-super-vl-120b-a12b",
         "nvidia/nemotron-3.5-bolt-e4b",
@@ -479,99 +721,197 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
     ):
         if _m and _m not in model_candidates:
             model_candidates.append(_m)
-    attempts = [
-        (ki, target_label, endpoint_url, req_headers, cand_model)
-        for ki, (target_label, endpoint_url, req_headers) in enumerate(targets, 1)
-        for cand_model in model_candidates
-    ]
-    skip_targets = set()
-    seen_4xx = set()
-    for ki, target_label, endpoint_url, req_headers, cand_model in attempts:
-        if ki in skip_targets:
-            continue
-        api_key = target_label
-        model = cand_model
-        req_body = json.dumps(dict(base_payload, model=cand_model), ensure_ascii=False).encode("utf-8")
-        req = urllib.request.Request(
-            endpoint_url,
-            data=req_body,
-            headers=req_headers,
-            method="POST",
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=75, context=_ssl_ctx()) as resp:
-                data = json.loads(resp.read().decode("utf-8", errors="ignore"))
-            choice = (data.get("choices") or [{}])[0]
-            finish_reason = choice.get("finish_reason", "")
-            content = ((choice.get("message") or {}).get("content") or "").strip()
-            content = re.sub(r"<think>[\s\S]*?</think>", "", content, flags=re.I).strip()
-            content = re.sub(r"^```(?:json)?\s*|\s*```$", "", content, flags=re.I).strip()
-            m = re.search(r"\{.*\}", content, re.S)
-            if not m:
-                print(f"WARN: NVIDIA NIM key#{ki} model={model} tanpa JSON (finish={finish_reason}, len={len(content)})")
-                continue
-            parsed = json.loads(m.group(0))
-            by_idx = {}
-            for x in parsed.get("summaries", []):
-                if not isinstance(x, dict) or "idx" not in x or not x.get("summary"):
-                    continue
-                digits = re.sub(r"\D", "", str(x["idx"]))
-                if digits:
-                    by_idx[digits] = str(x["summary"]).strip()
-            for i, it in enumerate(combined, 1):
-                si = str(i)
-                if si in by_idx:
-                    it["summary"] = by_idx[si]
-                    it["engine"] = f"rust+{model}"
-            id_to_sum = {it["id"]: it["summary"] for it in combined if it.get("id")}
-            for bkey in ("ultra_550b", "lightning", "super", "bolt_nano"):
-                for it in result.get(bkey, []):
-                    if it.get("id") in id_to_sum:
-                        it["summary"] = id_to_sum[it["id"]]
-                        it["engine"] = f"rust+{model}"
-            if isinstance(parsed.get("slide_summaries"), dict):
-                result["slide_summaries"] = {
-                    k: str(v).strip() for k, v in parsed["slide_summaries"].items() if v
-                }
-            if parsed.get("usd_reason"):
-                result["consensus"]["usd"]["explanation"] = str(parsed["usd_reason"]).strip()
-            if parsed.get("gold_reason"):
-                result["consensus"]["gold"]["explanation"] = str(parsed["gold_reason"]).strip()
-            if parsed.get("correlation_map"):
-                result["correlation_map"] = str(parsed["correlation_map"]).strip()
-            if parsed.get("unified_summary"):
-                result["unified_summary"] = str(parsed["unified_summary"]).strip()
-            result["ai_nim_used"] = True
-            result["ai_nim_model"] = model
-            print(f"OK: NVIDIA NIM aktif (key#{ki}, model={model}, summaries={len(by_idx)}/{len(combined)})")
-            return result
-        except Exception as exc:
-            http_code = getattr(exc, "code", None)
-            detail = ""
-            if http_code and hasattr(exc, "read"):
-                try:
-                    raw_err = exc.read().decode("utf-8", errors="ignore")[:160].replace("\n", " ")
-                    detail = " | " + re.sub(r"nvapi-[A-Za-z0-9_-]+", "[REDACTED]", raw_err)
-                except Exception:
-                    detail = ""
-            if http_code:
-                seen_4xx.add(http_code)
-            if http_code in (401, 403) or (http_code == 503 and "belum diatur" in detail):
-                skip_targets.add(ki)
-            tag = f"{type(exc).__name__} HTTP {http_code}{detail}" if http_code else type(exc).__name__
-            print(f"WARN: NVIDIA NIM key#{ki} model={model} dilewati ({tag})")
-            continue
-    if not result.get("ai_nim_used") and (404 in seen_4xx or 410 in seen_4xx):
-        try:
-            _mr = urllib.request.Request("https://integrate.api.nvidia.com/v1/models", headers={"User-Agent": "GenZForex-NewsPipeline/1.0"})
-            with urllib.request.urlopen(_mr, timeout=15, context=_ssl_ctx()) as _resp:
-                _md = json.loads(_resp.read().decode("utf-8", errors="ignore")).get("data") or []
-                _ids = sorted({str(_x.get("id", "")) for _x in _md if isinstance(_x, dict) and _x.get("id")})
-                print(f"INFO: /v1/models ({len(_ids)}): " + ", ".join(_ids))
-        except Exception as _me:
-            print(f"WARN: gagal cek /v1/models: {type(_me).__name__}")
 
-    result["ai_nim_used"] = False
+    sys_msg = (
+        "Anda adalah analis makro dan komoditas GenZ Forex dari keluarga NVIDIA Nemotron. "
+        "Jawab HANYA objek JSON valid tanpa blok markdown dan HANYA dalam Bahasa Indonesia yang jelas, natural, serta akurat."
+    )
+
+    slide_specs = [
+        ("ultra_550b", "Slide 1 • Makro AS & Bank Sentral", b1),
+        ("lightning", "Slide 2 • Geopolitik & Safe-Haven Emas (XAU/USD)", b2),
+        ("super", "Slide 3 • Yield Obligasi, FX Mayor & Komoditas", b3),
+    ]
+    slide_sums: dict[str, str] = {}
+    models_used: list[str] = []
+    total_ok = 0
+    total_items = sum(len(x[2]) for x in slide_specs)
+
+    for skey, slabel, items in slide_specs:
+        if not items:
+            continue
+        lines = []
+        for idx, it in enumerate(items, 1):
+            src = re.sub(r"^(?:FreshRSS|IndoScraping|GNews|WorldMonitor)\s*[-•|:]\s*", "", str(it.get("source") or ""), flags=re.I).strip()
+            excerpt = str(it.get("raw_excerpt") or "").replace("\n", " ").strip()[:500]
+            if excerpt:
+                lines.append(f"{idx}. Judul: {it.get('title')} | Sumber: {src}\n   Isi artikel: {excerpt}")
+            else:
+                lines.append(f"{idx}. Judul: {it.get('title')} | Sumber: {src}\n   Isi artikel: (tidak tersedia dari feed — JANGAN ulangi judul; jelaskan konteks makro/istilah pada judul & potensi pengaruh pasarnya tanpa mengarang angka baru!)")
+
+        user_msg = (
+            f"Tugas untuk {slabel}:\n"
+            "1. Untuk setiap berita, tulis field `summary` sebanyak 2-3 kalimat BAHASA INDONESIA yang merangkum FAKTA/ISI artikel (bukan menulis ulang judul!). Perhatikan negasi dengan teliti (contoh: 'hawkish members lose voting rights' = lebih dovish, BUKAN hawkish).\n"
+            "2. Untuk field `slide_points`, tulis 3-4 poin penting (array string, tiap poin 1 kalimat padat) yang merangkum seluruh isi berita di slide ini.\n"
+            "Format JSON wajib:\n"
+            '{"items":[{"idx":1,"summary":"2-3 kalimat Bahasa Indonesia berisi isi berita & maknanya"}],"slide_points":["poin 1","poin 2","poin 3"]}\n\n'
+            "Daftar berita:\n" + "\n".join(lines)
+        )
+        parsed, used_m = _call_nemotron_json(targets, model_candidates, sys_msg, user_msg, 1500, skey)
+        if parsed:
+            if used_m and used_m not in models_used:
+                models_used.append(used_m)
+            by_idx: dict[str, str] = {}
+            for row in parsed.get("items") or parsed.get("summaries") or []:
+                if isinstance(row, dict) and row.get("idx") is not None and row.get("summary"):
+                    d = re.sub(r"\D", "", str(row["idx"]))
+                    s_txt = str(row["summary"]).strip()
+                    if d and s_txt:
+                        by_idx[d] = s_txt
+            for idx, it in enumerate(items, 1):
+                s_txt = by_idx.get(str(idx), "")
+                if s_txt and not _is_copy_of_title(it.get("title") or "", s_txt):
+                    it["summary"] = s_txt
+                    it["engine"] = f"rust+{used_m}"
+                    total_ok += 1
+            pts = _format_slide_bullets(parsed.get("slide_points") or parsed.get("aboutNews") or "")
+            if pts:
+                slide_sums[skey] = pts
+        if skey not in slide_sums:
+            slide_sums[skey] = "\n".join(
+                f"• {str(it.get('title') or '').strip()} — {str(it.get('summary') or '')[:140].strip()}"
+                for it in items[:3]
+                if it.get("title")
+            )
+
+    s123_digest = (
+        f"=== RINGKASAN SLIDE 1 (Makro AS & The Fed) ===\n{slide_sums.get('ultra_550b', '-')}\n\n"
+        f"=== RINGKASAN SLIDE 2 (Geopolitik & Emas XAU/USD) ===\n{slide_sums.get('lightning', '-')}\n\n"
+        f"=== RINGKASAN SLIDE 3 (Yield Obligasi, FX & Komoditas) ===\n{slide_sums.get('super', '-')}"
+    )
+    s4_prompt = (
+        "Berikut adalah hasil ringkasan dari Slide 1, Slide 2, dan Slide 3.\n"
+        "Tugas Anda menyusun SLIDE 4 (Kumpulan Ringkasan Slide 1-3) dalam BAHASA INDONESIA:\n"
+        "- `overview`: 2-3 kalimat pengantar yang menyatukan inti kabar penting dari Slide 1-3.\n"
+        "- `cards`: tepat 3 objek merangkum masing-masing Slide 1, 2, dan 3 beserta poin-poin paling penting (`points` array isi 2-3 kalimat/poin padat).\n"
+        "- `key_takeaways`: 3 poin lintas slide yang paling menentukan arah pasar.\n"
+        "Format JSON wajib:\n"
+        '{"overview":"...","cards":['
+        '{"title":"Intisari Slide 1 • Makro AS & The Fed","tag":"MAKRO & FED","points":["poin 1","poin 2"]},'
+        '{"title":"Intisari Slide 2 • Geopolitik & Emas","tag":"GEOPOLITIK & XAU","points":["poin 1","poin 2"]},'
+        '{"title":"Intisari Slide 3 • Yield, FX & Komoditas","tag":"YIELD & FX","points":["poin 1","poin 2"]}'
+        '],"key_takeaways":["poin lintas 1","poin lintas 2","poin lintas 3"]}\n\n'
+        + s123_digest
+    )
+    s4_parsed, s4_model = _call_nemotron_json(targets, model_candidates, sys_msg, s4_prompt, 1300, "slide4_digest")
+    b4_cards: list[dict] = []
+    if s4_parsed:
+        if s4_model and s4_model not in models_used:
+            models_used.append(s4_model)
+        ov = str(s4_parsed.get("overview") or "").strip()
+        kt = _format_slide_bullets(s4_parsed.get("key_takeaways") or [])
+        slide_sums["bolt_nano"] = (ov + ("\n" + kt if kt else "")).strip()
+        for ci, card in enumerate((s4_parsed.get("cards") or [])[:3], 1):
+            if not isinstance(card, dict):
+                continue
+            ctitle = str(card.get("title") or f"Intisari Slide {ci}").strip()
+            ctag = str(card.get("tag") or "POIN PENTING").strip().upper()
+            cpts = _format_slide_bullets(card.get("points") or card.get("summary") or [])
+            if cpts:
+                b4_cards.append({
+                    "id": f"s4_digest_{ci}",
+                    "rank": ci,
+                    "model": s4_model or primary_model,
+                    "role": f"slide4_digest_{ci}",
+                    "repo": "Sintesis Slide 1-3",
+                    "pillar": ctag,
+                    "impact": ctag,
+                    "currency": "USD / XAU",
+                    "title": ctitle,
+                    "summary": cpts,
+                    "source": "Rangkuman Slide 1–3",
+                    "url": "",
+                    "published_at": result.get("updated_at_wib", ""),
+                    "published_wib": f"Dari Slide {ci}",
+                    "is_digest": True,
+                    "engine": f"rust+{s4_model}",
+                })
+
+    if not b4_cards:
+        for ci, (skey, stitle, stag) in enumerate([
+            ("ultra_550b", "Intisari Slide 1 • Makro AS & The Fed", "MAKRO & FED"),
+            ("lightning", "Intisari Slide 2 • Geopolitik & Emas", "GEOPOLITIK & XAU"),
+            ("super", "Intisari Slide 3 • Yield, FX & Komoditas", "YIELD & FX"),
+        ], 1):
+            b4_cards.append({
+                "id": f"s4_digest_{ci}",
+                "rank": ci,
+                "model": primary_model,
+                "role": f"slide4_digest_{ci}",
+                "repo": "Sintesis Slide 1-3",
+                "pillar": stag,
+                "impact": stag,
+                "currency": "USD / XAU",
+                "title": stitle,
+                "summary": slide_sums.get(skey) or "Belum ada poin ringkasan pada slide ini.",
+                "source": "Rangkuman Slide 1–3",
+                "url": "",
+                "published_wib": f"Dari Slide {ci}",
+                "is_digest": True,
+                "engine": "rust+fallback",
+            })
+    if not slide_sums.get("bolt_nano"):
+        slide_sums["bolt_nano"] = "Kumpulan poin penting hasil sintesis Slide 1 (Makro & Fed), Slide 2 (Geopolitik & Emas), dan Slide 3 (Yield, FX & Komoditas)."
+
+    s4_text_for_s5 = slide_sums["bolt_nano"] + "\n\n" + "\n\n".join(
+        f"[{c['title']}]\n{c['summary']}" for c in b4_cards
+    )
+    cons_gold = result.get("consensus", {}).get("gold", {})
+    cons_usd = result.get("consensus", {}).get("usd", {})
+    s5_prompt = (
+        "Anda menyusun SLIDE 5 (Kesimpulan Pasar Akhir) yang merangkum ulang HANYA dari HASIL SLIDE 4 berikut ini.\n"
+        f"Skor konsensus dasar mesin Rust saat ini -> USD/DXY: {cons_usd.get('verdict')} ({cons_usd.get('bias')}) | XAU/USD: {cons_gold.get('verdict')} ({cons_gold.get('bias')}).\n"
+        "Jaga konsistensi sebab-akibat: pelemahan Dolar AS umumnya menopang emas, sementara kenaikan yield AS & sikap hawkish The Fed menekan emas.\n"
+        "Format JSON wajib (SEMUA BAHASA INDONESIA, tanpa ulang judul mentah):\n"
+        '{"usd_reason":"2 kalimat sebab-akibat paling penting dari Slide 4 terhadap USD/DXY.",'
+        '"gold_reason":"2 kalimat sebab-akibat paling penting dari Slide 4 terhadap Emas (XAU/USD).",'
+        '"correlation_map":"3 kalimat hubungan lintas pasar dari Slide 4: USD/DXY, XAU/USD, yield obligasi US, pair FX mayor (EUR/USD, USD/JPY), minyak, dan indeks saham.",'
+        '"unified_summary":"• Poin 1 (Faktor USD)\\n• Poin 2 (Faktor XAU/USD)\\n• Poin 3 (Efek ke Yield, FX & Komoditas)\\n• Poin 4 (Kesimpulan Trader)",'
+        '"major_events":['
+        '{"event":"Tema utama #1 dari Slide 4","usdImpact":"GOOD FOR USD atau BAD FOR USD atau NETRAL","goldImpact":"GOOD FOR GOLD atau BAD FOR GOLD atau NETRAL","note":"2 kalimat penjelasan dampaknya ke USD, XAU/USD, dan pasar lain."}'
+        ']}\n\n'
+        "HASIL SLIDE 4:\n" + s4_text_for_s5
+    )
+    s5_parsed, s5_model = _call_nemotron_json(targets, model_candidates, sys_msg, s5_prompt, 1500, "slide5_from_s4")
+    if s5_parsed:
+        if s5_model and s5_model not in models_used:
+            models_used.append(s5_model)
+        if s5_parsed.get("usd_reason"):
+            result["consensus"]["usd"]["explanation"] = str(s5_parsed["usd_reason"]).strip()
+        if s5_parsed.get("gold_reason"):
+            result["consensus"]["gold"]["explanation"] = str(s5_parsed["gold_reason"]).strip()
+        if s5_parsed.get("correlation_map"):
+            result["correlation_map"] = str(s5_parsed["correlation_map"]).strip()
+        if s5_parsed.get("unified_summary"):
+            result["unified_summary"] = _format_slide_bullets(s5_parsed["unified_summary"])
+        me_list = []
+        for ev in (s5_parsed.get("major_events") or s5_parsed.get("majorEvents") or [])[:4]:
+            if isinstance(ev, dict) and ev.get("event") and ev.get("note"):
+                me_list.append({
+                    "event": str(ev["event"]).strip(),
+                    "usdImpact": str(ev.get("usdImpact") or "NETRAL").strip(),
+                    "goldImpact": str(ev.get("goldImpact") or "NETRAL").strip(),
+                    "note": str(ev["note"]).strip(),
+                })
+        if me_list:
+            result["major_events"] = me_list
+
+    result["bolt_nano"] = b4_cards
+    result["combined"] = b1 + b2 + b3
+    result["slide_summaries"] = slide_sums
+    result["ai_nim_used"] = bool(models_used)
+    result["ai_nim_model"] = models_used[0] if models_used else ""
+    print(f"OK: Nemotron chain selesai (used={result['ai_nim_used']}, model={result['ai_nim_model']}, summaries_s123={total_ok}/{total_items}, s4_cards={len(b4_cards)}, s5_events={len(result.get('major_events') or [])})")
     return result
 
 
@@ -591,6 +931,8 @@ def run_pipeline() -> None:
     if result is None:
         result = fallback_python_engine(raw_articles, slot_key, slot_label, now_wib_str)
 
+    _clean_s123 = _rebalance_slides_clean(result)
+    _enrich_raw_excerpts(raw_articles, _clean_s123)
     result = enrich_with_nvidia_nim(result)
 
     b1 = result.get("ultra_550b", [])
@@ -613,19 +955,22 @@ def run_pipeline() -> None:
         if it["id"] not in seen_ids:
             featured.append(it)
             seen_ids.add(it["id"])
-    major_events = [
-        {
-            "event": it["title"],
-            "usdImpact": it["usd_impact"],
-            "goldImpact": it["gold_impact"],
-            "note": it["summary"],
-        }
-        for it in featured
-    ]
+    if result.get("major_events"):
+        major_events = result["major_events"]
+    else:
+        major_events = [
+            {
+                "event": it.get("title", ""),
+                "usdImpact": it.get("usd_impact", "NETRAL"),
+                "goldImpact": it.get("gold_impact", "NETRAL"),
+                "note": it.get("summary", ""),
+            }
+            for it in (b4 if b4 else featured)
+        ]
 
     slide_sums = result.get("slide_summaries") or {}
     nemotron_payload = {
-        "version": "v29-rust-python-nvidia-4repos",
+        "version": "v30-nemotron-chain-s13-s4-s5",
         "slot_key": slot_key,
         "slot_label": slot_label,
         "updated_at_wib": now_wib_str,
@@ -664,9 +1009,9 @@ def run_pipeline() -> None:
                 "aboutNews": slide_sums.get("super", ""),
             },
             "nemotron_4_bolt_nano": {
-                "title": "Nemotron Bolt & Nano",
-                "subtitle": "Pasar & Komoditas Regional Indonesia",
-                "repo": "nichsedge/indoscraping",
+                "title": "Nemotron 4 • Rangkuman Slide 1–3",
+                "subtitle": "Kumpulan Ringkasan & Poin Penting dari Slide 1, 2 & 3",
+                "repo": "Sintesis Slide 1–3 (All-NVIDIA)",
                 "items": b4,
                 "aboutNews": slide_sums.get("bolt_nano", ""),
             },
@@ -678,11 +1023,12 @@ def run_pipeline() -> None:
         "unifiedSummary": result.get("unified_summary", ""),
         "rawMacroNews": b1,
         "rawGlobalNews": b2 + b3,
+        "rawLocalNews": result.get("local_clean", []),
         "items": combined,
     }
 
     latest_news_payload = {
-        "version": "v29-rust-python-nvidia-4repos",
+        "version": "v30-nemotron-chain-s13-s4-s5",
         "slot_key": slot_key,
         "slot_label": slot_label,
         "updated_at_wib": now_wib_str,
