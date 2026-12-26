@@ -193,15 +193,28 @@
             const b = snap.slides && snap.slides[bk];
             const bItems = _distBuckets[bi] || [];
             if (state.aiSlides[bi] && bItems.length) {
-              state.aiSlides[bi].items = bItems.map((it) => ({
-                title: it.title || "",
-                summary: it.summary || "",
-                source: it.source || "Market Feed",
-                impact: it.pillar || it.impact || "BERITA PASAR",
-                currency: it.currency || `${it.usd_impact || "NETRAL USD"} • ${it.gold_impact || "NETRAL GOLD"}`,
-              }));
-              state.aiSlides[bi].engineUsed = _engTag;
-              state.aiSlides[bi].aboutNews = `${bItems.length} berita lolos saring ketat (${_engTag}) dari ${(b && b.repo) || "repo sumber"}.`;
+              const _cleanSrc = (v) => String(v || "").replace(/^(?:FreshRSS|IndoScraping|GNews|WorldMonitor)\s*[-•|:]\s*/i, "").trim();
+          const _cleanSum = (v) => String(v || "")
+            .replace(/\s*Dampak terukur Rust:[^.]*\./gi, "")
+            .replace(/\s*\(Sumber judul:\s*["“]?[\s\S]*?["”]?\)\s*$/i, "")
+            .trim();
+          const _aiActive = Boolean(snap.engine_meta && snap.engine_meta.ai_nim_used);
+          state.aiSlides[bi].items = bItems.map((it) => ({
+            title: it.title || "",
+            summary: _cleanSum(it.summary || it.description || ""),
+            source: _cleanSrc(it.source || "Sumber Berita"),
+            url: /^https?:\/\//i.test(String(it.url || it.link || "")) ? String(it.url || it.link) : "",
+            published_wib: it.published_wib || snap.slot_label || "",
+            impact: it.pillar || it.impact || "BERITA PASAR",
+            currency: "",
+          }));
+          state.aiSlides[bi].engineUsed = _engTag;
+          const _slideAiNote = b && (b.aboutNews || b.aiSummary || b.ai_summary || "");
+          state.aiSlides[bi].aboutNews = _slideAiNote
+            ? String(_slideAiNote).trim()
+            : (_aiActive
+              ? `${bItems.length} berita terkurasi untuk slot ${snap.slot_label || "terbaru"}.`
+              : `Ringkasan AI NVIDIA Nemotron belum aktif pada slot ini (${bItems.length} berita tersedia). Ketuk "Baca sumber" pada kartu untuk membuka artikel asli.`);
             }
           });
           if (state.masterSlide) {
@@ -216,12 +229,14 @@
             } else if (snap.consensus?.gold && snap.consensus?.usd) {
               state.masterSlide.correlationMap = `Konsensus ${_engTag} menilai XAU/USD: ${snap.consensus.gold.verdict} (skor ${snap.consensus.gold.score}) dan USD/DXY: ${snap.consensus.usd.verdict} (skor ${snap.consensus.usd.score}).`;
             }
-            if (snap.unifiedSummary) {
-              state.masterSlide.unifiedSummary = snap.unifiedSummary;
-            } else if (snap.engine_meta) {
-              const em = snap.engine_meta;
-              state.masterSlide.unifiedSummary = `Pipeline memeriksa ${em.raw_count || 0} artikel dari 4 repo, meloloskan ${em.accepted_count || 0} berita relevan, membuang ${em.dropped_irrelevant || 0} berita tak relevan/noise dan ${em.dropped_duplicate || 0} duplikat.`;
-            }
+            if (snap.unifiedSummary && String(snap.unifiedSummary).trim()) {
+          state.masterSlide.unifiedSummary = String(snap.unifiedSummary).trim();
+        } else {
+          const _gv = snap.consensus && snap.consensus.gold && snap.consensus.gold.verdict ? snap.consensus.gold.verdict : "";
+          const _uv = snap.consensus && snap.consensus.usd && snap.consensus.usd.verdict ? snap.consensus.usd.verdict : "";
+          const _pairNote = (_gv || _uv) ? ` Bias sementara: Emas ${_gv || "-"} • USD ${_uv || "-"}.` : "";
+          state.masterSlide.unifiedSummary = `Ringkasan naratif AI NVIDIA Nemotron belum aktif pada slot ${snap.slot_label || "terbaru"}.${_pairNote} Pastikan secret NVIDIA_API_KEYS aktif di GitHub Actions agar analisis lengkap muncul otomatis.`;
+        }
           }
         }
 
@@ -310,23 +325,31 @@
 
         if (host.getAttribute("data-gfxc-snap-sig") === snapSig && host.children.length === bucket.items.length) return;
         host.setAttribute("data-gfxc-snap-sig", snapSig);
-        host.innerHTML = bucket.items.map((item) => `
+        host.innerHTML = bucket.items.map((item) => {
+          const cleanSrc = String(item.source || "Sumber Berita").replace(/^(?:FreshRSS|IndoScraping|GNews|WorldMonitor)\s*[-•|:]\s*/i, "").trim();
+          const cleanSum = String(item.summary || item.description || "")
+            .replace(/\s*Dampak terukur Rust:[^.]*\./gi, "")
+            .replace(/\s*\(Sumber judul:\s*["“]?[\s\S]*?["”]?\)\s*$/i, "")
+            .trim();
+          const rawUrl = String(item.url || item.link || "").trim();
+          const linkHtml = /^https?:\/\//i.test(rawUrl)
+            ? `<a href="${escapeHtml(rawUrl)}" target="_blank" rel="noopener noreferrer" style="font-size:10.5px;font-weight:700;color:#38bdf8;text-decoration:none;white-space:nowrap;">Baca sumber ↗</a>`
+            : "";
+          const timeLabel = item.published_wib || payload.slot_label || "";
+          return `
           <article style="padding:12px 14px;border-radius:14px;background:rgba(15,23,42,0.84);border:1px solid rgba(56,189,248,0.22);">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
               <span style="font-size:10px;font-weight:800;letter-spacing:0.4px;color:#38bdf8;text-transform:uppercase;">${escapeHtml(item.pillar || bucket.subtitle)}</span>
-              <span style="font-size:10px;color:#94a3b8;">${escapeHtml(item.published_wib || payload.slot_label)}</span>
+              <span style="font-size:10px;color:#94a3b8;">${escapeHtml(timeLabel)}</span>
             </div>
             <h4 style="margin:0 0 6px 0;font-size:13.5px;font-weight:700;line-height:1.38;color:#f8fafc;">${escapeHtml(item.title)}</h4>
-            <p style="margin:0 0 8px 0;font-size:12px;line-height:1.48;color:#cbd5e1;">${escapeHtml(item.summary)}</p>
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-              <span style="font-size:10px;color:#94a3b8;">Sumber: ${escapeHtml(item.source)}</span>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <span style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;${badgeColor(item.usd_impact)}">${escapeHtml(item.usd_impact)}</span>
-                <span style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;${badgeColor(item.gold_impact)}">${escapeHtml(item.gold_impact)}</span>
-              </div>
+            ${cleanSum ? `<p style="margin:0 0 8px 0;font-size:12px;line-height:1.48;color:#cbd5e1;">${escapeHtml(cleanSum)}</p>` : ""}
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <span style="font-size:10.5px;color:#94a3b8;">Sumber: ${escapeHtml(cleanSrc)}</span>
+              ${linkHtml}
             </div>
-          </article>
-        `).join("");
+          </article>`;
+        }).join("");
       });
 
       // Isi Slide #5 (All-NVIDIA) dengan Arah Emas & Arah USD Real-Time Hari Ini

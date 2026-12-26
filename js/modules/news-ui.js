@@ -223,10 +223,10 @@
             <div class="gfxc-news-item-card">
               <div class="gfxc-news-meta">
                 <span class="gfxc-impact-badge">${escapeHtml(item.impact || "BERITA PASAR")}</span>
-                <span class="gfxc-curr-tag">${escapeHtml(item.source || "LIVE")} • ${escapeHtml(item.currency || "")}</span>
+                <span class="gfxc-curr-tag">${escapeHtml(String(item.source || "Sumber").replace(/^(?:FreshRSS|IndoScraping|GNews|WorldMonitor)\s*[-•|:]\s*/i, ""))}${item.published_wib ? " • " + escapeHtml(item.published_wib) : ""}</span>
               </div>
               <div class="gfxc-news-item-title">${escapeHtml(item.title)}</div>
-              <div class="gfxc-news-item-desc">${escapeHtml(item.summary)}</div>
+              <div class="gfxc-news-item-desc">${escapeHtml(String(item.summary || "").replace(/\s*Dampak terukur Rust:[^.]*\./gi, "").replace(/\s*\(Sumber judul:\s*["“]?[\s\S]*?["”]?\)\s*$/i, "").trim())}</div>${/^https?:\/\//i.test(String(item.url || "")) ? '<a href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;font-size:10.5px;font-weight:700;color:#38bdf8;text-decoration:none;">Baca sumber ↗</a>' : ""}
             </div>
           `
           )

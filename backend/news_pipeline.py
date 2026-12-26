@@ -337,40 +337,51 @@ def fallback_python_engine(raw_articles: list[dict], slot_key: str, slot_label: 
 
 
 def enrich_with_nvidia_nim(result: dict) -> dict:
-    """Opsional: bila GitHub Secret NVIDIA_API_KEYS diset, sempurnakan ringkasan ke Bahasa Indonesia alami."""
+    """Bila GitHub Secret NVIDIA_API_KEYS diset, hasilkan ringkasan Bahasa Indonesia per berita & konsensus Slide 5."""
     raw_keys = os.environ.get("NVIDIA_API_KEYS") or os.environ.get("NVIDIA_API_KEY") or ""
     keys = [k.strip() for k in re.split(r"[\s,;]+", raw_keys) if k.strip()]
-    combined = result.get("combined") or []
-    if not keys or not combined:
+    combined = result.get("combined", [])
+    if not keys:
+        print("WARN: NVIDIA_API_KEYS kosong — ringkasan AI NVIDIA NIM dilewati (cek GitHub Secrets).")
+        result["ai_nim_used"] = False
+        return result
+    if not combined:
+        print("WARN: daftar berita kosong — ringkasan AI NVIDIA NIM dilewati.")
         result["ai_nim_used"] = False
         return result
 
     model = (os.environ.get("NVIDIA_NEWS_MODEL") or "nvidia/llama-3.3-nemotron-super-49b-v1.5").strip()
-    digest_lines = [
-        f"{i}. [{it.get('role')}] {it.get('title')} | USD={it.get('usd_impact')} | GOLD={it.get('gold_impact')} | Sumber={it.get('source')}"
-        for i, it in enumerate(combined, 1)
-    ]
+    digest_lines = []
+    for i, it in enumerate(combined, 1):
+        src = re.sub(r"^(?:FreshRSS|IndoScraping|GNews|WorldMonitor)\s*[-•|:]\s*", "", str(it.get("source") or ""), flags=re.I).strip()
+        snip = str(it.get("snippet") or it.get("description") or "")[:240].replace("\n", " ").strip()
+        extra = f" | Cuplikan={snip}" if snip else ""
+        digest_lines.append(f"{i}. [{it.get('role')}] {it.get('title')} | Sumber={src}{extra}")
+
     prompt = (
-        "Anda adalah analis makro GenZ Forex. Berikut daftar berita yang SUDAH difilter ketat oleh engine Rust.\n"
-        "JANGAN menambah berita fiktif di luar daftar ini. Balas HANYA JSON valid dengan format:\n"
-        '{"summaries":[{"idx":1,"summary":"1-2 kalimat Bahasa Indonesia padat & implikasi USD/XAU"}],'
-        '"usd_reason":"1-2 kalimat penjelasan arah DXY",'
-        '"gold_reason":"1-2 kalimat penjelasan arah XAU/USD",'
-        '"correlation_map":"2 kalimat hubungan lintas berita makro, yield, USD, dan emas",'
-        '"unified_summary":"3-4 poin ringkas Bahasa Indonesia"}\n\n'
+        "Anda adalah analis makro GenZ Forex. Jawab HANYA dalam Bahasa Indonesia dan HANYA JSON valid tanpa markdown.\n"
+        "JANGAN menambah berita fiktif di luar daftar. Perhatikan negasi secara teliti "
+        "(contoh: 'hawkish members lose voting rights' berarti FOMC menjadi lebih dovish, BUKAN hawkish).\n"
+        "Format JSON wajib:\n"
+        '{"summaries":[{"idx":1,"summary":"1-2 kalimat ringkas inti berita (tanpa label GOOD/BAD USD/GOLD)."}],'
+        '"slide_summaries":{"ultra_550b":"1-2 kalimat tema utama","lightning":"1-2 kalimat tema utama","super":"1-2 kalimat tema utama","bolt_nano":"1-2 kalimat tema utama"},'
+        '"usd_reason":"2 kalimat sebab-akibat arah USD/DXY khusus slide kesimpulan akhir.",'
+        '"gold_reason":"2 kalimat sebab-akibat arah XAU/USD khusus slide kesimpulan akhir.",'
+        '"correlation_map":"2 kalimat hubungan lintas berita makro, yield, USD, dan emas.",'
+        '"unified_summary":"3-4 kalimat ringkasan eksekutif untuk slide terakhir."}\n\n'
         "Daftar berita:\n" + "\n".join(digest_lines)
     )
     body = json.dumps({
         "model": model,
         "temperature": 0.2,
-        "max_tokens": 1800,
+        "max_tokens": 3600,
         "messages": [
-            {"role": "system", "content": "Balas hanya JSON valid tanpa markdown."},
+            {"role": "system", "content": "Balas hanya JSON valid dalam Bahasa Indonesia tanpa blok kode markdown."},
             {"role": "user", "content": prompt},
         ],
     }).encode("utf-8")
 
-    for api_key in keys[:3]:
+    for ki, api_key in enumerate(keys[:3], 1):
         req = urllib.request.Request(
             "https://integrate.api.nvidia.com/v1/chat/completions",
             data=body,
@@ -381,13 +392,16 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
             method="POST",
         )
         try:
-            with urllib.request.urlopen(req, timeout=35, context=_ssl_ctx()) as resp:
+            with urllib.request.urlopen(req, timeout=75, context=_ssl_ctx()) as resp:
                 data = json.loads(resp.read().decode("utf-8", errors="ignore"))
-            content = data["choices"][0]["message"]["content"].strip()
-            content = re.sub(r"<think>[\s\S]*?</think>", "", content, flags=re.I)
-            content = re.sub(r"^```(?:json)?\s*|\s*```$", "", content.strip(), flags=re.I)
+            choice = (data.get("choices") or [{}])[0]
+            finish_reason = choice.get("finish_reason", "")
+            content = ((choice.get("message") or {}).get("content") or "").strip()
+            content = re.sub(r"<think>[\s\S]*?</think>", "", content, flags=re.I).strip()
+            content = re.sub(r"^```(?:json)?\s*|\s*```$", "", content, flags=re.I).strip()
             m = re.search(r"\{.*\}", content, re.S)
             if not m:
+                print(f"WARN: NVIDIA NIM key#{ki} model={model} tanpa JSON (finish={finish_reason}, len={len(content)})")
                 continue
             parsed = json.loads(m.group(0))
             by_idx = {}
@@ -396,17 +410,22 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
                     continue
                 digits = re.sub(r"\D", "", str(x["idx"]))
                 if digits:
-                    by_idx[int(digits)] = str(x["summary"]).strip()
+                    by_idx[digits] = str(x["summary"]).strip()
             for i, it in enumerate(combined, 1):
-                if i in by_idx:
-                    it["summary"] = by_idx[i]
+                si = str(i)
+                if si in by_idx:
+                    it["summary"] = by_idx[si]
                     it["engine"] = f"rust+{model}"
-            id_to_sum = {it["id"]: it["summary"] for it in combined}
+            id_to_sum = {it["id"]: it["summary"] for it in combined if it.get("id")}
             for bkey in ("ultra_550b", "lightning", "super", "bolt_nano"):
                 for it in result.get(bkey, []):
-                    if it["id"] in id_to_sum:
+                    if it.get("id") in id_to_sum:
                         it["summary"] = id_to_sum[it["id"]]
                         it["engine"] = f"rust+{model}"
+            if isinstance(parsed.get("slide_summaries"), dict):
+                result["slide_summaries"] = {
+                    k: str(v).strip() for k, v in parsed["slide_summaries"].items() if v
+                }
             if parsed.get("usd_reason"):
                 result["consensus"]["usd"]["explanation"] = str(parsed["usd_reason"]).strip()
             if parsed.get("gold_reason"):
@@ -417,11 +436,19 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
                 result["unified_summary"] = str(parsed["unified_summary"]).strip()
             result["ai_nim_used"] = True
             result["ai_nim_model"] = model
+            print(f"OK: NVIDIA NIM aktif (key#{ki}, model={model}, summaries={len(by_idx)}/{len(combined)})")
             return result
         except Exception as exc:
             http_code = getattr(exc, "code", None)
-            tag = f"{type(exc).__name__} HTTP {http_code}" if http_code else type(exc).__name__
-            print(f"WARN: panggilan NVIDIA NIM dilewati ({tag})")
+            detail = ""
+            if http_code and hasattr(exc, "read"):
+                try:
+                    raw_err = exc.read().decode("utf-8", errors="ignore")[:160].replace("\n", " ")
+                    detail = " | " + re.sub(r"nvapi-[A-Za-z0-9_-]+", "[REDACTED]", raw_err)
+                except Exception:
+                    detail = ""
+            tag = f"{type(exc).__name__} HTTP {http_code}{detail}" if http_code else type(exc).__name__
+            print(f"WARN: NVIDIA NIM key#{ki} dilewati ({tag})")
             continue
 
     result["ai_nim_used"] = False
