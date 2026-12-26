@@ -50,11 +50,11 @@ const {
 
   
   const DOMAIN_NVIDIA_MODELS = {
-    macro: ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-v1-120b-a12b", "nvidia/nemotron-3.5-lightning-30b-a3b"],
-    fx_crypto: ["nvidia/nemotron-3.5-lightning-30b-a3b", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", "nvidia/nemotron-3.5-super-v1-120b-a12b"],
-    geopolitics: ["nvidia/nemotron-3.5-super-v1-120b-a12b", "nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-lightning-30b-a3b"],
+    macro: ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b", "nvidia/nemotron-3.5-lightning-30b-a3b"],
+    fx_crypto: ["nvidia/nemotron-3.5-lightning-30b-a3b", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", "nvidia/nemotron-3.5-super-vl-120b-a12b"],
+    geopolitics: ["nvidia/nemotron-3.5-super-vl-120b-a12b", "nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-lightning-30b-a3b"],
     filter: ["nvidia/nemotron-3.5-bolt-e4b", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", "nvidia/nemotron-3.5-lightning-30b-a3b"],
-    master: ["nvidia/nemotron-3.5-super-v1-120b-a12b", "nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-lightning-30b-a3b"]
+    master: ["nvidia/nemotron-3.5-super-vl-120b-a12b", "nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-lightning-30b-a3b"]
   };
   DOMAIN_NVIDIA_MODELS.volatility = DOMAIN_NVIDIA_MODELS.fx_crypto;
   DOMAIN_NVIDIA_MODELS.synthesizer = DOMAIN_NVIDIA_MODELS.master;

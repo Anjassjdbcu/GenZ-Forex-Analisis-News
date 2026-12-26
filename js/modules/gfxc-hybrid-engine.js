@@ -18,14 +18,14 @@
       "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
     ],
     balanced: [
-      "nvidia/nemotron-3.5-super-v1-120b-a12b",
-      "nvidia/llama-3.3-nemotron-super-49b-v1.5",
+      "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "nvidia/nemotron-3.5-lightning-30b-a3b",
       "nvidia/nemotron-3.5-lightning-30b-a3b",
     ],
     deep: [
       "nvidia/nemotron-3-ultra-550b-a55b",
-      "nvidia/nemotron-3.5-super-v1-120b-a12b",
-      "nvidia/llama-3.3-nemotron-super-49b-v1.5",
+      "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "nvidia/nemotron-3.5-lightning-30b-a3b",
     ],
   };
 
