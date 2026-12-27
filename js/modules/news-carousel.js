@@ -203,7 +203,7 @@ const {
         roleBadge: "NVIDIA #4 • Bolt & Nano",
         engineUsed: "",
         keyStatus: "",
-        aboutNews: "Kumpulan ringkasan dan poin-poin penting yang dirangkum dari Slide 1, 2, dan 3...",
+        aboutNews: "1. Menunggu hasil rangkuman makro AS & The Fed.\n2. Menunggu hasil rangkuman geopolitik & emas.\n3. Menunggu hasil rangkuman yield, FX & komoditas.",
         items: [],
       },
     ],
@@ -228,8 +228,7 @@ const {
         "Menyusun peta hubungan antar-berita makro, kebijakan suku bunga The Fed, harga energi, dan pergerakan DXY serta XAU/USD...",
       unifiedSummary:
         "Menyusun ringkasan akhir dari hasil rangkuman Slide 4 untuk dampak USD, XAU/USD, dan pasar lainnya oleh keluarga NVIDIA Nemotron...",
-      whyNemotron49B:
-        "Alur 100% keluarga NVIDIA Nemotron berjalan berantai: Slide 1–3 menampilkan isi berita beserta ringkasan poin per kategori, Slide 4 mengumpulkan ringkasan dan poin penting dari Slide 1–3, lalu Slide 5 merangkum ulang hasil Slide 4 menjadi analisis dampak terhadap USD/DXY, XAU/USD, yield obligasi, FX mayor, minyak, dan indeks saham.",
+      whyNemotron49B: "",
     },
   };
 

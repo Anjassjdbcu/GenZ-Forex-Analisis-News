@@ -51,10 +51,10 @@
         state.masterSlide.status = label ? `Auto 2 Jam (${label})` : "Auto 2 Jam";
         state.masterSlide.usdVerdict = cons.usd.verdict || cons.usd.bias || "NETRAL";
         state.masterSlide.usdDirection = gfxcInferDirection(cons.usd.verdict, cons.usd.bias);
-        const _usdTwoWay = [cons.usd.goodFor ? "GOOD FOR USD: " + cons.usd.goodFor : "", cons.usd.badFor ? "BAD FOR USD: " + cons.usd.badFor : ""].filter(Boolean).join(" | "); state.masterSlide.usdReason = [cons.usd.explanation || cons.usd.bias || "", _usdTwoWay].filter(Boolean).join(" — ") || state.masterSlide.usdReason;
+        const _uOne = String(cons.usd.explanation || cons.usd.bias || "").replace(/\s+/g, " ").trim().match(/^[^.!?]+[.!?]/); state.masterSlide.usdReason = ((_uOne ? _uOne[0] : String(cons.usd.explanation || cons.usd.bias || "").trim()).replace(/[.!?]*$/, "") + (String(cons.usd.explanation || cons.usd.bias || "").trim() ? "." : "")) || state.masterSlide.usdReason;
         state.masterSlide.goldVerdict = cons.gold.verdict || cons.gold.bias || "NETRAL";
         state.masterSlide.goldDirection = gfxcInferDirection(cons.gold.verdict, cons.gold.bias);
-        const _goldTwoWay = [cons.gold.goodFor ? "GOOD FOR XAU: " + cons.gold.goodFor : "", cons.gold.badFor ? "BAD FOR XAU: " + cons.gold.badFor : ""].filter(Boolean).join(" | "); state.masterSlide.goldReason = [cons.gold.explanation || cons.gold.bias || "", _goldTwoWay].filter(Boolean).join(" — ") || state.masterSlide.goldReason;
+        const _gOne = String(cons.gold.explanation || cons.gold.bias || "").replace(/\s+/g, " ").trim().match(/^[^.!?]+[.!?]/); state.masterSlide.goldReason = ((_gOne ? _gOne[0] : String(cons.gold.explanation || cons.gold.bias || "").trim()).replace(/[.!?]*$/, "") + (String(cons.gold.explanation || cons.gold.bias || "").trim() ? "." : "")) || state.masterSlide.goldReason;
         return true;
       }
 
@@ -188,7 +188,7 @@
         } else if (hasNemotronFamily) {
           const _distBuckets = gfxcDistributeBuckets(snap);
           const _mapKeys = ["nemotron_1_ultra", "nemotron_2_lightning", "nemotron_3_super", "nemotron_4_bolt_nano"];
-          const _engTag = snap.engine_meta?.ai_nim_used ? "Rust + Python + NVIDIA NIM" : "Rust + Python Verified";
+          const _engTag = "";
           _mapKeys.forEach((bk, bi) => {
             const b = snap.slides && snap.slides[bk];
             const bItems = _distBuckets[bi] || [];
@@ -372,33 +372,42 @@
         }
       }
       if (consensusSlide && cons && cons.gold && cons.usd) {
-        let cHost = consensusSlide.querySelector("[data-gfxc-realtime-consensus='1']");
-        if (!cHost) {
-          cHost = document.createElement("div");
-          cHost.setAttribute("data-gfxc-realtime-consensus", "1");
-          cHost.style.cssText = "display:flex;flex-direction:column;gap:10px;margin-top:10px;";
-          consensusSlide.appendChild(cHost);
-        }
-        if (cHost.getAttribute("data-gfxc-snap-sig") !== snapSig || !cHost.children.length) {
-          cHost.setAttribute("data-gfxc-snap-sig", snapSig);
-          cHost.innerHTML = `
-            <div style="padding:13px 14px;border-radius:14px;background:rgba(15,23,42,0.9);border:1px solid rgba(250,204,21,0.35);">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-                <strong style="font-size:12px;letter-spacing:0.5px;color:#facc15;">ARAH EMAS (XAU/USD) • REAL-TIME HARI INI</strong>
-                <span style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;${badgeColor(cons.gold.verdict)}">${escapeHtml(cons.gold.verdict)}</span>
-              </div>
-              <div style="font-size:11px;font-weight:700;color:#e2e8f0;margin-bottom:4px;">Bias: ${escapeHtml(cons.gold.bias)} • Slot ${escapeHtml(cons.slot_label || payload.slot_label || "")}${(cons.updated_at_wib || payload.updated_at_wib) ? " · Update " + escapeHtml(cons.updated_at_wib || payload.updated_at_wib) : ""}</div>
-              <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escapeHtml(cons.gold.explanation)}</p>${(cons.gold.goodFor || cons.gold.badFor) ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:11.5px;line-height:1.45;">${cons.gold.goodFor ? `<div style="color:#86efac;"><strong style="color:#4ade80;">GOOD FOR XAU:</strong> ${escapeHtml(cons.gold.goodFor)}</div>` : ""}${cons.gold.badFor ? `<div style="color:#fca5a5;"><strong style="color:#f87171;">BAD FOR XAU:</strong> ${escapeHtml(cons.gold.badFor)}</div>` : ""}</div>` : ""}
-            </div>
-            <div style="padding:13px 14px;border-radius:14px;background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.35);">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-                <strong style="font-size:12px;letter-spacing:0.5px;color:#38bdf8;">ARAH DOLAR AS (USD / DXY) • REAL-TIME HARI INI</strong>
-                <span style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;${badgeColor(cons.usd.verdict)}">${escapeHtml(cons.usd.verdict)}</span>
-              </div>
-              <div style="font-size:11px;font-weight:700;color:#e2e8f0;margin-bottom:4px;">Bias: ${escapeHtml(cons.usd.bias)} • Slot ${escapeHtml(cons.slot_label || payload.slot_label || "")} • Update ${escapeHtml(cons.updated_at_wib || payload.updated_at_wib || "")}</div>
-              <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escapeHtml(cons.usd.explanation)}</p>${(cons.usd.goodFor || cons.usd.badFor) ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:11.5px;line-height:1.45;">${cons.usd.goodFor ? `<div style="color:#86efac;"><strong style="color:#4ade80;">GOOD FOR USD:</strong> ${escapeHtml(cons.usd.goodFor)}</div>` : ""}${cons.usd.badFor ? `<div style="color:#fca5a5;"><strong style="color:#f87171;">BAD FOR USD:</strong> ${escapeHtml(cons.usd.badFor)}</div>` : ""}</div>` : ""}
-            </div>
-          `;
+                    let cHost = consensusSlide.querySelector("[data-gfxc-realtime-consensus='1']");
+                    const _rtAnchor = consensusSlide.querySelector("[data-gfxc-realtime-anchor='1']") || consensusSlide.querySelector(".gfxc-direction-grid");
+                    if (!cHost) {
+                        cHost = document.createElement("div");
+                        cHost.setAttribute("data-gfxc-realtime-consensus", "1");
+                        cHost.style.cssText = "display:flex;flex-direction:column;gap:10px;margin:10px 0 12px;";
+                    }
+                    if (_rtAnchor && cHost.previousElementSibling !== _rtAnchor) {
+                        _rtAnchor.insertAdjacentElement("afterend", cHost);
+                    } else if (!cHost.parentNode) {
+                        consensusSlide.appendChild(cHost);
+                    }
+                    if (cHost.getAttribute("data-gfxc-snap-sig") !== snapSig || !cHost.children.length) {
+                        cHost.setAttribute("data-gfxc-snap-sig", snapSig);
+                        const _rawSlotWib = String(cons.slot_label || payload.slot_label || "").trim().replace(/^slot\s*/i, "");
+                        const _slotWib = _rawSlotWib ? (/wib/i.test(_rawSlotWib) ? _rawSlotWib : `${_rawSlotWib} WIB`) : "";
+                        const _updWib = String(cons.updated_at_wib || payload.updated_at_wib || "").trim();
+                        const _fmtMeta = (biasVal) => `Kondisi: ${escapeHtml(biasVal || "-")}${_slotWib ? " • " + escapeHtml(_slotWib) : ""}${_updWib ? " • Update " + escapeHtml(_updWib) : ""}`;
+                        cHost.innerHTML = `
+                            <div style="padding:13px 14px;border-radius:14px;background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.35);">
+                                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                                    <strong style="font-size:12px;letter-spacing:0.5px;color:#38bdf8;">ARAH DOLAR AS • USD/DXY • REAL-TIME HARI INI</strong>
+                                    <span style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;${badgeColor(cons.usd.verdict)}">${escapeHtml(cons.usd.verdict)}</span>
+                                </div>
+                                <div style="font-size:11px;font-weight:700;color:#e2e8f0;margin-bottom:4px;">${_fmtMeta(cons.usd.bias)}</div>
+                                <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escapeHtml(cons.usd.explanation)}</p>${(cons.usd.goodFor || cons.usd.badFor) ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:11.5px;line-height:1.45;">${cons.usd.goodFor ? `<div style="color:#86efac;"><strong style="color:#4ade80;">GOOD FOR USD:</strong> ${escapeHtml(cons.usd.goodFor)}</div>` : ""}${cons.usd.badFor ? `<div style="color:#fca5a5;"><strong style="color:#f87171;">BAD FOR USD:</strong> ${escapeHtml(cons.usd.badFor)}</div>` : ""}</div>` : ""}
+                            </div>
+                            <div style="padding:13px 14px;border-radius:14px;background:rgba(15,23,42,0.9);border:1px solid rgba(250,204,21,0.35);">
+                                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                                    <strong style="font-size:12px;letter-spacing:0.5px;color:#facc15;">ARAH EMAS • XAU/USD • REAL-TIME HARI INI</strong>
+                                    <span style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;${badgeColor(cons.gold.verdict)}">${escapeHtml(cons.gold.verdict)}</span>
+                                </div>
+                                <div style="font-size:11px;font-weight:700;color:#e2e8f0;margin-bottom:4px;">${_fmtMeta(cons.gold.bias)}</div>
+                                <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escapeHtml(cons.gold.explanation)}</p>${(cons.gold.goodFor || cons.gold.badFor) ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:11.5px;line-height:1.45;">${cons.gold.goodFor ? `<div style="color:#86efac;"><strong style="color:#4ade80;">GOOD FOR XAU:</strong> ${escapeHtml(cons.gold.goodFor)}</div>` : ""}${cons.gold.badFor ? `<div style="color:#fca5a5;"><strong style="color:#f87171;">BAD FOR XAU:</strong> ${escapeHtml(cons.gold.badFor)}</div>` : ""}</div>` : ""}
+                            </div>
+                        `;
         }
       }
 
@@ -542,7 +551,7 @@
               state.aiSlides[i].keyStatus = `Ringkasan AI Aktif • 12 Sumber Berita`;
             } else {
               state.aiSlides[i].aboutNews = buildSmartOfflineFallback(feeds, domain);
-              state.aiSlides[i].engineUsed = "NVIDIA Ringkasan";
+              state.aiSlides[i].engineUsed = "";
               state.aiSlides[i].keyStatus = `12 Sumber Berita Terhubung`;
             }
           });
@@ -584,9 +593,9 @@
           state.aiSlides[1].items = [...indoGlobal.slice(0, 2), ...indoMacro.slice(1, 3)].slice(0, 4);
           state.aiSlides[2].items = [...indoGlobal.slice(2, 4), ...indoMacro.slice(0, 2)].slice(0, 4);
           state.aiSlides[3].items = [
-            { title: "Intisari Slide 1 • Makro AS & The Fed", impact: "MAKRO & FED", source: "Nvidia Nemotron Bolt & Nano", published_wib: "Dari Slide 1", summary: state.aiSlides[0].aboutNews, is_digest: true },
-            { title: "Intisari Slide 2 • Geopolitik & Emas", impact: "GEOPOLITIK & XAU", source: "Nvidia Nemotron Bolt & Nano", published_wib: "Dari Slide 2", summary: state.aiSlides[1].aboutNews, is_digest: true },
-            { title: "Intisari Slide 3 • Yield, FX & Komoditas", impact: "YIELD & FX", source: "Nvidia Nemotron Bolt & Nano", published_wib: "Dari Slide 3", summary: state.aiSlides[2].aboutNews, is_digest: true },
+            { title: "Hasil Rangkuman • Makro AS & The Fed", impact: "MAKRO & FED", source: "Nvidia Nemotron Bolt & Nano", published_wib: "", summary: state.aiSlides[0].aboutNews, is_digest: true },
+            { title: "Hasil Rangkuman • Geopolitik & Emas", impact: "GEOPOLITIK & XAU", source: "Nvidia Nemotron Bolt & Nano", published_wib: "", summary: state.aiSlides[1].aboutNews, is_digest: true },
+            { title: "Hasil Rangkuman • Yield, FX & Komoditas", impact: "YIELD & FX", source: "Nvidia Nemotron Bolt & Nano", published_wib: "", summary: state.aiSlides[2].aboutNews, is_digest: true },
           ];
 
           const fourReports = state.aiSlides

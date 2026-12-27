@@ -213,13 +213,20 @@ def collect_all_repos() -> list[dict]:
             print(f"WARN: feed gagal [{src}]: {type(exc).__name__} ({exc})")
             continue
 
-    # 4. Slide 4 (Nvidia Nemotron Bolt & Nano) murni sintesis Slide 1-3 (tanpa feed regional)
-    id_feeds = []
+    # 4. Feed regional terfilter khusus USD, Emas/XAU, BI Rate, Inflasi & Rupiah/IDR (untuk konteks Slide 5)
+    _id_market_re = re.compile(r"\b(rupiah|idr|usd/idr|dolar\s*as|dxy|emas|gold|xau|antam|logam\s*mulia|bank\s*indonesia|bi\s*rate|suku\s*bunga|inflasi|the\s*fed|fomc|yield|obligasi|kurs|cadangan\s*devisa)\b", re.I)
+    _id_junk_re = re.compile(r"\b(uang\s*palsu|kriminal|polri|polisi|penipuan|korupsi|kpk|begal|narkoba|pembunuhan|kecelakaan|artis|seleb|gosip|sepak\s*bola|pilkada|pemilu|banjir|gempa)\b", re.I)
+    id_feeds = [
+        ("https://www.cnbcindonesia.com/market/rss", "IndoScraping • CNBC Indonesia Market"),
+        ("https://news.google.com/rss/search?q=" + urllib.parse.quote('"rupiah" OR "USD/IDR" OR "harga emas" OR "BI Rate" OR "inflasi" OR "dolar AS" when:12h') + "&hl=id&gl=ID&ceid=ID:id", "IndoScraping • Pasar, Emas & Rupiah"),
+    ]
     for url, src in id_feeds:
         try:
-            for it in parse_rss_xml(fetch_url(url, timeout=10), default_source=src, limit=6):
-                it.update({"bucket": "bolt_nano", "repo": "nichsedge/indoscraping", "pillar_hint": "Pasar & Komoditas Regional"})
-                all_raw.append(it)
+            for it in parse_rss_xml(fetch_url(url, timeout=10), default_source=src, limit=8):
+                _check_txt = f"{it.get('title', '')} {it.get('summary', '')}"
+                if _id_market_re.search(_check_txt) and not _id_junk_re.search(_check_txt) and not _is_crime_or_junk(it):
+                    it.update({"bucket": "bolt_nano", "repo": "nichsedge/indoscraping", "pillar_hint": "Pasar, Emas & Rupiah Regional"})
+                    all_raw.append(it)
         except Exception as exc:
             print(f"WARN: feed gagal [{src}]: {type(exc).__name__} ({exc})")
             continue
@@ -519,7 +526,7 @@ def _enrich_raw_excerpts(raw_articles: list[dict], target_items: list[dict]) -> 
         ra = by_url.get(u) or by_title.get(nt)
         raw_desc = str((ra or {}).get("summary") or "").strip()
         if raw_desc and not _is_redundant_excerpt(it.get("title") or "", raw_desc, src):
-            it["raw_excerpt"] = raw_desc[:650].strip()
+            it["raw_excerpt"] = raw_desc[:1200].strip()
             it["excerpt_status"] = "rss"
         else:
             it["raw_excerpt"] = ""
@@ -529,7 +536,7 @@ def _enrich_raw_excerpts(raw_articles: list[dict], target_items: list[dict]) -> 
 
     if need_fetch:
         from concurrent.futures import ThreadPoolExecutor
-        capped = need_fetch[:16]
+        capped = need_fetch[:24]
         with ThreadPoolExecutor(max_workers=6) as ex:
             futs = {ex.submit(_fetch_article_excerpt, it["url"], 5): it for it in capped}
             for fut, it in futs.items():
@@ -538,7 +545,7 @@ def _enrich_raw_excerpts(raw_articles: list[dict], target_items: list[dict]) -> 
                 except Exception:
                     fetched = ""
                 if fetched and not _is_redundant_excerpt(it.get("title") or "", fetched, str(it.get("source") or "")):
-                    it["raw_excerpt"] = fetched[:650].strip()
+                    it["raw_excerpt"] = fetched[:1200].strip()
                     it["excerpt_status"] = "article"
 
     n_rss = sum(1 for it in target_items if it.get("excerpt_status") == "rss")
@@ -678,6 +685,42 @@ def _is_copy_of_title(title: str, text: str) -> bool:
     return bool(s_toks and len(s_toks - t_toks) <= 2)
 
 
+def _trim_complete_sentence(text: str, max_chars: int = 210) -> str:
+    s = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not s:
+        return ""
+    if len(s) <= max_chars:
+        return s if s[-1] in ".!?" else s + "."
+    chunk = s[:max_chars]
+    best = max(chunk.rfind(". "), chunk.rfind("! "), chunk.rfind("? "), chunk.rfind(".") if chunk.endswith(".") else -1)
+    if best >= max(45, max_chars // 3):
+        return chunk[:best + 1].strip()
+    cut = chunk.rsplit(" ", 1)[0].rstrip(" ,;:-")
+    return (cut if cut else chunk).rstrip(".!?") + "."
+
+def _format_numbered_points(val, max_items: int = 3, max_chars: int = 210) -> str:
+    raw_list = []
+    if isinstance(val, list):
+        raw_list = [str(x) for x in val if str(x).strip()]
+    else:
+        s = str(val or "").strip()
+        if s:
+            parts = [ln.strip() for ln in s.splitlines() if ln.strip()]
+            if len(parts) == 1 and max_items >= 5:
+                sents = [p.strip() for p in re.split(r"(?<=[.!?])\s+", parts[0]) if p.strip()]
+                raw_list = sents if len(sents) >= 2 else parts
+            else:
+                raw_list = parts
+    cleaned = []
+    for item in raw_list:
+        t = re.sub(r"^(?:[•\-*]+|\d+[.)])\s*", "", item).strip()
+        t = _trim_complete_sentence(t, max_chars=max_chars)
+        if t:
+            cleaned.append(t)
+        if len(cleaned) >= max_items:
+            break
+    return "\n".join(f"{i}. {t}" for i, t in enumerate(cleaned, 1))
+
 def _format_slide_bullets(val) -> str:
     if isinstance(val, list):
         lines = [f"• {str(x).lstrip('•-* ').strip()}" for x in val if str(x).strip()]
@@ -721,7 +764,11 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
 
     sys_msg = (
         "Anda adalah analis makro dan komoditas GenZ Forex dari keluarga NVIDIA Nemotron. "
-        "Jawab HANYA objek JSON valid tanpa blok markdown dan HANYA dalam Bahasa Indonesia yang jelas, natural, serta akurat."
+        "Jawab HANYA objek JSON valid tanpa blok markdown dan HANYA dalam Bahasa Indonesia yang akurat, faktual, dan alami. "
+        "ATURAN AKURASI WAJIB: DILARANG sekadar menerjemahkan judul mentah! Ringkas fakta dan dampak dari isi artikel, serta hindari salah tafsir idiom: "
+        "trade truce = gencatan/peredaan dagang (BUKAN teguran dagang); releases footage = merilis rekaman video (BUKAN pemerasan); "
+        "tight/hawkish Fed policy = kebijakan ketat/hawkish The Fed (BUKAN kekecilan); yields = imbal hasil obligasi; ease/slip = melemah/mereda. "
+        "Setiap kalimat dan setiap poin WAJIB berakhir tanda titik (.)."
     )
 
     slide_specs = [
@@ -740,7 +787,7 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
         lines = []
         for idx, it in enumerate(items, 1):
             src = re.sub(r"^(?:FreshRSS|IndoScraping|GNews|WorldMonitor)\s*[-•|:]\s*", "", str(it.get("source") or ""), flags=re.I).strip()
-            excerpt = str(it.get("raw_excerpt") or "").replace("\n", " ").strip()[:500]
+            excerpt = str(it.get("raw_excerpt") or "").replace("\n", " ").strip()[:1100]
             if excerpt:
                 lines.append(f"{idx}. Judul: {it.get('title')} | Sumber: {src}\n   Isi artikel: {excerpt}")
             else:
@@ -748,8 +795,8 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
 
         user_msg = (
             f"Tugas untuk {slabel}:\n"
-            "1. Untuk setiap berita, tulis field `summary` sebanyak 2-3 kalimat BAHASA INDONESIA yang merangkum FAKTA/ISI artikel (bukan menulis ulang judul!). Perhatikan negasi dengan teliti (contoh: 'hawkish members lose voting rights' = lebih dovish, BUKAN hawkish).\n"
-            "2. Untuk field `slide_points`, tulis 3-4 poin penting (array string, tiap poin 1 kalimat padat) yang merangkum seluruh isi berita di slide ini.\n"
+            "1. Untuk setiap berita, tulis field 'summary' sebanyak 2-3 kalimat BAHASA INDONESIA yang menjelaskan FAKTA/ISI artikel asli (bukan terjemahan judul), lengkap dengan sebab-akibat pasar dan diakhiri tanda titik (.). Perhatikan negasi & idiom dengan teliti.\n"
+            "2. Untuk field 'slide_points', tulis TEPAT 3 poin ringkasan bernomor (array berisi 3 string, masing-masing 1 kalimat padat maks 2-3 baris layar HP sekitar 110-190 karakter, WAJIB diakhiri tanda titik '.').\n"
             "Format JSON wajib:\n"
             '{"items":[{"idx":1,"summary":"2-3 kalimat Bahasa Indonesia berisi isi berita & maknanya"}],"slide_points":["poin 1","poin 2","poin 3"]}\n\n'
             "Daftar berita:\n" + "\n".join(lines)
@@ -768,18 +815,18 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
             for idx, it in enumerate(items, 1):
                 s_txt = by_idx.get(str(idx), "")
                 if s_txt and not _is_copy_of_title(it.get("title") or "", s_txt):
-                    it["summary"] = s_txt
+                    _s_clean = s_txt.strip()
+                    if _s_clean and _s_clean[-1] not in ".!?":
+                        _s_clean += "."
+                    it["summary"] = _s_clean
                     it["engine"] = f"rust+{used_m}"
                     total_ok += 1
-            pts = _format_slide_bullets(parsed.get("slide_points") or parsed.get("aboutNews") or "")
+            pts = _format_numbered_points(parsed.get("slide_points") or parsed.get("aboutNews") or "", max_items=3, max_chars=210)
             if pts:
                 slide_sums[skey] = pts
-        if skey not in slide_sums:
-            slide_sums[skey] = "\n".join(
-                f"• {str(it.get('title') or '').strip()} — {str(it.get('summary') or '')[:140].strip()}"
-                for it in items[:3]
-                if it.get("title")
-            )
+            if skey not in slide_sums:
+                _fb_list = [str(it.get("summary") or it.get("title") or "").strip() for it in items[:3] if (it.get("summary") or it.get("title"))]
+                slide_sums[skey] = _format_numbered_points(_fb_list, max_items=3, max_chars=210)
 
     s123_digest = (
         f"=== RINGKASAN SLIDE 1 (Makro AS & The Fed) ===\n{slide_sums.get('ultra_550b', '-')}\n\n"
@@ -794,9 +841,9 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
         "- `key_takeaways`: 3 poin lintas slide yang paling menentukan arah pasar.\n"
         "Format JSON wajib:\n"
         '{"overview":"...","cards":['
-        '{"title":"Intisari Slide 1 • Makro AS & The Fed","tag":"MAKRO & FED","points":["poin 1","poin 2"]},'
-        '{"title":"Intisari Slide 2 • Geopolitik & Emas","tag":"GEOPOLITIK & XAU","points":["poin 1","poin 2"]},'
-        '{"title":"Intisari Slide 3 • Yield, FX & Komoditas","tag":"YIELD & FX","points":["poin 1","poin 2"]}'
+        '{"title":"Hasil Rangkuman • Makro AS & The Fed","tag":"MAKRO & FED","points":["poin 1","poin 2"]},'
+        '{"title":"Hasil Rangkuman • Geopolitik & Emas","tag":"GEOPOLITIK & XAU","points":["poin 1","poin 2"]},'
+        '{"title":"Hasil Rangkuman • Yield, FX & Komoditas","tag":"YIELD & FX","points":["poin 1","poin 2"]}'
         '],"key_takeaways":["poin lintas 1","poin lintas 2","poin lintas 3"]}\n\n'
         + s123_digest
     )
@@ -806,12 +853,12 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
         if s4_model and s4_model not in models_used:
             models_used.append(s4_model)
         ov = str(s4_parsed.get("overview") or "").strip()
-        kt = _format_slide_bullets(s4_parsed.get("key_takeaways") or [])
-        slide_sums["bolt_nano"] = (ov + ("\n" + kt if kt else "")).strip()
+        kt = _format_numbered_points(s4_parsed.get("key_takeaways") or ([ov] if ov else []), max_items=3, max_chars=210)
+        slide_sums["bolt_nano"] = kt or _format_numbered_points(ov, max_items=3, max_chars=210)
         for ci, card in enumerate((s4_parsed.get("cards") or [])[:3], 1):
             if not isinstance(card, dict):
                 continue
-            ctitle = str(card.get("title") or f"Intisari Slide {ci}").strip()
+            ctitle = re.sub(r"^Intisari\s+Slide\s*\d+\s*[•·\-:]?\s*", "Hasil Rangkuman • ", str(card.get("title") or "Hasil Rangkuman").strip(), flags=re.I)
             ctag = str(card.get("tag") or "POIN PENTING").strip().upper()
             cpts = _format_slide_bullets(card.get("points") or card.get("summary") or [])
             if cpts:
@@ -829,16 +876,16 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
                     "source": "Nvidia Nemotron Bolt & Nano",
                     "url": "",
                     "published_at": result.get("updated_at_wib", ""),
-                    "published_wib": f"Dari Slide {ci}",
+                    "published_wib": "",
                     "is_digest": True,
                     "engine": f"rust+{s4_model}",
                 })
 
     if not b4_cards:
         for ci, (skey, stitle, stag) in enumerate([
-            ("ultra_550b", "Intisari Slide 1 • Makro AS & The Fed", "MAKRO & FED"),
-            ("lightning", "Intisari Slide 2 • Geopolitik & Emas", "GEOPOLITIK & XAU"),
-            ("super", "Intisari Slide 3 • Yield, FX & Komoditas", "YIELD & FX"),
+            ("ultra_550b", "Hasil Rangkuman • Makro AS & The Fed", "MAKRO & FED"),
+            ("lightning", "Hasil Rangkuman • Geopolitik & Emas", "GEOPOLITIK & XAU"),
+            ("super", "Hasil Rangkuman • Yield, FX & Komoditas", "YIELD & FX"),
         ], 1):
             b4_cards.append({
                 "id": f"s4_digest_{ci}",
@@ -853,45 +900,46 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
                 "summary": slide_sums.get(skey) or "Belum ada poin ringkasan pada slide ini.",
                 "source": "Nvidia Nemotron Bolt & Nano",
                 "url": "",
-                "published_wib": f"Dari Slide {ci}",
+                "published_wib": "",
                 "is_digest": True,
                 "engine": "rust+fallback",
             })
     if not slide_sums.get("bolt_nano"):
         slide_sums["bolt_nano"] = "Kumpulan poin penting hasil sintesis Slide 1 (Makro & Fed), Slide 2 (Geopolitik & Emas), dan Slide 3 (Yield, FX & Komoditas)."
 
+    _reg_items = [it for it in (result.get("bolt_nano") or []) if it.get("repo") == "nichsedge/indoscraping" and it.get("title")][:6]
+    _reg_block = ("\n\nKONTEKS REGIONAL TERFILTER (RUPIAH, EMAS, BI RATE & INFLASI):\n" + "\n".join(f"- {it.get('title')} ({it.get('source', 'Regional')})" for it in _reg_items)) if _reg_items else ""
     s4_text_for_s5 = slide_sums["bolt_nano"] + "\n\n" + "\n\n".join(
         f"[{c['title']}]\n{c['summary']}" for c in b4_cards
-    )
+    ) + _reg_block
     cons_gold = result.get("consensus", {}).get("gold", {})
     cons_usd = result.get("consensus", {}).get("usd", {})
     s5_prompt = (
-        "Anda menyusun SLIDE 5 (Kesimpulan Pasar Akhir) yang merangkum ulang HANYA dari HASIL SLIDE 4 berikut ini.\n"
-        f"Skor konsensus dasar mesin Rust saat ini -> USD/DXY: {cons_usd.get('verdict')} ({cons_usd.get('bias')}) | XAU/USD: {cons_gold.get('verdict')} ({cons_gold.get('bias')}).\n"
-        "Jaga konsistensi sebab-akibat: pelemahan Dolar AS umumnya menopang emas, sementara kenaikan yield AS & sikap hawkish The Fed menekan emas.\n"
-        "Wajib jelaskan DUA SISI skenario berdasarkan poin Slide 4: kapan/kenapa XAU bisa GOOD FOR dan kapan/kenapa bisa BAD FOR, begitu pula sebaliknya untuk USD/DXY.\n"
-        "Format JSON wajib (SEMUA BAHASA INDONESIA, tanpa ulang judul mentah):\n"
-        '{"usd_reason":"2 kalimat sebab-akibat paling penting dari Slide 4 terhadap USD/DXY.",'
-        '"gold_reason":"2 kalimat sebab-akibat paling penting dari Slide 4 terhadap Emas (XAU/USD).",'
-        '"usd_good_for":"1-2 kalimat spesifik dari Slide 4 kapan dan kenapa USD bisa menguat (GOOD FOR USD).",'
-        '"usd_bad_for":"1-2 kalimat spesifik dari Slide 4 kapan dan kenapa USD bisa melemah (BAD FOR USD).",'
-        '"gold_good_for":"1-2 kalimat spesifik dari Slide 4 kapan dan kenapa Emas (XAU/USD) bisa naik (GOOD FOR GOLD).",'
-        '"gold_bad_for":"1-2 kalimat spesifik dari Slide 4 kapan dan kenapa Emas (XAU/USD) bisa tertekan (BAD FOR GOLD).",'
-        '"correlation_map":"3 kalimat hubungan lintas pasar dari Slide 4: USD/DXY, XAU/USD, yield obligasi US, pair FX mayor (EUR/USD, USD/JPY), minyak, dan indeks saham.",'
-        '"unified_summary":"• Poin 1 (Faktor USD)\\n• Poin 2 (Faktor XAU/USD)\\n• Poin 3 (Efek ke Yield, FX & Komoditas)\\n• Poin 4 (Kesimpulan Trader)",'
+        "Anda menyusun SLIDE 5 (Kesimpulan Pasar Real-Time) berdasarkan hasil rangkuman 12 sumber berita global dan 4 repo (termasuk konteks Rupiah, Emas, BI Rate & inflasi regional yang sudah disaring) berikut ini.\n"
+        f"Skor konsensus dasar saat ini -> USD/DXY: {cons_usd.get('verdict')} ({cons_usd.get('bias')}) | XAU/USD: {cons_gold.get('verdict')} ({cons_gold.get('bias')})\n"
+        "ATURAN AKURASI: DILARANG mengarang angka/fakta atau salah terjemah (trade truce = gencatan dagang, BUKAN teguran; kebijakan ketat The Fed, BUKAN kekecilan). Semua kalimat WAJIB berakhir tanda titik (.).\n"
+        "Format JSON wajib (SEMUA BAHASA INDONESIA, tajam, objektif, tanpa hiperbola):\n"
+        '{"usd_reason":"TEPAT 1 kalimat singkat & valid (maks 145 karakter) alasan utama arah USD/DXY hari ini.",'
+        '"gold_reason":"TEPAT 1 kalimat singkat & valid (maks 145 karakter) alasan utama arah Emas XAU/USD hari ini.",'
+        '"usd_good_for":"1 kalimat presisi kapan/kenapa USD/DXY menguat (GOOD FOR USD).",'
+        '"usd_bad_for":"1 kalimat presisi kapan/kenapa USD/DXY melemah (BAD FOR USD).",'
+        '"gold_good_for":"1 kalimat presisi kapan/kenapa Emas XAU/USD naik (GOOD FOR GOLD).",'
+        '"gold_bad_for":"1 kalimat presisi kapan/kenapa Emas XAU/USD tertekan (BAD FOR GOLD).",'
+        '"correlation_map":["Poin 1 hubungan makro AS/The Fed ke USD/DXY & yield obligasi AS.","Poin 2 hubungan geopolitik & safe-haven ke XAU/USD.","Poin 3 efek ke pair FX mayor (EUR/USD, USD/JPY) & komoditas/minyak.","Poin 4 keterkaitan berita 12 sumber dengan indeks saham & likuiditas.","Poin 5 keterkaitan sentimen regional Rupiah/IDR, BI Rate, inflasi, atau harga emas domestik."],'
+        '"unified_summary":"",'
         '"major_events":['
-        '{"event":"Tema utama #1 dari Slide 4","usdImpact":"GOOD FOR USD atau BAD FOR USD atau NETRAL","goldImpact":"GOOD FOR GOLD atau BAD FOR GOLD atau NETRAL","note":"2 kalimat penjelasan dampaknya ke USD, XAU/USD, dan pasar lain."}'
+        '{"event":"Tema penting terverifikasi (buat TEPAT 5 objek berbeda)","usdImpact":"GOOD FOR USD atau BAD FOR USD atau NETRAL","goldImpact":"GOOD FOR GOLD atau BAD FOR GOLD atau NETRAL","note":"1-2 kalimat penjelasan dampak akurat ke USD, XAU/USD, dan market."}'
         ']}\n\n'
-        "HASIL SLIDE 4:\n" + s4_text_for_s5
+        "SUMBER RANGKUMAN & KONTEKS REGIONAL:\n" + s4_text_for_s5
     )
     s5_parsed, s5_model = _call_nemotron_json(targets, model_candidates, sys_msg, s5_prompt, 1500, "slide5_from_s4")
     if s5_parsed:
         if s5_model and s5_model not in models_used:
             models_used.append(s5_model)
         if s5_parsed.get("usd_reason"):
-            result["consensus"]["usd"]["explanation"] = str(s5_parsed["usd_reason"]).strip()
+            result["consensus"]["usd"]["explanation"] = _trim_complete_sentence(str(s5_parsed["usd_reason"]), max_chars=165)
         if s5_parsed.get("gold_reason"):
-            result["consensus"]["gold"]["explanation"] = str(s5_parsed["gold_reason"]).strip()
+            result["consensus"]["gold"]["explanation"] = _trim_complete_sentence(str(s5_parsed["gold_reason"]), max_chars=165)
         for _src_k, _asset, _dst_k in (
             ("usd_good_for", "usd", "goodFor"),
             ("usd_bad_for", "usd", "badFor"),
@@ -901,11 +949,11 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
             if s5_parsed.get(_src_k):
                 result["consensus"][_asset][_dst_k] = str(s5_parsed[_src_k]).strip()
         if s5_parsed.get("correlation_map"):
-            result["correlation_map"] = str(s5_parsed["correlation_map"]).strip()
-        if s5_parsed.get("unified_summary"):
-            result["unified_summary"] = _format_slide_bullets(s5_parsed["unified_summary"])
+            result["correlation_map"] = _format_numbered_points(s5_parsed["correlation_map"], max_items=6, max_chars=240)
+        _us_raw = s5_parsed.get("unified_summary")
+        result["unified_summary"] = "" if result.get("correlation_map") else _format_numbered_points(_us_raw, max_items=5, max_chars=240)
         me_list = []
-        for ev in (s5_parsed.get("major_events") or s5_parsed.get("majorEvents") or [])[:4]:
+        for ev in (s5_parsed.get("major_events") or s5_parsed.get("majorEvents") or [])[:5]:
             if isinstance(ev, dict) and ev.get("event") and ev.get("note"):
                 me_list.append({
                     "event": str(ev["event"]).strip(),
@@ -1020,8 +1068,8 @@ def run_pipeline() -> None:
             },
             "nemotron_4_bolt_nano": {
                 "title": "Nvidia Nemotron Bolt & Nano",
-                "subtitle": "Kumpulan Ringkasan & Poin Penting dari Slide 1, 2 & 3",
-                "repo": "Sintesis Slide 1–3 (All-NVIDIA)",
+                "subtitle": "Hasil Rangkuman • Makro, Geopolitik & Komoditas",
+                "repo": "12 Sumber + 4 Repo",
                 "items": b4,
                 "aboutNews": slide_sums.get("bolt_nano", ""),
             },
