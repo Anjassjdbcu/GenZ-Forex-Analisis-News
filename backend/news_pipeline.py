@@ -685,8 +685,41 @@ def _is_copy_of_title(title: str, text: str) -> bool:
     return bool(s_toks and len(s_toks - t_toks) <= 2)
 
 
-def _trim_complete_sentence(text: str, max_chars: int = 210) -> str:
-    s = re.sub(r"\s+", " ", str(text or "")).strip()
+_TYPO_IDIOM_RULES = [
+    (re.compile(r"\bklimat\b", re.I), "iklim"),
+    (re.compile(r"\bteguran\s+perdagangan\b", re.I), "gencatan perdagangan"),
+    (re.compile(r"\bteguran\s+dagang\b", re.I), "gencatan dagang"),
+    (re.compile(r"\bpeluru\s+rakus\b", re.I), "rudal"),
+    (re.compile(r"\binflasi\s+menempel\b", re.I), "inflasi yang masih tinggi"),
+    (re.compile(r"\bmenahan\s+level\s+(\d)", re.I), r"bertahan di atas level \1"),
+    (re.compile(r"\bdriver\s+suku\s+bunga\b", re.I), "faktor penggerak suku bunga"),
+    (re.compile(r"\bSlide\s*1\s*[-–]\s*3\b", re.I), "Rangkuman seluruh sumber berita"),
+    (re.compile(r"\bFed\s+hawkish\s+stance\s+delays\s+rate\s+cuts\b", re.I), "Sikap hawkish The Fed menunda pemangkasan suku bunga"),
+    (re.compile(r"\bXAU/USD\s+recovery\b", re.I), "pemulihan XAU/USD"),
+    (re.compile(r"\bmenekan\s+risiko\s+pemulihan\b", re.I), "menekan peluang pemulihan"),
+    (re.compile(r"\bpemerasan\s+rekaman\b", re.I), "perilisan rekaman"),
+    (re.compile(r"\bdi\s+tengah\s+kebijakan\s+kekecilan\b", re.I), "di tengah kebijakan ketat"),
+    (re.compile(r"\s{2,}"), " "),
+]
+
+def _fix_typo_and_idiom(text: str) -> str:
+    s = str(text or "").strip()
+    if not s:
+        return ""
+    for pat, repl in _TYPO_IDIOM_RULES:
+        s = pat.sub(repl, s)
+    return s.strip()
+
+def _looks_english(text: str) -> bool:
+    s = str(text or "").lower()
+    if len(s) < 25:
+        return False
+    en_hits = len(re.findall(r"\b(the|and|with|from|amid|drive|drives|faces|weekly|losses|pricing|tighter|policy|maintains|keeping|bullish|bearish|strengthens|weakens|markets|persistent|shifts|potential|despite|delays|gains|fears|higher|longer|recovery|could|while|global)\b", s))
+    id_hits = len(re.findall(r"\b(yang|dan|di|ke|dari|dengan|untuk|karena|oleh|namun|tetapi|sebagai|terhadap|pasar|dolar|emas|inflasi|suku|bunga|menekan|mendorong|melemah|menguat|meningkat|bertahan|masih|tinggi|saat|ini|dalam|pada)\b", s))
+    return en_hits >= 3 and en_hits > id_hits
+
+def _trim_complete_sentence(text: str, max_chars: int = 360) -> str:
+    s = _fix_typo_and_idiom(re.sub(r"\s+", " ", str(text or "")).strip())
     if not s:
         return ""
     if len(s) <= max_chars:
@@ -698,7 +731,7 @@ def _trim_complete_sentence(text: str, max_chars: int = 210) -> str:
     cut = chunk.rsplit(" ", 1)[0].rstrip(" ,;:-")
     return (cut if cut else chunk).rstrip(".!?") + "."
 
-def _format_numbered_points(val, max_items: int = 3, max_chars: int = 210) -> str:
+def _format_bullet_points(val, max_items: int = 3, max_chars: int = 360) -> str:
     raw_list = []
     if isinstance(val, list):
         raw_list = [str(x) for x in val if str(x).strip()]
@@ -706,20 +739,128 @@ def _format_numbered_points(val, max_items: int = 3, max_chars: int = 210) -> st
         s = str(val or "").strip()
         if s:
             parts = [ln.strip() for ln in s.splitlines() if ln.strip()]
-            if len(parts) == 1 and max_items >= 5:
-                sents = [p.strip() for p in re.split(r"(?<=[.!?])\s+", parts[0]) if p.strip()]
-                raw_list = sents if len(sents) >= 2 else parts
+            if len(parts) == 1 and ("•" in parts[0] or re.search(r"(?:^|\s)\d+[.)]\s+", parts[0])):
+                raw_list = [p.strip() for p in re.split(r"\s*•\s*|\s+(?=\d+[.)]\s+)", parts[0]) if p.strip()]
             else:
                 raw_list = parts
     cleaned = []
     for item in raw_list:
-        t = re.sub(r"^(?:[•\-*]+|\d+[.)])\s*", "", item).strip()
+        t = re.sub(r"^(?:[•\-*]+|\d+[.)]|poin\s*\d+\s*[:.\-]?)\s*", "", item, flags=re.I).strip()
         t = _trim_complete_sentence(t, max_chars=max_chars)
         if t:
             cleaned.append(t)
         if len(cleaned) >= max_items:
             break
-    return "\n".join(f"{i}. {t}" for i, t in enumerate(cleaned, 1))
+    return "\n".join(f"• {t}" for t in cleaned)
+
+def _format_numbered_points(val, max_items: int = 3, max_chars: int = 360) -> str:
+    return _format_bullet_points(val, max_items=max_items, max_chars=max(max_chars, 360))
+
+def _format_cross_market_groups(val, fallback_groups=None) -> str:
+    groups = []
+    if isinstance(val, list):
+        for g in val:
+            if isinstance(g, dict):
+                sm = _trim_complete_sentence(g.get("summary") or g.get("title") or g.get("heading") or "", 200)
+                pts_raw = g.get("points") or g.get("bullets") or []
+                if isinstance(pts_raw, str):
+                    pts_raw = [p.strip() for p in re.split(r"\r?\n|\s*•\s*", pts_raw) if p.strip()]
+                pts = []
+                for p in pts_raw:
+                    cp = re.sub(r"^(?:[•\-*]+|\d+[.)]|poin\s*\d+\s*[:.\-]?)\s*", "", str(p), flags=re.I).strip()
+                    cp = _trim_complete_sentence(cp, 220)
+                    if cp:
+                        pts.append(cp)
+                    if len(pts) >= 3:
+                        break
+                if sm:
+                    groups.append((sm, pts))
+    elif isinstance(val, str) and val.strip():
+        txt = _fix_typo_and_idiom(val)
+        if re.search(r"(?m)^1\.", txt) and re.search(r"(?m)^•", txt):
+            cur_h, cur_p = "", []
+            for ln in txt.splitlines():
+                ls = ln.strip()
+                if not ls:
+                    continue
+                if re.match(r"^\d+[.)]\s*", ls):
+                    if cur_h:
+                        groups.append((cur_h, cur_p[:3]))
+                    cur_h = _trim_complete_sentence(re.sub(r"^\d+[.)]\s*", "", ls), 200)
+                    cur_p = []
+                elif re.match(r"^[•\-*]\s*", ls) and cur_h:
+                    cur_p.append(_trim_complete_sentence(re.sub(r"^[•\-*]\s*", "", ls), 220))
+            if cur_h:
+                groups.append((cur_h, cur_p[:3]))
+        else:
+            raw_items = [
+                _trim_complete_sentence(re.sub(r"^(?:[•\-*]+|\d+[.)]|poin\s*\d+\s*[:.\-]?)\s*", "", p, flags=re.I).strip(), 220)
+                for p in re.split(r"\r?\n|\s*•\s*|\s+(?=Poin\s*\d+\s*:)", txt, flags=re.I)
+                if len(p.strip()) > 10
+            ]
+            fb_defs = fallback_groups or [
+                ("Makro AS, kebijakan The Fed, yield obligasi, dan arah USD/DXY.", [
+                    "Ekspektasi suku bunga tinggi The Fed menopang kekuatan dolar AS.",
+                    "Imbal hasil obligasi AS menentukan arus modal jangka pendek di pasar keuangan.",
+                    "Rilis data inflasi AS menjadi acuan utama arah pemangkasan suku bunga berikutnya.",
+                ]),
+                ("Ketegangan geopolitik, permintaan safe-haven, dan arah emas XAU/USD.", [
+                    "Risiko geopolitik dan keamanan mendorong minat investor terhadap aset aman emas.",
+                    "Kenaikan imbal hasil obligasi dan penguatan dolar AS menahan reli XAU/USD.",
+                    "Volatilitas emas meningkat saat sentimen safe-haven berhadapan dengan yield tinggi.",
+                ]),
+                ("FX mayor, komoditas energi, serta sentimen regional Rupiah dan Bank Indonesia.", [
+                    "Pair FX mayor seperti EUR/USD dan USD/JPY sensitif terhadap selisih suku bunga.",
+                    "Harga minyak merespons dinamika pasokan global dan pergerakan indeks dolar AS.",
+                    "Sentimen Rupiah dan arah kebijakan Bank Indonesia mengikuti arus modal global.",
+                ]),
+            ]
+            for gi, (fh, fps) in enumerate(fb_defs[:3]):
+                picked = raw_items[gi * 3:(gi + 1) * 3]
+                merged = []
+                for x in picked + list(fps):
+                    cx = _trim_complete_sentence(x, 220)
+                    if cx and cx not in merged:
+                        merged.append(cx)
+                    if len(merged) >= 3:
+                        break
+                groups.append((_trim_complete_sentence(fh, 200), merged))
+
+    fb_list = fallback_groups or [
+        ("Makro AS, kebijakan The Fed, yield obligasi, dan arah USD/DXY.", [
+            "Ekspektasi suku bunga tinggi The Fed menopang kekuatan dolar AS.",
+            "Imbal hasil obligasi AS menentukan arus modal jangka pendek di pasar keuangan.",
+            "Rilis data inflasi AS menjadi acuan utama arah pemangkasan suku bunga berikutnya.",
+        ]),
+        ("Ketegangan geopolitik, permintaan safe-haven, dan arah emas XAU/USD.", [
+            "Risiko geopolitik dan keamanan mendorong minat investor terhadap aset aman emas.",
+            "Kenaikan imbal hasil obligasi dan penguatan dolar AS menahan reli XAU/USD.",
+            "Volatilitas emas meningkat saat sentimen safe-haven berhadapan dengan yield tinggi.",
+        ]),
+        ("FX mayor, komoditas energi, serta sentimen regional Rupiah dan Bank Indonesia.", [
+            "Pair FX mayor seperti EUR/USD dan USD/JPY sensitif terhadap selisih suku bunga.",
+            "Harga minyak merespons dinamika pasokan global dan pergerakan indeks dolar AS.",
+            "Sentimen Rupiah dan arah kebijakan Bank Indonesia mengikuti arus modal global.",
+        ]),
+    ]
+    while len(groups) < 3:
+        fh, fps = fb_list[len(groups)]
+        groups.append((_trim_complete_sentence(fh, 200), [_trim_complete_sentence(x, 220) for x in fps][:3]))
+
+    out_lines = []
+    for idx, (sm, pts) in enumerate(groups[:3], 1):
+        out_lines.append(f"{idx}. {sm}")
+        p_use = list(pts[:3])
+        if idx - 1 < len(fb_list):
+            for fp in fb_list[idx - 1][1]:
+                if len(p_use) >= 3:
+                    break
+                cfp = _trim_complete_sentence(fp, 220)
+                if cfp and cfp not in p_use:
+                    p_use.append(cfp)
+        for p in p_use[:3]:
+            out_lines.append(f"• {p}")
+    return "\n".join(out_lines)
 
 def _format_slide_bullets(val) -> str:
     if isinstance(val, list):
@@ -796,12 +937,19 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
         user_msg = (
             f"Tugas untuk {slabel}:\n"
             "1. Untuk setiap berita, tulis field 'summary' sebanyak 2-3 kalimat BAHASA INDONESIA yang menjelaskan FAKTA/ISI artikel asli (bukan terjemahan judul), lengkap dengan sebab-akibat pasar dan diakhiri tanda titik (.). Perhatikan negasi & idiom dengan teliti.\n"
-            "2. Untuk field 'slide_points', tulis TEPAT 3 poin ringkasan bernomor (array berisi 3 string, masing-masing 1 kalimat padat maks 2-3 baris layar HP sekitar 110-190 karakter, WAJIB diakhiri tanda titik '.').\n"
+            "2. Untuk field 'slide_points', tulis TEPAT 3 paragraf ringkas (array berisi 3 string, 100% Bahasa Indonesia tanpa bahasa Inggris, tanpa angka di awal karena UI memakai simbol •). Setiap paragraf berisi gagasan pokok, ide pokok fakta berita slide ini, dan bagian penting/dampak ke pasar (2-3 kalimat padat sekitar 170-290 karakter), WAJIB berakhir tanda titik '.'.\n"
             "Format JSON wajib:\n"
             '{"items":[{"idx":1,"summary":"2-3 kalimat Bahasa Indonesia berisi isi berita & maknanya"}],"slide_points":["poin 1","poin 2","poin 3"]}\n\n'
             "Daftar berita:\n" + "\n".join(lines)
         )
         parsed, used_m = _call_nemotron_json(targets, model_candidates, sys_msg, user_msg, 1500, skey)
+        if parsed:
+            _sp_chk = " ".join(parsed.get("slide_points") or []) if isinstance(parsed.get("slide_points"), list) else str(parsed.get("slide_points") or "")
+            if _looks_english(_sp_chk):
+                _retry_msg = user_msg + "\n\nPERINGATAN KERAS: Jawaban sebelumnya masih berbahasa Inggris! Tulis ULANG SELURUH summary dan slide_points 100% dalam BAHASA INDONESIA baku, bebas typo, dan berakhir tanda titik (.)."
+                _parsed2, _used2 = _call_nemotron_json(targets, model_candidates, sys_msg, _retry_msg, 1500, skey + "_idretry")
+                if _parsed2:
+                    parsed, used_m = _parsed2, _used2
         if parsed:
             if used_m and used_m not in models_used:
                 models_used.append(used_m)
@@ -925,14 +1073,19 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
         '"usd_bad_for":"1 kalimat presisi kapan/kenapa USD/DXY melemah (BAD FOR USD).",'
         '"gold_good_for":"1 kalimat presisi kapan/kenapa Emas XAU/USD naik (GOOD FOR GOLD).",'
         '"gold_bad_for":"1 kalimat presisi kapan/kenapa Emas XAU/USD tertekan (BAD FOR GOLD).",'
-        '"correlation_map":["Poin 1 hubungan makro AS/The Fed ke USD/DXY & yield obligasi AS.","Poin 2 hubungan geopolitik & safe-haven ke XAU/USD.","Poin 3 efek ke pair FX mayor (EUR/USD, USD/JPY) & komoditas/minyak.","Poin 4 keterkaitan berita 12 sumber dengan indeks saham & likuiditas.","Poin 5 keterkaitan sentimen regional Rupiah/IDR, BI Rate, inflasi, atau harga emas domestik."],'
+        '"correlation_map":[{"summary":"Ringkasan penting 1 (Makro AS, The Fed, yield obligasi & USD/DXY).","points":["Poin penting 1 berakhir titik.","Poin penting 2 berakhir titik.","Poin penting 3 berakhir titik."]},{"summary":"Ringkasan penting 2 (Geopolitik, safe-haven & emas XAU/USD).","points":["Poin penting 1 berakhir titik.","Poin penting 2 berakhir titik.","Poin penting 3 berakhir titik."]},{"summary":"Ringkasan penting 3 (FX mayor, energi & sentimen regional Rupiah/BI).","points":["Poin penting 1 berakhir titik.","Poin penting 2 berakhir titik.","Poin penting 3 berakhir titik."]}],'
         '"unified_summary":"",'
         '"major_events":['
-        '{"event":"Tema penting terverifikasi (buat TEPAT 5 objek berbeda)","usdImpact":"GOOD FOR USD atau BAD FOR USD atau NETRAL","goldImpact":"GOOD FOR GOLD atau BAD FOR GOLD atau NETRAL","note":"1-2 kalimat penjelasan dampak akurat ke USD, XAU/USD, dan market."}'
+        '{"event":"Tema penting terverifikasi (WAJIB buat 5 sampai 6 objek berbeda, 100% Bahasa Indonesia, bebas typo)","usdImpact":"GOOD FOR USD atau BAD FOR USD atau NETRAL","goldImpact":"GOOD FOR GOLD atau BAD FOR GOLD atau NETRAL","note":"1-2 kalimat penjelasan dampak akurat ke USD, XAU/USD, dan market."}'
         ']}\n\n'
         "SUMBER RANGKUMAN & KONTEKS REGIONAL:\n" + s4_text_for_s5
     )
-    s5_parsed, s5_model = _call_nemotron_json(targets, model_candidates, sys_msg, s5_prompt, 1500, "slide5_from_s4")
+    s5_parsed, s5_model = _call_nemotron_json(targets, model_candidates, sys_msg, s5_prompt, 1700, "slide5_from_s4")
+    if s5_parsed and any(_looks_english(str(s5_parsed.get(k) or "")) for k in ("usd_reason", "gold_reason", "usd_good_for", "gold_good_for")):
+        _s5_retry = s5_prompt + "\n\nPERINGATAN KERAS: Output sebelumnya masih berbahasa Inggris! Tulis ULANG SELURUH field dalam 100% BAHASA INDONESIA baku, bebas typo, dan berakhir tanda titik (.)."
+        _s5p2, _s5m2 = _call_nemotron_json(targets, model_candidates, sys_msg, _s5_retry, 1700, "slide5_from_s4_idretry")
+        if _s5p2:
+            s5_parsed, s5_model = _s5p2, _s5m2
     if s5_parsed:
         if s5_model and s5_model not in models_used:
             models_used.append(s5_model)
@@ -949,11 +1102,11 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
             if s5_parsed.get(_src_k):
                 result["consensus"][_asset][_dst_k] = str(s5_parsed[_src_k]).strip()
         if s5_parsed.get("correlation_map"):
-            result["correlation_map"] = _format_numbered_points(s5_parsed["correlation_map"], max_items=6, max_chars=240)
+            result["correlation_map"] = _format_cross_market_groups(s5_parsed["correlation_map"])
         _us_raw = s5_parsed.get("unified_summary")
         result["unified_summary"] = "" if result.get("correlation_map") else _format_numbered_points(_us_raw, max_items=5, max_chars=240)
         me_list = []
-        for ev in (s5_parsed.get("major_events") or s5_parsed.get("majorEvents") or [])[:5]:
+        for ev in (s5_parsed.get("major_events") or s5_parsed.get("majorEvents") or [])[:6]:
             if isinstance(ev, dict) and ev.get("event") and ev.get("note"):
                 me_list.append({
                     "event": str(ev["event"]).strip(),
@@ -961,11 +1114,46 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
                     "goldImpact": str(ev.get("goldImpact") or "NETRAL").strip(),
                     "note": str(ev["note"]).strip(),
                 })
+        if len(me_list) < 5:
+            _seen_ev = {re.sub(r"[^a-z0-9]+", " ", (x.get("event") or "").lower()).strip() for x in me_list}
+            _pool = list(b1) + list(b2) + list(b3) + [x for x in (result.get("bolt_nano") or []) if x.get("repo") == "nichsedge/indoscraping"]
+            for _it in _pool:
+                if len(me_list) >= 6:
+                    break
+                _ttl = _fix_typo_and_idiom(str(_it.get("title") or "").strip())
+                _sum = _fix_typo_and_idiom(str(_it.get("summary") or "").strip())
+                if not _sum or _looks_english(_sum):
+                    continue
+                _k = re.sub(r"[^a-z0-9]+", " ", _ttl.lower()).strip()[:48]
+                if not _k or _k in _seen_ev:
+                    continue
+                _seen_ev.add(_k)
+                _low_s = _sum.lower()
+                _ui = "GOOD FOR USD" if any(w in _low_s for w in ("menguat", "menopang dolar", "hawkish", "yield")) else ("BAD FOR USD" if any(w in _low_s for w in ("melemah", "tekanan dolar", "pemangkasan")) else "NETRAL")
+                _gi = "GOOD FOR GOLD" if any(w in _low_s for w in ("safe-haven", "aset aman", "geopolitik", "emas naik")) else ("BAD FOR GOLD" if any(w in _low_s for w in ("menekan emas", "turun", "tertekan", "yield tinggi")) else "NETRAL")
+                me_list.append({"event": _trim_complete_sentence(_ttl, 85).rstrip("."), "usdImpact": _ui, "goldImpact": _gi, "note": _trim_complete_sentence(_sum, 220)})
+                if len(me_list) >= 5:
+                    break
         if me_list:
             result["major_events"] = me_list
 
     result["bolt_nano"] = b4_cards
     result["combined"] = b1 + b2 + b3
+    for _sk in list(slide_sums.keys()):
+        slide_sums[_sk] = _format_bullet_points(_fix_typo_and_idiom(slide_sums[_sk]), max_items=3, max_chars=360)
+    for _arr in (b1, b2, b3, b4_cards if "b4_cards" in locals() else []):
+        for _it in _arr:
+            if isinstance(_it, dict):
+                for _fk in ("title", "summary"):
+                    if _it.get(_fk):
+                        _it[_fk] = _fix_typo_and_idiom(_it[_fk])
+    if result.get("correlation_map"):
+        result["correlation_map"] = _format_cross_market_groups(result["correlation_map"])
+    for _ak in ("usd", "gold"):
+        _ac = (result.get("consensus") or {}).get(_ak) or {}
+        for _fk in ("explanation", "goodFor", "badFor"):
+            if _ac.get(_fk):
+                _ac[_fk] = _fix_typo_and_idiom(_ac[_fk])
     result["slide_summaries"] = slide_sums
     result["ai_nim_used"] = bool(models_used)
     result["ai_nim_model"] = models_used[0] if models_used else ""

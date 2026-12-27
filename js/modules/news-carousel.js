@@ -203,7 +203,7 @@ const {
         roleBadge: "NVIDIA #4 • Bolt & Nano",
         engineUsed: "",
         keyStatus: "",
-        aboutNews: "1. Menunggu hasil rangkuman makro AS & The Fed.\n2. Menunggu hasil rangkuman geopolitik & emas.\n3. Menunggu hasil rangkuman yield, FX & komoditas.",
+        aboutNews: "• Menunggu hasil rangkuman makro AS & The Fed.\n• Menunggu hasil rangkuman geopolitik & emas.\n• Menunggu hasil rangkuman yield, FX & komoditas.",
         items: [],
       },
     ],

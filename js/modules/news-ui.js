@@ -206,41 +206,113 @@
     }).join("");
 
       const _gfxcNormTxt = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-      const _gfxcTrimSent = (s, maxChars = 220) => {
-        const t = String(s || "").replace(/\s+/g, " ").trim();
-        if (!t) return "";
-        if (t.length <= maxChars) return /[.!?]$/.test(t) ? t : t + ".";
-        const ch = t.slice(0, maxChars);
-        const bi = Math.max(ch.lastIndexOf(". "), ch.lastIndexOf("! "), ch.lastIndexOf("? "), ch.endsWith(".") ? ch.length - 1 : -1);
-        if (bi >= Math.max(45, Math.floor(maxChars / 3))) return ch.slice(0, bi + 1).trim();
-        const sp = ch.lastIndexOf(" ");
-        return (sp > 20 ? ch.slice(0, sp) : ch).replace(/[\s,;:\-]+$/, "").replace(/[.!?]+$/, "") + ".";
-      };
-      const _gfxcShortReason = (s) => {
-        const clean = String(s || "").split(/\s+[—–]\s+(?:GOOD|BAD)\s+FOR\b/i)[0].trim();
-        const m = clean.match(/^[^.!?]+[.!?]/);
-        return _gfxcTrimSent(m ? m[0] : clean, 170);
-      };
-      const _gfxcFmtMax3 = (s) => {
-        const lines = String(s || "").split(/\r?\n/).map((l) => l.replace(/^(?:[•\-*]+|\d+[.)])\s*/, "").trim()).filter(Boolean);
-        if (!lines.length) return "";
-        return lines.slice(0, 3).map((l, i) => `${i + 1}. ${_gfxcTrimSent(l, 210)}`).join("\n");
-      };
-      const _gfxcMergeCross = (corr, uni) => {
-        const out = [];
-        const seen = new Set();
-        for (const blk of [corr, uni]) {
-          const rows = String(blk || "").split(/\r?\n/).map((l) => l.replace(/^(?:[•\-*]+|\d+[.)])\s*/, "").trim()).filter(Boolean);
-          const expanded = rows.length === 1 && !/\n/.test(String(blk || "")) ? rows[0].split(/(?<=[.!?])\s+/).filter(Boolean) : rows;
-          for (const r of expanded) {
-            const k = _gfxcNormTxt(r);
-            if (!k || seen.has(k)) continue;
-            seen.add(k);
-            out.push(_gfxcTrimSent(r, 240));
-          }
-        }
-        return out.slice(0, 6).map((l, i) => `${i + 1}. ${l}`).join("\n");
-      };
+      const _gfxcFixIndo = (s) => String(s || "")
+  .replace(/\bklimat\b/gi, "iklim")
+  .replace(/\bteguran\s+perdagangan\b/gi, "gencatan perdagangan")
+  .replace(/\bteguran\s+dagang\b/gi, "gencatan dagang")
+  .replace(/\bpeluru\s+rakus\b/gi, "rudal")
+  .replace(/\binflasi\s+menempel\b/gi, "inflasi yang masih tinggi")
+  .replace(/\bmenahan\s+level\s+(\d)/gi, "bertahan di atas level $1")
+  .replace(/\bdriver\s+suku\s+bunga\b/gi, "faktor penggerak suku bunga")
+  .replace(/\bSlide\s*1\s*[-–]\s*3\b/gi, "Rangkuman seluruh sumber berita")
+  .replace(/\bFed\s+hawkish\s+stance\s+delays\s+rate\s+cuts\b/gi, "Sikap hawkish The Fed menunda pemangkasan suku bunga")
+  .replace(/\bXAU\/USD\s+recovery\b/gi, "pemulihan XAU/USD")
+  .replace(/\bmenekan\s+risiko\s+pemulihan\b/gi, "menekan peluang pemulihan")
+  .replace(/\bpemerasan\s+rekaman\b/gi, "perilisan rekaman")
+  .replace(/\bdi\s+tengah\s+kebijakan\s+kekecilan\b/gi, "di tengah kebijakan ketat")
+  .replace(/\s{2,}/g, " ")
+  .trim();
+const _gfxcTrimSent = (s, maxChars = 360) => {
+  const t = _gfxcFixIndo(String(s || "").replace(/\s+/g, " ").trim());
+  if (!t) return "";
+  if (t.length <= maxChars) return /[.!?]$/.test(t) ? t : t + ".";
+  const ch = t.slice(0, maxChars);
+  const bi = Math.max(ch.lastIndexOf(". "), ch.lastIndexOf("! "), ch.lastIndexOf("? "), ch.endsWith(".") ? ch.length - 1 : -1);
+  if (bi >= Math.max(45, Math.floor(maxChars / 3))) return ch.slice(0, bi + 1).trim();
+  const sp = ch.lastIndexOf(" ");
+  return (sp > 20 ? ch.slice(0, sp) : ch).replace(/[\s,;:\-]+$/, "").replace(/[.!?]+$/, "") + ".";
+};
+const _gfxcShortReason = (s) => {
+  const clean = _gfxcFixIndo(String(s || "").split(/\s+[—–]\s+(?:GOOD|BAD)\s+FOR\b/i)[0].trim());
+  const m = clean.match(/^[^.!?]+[.!?]/);
+  return _gfxcTrimSent(m ? m[0] : clean, 175);
+};
+const _gfxcFmtMax3 = (s) => {
+  const raw = String(s || "").trim();
+  if (!raw) return "";
+  let lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length === 1 && (lines[0].includes("•") || /(?:^|\s)\d+[.)]\s+/.test(lines[0]))) {
+    lines = lines[0].split(/\s*•\s*|\s+(?=\d+[.)]\s+)/).map((l) => l.trim()).filter(Boolean);
+  }
+  return lines
+    .map((l) => l.replace(/^(?:[•\-*]+|\d+[.)]|poin\s*\d+\s*[:.\-]?)\s*/i, "").trim())
+    .filter(Boolean)
+    .slice(0, 3)
+    .map((l) => "• " + _gfxcTrimSent(l, 360))
+    .join("\n");
+};
+const _gfxcFmtDigestCard = (s) => {
+  const raw = String(s || "").trim();
+  if (!raw) return "";
+  const parts = raw.split(/\s*•\s*|\r?\n/).map((p) => _gfxcFixIndo(p.trim())).filter(Boolean);
+  if (parts.length <= 1) return _gfxcTrimSent(raw, 420);
+  return parts.slice(0, 3).map((p) => "• " + _gfxcTrimSent(p, 260)).join("\n");
+};
+const _gfxcRenderCross3x3 = (corr, uni) => {
+  const src = String(corr || "").trim() || String(uni || "").trim();
+  const groups = [];
+  if (src) {
+    const rawLines = src.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    let cur = null;
+    for (const ln of rawLines) {
+      if (/^\d+[.)]\s+/.test(ln)) {
+        if (cur) groups.push(cur);
+        cur = { head: _gfxcTrimSent(ln.replace(/^\d+[.)]\s+/, ""), 200), pts: [] };
+      } else if (/^[•\-*]\s+/.test(ln) && cur) {
+        const pt = _gfxcTrimSent(ln.replace(/^[•\-*]\s+/, ""), 220);
+        if (pt && cur.pts.length < 3) cur.pts.push(pt);
+      }
+    }
+    if (cur) groups.push(cur);
+  }
+  const defs = [
+    { head: "Makro AS, kebijakan The Fed, yield obligasi, dan arah USD/DXY.", pts: ["Ekspektasi suku bunga tinggi The Fed menopang kekuatan dolar AS.", "Imbal hasil obligasi AS menjadi penentu utama arus modal jangka pendek.", "Data inflasi AS terus menentukan ruang pemangkasan suku bunga berikutnya."] },
+    { head: "Ketegangan geopolitik, permintaan safe-haven, dan arah emas XAU/USD.", pts: ["Risiko geopolitik dan keamanan meningkatkan minat terhadap aset aman emas.", "Penguatan dolar AS dan yield tinggi membatasi laju reli XAU/USD.", "Volatilitas intraday meningkat saat sentimen pasar saling berlawanan."] },
+    { head: "FX mayor, komoditas energi, dan sentimen regional Rupiah serta Bank Indonesia.", pts: ["Pasangan FX mayor seperti EUR/USD dan USD/JPY bergerak mengikuti selisih suku bunga.", "Harga minyak merespons dinamika pasokan global dan pergerakan dolar AS.", "Sentimen Rupiah dan arah kebijakan Bank Indonesia menyesuaikan dinamika arus dana global."] }
+  ];
+  if (groups.length < 3 || groups.some((g) => g.pts.length < 2)) {
+    const flat = [corr, uni].filter(Boolean).join("\n")
+      .split(/\r?\n|\s*•\s*|\s+(?=Poin\s*\d+\s*:)/i)
+      .map((l) => l.replace(/^(?:[•\-*]+|\d+[.)]|poin\s*\d+\s*[:.\-]?)\s*/i, "").trim())
+      .filter((l) => l.length > 10);
+    const seen = new Set();
+    const uniq = [];
+    for (const f of flat) {
+      const k = _gfxcNormTxt(f);
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      uniq.push(_gfxcTrimSent(f, 220));
+    }
+    const built = [];
+    for (let gi = 0; gi < 3; gi++) {
+      const base = groups[gi] ? { head: groups[gi].head, pts: groups[gi].pts.slice(0, 3) } : { head: defs[gi].head, pts: [] };
+      const extra = uniq.slice(gi * 3, gi * 3 + 3).concat(defs[gi].pts);
+      for (const e of extra) {
+        if (base.pts.length >= 3) break;
+        if (!base.pts.some((p) => _gfxcNormTxt(p) === _gfxcNormTxt(e))) base.pts.push(e);
+      }
+      built.push(base);
+    }
+    groups.length = 0;
+    for (const b of built) groups.push(b);
+  }
+  return groups.slice(0, 3).map((g, idx) => {
+    const bHtml = g.pts.slice(0, 3).map((p) =>
+      `<div style="padding-left:14px;text-indent:-9px;margin-top:3px;line-height:1.48;">• ${escapeHtml(p)}</div>`
+    ).join("");
+    return `<div style="margin-top:${idx === 0 ? 0 : 10}px;"><div style="font-weight:700;line-height:1.45;">${idx + 1}. ${escapeHtml(g.head)}</div>${bHtml}</div>`;
+  }).join("");
+};
       const renderNewsCards = (list, slideOpts = {}) => {
       const isDigest = Boolean(slideOpts && slideOpts.isDigest);
       const pkgLimit = getActiveNewsTier();
@@ -274,7 +346,7 @@
               </div>
               <div class="gfxc-news-item-title">${escapeHtml(cleanTitle)}</div>
               ${showEx ? `<div class="gfxc-news-excerpt"><b style="color:#7dd3fc;">Isi berita:</b> ${escapeHtml(_gfxcTrimSent(rawEx, 460))}</div>` : ""}
-              ${showSum ? `<div class="gfxc-news-item-desc">${descLabel}${formatRichText(cleanSum)}</div>` : ""}
+              ${showSum ? `<div class="gfxc-news-item-desc">${descLabel}${formatRichText(_gfxcFmtDigestCard(cleanSum))}</div>` : ""}
               ${isHeadlineOnly ? `<div style="margin-top:4px;font-size:9.5px;opacity:0.68;">Catatan: feed sumber hanya menyediakan judul; penjelasan fokus pada konteks makro tanpa angka tambahan.</div>` : ""}
               ${!isDigest && /^https?:\/\//i.test(String(item.url || "")) ? '<a href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;font-size:10.5px;font-weight:700;color:#38bdf8;text-decoration:none;">Baca sumber ↗</a>' : ""}
             </div>
@@ -390,7 +462,7 @@
             </div>
 
             <div class="gfxc-sub-section-title">HUBUNGAN LINTAS BERITA MARKET • 12 SUMBER</div>
-        <div class="gfxc-nvidia-final-text">${formatRichText(_gfxcMergeCross(state.masterSlide.correlationMap, state.masterSlide.unifiedSummary))}</div>
+        <div class="gfxc-nvidia-final-text">${_gfxcRenderCross3x3(state.masterSlide.correlationMap, state.masterSlide.unifiedSummary)}</div>
           </div>
         </section>
       `;
