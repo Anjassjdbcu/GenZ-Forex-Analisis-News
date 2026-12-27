@@ -356,22 +356,37 @@
       let consensusSlide = slideNodes[4] || slideNodes[slideNodes.length - 1];
       const cons = payload.consensus || payload.slides.nemotron_5_consensus;
       if (cons && cons.gold && cons.usd && state.masterSlide) {
+        const _rawSlotWib = String(cons.slot_label || payload.slot_label || "").trim().replace(/^slot\s*/i, "");
+        const _slotWib = _rawSlotWib ? (/wib/i.test(_rawSlotWib) ? _rawSlotWib : `${_rawSlotWib} WIB`) : "";
+        const _updWib = String(cons.updated_at_wib || payload.updated_at_wib || "").trim();
+        const _rtSig = `${snapTs}|${_slotWib}|${_updWib}|${cons.usd.bias || ""}|${cons.gold.bias || ""}|${cons.usd.goodFor || ""}|${cons.gold.goodFor || ""}`;
         const _masterPending = /MENYUSUN/i.test(`${state.masterSlide.usdVerdict || ""} ${state.masterSlide.goldVerdict || ""} ${state.masterSlide.usdReason || ""} ${state.masterSlide.goldReason || ""}`);
-        if (_masterPending || (snapTs > 0 && Number(state.lastUpdatedTs || 0) !== snapTs)) {
-          if (gfxcApplyConsensusToMaster(payload)) {
-            if (snapTs > 0) state.lastUpdatedTs = snapTs;
-            try { if (typeof saveCache === "function") saveCache(); } catch (_) {}
-            try {
-              if (typeof renderCarouselContent === "function") {
-                renderCarouselContent();
-                const freshSlides = Array.from(root.querySelectorAll(".gfxc-news-slide, .swiper-slide, [data-nemotron-slide]"));
-                if (freshSlides.length) consensusSlide = freshSlides[4] || freshSlides[freshSlides.length - 1];
-              }
-            } catch (_) {}
-          }
+        if (_masterPending || (snapTs > 0 && Number(state.lastUpdatedTs || 0) !== snapTs) || state.masterSlide._rtSig !== _rtSig) {
+          gfxcApplyConsensusToMaster(payload);
+          state.masterSlide.slotWib = _slotWib;
+          state.masterSlide.updatedAtWib = _updWib;
+          state.masterSlide.usdBias = String(cons.usd.bias || "");
+          state.masterSlide.goldBias = String(cons.gold.bias || "");
+          state.masterSlide.usdGoodFor = String(cons.usd.goodFor || "");
+          state.masterSlide.usdBadFor = String(cons.usd.badFor || "");
+          state.masterSlide.goldGoodFor = String(cons.gold.goodFor || "");
+          state.masterSlide.goldBadFor = String(cons.gold.badFor || "");
+          state.masterSlide._rtSig = _rtSig;
+          if (snapTs > 0) state.lastUpdatedTs = snapTs;
+          try { if (typeof saveCache === "function") saveCache(); } catch (_) {}
+          try {
+            if (typeof renderCarouselContent === "function") {
+              renderCarouselContent();
+              const freshSlides = Array.from(document.querySelectorAll(".gfxc-news-slide, .swiper-slide, [data-nemotron-slide]"));
+              if (freshSlides.length) consensusSlide = freshSlides[freshSlides.length - 1];
+            }
+          } catch (_) {}
         }
       }
-      if (consensusSlide && cons && cons.gold && cons.usd) {
+      if (consensusSlide) {
+        consensusSlide.querySelectorAll("[data-gfxc-realtime-consensus='1']").forEach((el) => el.remove());
+      }
+      if (false && consensusSlide && cons && cons.gold && cons.usd) {
                     let cHost = consensusSlide.querySelector("[data-gfxc-realtime-consensus='1']");
                     const _rtAnchor = consensusSlide.querySelector("[data-gfxc-realtime-anchor='1']") || consensusSlide.querySelector(".gfxc-direction-grid");
                     if (!cHost) {

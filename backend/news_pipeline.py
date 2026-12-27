@@ -29,6 +29,124 @@ from nemotron_engine import (
 )
 
 WIB = timezone(timedelta(hours=7))
+
+import itertools as _itertools
+
+_WIB_MONTH_MAP = {
+    "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "mei": 5,
+    "jun": 6, "jul": 7, "aug": 8, "agu": 8, "sep": 9,
+    "oct": 10, "okt": 10, "nov": 11, "dec": 12, "des": 12,
+}
+
+def _is_today_wib_item(item: dict, now_wib=None) -> bool:
+    if not isinstance(item, dict):
+        return False
+    now_wib = now_wib or datetime.now(WIB)
+    today = now_wib.date()
+    if item.get("is_today_wib") is True:
+        return True
+    iso = str(item.get("published_iso") or "").strip()
+    if iso:
+        try:
+            dt = datetime.fromisoformat(iso.replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=WIB)
+            return dt.astimezone(WIB).date() == today
+        except Exception:
+            pass
+    pw = str(item.get("published_wib") or "").strip()
+    if pw:
+        m_iso = re.search(r"(20\d{2})-(\d{2})-(\d{2})", pw)
+        if m_iso:
+            return (int(m_iso.group(1)), int(m_iso.group(2)), int(m_iso.group(3))) == (today.year, today.month, today.day)
+        m_txt = re.search(r"\b(\d{1,2})\s+([A-Za-z]{3})\b", pw)
+        if m_txt:
+            day = int(m_txt.group(1))
+            mon = _WIB_MONTH_MAP.get(m_txt.group(2).lower()[:3], 0)
+            if mon:
+                return (mon, day) == (today.month, today.day)
+    return False
+
+def _enforce_today_wib_bucket(items: list[dict], allow_midnight_fallback: bool = True) -> list[dict]:
+    now_wib = datetime.now(WIB)
+    today_only = [x for x in (items or []) if _is_today_wib_item(x, now_wib)]
+    if today_only:
+        return today_only
+    if allow_midnight_fallback and now_wib.hour < 4:
+        return list(items or [])
+    return []
+
+_REALIGN_CONCEPTS = {
+    "bitcoin": ("bitcoin", "btc", "kripto", "crypto"),
+    "rice": ("rice", "beras", "mangkuk", "bowl"),
+    "oil": ("oil", "minyak", "crude", "brent", "wti", "opec"),
+    "gold": ("gold", "emas", "xau", "xauusd", "bullion"),
+    "silver": ("silver", "perak", "xag"),
+    "fed": ("fed", "fomc", "powell", "the fed", "federal reserve"),
+    "rate": ("rate", "rates", "suku bunga", "bps", "cut", "cuts", "hike"),
+    "inflation": ("inflation", "inflasi", "cpi", "pce", "ppi"),
+    "yield": ("yield", "yields", "imbal hasil", "treasury", "obligasi"),
+    "dollar": ("dollar", "dolar", "usd", "dxy"),
+    "yuan": ("yuan", "yuen", "cny", "cnh", "rmb", "renminbi"),
+    "china": ("china", "tiongkok", "beijing"),
+    "india": ("india", "rupee", "inr", "rbi"),
+    "japan": ("japan", "jepang", "yen", "jpy", "boj"),
+    "euro": ("euro", "eur", "eurusd", "ecb"),
+    "missile": ("missile", "rudal", "peluru"),
+    "cyber": ("cyber", "siber", "hack", "hacker", "serangan siber"),
+    "war": ("war", "perang", "conflict", "konflik", "military", "militer", "nato"),
+    "trade": ("trade", "perdagangan", "dagang", "tariff", "tarif", "truce", "gencatan"),
+    "bank": ("bank", "banking", "perbankan"),
+    "europe": ("europe", "eropa", "eu", "nordic", "nordik", "borea"),
+    "hormuz": ("hormuz", "iran", "middle east", "timur tengah"),
+    "rupiah": ("rupiah", "idr", "bi rate", "bank indonesia"),
+    "stock": ("stock", "stocks", "saham", "equity", "equities", "ihsg", "sp500", "nasdaq"),
+}
+
+def _concept_tokens(text: str) -> set[str]:
+    low = str(text or "").lower()
+    toks = set()
+    for canon, syns in _REALIGN_CONCEPTS.items():
+        for sw in syns:
+            if re.search(rf"\b{re.escape(sw)}\b", low):
+                toks.add(canon)
+                break
+    for num in re.findall(r"\b(?:202[4-9]|203\d)\b", low):
+        toks.add(f"yr_{num}")
+    return toks
+
+def _realign_mismatched_summaries(items: list[dict]) -> int:
+    n = len(items or [])
+    if n < 2 or n > 7:
+        return 0
+    sums = [str(it.get("summary") or "") for it in items]
+    if not all(sums):
+        return 0
+    t_toks = [_concept_tokens(it.get("title") or "") for it in items]
+    s_toks = [_concept_tokens(sm) for sm in sums]
+    if not any(t_toks) or not any(s_toks):
+        return 0
+    score = [[0] * n for _ in range(n)]
+    for i in range(n):
+        for j in range(n):
+            inter = t_toks[i] & s_toks[j]
+            score[i][j] = sum(3 if tok.startswith("yr_") else 2 for tok in inter)
+    id_score = sum(score[i][i] for i in range(n))
+    best_perm = tuple(range(n))
+    best_score = id_score
+    for perm in _itertools.permutations(range(n)):
+        sc = sum(score[i][perm[i]] for i in range(n))
+        if sc > best_score:
+            best_score = sc
+            best_perm = perm
+    if best_perm != tuple(range(n)) and best_score >= id_score + 3:
+        new_sums = [sums[best_perm[i]] for i in range(n)]
+        swapped = sum(1 for i in range(n) if best_perm[i] != i)
+        for i in range(n):
+            items[i]["summary"] = new_sums[i]
+        return swapped
+    return 0
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -138,9 +256,15 @@ def parse_rss_xml(xml_text: str, default_source: str, limit: int = 10) -> list[d
                 source = parts[1].strip()
 
         ts_iso, pub_wib = normalize_pub_time(pub_raw)
+        _is_today_wib = False
         try:
             age_hours = (datetime.now(WIB) - datetime.fromisoformat(ts_iso)).total_seconds() / 3600.0
-            if age_hours > 72.0:
+            _now_wib = datetime.now(WIB)
+            _pub_wib_dt = datetime.fromisoformat(ts_iso).astimezone(WIB)
+            _is_today_wib = (_pub_wib_dt.date() == _now_wib.date())
+            if not _is_today_wib and (_now_wib.hour >= 4 or age_hours > 12.0):
+                continue
+            if age_hours > 36.0:
                 continue
         except Exception:
             pass
@@ -151,6 +275,8 @@ def parse_rss_xml(xml_text: str, default_source: str, limit: int = 10) -> list[d
             "source": source,
             "published_at": ts_iso,
             "published_wib": pub_wib,
+            "published_iso": ts_iso,
+            "is_today_wib": _is_today_wib,
         })
     return items
 
@@ -321,12 +447,79 @@ def fallback_python_engine(raw_articles: list[dict], slot_key: str, slot_label: 
             "url": it.get("url", ""),
             "published_at": it.get("published_at", ""),
             "published_wib": it.get("published_wib", ""),
+            "published_iso": it.get("published_iso", ""),
+            "is_today_wib": bool(it.get("is_today_wib", False)),
             "usd_impact": s["usd_tag"],
             "gold_impact": s["gold_tag"],
             "usd_score": s["usd_score"],
             "gold_score": s["gold_score"],
             "engine": "python-strict-fallback",
         })
+    # Pengisian ulang dinamis berita HARI INI (WIB) agar Slide 1-4 tidak pernah kosong atau basi
+    _today_queries = {
+        "ultra_550b": (
+            [
+                ('Federal Reserve OR FOMC OR "US CPI" OR "US NFP" OR "interest rate" OR DXY OR "US dollar"', "12h", "en", "US"),
+                ('Federal Reserve OR inflasi AS OR suku bunga The Fed OR dolar AS', "1d", "id", "ID"),
+            ],
+            "ranahaani/GNews", "Makro AS & Bank Sentral", "Nemotron Ultra 550B",
+        ),
+        "lightning": (
+            [
+                ('gold price OR XAUUSD OR "Strait of Hormuz" OR geopolitical OR "central bank gold" OR Iran OR Ukraine', "12h", "en", "US"),
+                ('harga emas OR geopolitik OR Timur Tengah OR rudal OR safe haven', "1d", "id", "ID"),
+            ],
+            "koala73/worldmonitor", "Geopolitik & Safe-Haven XAU/USD", "Nemotron Lightning",
+        ),
+        "super": (
+            [
+                ('"Treasury yield" OR "bond yield" OR EURUSD OR USDJPY OR "crude oil" OR forex OR commodities', "12h", "en", "US"),
+                ('harga minyak OR imbal hasil obligasi OR EUR/USD OR USD/JPY OR dolar AS OR komoditas', "12h", "id", "ID"),
+            ],
+            "FreshRSS/FreshRSS", "Yield Obligasi & Sesi Global", "Nemotron Super",
+        ),
+        "bolt_nano": (
+            [
+                ('rupiah OR "USD/IDR" OR "harga emas" OR "BI Rate" OR "inflasi" OR "dolar AS"', "12h", "id", "ID"),
+                ('Bank Indonesia OR nilai tukar rupiah OR emas Antam', "1d", "id", "ID"),
+            ],
+            "nichsedge/indoscraping", "IndoScraping · Pasar, Emas & Rupiah", "Nemotron Bolt & Nano",
+        ),
+    }
+    _seen_all_t = {re.sub(r"[^a-z0-9]+", " ", str(x.get("title") or "").lower()).strip()[:64] for _l in buckets.values() for x in _l}
+    for _bk, (_qlist, _repo, _pillar, _mlabel) in _today_queries.items():
+        buckets[_bk] = _enforce_today_wib_bucket(buckets.get(_bk) or [], allow_midnight_fallback=True)
+        _cap = int(caps.get(_bk, 5))
+        if len(buckets[_bk]) < _cap:
+            for _qstr, _when, _lang, _country in _qlist:
+                if len(buckets[_bk]) >= _cap:
+                    break
+                try:
+                    _fresh = gnews_search(_qstr, when=_when, lang=_lang, country=_country, limit=10)
+                except Exception:
+                    _fresh = []
+                for _fit in _fresh:
+                    if len(buckets[_bk]) >= _cap:
+                        break
+                    if "_is_crime_or_junk" in globals() and _is_crime_or_junk(_fit):
+                        continue
+                    if not _is_today_wib_item(_fit) and datetime.now(WIB).hour >= 4:
+                        continue
+                    _tk = re.sub(r"[^a-z0-9]+", " ", str(_fit.get("title") or "").lower()).strip()[:64]
+                    if not _tk or _tk in _seen_all_t:
+                        continue
+                    _seen_all_t.add(_tk)
+                    _fit.update({
+                        "bucket": _bk,
+                        "repo": _repo,
+                        "pillar_hint": _pillar,
+                        "model_label": _mlabel,
+                        "excerpt": _fit.get("excerpt") or _fit.get("summary") or "",
+                        "summary": _fit.get("summary") or "",
+                    })
+                    buckets[_bk].append(_fit)
+        buckets[_bk].sort(key=lambda x: str(x.get("published_iso") or ""), reverse=True)
+        buckets[_bk] = buckets[_bk][:_cap]
     combined = buckets["ultra_550b"] + buckets["lightning"] + buckets["super"] + buckets["bolt_nano"]
     return {
         "slot_key": slot_key,
@@ -570,6 +763,9 @@ def _rebalance_slides_clean(result: dict) -> list[dict]:
         while len(bucket) < min_len and pool:
             bucket.append(pool.pop(0))
 
+    b1 = _enforce_today_wib_bucket(b1) or b1
+    b2 = _enforce_today_wib_bucket(b2) or b2
+    b3 = _enforce_today_wib_bucket(b3) or b3
     result["ultra_550b"] = b1[:6]
     result["lightning"] = b2[:6]
     result["super"] = b3[:6]
@@ -686,6 +882,15 @@ def _is_copy_of_title(title: str, text: str) -> bool:
 
 
 _TYPO_IDIOM_RULES = [
+    (re.compile(r"\b(?:region|kawasan)\s+Borea\b", re.I), "kawasan Eropa Utara"),
+    (re.compile(r"\bBorea\b"), "Eropa Utara"),
+    (re.compile(r"\bmissile\s+curiganya\b", re.I), "rudal yang mencurigakan"),
+    (re.compile(r"\byuen\b", re.I), "yuan"),
+    (re.compile(r"\bmenjual\s+netton\b", re.I), "menjual bersih (neto)"),
+    (re.compile(r"\binflasi\s+mematikan\s+kenaikan\b", re.I), "inflasi membatasi kenaikan"),
+    (re.compile(r"\bmematikan\s+kenaikan\s+yuan\b", re.I), "membatasi kenaikan yuan"),
+    (re.compile(r"\bRupiah\s+peluang\s+pulih\b", re.I), "Rupiah berpeluang pulih"),
+    (re.compile(r"\binflasi\s+yang\s+menempel\b", re.I), "inflasi yang masih tinggi"),
     (re.compile(r"\bklimat\b", re.I), "iklim"),
     (re.compile(r"\bteguran\s+perdagangan\b", re.I), "gencatan perdagangan"),
     (re.compile(r"\bteguran\s+dagang\b", re.I), "gencatan dagang"),
@@ -1154,6 +1359,10 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
         for _fk in ("explanation", "goodFor", "badFor"):
             if _ac.get(_fk):
                 _ac[_fk] = _fix_typo_and_idiom(_ac[_fk])
+    for _rbk, _rarr in (("ultra_550b", b1), ("lightning", b2), ("super", b3)):
+        _sw = _realign_mismatched_summaries(_rarr)
+        if _sw:
+            print(f"REALIGN: {_rbk} swapped={_sw}")
     result["slide_summaries"] = slide_sums
     result["ai_nim_used"] = bool(models_used)
     result["ai_nim_model"] = models_used[0] if models_used else ""

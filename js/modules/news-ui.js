@@ -207,6 +207,15 @@
 
       const _gfxcNormTxt = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
       const _gfxcFixIndo = (s) => String(s || "")
+  .replace(/\b(?:region|kawasan)\s+Borea\b/gi, "kawasan Eropa Utara")
+  .replace(/\bBorea\b/g, "Eropa Utara")
+  .replace(/\bmissile\s+curiganya\b/gi, "rudal yang mencurigakan")
+  .replace(/\byuen\b/gi, "yuan")
+  .replace(/\bmenjual\s+netton\b/gi, "menjual bersih (neto)")
+  .replace(/\binflasi\s+mematikan\s+kenaikan\b/gi, "inflasi membatasi kenaikan")
+  .replace(/\bmematikan\s+kenaikan\s+yuan\b/gi, "membatasi kenaikan yuan")
+  .replace(/\bRupiah\s+peluang\s+pulih\b/gi, "Rupiah berpeluang pulih")
+  .replace(/\binflasi\s+yang\s+menempel\b/gi, "inflasi yang masih tinggi")
   .replace(/\bklimat\b/gi, "iklim")
   .replace(/\bteguran\s+perdagangan\b/gi, "gencatan perdagangan")
   .replace(/\bteguran\s+dagang\b/gi, "gencatan dagang")
@@ -313,6 +322,44 @@ const _gfxcRenderCross3x3 = (corr, uni) => {
     return `<div style="margin-top:${idx === 0 ? 0 : 10}px;"><div style="font-weight:700;line-height:1.45;">${idx + 1}. ${escapeHtml(g.head)}</div>${bHtml}</div>`;
   }).join("");
 };
+
+const _gfxcRenderBulletLines = (s) => {
+  const raw = String(s || "").trim();
+  if (!raw) return "";
+  if (!raw.includes("•")) return formatRichText(raw);
+  const lines = raw.split(/\r?\n|\s*•\s*/).map((l) => l.replace(/^[•\-*]\s*/, "").trim()).filter(Boolean);
+  const _trim = (v, n) => (typeof _gfxcTrimSent === "function" ? _gfxcTrimSent(v, n) : String(v || "").slice(0, n));
+  if (lines.length <= 1) return formatRichText(_trim(raw.replace(/^•\s*/, ""), 420));
+  return lines.slice(0, 3).map((l) =>
+    `<div style="padding-left:13px;text-indent:-8px;margin-top:3px;line-height:1.48;">• ${escapeHtml(_trim(l, 260))}</div>`
+  ).join("");
+};
+const _gfxcRenderRtCard = (opts) => {
+  const cls = getDirClass(opts.direction, opts.verdict);
+  const _fix = (v) => (typeof _gfxcFixIndo === "function" ? _gfxcFixIndo(v) : String(v || ""));
+  const _trim = (v, n) => (typeof _gfxcTrimSent === "function" ? _gfxcTrimSent(v, n) : _fix(v).slice(0, n));
+  const bias = String(opts.bias || "").trim() || (opts.direction === "up" ? "Bullish" : opts.direction === "down" ? "Bearish" : "Netral");
+  const slotWib = String(opts.slotWib || "").trim();
+  const updWib = String(opts.updatedAtWib || "").trim();
+  const metaParts = [`Kondisi: ${escapeHtml(_fix(bias))}`];
+  if (slotWib) metaParts.push(escapeHtml(slotWib));
+  if (updWib) metaParts.push(`Update ${escapeHtml(updWib)}`);
+  const reason = _fix(_gfxcShortReason(opts.reason || ""));
+  const goodFor = opts.goodFor ? _trim(opts.goodFor, 150) : "";
+  const badFor = opts.badFor ? _trim(opts.badFor, 150) : "";
+  return `
+        <div class="gfxc-dir-card ${cls}">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+            <div class="gfxc-dir-asset">${escapeHtml(opts.title)}</div>
+            <span style="font-size:9px;font-weight:700;letter-spacing:0.3px;opacity:0.8;text-transform:uppercase;">Real-Time Hari Ini</span>
+          </div>
+          <div class="gfxc-dir-verdict">${escapeHtml(opts.verdict || "NETRAL")}</div>
+          <div style="font-size:10.5px;opacity:0.82;margin:2px 0 6px;line-height:1.38;">${metaParts.join(" • ")}</div>
+          <div class="gfxc-dir-reason">${escapeHtml(reason)}</div>
+          ${goodFor ? `<div style="font-size:10.5px;line-height:1.42;margin-top:6px;opacity:0.92;"><b>GOOD FOR:</b> ${escapeHtml(goodFor)}</div>` : ""}
+          ${badFor ? `<div style="font-size:10.5px;line-height:1.42;margin-top:3px;opacity:0.92;"><b>BAD FOR:</b> ${escapeHtml(badFor)}</div>` : ""}
+        </div>`;
+};
       const renderNewsCards = (list, slideOpts = {}) => {
       const isDigest = Boolean(slideOpts && slideOpts.isDigest);
       const pkgLimit = getActiveNewsTier();
@@ -346,7 +393,7 @@ const _gfxcRenderCross3x3 = (corr, uni) => {
               </div>
               <div class="gfxc-news-item-title">${escapeHtml(cleanTitle)}</div>
               ${showEx ? `<div class="gfxc-news-excerpt"><b style="color:#7dd3fc;">Isi berita:</b> ${escapeHtml(_gfxcTrimSent(rawEx, 460))}</div>` : ""}
-              ${showSum ? `<div class="gfxc-news-item-desc">${descLabel}${formatRichText(_gfxcFmtDigestCard(cleanSum))}</div>` : ""}
+              ${showSum ? `<div class="gfxc-news-item-desc">${descLabel}${_gfxcRenderBulletLines(_gfxcFmtDigestCard(cleanSum))}</div>` : ""}
               ${isHeadlineOnly ? `<div style="margin-top:4px;font-size:9.5px;opacity:0.68;">Catatan: feed sumber hanya menyediakan judul; penjelasan fokus pada konteks makro tanpa angka tambahan.</div>` : ""}
               ${!isDigest && /^https?:\/\//i.test(String(item.url || "")) ? '<a href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;font-size:10.5px;font-weight:700;color:#38bdf8;text-decoration:none;">Baca sumber ↗</a>' : ""}
             </div>
@@ -415,7 +462,7 @@ const _gfxcRenderCross3x3 = (corr, uni) => {
                 <span class="gfxc-mini-pill ${getPillClass(ev.goldImpact)}">${escapeHtml(ev.goldImpact)}</span>
               </div>
             </div>
-            <div class="gfxc-major-note">${formatRichText(ev.note)}</div>
+            <div class="gfxc-major-note">${formatRichText(typeof _gfxcFixIndo === 'function' ? _gfxcFixIndo(ev.note) : ev.note)}</div>
           </div>
         `
         )
@@ -433,18 +480,28 @@ const _gfxcRenderCross3x3 = (corr, uni) => {
             <span class="gfxc-ai-filter-pill">${escapeHtml(masterBadgeLabel)}</span>
           </div>
 
-          <div class="gfxc-direction-grid">
-            <div class="gfxc-dir-card ${getDirClass(state.masterSlide.usdDirection, state.masterSlide.usdVerdict)}">
-              <div class="gfxc-dir-asset">ARAH DOLAR AS • USD/DXY</div>
-              <div class="gfxc-dir-verdict">${escapeHtml(state.masterSlide.usdVerdict)}</div>
-              <div class="gfxc-dir-reason">${formatRichText(_gfxcShortReason(state.masterSlide.usdReason))}</div>
-            </div>
-            <div class="gfxc-dir-card ${getDirClass(state.masterSlide.goldDirection, state.masterSlide.goldVerdict)}">
-              <div class="gfxc-dir-asset">ARAH EMAS • XAU/USD</div>
-              <div class="gfxc-dir-verdict">${escapeHtml(state.masterSlide.goldVerdict)}</div>
-              <div class="gfxc-dir-reason">${formatRichText(_gfxcShortReason(state.masterSlide.goldReason))}</div>
-            </div>
-          </div>
+          <div class="gfxc-direction-grid">${_gfxcRenderRtCard({
+          title: "ARAH DOLAR AS • USD/DXY",
+          direction: state.masterSlide.usdDirection,
+          verdict: state.masterSlide.usdVerdict,
+          bias: state.masterSlide.usdBias,
+          slotWib: state.masterSlide.slotWib || schedLabel,
+          updatedAtWib: state.masterSlide.updatedAtWib,
+          reason: state.masterSlide.usdReason,
+          goodFor: state.masterSlide.usdGoodFor,
+          badFor: state.masterSlide.usdBadFor,
+        })}${_gfxcRenderRtCard({
+          title: "ARAH EMAS • XAU/USD",
+          direction: state.masterSlide.goldDirection,
+          verdict: state.masterSlide.goldVerdict,
+          bias: state.masterSlide.goldBias,
+          slotWib: state.masterSlide.slotWib || schedLabel,
+          updatedAtWib: state.masterSlide.updatedAtWib,
+          reason: state.masterSlide.goldReason,
+          goodFor: state.masterSlide.goldGoodFor,
+          badFor: state.masterSlide.goldBadFor,
+        })}
+      </div>
 
           <div data-gfxc-realtime-anchor="1"></div>
 
