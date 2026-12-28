@@ -880,17 +880,62 @@ def _extract_json_dict(raw_txt: str) -> dict | None:
     if not raw_txt:
         return None
     s = re.sub(r"<think>[\s\S]*?</think>", "", str(raw_txt), flags=re.I).strip()
-    s = re.sub(r"^```(?:json)?\s*|\s*```$", "", s, flags=re.I).strip()
-    dec = json.JSONDecoder()
-    for cand in (s, re.sub(r",\s*([}\]])", r"\1", s)):
-        for m_obj in re.finditer(r"\{", cand):
-            try:
-                obj, _ = dec.raw_decode(cand[m_obj.start():])
-                if isinstance(obj, dict) and obj:
-                    return obj
-            except Exception:
-                pass
+    m_fence = re.search(r"```(?:json)?\s*([\s\S]*?)```", s, flags=re.I)
+    if m_fence:
+        s = m_fence.group(1).strip()
+    start = s.find("{")
+    end = s.rfind("}")
+    if start == -1 or end <= start:
+        return None
+    outer = s[start:end + 1]
+    candidates = [
+        outer,
+        re.sub(r",\s*([}\]])", r"\1", outer),
+        re.sub(r",\s*([}\]])", r"\1", outer.replace("\r\n", " ").replace("\n", " ").replace("\t", " ")),
+    ]
+    dec = json.JSONDecoder(strict=False)
+    for cand in candidates:
+        try:
+            obj = json.loads(cand, strict=False)
+            if isinstance(obj, dict) and obj:
+                return obj
+        except Exception:
+            pass
+        try:
+            obj, _ = dec.raw_decode(cand)
+            if isinstance(obj, dict) and obj:
+                return obj
+        except Exception:
+            pass
     return None
+
+
+def _score_nemotron_payload(obj: dict | None, label: str) -> tuple[bool, int, str]:
+    if not isinstance(obj, dict) or not obj:
+        return False, 0, "empty"
+    lbl = str(label or "").lower()
+    if lbl.startswith(("ultra_550b", "lightning", "super")):
+        rows = obj.get("items") or obj.get("summaries") or obj.get("articles") or obj.get("news") or []
+        if not isinstance(rows, list):
+            rows = []
+        valid = sum(
+            1 for r in rows
+            if isinstance(r, dict) and str(r.get("summary") or r.get("ringkasan") or r.get("text") or "").strip()
+        )
+        return valid >= 1, valid, f"items={valid}/{len(rows)}"
+    if lbl.startswith("slide4_digest"):
+        cards = obj.get("cards") or obj.get("slides") or obj.get("summaries") or []
+        n_cards = len(cards) if isinstance(cards, list) else 0
+        has_ov = bool(obj.get("overview") or obj.get("key_takeaways"))
+        return n_cards >= 2 and has_ov, (n_cards * 10) + (1 if has_ov else 0), f"cards={n_cards} ov={int(has_ov)}"
+    if lbl.startswith("slide5_"):
+        ks = [str(k).lower() for k in obj.keys()]
+        has_u = any("usd" in k or "dxy" in k or "dollar" in k for k in ks)
+        has_g = any("gold" in k or "xau" in k or "emas" in k for k in ks)
+        sc = (1 if has_u else 0) + (1 if has_g else 0)
+        ok5 = (sc >= 2) or ("consensus" in ks)
+        return ok5, max(sc, 2 if "consensus" in ks else sc), f"usd={int(has_u)} gold={int(has_g)}"
+    return True, len(obj), f"keys={len(obj)}"
 
 
 def _call_nemotron_json(
@@ -906,6 +951,9 @@ def _call_nemotron_json(
     seen_4xx: set[int] = set()
     base_tokens = max(int(max_tokens or 1500), 1800)
     deadline = _t.monotonic() + 95.0
+    best_obj: dict | None = None
+    best_model = ""
+    best_score = -1
     for _round in range(3):
         if _t.monotonic() >= deadline:
             break
@@ -940,10 +988,20 @@ def _call_nemotron_json(
                     content = ((choice.get("message") or {}).get("content") or "").strip()
                     parsed = _extract_json_dict(content)
                     if parsed is not None:
-                        print(f"OK: [{label}] r{_round+1} key#{ki} model={cand_model} tok={cur_tokens} finish={finish_reason}")
-                        return parsed, cand_model
+                        ok_schema, sc, info = _score_nemotron_payload(parsed, label)
+                        keys_str = ",".join(list(parsed.keys())[:6])
+                        if sc > best_score:
+                            best_obj, best_model, best_score = parsed, cand_model, sc
+                        if ok_schema:
+                            print(f"OK: [{label}] r{_round+1} key#{ki} model={cand_model} tok={cur_tokens} finish={finish_reason} {info} keys=[{keys_str}]")
+                            return parsed, cand_model
+                        saw_transient = True
+                        prev_snip = re.sub(r"\s+", " ", content[:150])
+                        print(f"WARN: [{label}] r{_round+1} key#{ki} model={cand_model} schema tidak lengkap ({info} keys=[{keys_str}] finish={finish_reason}) raw={prev_snip!r}")
+                        continue
                     saw_transient = True
-                    print(f"WARN: [{label}] r{_round+1} key#{ki} model={cand_model} JSON tidak valid/terpotong (tok={cur_tokens} finish={finish_reason})")
+                    prev_snip = re.sub(r"\s+", " ", content[:150])
+                    print(f"WARN: [{label}] r{_round+1} key#{ki} model={cand_model} JSON tidak valid/terpotong (tok={cur_tokens} finish={finish_reason}) raw={prev_snip!r}")
                 except Exception as exc:
                     http_code = getattr(exc, "code", None)
                     detail = ""
@@ -969,6 +1027,8 @@ def _call_nemotron_json(
             break
     if 404 in seen_4xx or 410 in seen_4xx:
         print(f"INFO: [{label}] status {sorted(seen_4xx)} pada kandidat Nemotron.")
+    if best_obj is not None:
+        return best_obj, best_model
     return None, ""
 
 
@@ -1268,12 +1328,13 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
             if used_m and used_m not in models_used:
                 models_used.append(used_m)
             by_idx: dict[str, str] = {}
-            for row in parsed.get("items") or parsed.get("summaries") or []:
-                if isinstance(row, dict) and row.get("idx") is not None and row.get("summary"):
-                    d = re.sub(r"\D", "", str(row["idx"]))
-                    s_txt = str(row["summary"]).strip()
-                    if d and s_txt:
-                        by_idx[d] = s_txt
+            for _pos, row in enumerate(parsed.get("items") or parsed.get("summaries") or parsed.get("articles") or parsed.get("news") or [], 1):
+                if not isinstance(row, dict): continue
+                s_txt = str(row.get("summary") or row.get("ringkasan") or row.get("text") or "").strip()
+                raw_idx = row.get("idx") if row.get("idx") is not None else row.get("id")
+                d = re.sub(r"\D", "", str(raw_idx)) if raw_idx is not None else str(_pos)
+                if not d: d = str(_pos)
+                if s_txt: by_idx[d] = s_txt
             for idx, it in enumerate(items, 1):
                 s_txt = by_idx.get(str(idx), "")
                 if s_txt and not _is_copy_of_title(it.get("title") or "", s_txt):
@@ -1300,11 +1361,13 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
                     if _fm and _fm not in models_used:
                         models_used.append(_fm)
                     _fmap = {}
-                    for _fr in _fp.get("items") or _fp.get("summaries") or []:
-                        if isinstance(_fr, dict) and _fr.get("idx") is not None and _fr.get("summary"):
-                            _fd = re.sub(r"\D", "", str(_fr["idx"]))
-                            _fs = str(_fr["summary"]).strip()
-                            if _fd and _fs: _fmap[_fd] = _fs
+                    for _pos, _fr in enumerate(_fp.get("items") or _fp.get("summaries") or _fp.get("articles") or _fp.get("news") or [], 1):
+                        if not isinstance(_fr, dict): continue
+                        _fs = str(_fr.get("summary") or _fr.get("ringkasan") or _fr.get("text") or "").strip()
+                        _ridx = _fr.get("idx") if _fr.get("idx") is not None else _fr.get("id")
+                        _fd = re.sub(r"\D", "", str(_ridx)) if _ridx is not None else str(_pos)
+                        if not _fd: _fd = str(_pos)
+                        if _fs: _fmap[_fd] = _fs
                     for _p, _it in enumerate(_missing_s123, 1):
                         _fs = _fmap.get(str(_p), "")
                         if _fs and not _is_copy_of_title(_it.get("title") or "", _fs) and not _rust_tpl_re.search(_fs):
