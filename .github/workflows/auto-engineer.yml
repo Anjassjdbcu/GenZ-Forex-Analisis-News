@@ -1,0 +1,78 @@
+name: GenZ Forex Auto-Engineer (Rust + Python)
+
+on:
+  push:
+    branches: ["main"]
+  issues:
+    types: [opened, labeled]
+  workflow_run:
+    workflows:
+      - "GenZ Forex 2H News Sync"
+      - "Calendar Daily Sync"
+      - "GenZ Forex Rust WASM Build"
+    types: [completed]
+  workflow_dispatch:
+
+concurrency:
+  group: genz-auto-engineer
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+jobs:
+  guard-and-fix:
+    if: ${{ !contains(github.event.head_commit.message, '[auto-engineer]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build Rust gfxc-guard
+        run: cargo build --release --manifest-path rust/Cargo.toml -p gfxc-guard
+
+      - name: Run Auto-Engineer & Strict Verification Gate
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 backend/auto_engineer.py
+
+      - name: Commit verified fixes & trigger Pages deploy if frontend changed
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -n "$(git status --short -- ':!.auto_engineer_*')" ]; then
+            FRONTEND_CHANGED=0
+            if git status --short | grep -qE ' (js/|index\.html|css/)'; then
+              FRONTEND_CHANGED=1
+            fi
+            git config user.name "genz-auto-engineer[bot]"
+            git config user.email "auto-engineer@users.noreply.github.com"
+            git add -u
+            git commit -m "chore(guard): verified auto-fix [auto-engineer]"
+            git pull --rebase origin main
+            git push origin main
+            if [ "$FRONTEND_CHANGED" = "1" ]; then
+              curl -fsSL -X POST \
+                -H "Authorization: Bearer $GITHUB_TOKEN" \
+                -H "Accept: application/vnd.github+json" \
+                "https://api.github.com/repos/${{ github.repository }}/actions/workflows/pages-deploy.yml/dispatches" \
+                -d '{"ref":"main"}'
+            fi
+          else
+            echo "Tidak ada perubahan kode/data yang perlu di-commit."
+          fi
