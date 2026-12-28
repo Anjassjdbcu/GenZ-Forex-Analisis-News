@@ -51,10 +51,10 @@
         state.masterSlide.status = label ? `Auto 2 Jam (${label})` : "Auto 2 Jam";
         state.masterSlide.usdVerdict = cons.usd.verdict || cons.usd.bias || "NETRAL";
         state.masterSlide.usdDirection = gfxcInferDirection(cons.usd.verdict, cons.usd.bias);
-        const _uOne = String(cons.usd.explanation || cons.usd.bias || "").replace(/\s+/g, " ").trim().match(/^[^.!?]+[.!?]/); state.masterSlide.usdReason = ((_uOne ? _uOne[0] : String(cons.usd.explanation || cons.usd.bias || "").trim()).replace(/[.!?]*$/, "") + (String(cons.usd.explanation || cons.usd.bias || "").trim() ? "." : "")) || state.masterSlide.usdReason;
+        const _uOne = String(cons.usd.explanation || cons.usd.bias || "").replace(/\s+[—–-]\s+(?:GOOD|BAD)\s+FOR\b[\s\S]*$/i, "").replace(/\b(?:GOOD|BAD)\s+FOR\s+(?:USD|GOLD|XAU\/USD|DXY)\s*[:\-—–]?\s*/gi, "").replace(/\s+/g, " ").trim(); state.masterSlide.usdReason = _uOne ? (/[.!?]$/.test(_uOne) ? _uOne : _uOne + ".") : state.masterSlide.usdReason;
         state.masterSlide.goldVerdict = cons.gold.verdict || cons.gold.bias || "NETRAL";
         state.masterSlide.goldDirection = gfxcInferDirection(cons.gold.verdict, cons.gold.bias);
-        const _gOne = String(cons.gold.explanation || cons.gold.bias || "").replace(/\s+/g, " ").trim().match(/^[^.!?]+[.!?]/); state.masterSlide.goldReason = ((_gOne ? _gOne[0] : String(cons.gold.explanation || cons.gold.bias || "").trim()).replace(/[.!?]*$/, "") + (String(cons.gold.explanation || cons.gold.bias || "").trim() ? "." : "")) || state.masterSlide.goldReason;
+        const _gOne = String(cons.gold.explanation || cons.gold.bias || "").replace(/\s+[—–-]\s+(?:GOOD|BAD)\s+FOR\b[\s\S]*$/i, "").replace(/\b(?:GOOD|BAD)\s+FOR\s+(?:USD|GOLD|XAU\/USD|DXY)\s*[:\-—–]?\s*/gi, "").replace(/\s+/g, " ").trim(); state.masterSlide.goldReason = _gOne ? (/[.!?]$/.test(_gOne) ? _gOne : _gOne + ".") : state.masterSlide.goldReason;
         return true;
       }
 
@@ -359,7 +359,7 @@
         const _rawSlotWib = String(cons.slot_label || payload.slot_label || "").trim().replace(/^slot\s*/i, "");
         const _slotWib = _rawSlotWib ? (/wib/i.test(_rawSlotWib) ? _rawSlotWib : `${_rawSlotWib} WIB`) : "";
         const _updWib = String(cons.updated_at_wib || payload.updated_at_wib || "").trim();
-        const _rtSig = `${snapTs}|${_slotWib}|${_updWib}|${cons.usd.bias || ""}|${cons.gold.bias || ""}|${cons.usd.goodFor || ""}|${cons.gold.goodFor || ""}`;
+        const _rtSig = `${snapTs}|${_slotWib}|${_updWib}|${cons.usd.bias || ""}|${cons.gold.bias || ""}|${cons.usd.goodFor || ""}|${cons.gold.goodFor || ""}|${String(cons.usd.explanation || "").slice(0, 80)}|${String(cons.gold.explanation || "").slice(0, 80)}`;
         const _masterPending = /MENYUSUN/i.test(`${state.masterSlide.usdVerdict || ""} ${state.masterSlide.goldVerdict || ""} ${state.masterSlide.usdReason || ""} ${state.masterSlide.goldReason || ""}`);
         if (_masterPending || (snapTs > 0 && Number(state.lastUpdatedTs || 0) !== snapTs) || state.masterSlide._rtSig !== _rtSig) {
           gfxcApplyConsensusToMaster(payload);
@@ -630,10 +630,10 @@
     {
       "usdDirection": "BULLISH atau BEARISH atau NEUTRAL",
       "usdVerdict": "GOOD FOR USD (Menguat) atau BAD FOR USD (Melemah) atau NETRAL / MIXED",
-      "usdReason": "Penjelasan dua sisi: kapan/kenapa berita membuat GOOD FOR USD dan kapan/kenapa membuat BAD FOR USD",
+      "usdReason": "2-4 kalimat utuh Bahasa Indonesia yang bebas typo, 100% konsisten dengan usdDirection/usdVerdict, TANPA label GOOD FOR atau BAD FOR.",
       "goldDirection": "BULLISH atau BEARISH atau NEUTRAL",
       "goldVerdict": "GOOD FOR GOLD (Naik) atau BAD FOR GOLD (Turun) atau NETRAL / MIXED",
-      "goldReason": "Penjelasan dua sisi: kapan/kenapa berita membuat GOOD FOR XAU/USD dan kapan/kenapa membuat BAD FOR XAU/USD",
+      "goldReason": "2-4 kalimat utuh Bahasa Indonesia yang bebas typo, 100% konsisten dengan goldDirection/goldVerdict, TANPA label GOOD FOR atau BAD FOR.",
       "majorEvents": [
         {
           "event": "Judul berita utama dalam Bahasa Indonesia yang jelas",

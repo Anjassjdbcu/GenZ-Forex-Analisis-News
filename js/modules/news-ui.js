@@ -219,6 +219,14 @@
   .replace(/\bklimat\b/gi, "iklim")
   .replace(/\bteguran\s+perdagangan\b/gi, "gencatan perdagangan")
   .replace(/\bteguran\s+dagang\b/gi, "gencatan dagang")
+      .replace(/\bnataiu\b/gi, "Nataru")
+      .replace(/\bgerakan\s+kura\b/gi, "gerakan kurs")
+      .replace(/\bmenembus\s+drone\b/gi, "menembak jatuh drone")
+      .replace(/\bmenit\s+federal\s+reserve\b/gi, "Risalah Federal Reserve")
+      .replace(/\bmenit\s+the\s+fed\b/gi, "Risalah The Fed")
+      .replace(/\bpenurunan\s+jualan\s+rumah\b/gi, "penurunan penjualan rumah")
+      .replace(/\bpertumbuhan\s+ekonomi\s+proyeksi\s+menurun\b/gi, "proyeksi pertumbuhan ekonomi menurun")
+      .replace(/\byang\s+mempercepat\s+mendorong\b/gi, "yang meningkat lebih cepat mendorong")
   .replace(/\bpeluru\s+rakus\b/gi, "rudal")
   .replace(/\binflasi\s+menempel\b/gi, "inflasi yang masih tinggi")
   .replace(/\bmenahan\s+level\s+(\d)/gi, "bertahan di atas level $1")
@@ -344,7 +352,7 @@ const _gfxcRenderRtCard = (opts) => {
   const metaParts = [`Kondisi: ${escapeHtml(_fix(bias))}`];
   if (slotWib) metaParts.push(escapeHtml(slotWib));
   if (updWib) metaParts.push(`Update ${escapeHtml(updWib)}`);
-  const reason = _fix(_gfxcShortReason(opts.reason || ""));
+  const reason = _fix(String(opts.reason || "").replace(/\s+[—–-]\s+(?:GOOD|BAD)\s+FOR\b[\s\S]*$/i, "").replace(/\s+/g, " ").trim());
   const goodFor = opts.goodFor ? _trim(opts.goodFor, 150) : "";
   const badFor = opts.badFor ? _trim(opts.badFor, 150) : "";
   return `
@@ -355,9 +363,7 @@ const _gfxcRenderRtCard = (opts) => {
           </div>
           <div class="gfxc-dir-verdict">${escapeHtml(opts.verdict || "NETRAL")}</div>
           <div style="font-size:10.5px;opacity:0.82;margin:2px 0 6px;line-height:1.38;">${metaParts.join(" • ")}</div>
-          <div class="gfxc-dir-reason">${escapeHtml(reason)}</div>
-          ${goodFor ? `<div style="font-size:10.5px;line-height:1.42;margin-top:6px;opacity:0.92;"><b>GOOD FOR:</b> ${escapeHtml(goodFor)}</div>` : ""}
-          ${badFor ? `<div style="font-size:10.5px;line-height:1.42;margin-top:3px;opacity:0.92;"><b>BAD FOR:</b> ${escapeHtml(badFor)}</div>` : ""}
+          <div class="gfxc-dir-reason" style="line-height:1.5;margin-top:6px;">${escapeHtml(reason)}</div>
         </div>`;
 };
       const renderNewsCards = (list, slideOpts = {}) => {
@@ -388,12 +394,12 @@ const _gfxcRenderRtCard = (opts) => {
           return `
             <div class="gfxc-news-item-card">
               <div class="gfxc-news-meta">
-                <span class="gfxc-impact-badge">${escapeHtml(item.impact || (isDigest ? "POIN PENTING" : "BERITA PASAR"))}</span>
-                <span class="gfxc-curr-tag">${escapeHtml(String(item.source || (isDigest ? "Nvidia Nemotron Bolt & Nano" : "Sumber")).replace(/^(?:FreshRSS|IndoScraping|GNews|WorldMonitor)\s*[-•|:]\s*/i, ""))}${(item.published_wib && !/^Dari\s+Slide\s*\d+$/i.test(String(item.published_wib).trim())) ? " · " + escapeHtml(item.published_wib) : ""}</span>
+                <span class="gfxc-impact-badge">${escapeHtml((!isDigest ? String(item.impact || "BERITA PASAR").replace(/\(\s*([^()]*?)\s*\)/g, " $1 ").replace(/[()]/g, "").replace(/\s{2,}/g, " ").trim() : (item.impact || "POIN PENTING")))}</span>
+                <span class="gfxc-curr-tag">${escapeHtml(String(item.source || (isDigest ? "Nvidia Nemotron Bolt & Nano" : "Sumber")).replace(/^(?:FreshRSS|IndoScraping|GNews|WorldMonitor)\s*[-•|:]\s*/i, ""))}${(item.published_wib && !/^Dari\s+Slide\s*\d+$/i.test(String(item.published_wib).trim())) ? " · " + escapeHtml((!isDigest ? String(item.published_wib || "").replace(/[()]/g, "").replace(/\s{2,}/g, " ").trim() : item.published_wib)) : ""}</span>
               </div>
-              <div class="gfxc-news-item-title">${escapeHtml(cleanTitle)}</div>
-              ${showEx ? `<div class="gfxc-news-excerpt"><b style="color:#7dd3fc;">Isi berita:</b> ${escapeHtml(_gfxcTrimSent(rawEx, 460))}</div>` : ""}
-              ${showSum ? `<div class="gfxc-news-item-desc">${descLabel}${_gfxcRenderBulletLines(_gfxcFmtDigestCard(cleanSum))}</div>` : ""}
+              <div class="gfxc-news-item-title">${escapeHtml((!isDigest ? String(cleanTitle || "").replace(/\(\s*([^()]*?)\s*\)/g, " $1 ").replace(/[()]/g, "").replace(/\s+([,.;:!?])/g, "$1").replace(/\s{2,}/g, " ").trim() : cleanTitle))}</div>
+              ${showEx ? `<div class="gfxc-news-excerpt"><b style="color:#7dd3fc;">Isi berita:</b> ${escapeHtml(_gfxcTrimSent((!isDigest ? String(rawEx || "").replace(/\(\s*([^()]*?)\s*\)/g, " $1 ").replace(/[()]/g, "").replace(/\s+([,.;:!?])/g, "$1").replace(/\s{2,}/g, " ").trim() : rawEx), 460))}</div>` : ""}
+              ${showSum ? `<div class="gfxc-news-item-desc">${descLabel}${_gfxcRenderBulletLines(_gfxcFmtDigestCard((!isDigest ? String(cleanSum || "").replace(/\(\s*([^()]*?)\s*\)/g, " $1 ").replace(/[()]/g, "").replace(/\s+([,.;:!?])/g, "$1").replace(/\s{2,}/g, " ").trim() : cleanSum)))}</div>` : ""}
               ${isHeadlineOnly ? `<div style="margin-top:4px;font-size:9.5px;opacity:0.68;">Catatan: feed sumber hanya menyediakan judul; penjelasan fokus pada konteks makro tanpa angka tambahan.</div>` : ""}
               ${!isDigest && /^https?:\/\//i.test(String(item.url || "")) ? '<a href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;font-size:10.5px;font-weight:700;color:#38bdf8;text-decoration:none;">Baca sumber ↗</a>' : ""}
             </div>
@@ -417,7 +423,7 @@ const _gfxcRenderRtCard = (opts) => {
           const cardsList = slide.items && slide.items.length ? slide.items : fallbackList;
           const subLine = isSlide4
             ? "3 Poin Hasil Rangkuman • Geser →"
-            : `${schedLabel} (${jamStr}) • Isi Berita & Ringkasan • Geser →`;
+            : `${schedLabel} ${jamStr} • Isi Berita & Ringkasan • Geser →`;
           const aboutLbl = isSlide4
             ? "Ringkasan AI Nvidia Nemotron Bolt & Nano"
             : `Ringkasan AI ${slide.aiName}`;
@@ -514,7 +520,7 @@ const _gfxcRenderRtCard = (opts) => {
 
           <div id="gfxc-nvidia-final-summary" class="gfxc-nvidia-master-slot">
             <div class="gfxc-nvidia-header">
-              <span class="gfxc-nvidia-badge">All-Nvidia-Nemotron Ringkasan dan penjelasan</span>
+              <span class="gfxc-nvidia-badge">Ringkasan dan Penjelasan All-Nvidia Nemotron</span>
               <span style="font-size:9.5px;opacity:0.86;">${escapeHtml(state.masterSlide.activeSynthesizerModel || "nvidia/nemotron-3.5-lightning-30b-a3b")}</span>
             </div>
 

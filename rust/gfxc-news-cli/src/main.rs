@@ -328,11 +328,11 @@ fn detect_pillar(tokens: &[String], hint: &str) -> String {
             &["nfp", "nonfarm", "non farm", "payroll", "payrolls", "jobless claims", "unemployment", "adp"],
         ),
         (
-            "Inflasi (CPI/PCE/PPI)",
+            "Inflasi CPI, PCE & PPI",
             &["cpi", "core cpi", "pce", "core pce", "ppi", "inflation", "inflasi"],
         ),
         (
-            "Kebijakan Moneter (FOMC/Minutes)",
+            "Kebijakan Moneter FOMC & Minutes",
             &["fomc", "federal reserve", "fed", "powell", "interest rate", "rate cut", "rate hike", "suku bunga", "ecb", "boj", "boe", "bank indonesia", "bi rate"],
         ),
         (
@@ -569,9 +569,9 @@ fn build_fallback_summary(
         format!("katalis terdeteksi: {}", triggers.join(", "))
     };
     let focus = match role {
-        "ultra_550b" => "Fokus makro AS & FedWatch",
-        "lightning" => "Radar geopolitik & safe-haven XAU/USD",
-        "super" => "Aliran yield & lintas sesi",
+        "ultra_550b" => "Fokus makro ekonomi dunia, FedWatch, The Fed & arah emas",
+        "lightning" => "FXStreet, forex, mata uang dunia, yield & crypto global",
+        "super" => "Geopolitik penggerak pasar, oil dunia & ekonomi global",
         _ => "Sentimen pasar & komoditas regional",
     };
     let _ = (usd_tag, gold_tag, title);
@@ -694,10 +694,10 @@ fn process_pipeline(input: PipelineInput) -> PipelineOutput {
         total_usd += it.usd_score * it.credibility_weight;
         total_gold += it.gold_score * it.credibility_weight;
         if it.gold_score.abs() >= 1.2 && gold_drivers.len() < 3 {
-            gold_drivers.push(format!("{} ({})", truncate_chars(&it.title, 82), it.gold_impact));
+            gold_drivers.push(format!("{} — {}", truncate_chars(&it.title, 82), it.gold_impact));
         }
         if it.usd_score.abs() >= 1.2 && usd_drivers.len() < 3 {
-            usd_drivers.push(format!("{} ({})", truncate_chars(&it.title, 82), it.usd_impact));
+            usd_drivers.push(format!("{} — {}", truncate_chars(&it.title, 82), it.usd_impact));
         }
     }
 
@@ -706,7 +706,7 @@ fn process_pipeline(input: PipelineInput) -> PipelineOutput {
             "GOOD FOR GOLD",
             "BULLISH XAU/USD",
             format!(
-                "Slot {} ({} berita terverifikasi Rust): XAU/USD didukung katalis safe-haven atau ekspektasi yield/suku bunga lebih lunak. Pemicu utama: {}.",
+                "Slot {} · {} berita terverifikasi: XAU/USD didukung katalis safe-haven atau ekspektasi yield/suku bunga lebih lunak. Pemicu utama: {}.",
                 input.slot_label,
                 combined.len(),
                 if gold_drivers.is_empty() {
@@ -721,7 +721,7 @@ fn process_pipeline(input: PipelineInput) -> PipelineOutput {
             "BAD FOR GOLD",
             "BEARISH XAU/USD",
             format!(
-                "Slot {} ({} berita terverifikasi Rust): XAU/USD tertekan oleh penguatan USD, kenaikan yield, atau meredanya risiko geopolitik. Pemicu utama: {}.",
+                "Slot {} · {} berita terverifikasi: XAU/USD tertekan oleh penguatan USD, kenaikan yield, atau meredanya risiko geopolitik. Pemicu utama: {}.",
                 input.slot_label,
                 combined.len(),
                 if gold_drivers.is_empty() {
@@ -736,7 +736,7 @@ fn process_pipeline(input: PipelineInput) -> PipelineOutput {
             "NETRAL UNTUK GOLD",
             "SIDEWAYS / KONSOLIDASI XAU/USD",
             format!(
-                "Slot {} ({} berita terverifikasi Rust): katalis emas berimbang; tidak ada pemicu arah kuat yang dominan pada sesi ini.",
+                "Slot {} · {} berita terverifikasi: katalis emas berimbang; tidak ada pemicu arah kuat yang dominan pada sesi ini.",
                 input.slot_label,
                 combined.len()
             ),
@@ -748,7 +748,7 @@ fn process_pipeline(input: PipelineInput) -> PipelineOutput {
             "GOOD FOR USD",
             "BULLISH DXY",
             format!(
-                "Slot {} ({} berita terverifikasi Rust): Dolar AS ditopang nada hawkish The Fed, yield tinggi, atau data makro AS solid. Pemicu utama: {}.",
+                "Slot {} · {} berita terverifikasi: Dolar AS ditopang nada hawkish The Fed, yield tinggi, atau data makro AS solid. Pemicu utama: {}.",
                 input.slot_label,
                 combined.len(),
                 if usd_drivers.is_empty() {
@@ -763,7 +763,7 @@ fn process_pipeline(input: PipelineInput) -> PipelineOutput {
             "BAD FOR USD",
             "BEARISH DXY",
             format!(
-                "Slot {} ({} berita terverifikasi Rust): Dolar AS tertekan sentimen dovish, pelonggaran suku bunga, atau perlambatan data AS. Pemicu utama: {}.",
+                "Slot {} · {} berita terverifikasi: Dolar AS tertekan sentimen dovish, pelonggaran suku bunga, atau perlambatan data AS. Pemicu utama: {}.",
                 input.slot_label,
                 combined.len(),
                 if usd_drivers.is_empty() {
@@ -778,7 +778,7 @@ fn process_pipeline(input: PipelineInput) -> PipelineOutput {
             "NETRAL UNTUK USD",
             "SIDEWAYS / MENUNGGU KATALIS DXY",
             format!(
-                "Slot {} ({} berita terverifikasi Rust): arah Dolar AS cenderung mendatar sembari pasar menunggu rilis data makro berikutnya.",
+                "Slot {} · {} berita terverifikasi: arah Dolar AS cenderung mendatar sembari pasar menunggu rilis data makro berikutnya.",
                 input.slot_label,
                 combined.len()
             ),

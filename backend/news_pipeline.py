@@ -293,68 +293,93 @@ def gnews_search(query: str, when: str = "6h", lang: str = "en", country: str = 
 
 def collect_all_repos() -> list[dict]:
     all_raw: list[dict] = []
+    _s1_crypto_block_re = re.compile(
+        r"\b(bitcoin|btc|ethereum|eth|crypto|cryptocurrency|altcoin|solana|xrp|dogecoin|blockchain|defi|binance|coinbase)\b",
+        re.I,
+    )
 
-    # 1. ranahaani/GNews -> ultra_550b
+    def _no_parens(text: str) -> str:
+        t = re.sub(r"\s*\(([^)]*)\)\s*", r" \1 ", str(text or ""))
+        t = re.sub(r"[()]", "", t)
+        return re.sub(r"\s{2,}", " ", t).strip()
+
+    # 1. ranahaani/GNews -> ultra_550b (Makro Ekonomi Dunia, FedWatch, The Fed & Arah Emas)
     macro_queries = [
-        ('"Non-Farm Payrolls" OR "initial jobless claims" OR "US weekly jobless claims" OR "ADP Employment"', "Tenaga Kerja (NFP/Claims/ADP)"),
-        ('"US CPI" OR "Core CPI" OR "Core PCE" OR "US PPI" OR "US inflation"', "Inflasi (CPI/PCE/PPI)"),
-        ('"US GDP" OR "ISM Manufacturing" OR "ISM Services" OR "US PMI"', "Pertumbuhan & Produksi (GDP/PMI/ISM)"),
-        ('"US Retail Sales" OR "Core Retail Sales" OR "Consumer Confidence"', "Konsumsi (Retail Sales/Confidence)"),
-        ('"FOMC" OR "FOMC Minutes" OR "Federal Reserve" "interest rate"', "Kebijakan Moneter (FOMC/Minutes)"),
+        ('"Non-Farm Payrolls" OR "initial jobless claims" OR "US weekly jobless claims" OR "ADP Employment"', "Tenaga Kerja NFP, Claims & ADP"),
+        ('"US CPI" OR "Core CPI" OR "Core PCE" OR "US PPI" OR "US inflation"', "Inflasi CPI, PCE & PPI"),
+        ('"US GDP" OR "ISM Manufacturing" OR "ISM Services" OR "US PMI"', "Pertumbuhan & Produksi GDP, PMI & ISM"),
+        ('"US Retail Sales" OR "Core Retail Sales" OR "Consumer Confidence"', "Konsumsi Retail Sales & Confidence"),
+        ('"FOMC" OR "FOMC Minutes" OR "Federal Reserve" "interest rate"', "Kebijakan Moneter FOMC & Minutes"),
         ('"CME Group" OR "FedWatch" OR "rate cut probability"', "CME Group & FedWatch"),
+        ('"gold price" OR "XAUUSD" ("Federal Reserve" OR "Fed" OR "DXY" OR "yield")', "Arah Emas XAU/USD & The Fed"),
     ]
     for q, pillar in macro_queries:
         for it in gnews_search(q, when="8h", lang="en", country="US", limit=4):
-            it.update({"bucket": "ultra_550b", "repo": "ranahaani/GNews", "pillar_hint": pillar})
+            _txt1 = f"{it.get('title', '')} {it.get('summary', '')}"
+            if _s1_crypto_block_re.search(_txt1):
+                continue
+            it["title"] = _no_parens(it.get("title", ""))
+            it.update({"bucket": "ultra_550b", "repo": "ranahaani/GNews", "pillar_hint": _no_parens(pillar)})
             all_raw.append(it)
 
-    # 2. koala73/worldmonitor -> lightning
-    geo_feeds = [
-        ("https://feeds.bbci.co.uk/news/world/rss.xml", "WorldMonitor • BBC World"),
-        ("https://www.aljazeera.com/xml/rss/all.xml", "WorldMonitor • Al Jazeera"),
-        ("https://news.google.com/rss/search?q=" + urllib.parse.quote("gold price XAUUSD OR Strait of Hormuz OR geopolitical oil OR central bank gold when:10h") + "&hl=en&gl=US&ceid=US:en", "WorldMonitor • Geopolitics & Gold"),
+    # 2. FreshRSS/FreshRSS + Crypto Global -> lightning (FXStreet, Forex, Yield, The Fed & Crypto Global)
+    fx_crypto_feeds = [
+        ("https://www.fxstreet.com/rss/news", "FreshRSS · FXStreet", "FXStreet & Mata Uang Dunia"),
+        ("https://www.investing.com/rss/news_25.rss", "FreshRSS · Investing Forex", "Forex & Yield Obligasi"),
+        ("https://feeds.marketwatch.com/marketwatch/topstories/", "FreshRSS · MarketWatch", "Yield, The Fed & Pasar Global"),
+        ("https://news.google.com/rss/search?q=" + urllib.parse.quote('("EURUSD" OR "USDJPY" OR "GBPUSD" OR "forex" OR "Treasury yield") ("Federal Reserve" OR "Fed" OR "ECB" OR "BOJ" OR "DXY") when:10h') + "&hl=en&gl=US&ceid=US:en", "FreshRSS · Forex & Yield", "Forex, Yield & Keputusan The Fed"),
+        ("https://news.google.com/rss/search?q=" + urllib.parse.quote('("Bitcoin" OR "Ethereum" OR "crypto market") (surge OR rally OR drop OR selloff OR crash OR ETF OR "Fed" OR yield) when:10h') + "&hl=en&gl=US&ceid=US:en", "FreshRSS · Crypto Global", "Crypto Global & Dampak Pasar"),
     ]
-    for url, src in geo_feeds:
+    for url, src, pillar in fx_crypto_feeds:
         try:
             for it in parse_rss_xml(fetch_url(url, timeout=10), default_source=src, limit=6):
-                it.update({"bucket": "lightning", "repo": "koala73/worldmonitor", "pillar_hint": "Geopolitik & Safe-Haven XAU/USD"})
+                it["title"] = _no_parens(it.get("title", ""))
+                it.update({"bucket": "lightning", "repo": "FreshRSS/FreshRSS", "pillar_hint": _no_parens(pillar)})
                 all_raw.append(it)
         except Exception as exc:
-            print(f"WARN: feed gagal [{src}]: {type(exc).__name__} ({exc})")
+            print(f"WARN: feed gagal ({src}): {type(exc).__name__} ({exc})")
             continue
 
-    # 3. FreshRSS/FreshRSS -> super
-    rss_feeds = [
-        ("https://www.fxstreet.com/rss/news", "FreshRSS • FXStreet"),
-        ("https://www.investing.com/rss/news_25.rss", "FreshRSS • Investing Forex"),
-        ("https://www.investing.com/rss/news_1.rss", "FreshRSS • Investing Commodities"),
-        ("https://feeds.marketwatch.com/marketwatch/topstories/", "FreshRSS • MarketWatch"),
+    # 3. koala73/worldmonitor + Oil + Ekonomi Global -> super (Geopolitik, Oil & Ekonomi Global)
+    geo_oil_feeds = [
+        ("https://feeds.bbci.co.uk/news/world/rss.xml", "WorldMonitor · BBC World", "Geopolitik & Ekonomi Global"),
+        ("https://www.aljazeera.com/xml/rss/all.xml", "WorldMonitor · Al Jazeera", "Geopolitik & Konflik Global"),
+        ("https://www.investing.com/rss/news_1.rss", "WorldMonitor · Investing Oil & Commodities", "Oil Dunia & Komoditas"),
+        ("https://news.google.com/rss/search?q=" + urllib.parse.quote('("crude oil" OR "Brent" OR "WTI" OR "OPEC") (surge OR rise OR drop OR fall OR supply OR sanctions) when:10h') + "&hl=en&gl=US&ceid=US:en", "WorldMonitor · Oil Dunia", "Naik Turun Oil Dunia"),
+        ("https://news.google.com/rss/search?q=" + urllib.parse.quote('(geopolitical OR "Strait of Hormuz" OR Iran OR Ukraine OR China OR tariff OR "global economy" OR "Bank Indonesia" OR Rupiah) (oil OR gold OR dollar OR market OR economy) when:10h') + "&hl=en&gl=US&ceid=US:en", "WorldMonitor · Geopolitik & Makro Global", "Geopolitik, Oil & Ekonomi Global"),
     ]
-    for url, src in rss_feeds:
+    for url, src, pillar in geo_oil_feeds:
         try:
             for it in parse_rss_xml(fetch_url(url, timeout=10), default_source=src, limit=6):
-                it.update({"bucket": "super", "repo": "FreshRSS/FreshRSS", "pillar_hint": "Yield Obligasi & Sesi Global"})
+                it["title"] = _no_parens(it.get("title", ""))
+                it.update({"bucket": "super", "repo": "koala73/worldmonitor", "pillar_hint": _no_parens(pillar)})
                 all_raw.append(it)
         except Exception as exc:
-            print(f"WARN: feed gagal [{src}]: {type(exc).__name__} ({exc})")
+            print(f"WARN: feed gagal ({src}): {type(exc).__name__} ({exc})")
             continue
 
-    # 4. Feed regional terfilter khusus USD, Emas/XAU, BI Rate, Inflasi & Rupiah/IDR (untuk konteks Slide 5)
-    _id_market_re = re.compile(r"\b(rupiah|idr|usd/idr|dolar\s*as|dxy|emas|gold|xau|antam|logam\s*mulia|bank\s*indonesia|bi\s*rate|suku\s*bunga|inflasi|the\s*fed|fomc|yield|obligasi|kurs|cadangan\s*devisa)\b", re.I)
-    _id_junk_re = re.compile(r"\b(uang\s*palsu|kriminal|polri|polisi|penipuan|korupsi|kpk|begal|narkoba|pembunuhan|kecelakaan|artis|seleb|gosip|sepak\s*bola|pilkada|pemilu|banjir|gempa)\b", re.I)
+    # 4. Feed regional terfilter untuk sintesis Slide 4 & 5
+    _id_market_re = re.compile(
+        r"\b(rupiah|idr|usd/idr|dolar\s*as|dxy|emas|gold|xau|minyak|oil|brent|wti|opec|geopolitik|perang|konflik|tarif|forex|kurs|mata\s*uang|crypto|kripto|bitcoin|btc|bank\s*indonesia|bi\s*rate|suku\s*bunga|inflasi|the\s*fed|fomc|fedwatch|yield|obligasi|ekonomi\s*global|cadangan\s*devisa)\b",
+        re.I,
+    )
+    _id_junk_re = re.compile(
+        r"\b(uang\s*palsu|kriminal|polri|polisi|penipuan|korupsi|kpk|begal|narkoba|pembunuhan|kecelakaan|artis|seleb|gosip|sepak\s*bola|pilkada|pemilu|banjir|gempa)\b",
+        re.I,
+    )
     id_feeds = [
-        ("https://www.cnbcindonesia.com/market/rss", "IndoScraping • CNBC Indonesia Market"),
-        ("https://news.google.com/rss/search?q=" + urllib.parse.quote('"rupiah" OR "USD/IDR" OR "harga emas" OR "BI Rate" OR "inflasi" OR "dolar AS" when:12h') + "&hl=id&gl=ID&ceid=ID:id", "IndoScraping • Pasar, Emas & Rupiah"),
+        ("https://www.cnbcindonesia.com/market/rss", "IndoScraping · CNBC Indonesia Market"),
+        ("https://news.google.com/rss/search?q=" + urllib.parse.quote('rupiah OR "USD/IDR" OR "harga emas" OR "minyak dunia" OR "BI Rate" OR "inflasi" OR "dolar AS" OR "bitcoin" when:12h') + "&hl=id&gl=ID&ceid=ID:id", "IndoScraping · Pasar, Emas, Oil & Rupiah"),
     ]
     for url, src in id_feeds:
         try:
             for it in parse_rss_xml(fetch_url(url, timeout=10), default_source=src, limit=8):
                 _check_txt = f"{it.get('title', '')} {it.get('summary', '')}"
                 if _id_market_re.search(_check_txt) and not _id_junk_re.search(_check_txt) and not _is_crime_or_junk(it):
-                    it.update({"bucket": "bolt_nano", "repo": "nichsedge/indoscraping", "pillar_hint": "Pasar, Emas & Rupiah Regional"})
+                    it.update({"bucket": "bolt_nano", "repo": "nichsedge/indoscraping", "pillar_hint": "Sintesis Regional Tersaring"})
                     all_raw.append(it)
         except Exception as exc:
-            print(f"WARN: feed gagal [{src}]: {type(exc).__name__} ({exc})")
+            print(f"WARN: feed gagal ({src}): {type(exc).__name__} ({exc})")
             continue
 
     return all_raw
@@ -459,31 +484,34 @@ def fallback_python_engine(raw_articles: list[dict], slot_key: str, slot_label: 
     _today_queries = {
         "ultra_550b": (
             [
-                ('Federal Reserve OR FOMC OR "US CPI" OR "US NFP" OR "interest rate" OR DXY OR "US dollar"', "12h", "en", "US"),
-                ('Federal Reserve OR inflasi AS OR suku bunga The Fed OR dolar AS', "1d", "id", "ID"),
+                ('Federal Reserve OR FOMC OR FedWatch OR "US CPI" OR "US NFP" OR "interest rate" OR DXY', "12h", "en", "US"),
+                ('("gold price" OR XAUUSD) ("Federal Reserve" OR Fed OR DXY OR yield)', "12h", "en", "US"),
+                ('The Fed OR FedWatch OR inflasi AS OR suku bunga AS OR arah emas', "1d", "id", "ID"),
             ],
-            "ranahaani/GNews", "Makro AS & Bank Sentral", "Nemotron Ultra 550B",
+            "ranahaani/GNews", "Makro Ekonomi Dunia, FedWatch, The Fed & Emas", "Nemotron Ultra 550B",
         ),
         "lightning": (
             [
-                ('gold price OR XAUUSD OR "Strait of Hormuz" OR geopolitical OR "central bank gold" OR Iran OR Ukraine', "12h", "en", "US"),
-                ('harga emas OR geopolitik OR Timur Tengah OR rudal OR safe haven', "1d", "id", "ID"),
+                ('EURUSD OR USDJPY OR GBPUSD OR forex OR "Treasury yield" OR FXStreet', "12h", "en", "US"),
+                ('(Bitcoin OR Ethereum OR "crypto market") (surge OR rally OR drop OR selloff OR ETF OR Fed OR yield)', "12h", "en", "US"),
+                ('nilai tukar forex OR imbal hasil obligasi OR Bitcoin kripto global', "1d", "id", "ID"),
             ],
-            "koala73/worldmonitor", "Geopolitik & Safe-Haven XAU/USD", "Nemotron Lightning",
+            "FreshRSS/FreshRSS", "FXStreet, Forex, Yield Obligasi & Crypto Global", "Nemotron Lightning",
         ),
         "super": (
             [
-                ('"Treasury yield" OR "bond yield" OR EURUSD OR USDJPY OR "crude oil" OR forex OR commodities', "12h", "en", "US"),
-                ('harga minyak OR imbal hasil obligasi OR EUR/USD OR USD/JPY OR dolar AS OR komoditas', "12h", "id", "ID"),
+                ('"crude oil" OR Brent OR WTI OR OPEC OR geopolitical OR "Strait of Hormuz" OR Iran OR Ukraine', "12h", "en", "US"),
+                ('"global economy" OR tariff OR China OR "Bank Indonesia" OR Rupiah', "12h", "en", "US"),
+                ('geopolitik OR harga minyak dunia OR ekonomi global OR konflik global', "1d", "id", "ID"),
             ],
-            "FreshRSS/FreshRSS", "Yield Obligasi & Sesi Global", "Nemotron Super",
+            "koala73/worldmonitor", "Geopolitik, Oil Dunia & Ekonomi Global", "Nemotron Super",
         ),
         "bolt_nano": (
             [
-                ('rupiah OR "USD/IDR" OR "harga emas" OR "BI Rate" OR "inflasi" OR "dolar AS"', "12h", "id", "ID"),
-                ('Bank Indonesia OR nilai tukar rupiah OR emas Antam', "1d", "id", "ID"),
+                ('rupiah OR "USD/IDR" OR "BI Rate" OR inflasi OR "dolar AS" OR "minyak dunia" OR "harga emas"', "12h", "id", "ID"),
+                ('Bank Indonesia OR nilai tukar rupiah OR The Fed OR geopolitik pasar OR bitcoin', "12h", "id", "ID"),
             ],
-            "nichsedge/indoscraping", "IndoScraping · Pasar, Emas & Rupiah", "Nemotron Bolt & Nano",
+            "nichsedge/indoscraping", "Sintesis Regional Tersaring", "Nemotron Bolt & Nano",
         ),
     }
     _seen_all_t = {re.sub(r"[^a-z0-9]+", " ", str(x.get("title") or "").lower()).strip()[:64] for _l in buckets.values() for x in _l}
@@ -747,21 +775,62 @@ def _enrich_raw_excerpts(raw_articles: list[dict], target_items: list[dict]) -> 
 
 
 def _rebalance_slides_clean(result: dict) -> list[dict]:
+    def _no_parens_s123(val: str) -> str:
+        t = re.sub(r"\(\s*([^()]*?)\s*\)", r" \1 ", str(val or ""))
+        t = re.sub(r"[()]", "", t)
+        t = re.sub(r"\s+([,.;:!?])", r"\1", t)
+        return re.sub(r"\s{2,}", " ", t).strip()
+
+    def _clean_s123_item(it: dict) -> dict:
+        if isinstance(it.get("title"), str):
+            it["title"] = _no_parens_s123(it["title"])
+        if isinstance(it.get("pillar"), str):
+            it["pillar"] = _no_parens_s123(it["pillar"])
+        if isinstance(it.get("pillar_hint"), str):
+            it["pillar_hint"] = _no_parens_s123(it["pillar_hint"])
+        return it
+
+    _s1_crypto_re = re.compile(
+        r"\b(bitcoin|btc|ethereum|eth|crypto|cryptocurrency|altcoin|solana|xrp|dogecoin|blockchain|defi|binance|coinbase)\b",
+        re.I,
+    )
+    _retail_antam_re = re.compile(r"\b(emas\s+antam|logam\s+mulia|pegadaian|buyback\s+antam|butik\s+emas|galeri\s+24)\b", re.I)
+
     local_raw = [it for it in (result.get("bolt_nano") or []) if not _is_crime_or_junk(it)]
-    b1 = [it for it in (result.get("ultra_550b") or []) if not _is_crime_or_junk(it)]
-    b2 = [it for it in (result.get("lightning") or []) if not _is_crime_or_junk(it)]
-    b3 = [it for it in (result.get("super") or []) if not _is_crime_or_junk(it)]
+    b1 = [
+        _clean_s123_item(it) for it in (result.get("ultra_550b") or [])
+        if not _is_crime_or_junk(it)
+        and not _s1_crypto_re.search(f"{it.get('title', '')} {it.get('summary', '')}")
+        and not _retail_antam_re.search(str(it.get("title", "")))
+    ]
+    b2 = [
+        _clean_s123_item(it) for it in (result.get("lightning") or [])
+        if not _is_crime_or_junk(it)
+        and not _retail_antam_re.search(str(it.get("title", "")))
+    ]
+    b3 = [
+        _clean_s123_item(it) for it in (result.get("super") or [])
+        if not _is_crime_or_junk(it)
+        and not _retail_antam_re.search(str(it.get("title", "")))
+    ]
 
     used_ids: set[str] = {it["id"] for it in (b1 + b2 + b3) if it.get("id")}
-    pool = [it for it in local_raw if it.get("id") not in used_ids]
     for it in (result.get("combined") or []):
-        if not _is_crime_or_junk(it) and it.get("id") not in used_ids:
-            pool.append(it)
-            used_ids.add(it["id"])
-
-    for bucket, min_len in ((b1, 5), (b2, 4), (b3, 5)):
-        while len(bucket) < min_len and pool:
-            bucket.append(pool.pop(0))
+        if _is_crime_or_junk(it) or it.get("is_digest") or it.get("id") in used_ids:
+            continue
+        bk = str(it.get("bucket") or "")
+        txt = f"{it.get('title', '')} {it.get('summary', '')}"
+        if _retail_antam_re.search(str(it.get("title", ""))):
+            continue
+        if bk == "ultra_550b" and len(b1) < 6 and not _s1_crypto_re.search(txt):
+            b1.append(_clean_s123_item(it))
+            used_ids.add(it.get("id") or "")
+        elif bk == "lightning" and len(b2) < 6:
+            b2.append(_clean_s123_item(it))
+            used_ids.add(it.get("id") or "")
+        elif bk == "super" and len(b3) < 6:
+            b3.append(_clean_s123_item(it))
+            used_ids.add(it.get("id") or "")
 
     b1 = _enforce_today_wib_bucket(b1) or b1
     b2 = _enforce_today_wib_bucket(b2) or b2
@@ -894,6 +963,14 @@ _TYPO_IDIOM_RULES = [
     (re.compile(r"\bklimat\b", re.I), "iklim"),
     (re.compile(r"\bteguran\s+perdagangan\b", re.I), "gencatan perdagangan"),
     (re.compile(r"\bteguran\s+dagang\b", re.I), "gencatan dagang"),
+    (re.compile(r"\bnataiu\b", re.I), "Nataru"),
+    (re.compile(r"\bgerakan\s+kura\b", re.I), "gerakan kurs"),
+    (re.compile(r"\bmenembus\s+drone\b", re.I), "menembak jatuh drone"),
+    (re.compile(r"\bmenit\s+federal\s+reserve\b", re.I), "Risalah Federal Reserve"),
+    (re.compile(r"\bmenit\s+the\s+fed\b", re.I), "Risalah The Fed"),
+    (re.compile(r"\bpenurunan\s+jualan\s+rumah\b", re.I), "penurunan penjualan rumah"),
+    (re.compile(r"\bpertumbuhan\s+ekonomi\s+proyeksi\s+menurun\b", re.I), "proyeksi pertumbuhan ekonomi menurun"),
+    (re.compile(r"\byang\s+mempercepat\s+mendorong\b", re.I), "yang meningkat lebih cepat mendorong"),
     (re.compile(r"\bpeluru\s+rakus\b", re.I), "rudal"),
     (re.compile(r"\binflasi\s+menempel\b", re.I), "inflasi yang masih tinggi"),
     (re.compile(r"\bmenahan\s+level\s+(\d)", re.I), r"bertahan di atas level \1"),
@@ -1182,21 +1259,21 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
                 slide_sums[skey] = _format_numbered_points(_fb_list, max_items=3, max_chars=210)
 
     s123_digest = (
-        f"=== RINGKASAN SLIDE 1 (Makro AS & The Fed) ===\n{slide_sums.get('ultra_550b', '-')}\n\n"
-        f"=== RINGKASAN SLIDE 2 (Geopolitik & Emas XAU/USD) ===\n{slide_sums.get('lightning', '-')}\n\n"
-        f"=== RINGKASAN SLIDE 3 (Yield Obligasi, FX & Komoditas) ===\n{slide_sums.get('super', '-')}"
+        f"=== RINGKASAN SLIDE 1 Makro Ekonomi Dunia, FedWatch, The Fed & Emas ===\n{slide_sums.get('ultra_550b', '-')}\n\n"
+        f"=== RINGKASAN SLIDE 2 FXStreet, Forex, Yield Obligasi & Crypto Global ===\n{slide_sums.get('lightning', '-')}\n\n"
+        f"=== RINGKASAN SLIDE 3 Geopolitik, Oil Dunia & Ekonomi Global ===\n{slide_sums.get('super', '-')}"
     )
     s4_prompt = (
         "Berikut adalah hasil ringkasan dari Slide 1, Slide 2, dan Slide 3.\n"
-        "Tugas Anda menyusun SLIDE 4 (Nvidia Nemotron Bolt & Nano) dalam BAHASA INDONESIA:\n"
-        "- `overview`: 2-3 kalimat pengantar yang menyatukan inti kabar penting dari Slide 1-3.\n"
+        "Tugas Anda menyusun SLIDE 4 Nvidia Nemotron Bolt & Nano dalam BAHASA INDONESIA bebas typo (terjemahkan minutes = Risalah The Fed, down drone = menembak jatuh drone, trade truce = gencatan dagang, Nataiu = Nataru, kura = kurs):\n"
+        "- `overview`: 2-3 kalimat tajam menyatukan keputusan The Fed, emas, oil, geopolitik, forex, crypto global, ekonomi global, makro, FedWatch, FXStreet & data repo 4 tersaring menjadi inti presisi pergerakan real-time mata uang global, forex & emas.\n"
         "- `cards`: tepat 3 objek merangkum masing-masing Slide 1, 2, dan 3 beserta poin-poin paling penting (`points` array isi 2-3 kalimat/poin padat).\n"
-        "- `key_takeaways`: 3 poin lintas slide yang paling menentukan arah pasar.\n"
+        "- `key_takeaways`: 1-3 poin paling presisi lintas Slide 1-3 + konteks repo 4 untuk dioper bersih ke Ringkasan All-Nvidia Slide 5.\n"
         "Format JSON wajib:\n"
         '{"overview":"...","cards":['
-        '{"title":"Hasil Rangkuman • Makro AS & The Fed","tag":"MAKRO & FED","points":["poin 1","poin 2"]},'
-        '{"title":"Hasil Rangkuman • Geopolitik & Emas","tag":"GEOPOLITIK & XAU","points":["poin 1","poin 2"]},'
-        '{"title":"Hasil Rangkuman • Yield, FX & Komoditas","tag":"YIELD & FX","points":["poin 1","poin 2"]}'
+        '{"title":"Hasil Rangkuman • Makro, FedWatch & Emas","tag":"MAKRO & EMAS","points":["poin 1","poin 2"]},'
+        '{"title":"Hasil Rangkuman • FXStreet, Forex & Crypto","tag":"FOREX & CRYPTO","points":["poin 1","poin 2"]},'
+        '{"title":"Hasil Rangkuman • Geopolitik, Oil & Global","tag":"GEOPOLITIK & OIL","points":["poin 1","poin 2"]}'
         '],"key_takeaways":["poin lintas 1","poin lintas 2","poin lintas 3"]}\n\n'
         + s123_digest
     )
@@ -1236,9 +1313,9 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
 
     if not b4_cards:
         for ci, (skey, stitle, stag) in enumerate([
-            ("ultra_550b", "Hasil Rangkuman • Makro AS & The Fed", "MAKRO & FED"),
-            ("lightning", "Hasil Rangkuman • Geopolitik & Emas", "GEOPOLITIK & XAU"),
-            ("super", "Hasil Rangkuman • Yield, FX & Komoditas", "YIELD & FX"),
+            ("ultra_550b", "Hasil Rangkuman • Makro, FedWatch & Emas", "MAKRO & EMAS"),
+            ("lightning", "Hasil Rangkuman • FXStreet, Forex & Crypto", "FOREX & CRYPTO"),
+            ("super", "Hasil Rangkuman • Geopolitik, Oil & Global", "GEOPOLITIK & OIL"),
         ], 1):
             b4_cards.append({
                 "id": f"s4_digest_{ci}",
@@ -1258,7 +1335,7 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
                 "engine": "rust+fallback",
             })
     if not slide_sums.get("bolt_nano"):
-        slide_sums["bolt_nano"] = "Kumpulan poin penting hasil sintesis Slide 1 (Makro & Fed), Slide 2 (Geopolitik & Emas), dan Slide 3 (Yield, FX & Komoditas)."
+        slide_sums["bolt_nano"] = "Rangkuman presisi terpadu dari Slide 1 Makro FedWatch & Emas, Slide 2 FXStreet Forex Yield & Crypto Global, Slide 3 Geopolitik Oil & Ekonomi Global, serta data regional tersaring."
 
     _reg_items = [it for it in (result.get("bolt_nano") or []) if it.get("repo") == "nichsedge/indoscraping" and it.get("title")][:6]
     _reg_block = ("\n\nKONTEKS REGIONAL TERFILTER (RUPIAH, EMAS, BI RATE & INFLASI):\n" + "\n".join(f"- {it.get('title')} ({it.get('source', 'Regional')})" for it in _reg_items)) if _reg_items else ""
@@ -1270,15 +1347,15 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
     s5_prompt = (
         "Anda menyusun SLIDE 5 (Kesimpulan Pasar Real-Time) berdasarkan hasil rangkuman 12 sumber berita global dan 4 repo (termasuk konteks Rupiah, Emas, BI Rate & inflasi regional yang sudah disaring) berikut ini.\n"
         f"Skor konsensus dasar saat ini -> USD/DXY: {cons_usd.get('verdict')} ({cons_usd.get('bias')}) | XAU/USD: {cons_gold.get('verdict')} ({cons_gold.get('bias')})\n"
-        "ATURAN AKURASI: DILARANG mengarang angka/fakta atau salah terjemah (trade truce = gencatan dagang, BUKAN teguran; kebijakan ketat The Fed, BUKAN kekecilan). Semua kalimat WAJIB berakhir tanda titik (.).\n"
+        "ATURAN AKURASI & ANTI-TYPO: WAJIB 100% BAHASA INDONESIA (dilarang campur Inggris seperti currently bearish/pressure/yield rises). DILARANG mengarang angka/fakta atau salah terjemah (trade truce = gencatan dagang, minutes = Risalah The Fed, down drone = menembak jatuh drone, Nataiu = Nataru, gerakan kura = gerakan kurs, kebijakan ketat The Fed bukan kekecilan). Arah kalimat WAJIB konsisten dengan verdict/bias. Semua kalimat WAJIB berakhir tanda titik (.).\n"
         "Format JSON wajib (SEMUA BAHASA INDONESIA, tajam, objektif, tanpa hiperbola):\n"
-        '{"usd_reason":"TEPAT 1 kalimat singkat & valid (maks 145 karakter) alasan utama arah USD/DXY hari ini.",'
-        '"gold_reason":"TEPAT 1 kalimat singkat & valid (maks 145 karakter) alasan utama arah Emas XAU/USD hari ini.",'
+        '{"usd_reason":"2-4 kalimat UTUH, tajam & bebas typo dalam BAHASA INDONESIA (sekitar 220-420 karakter) yang merangkum penjelasan final arah USD/DXY dari Slide 4. WAJIB 100% searah dengan skor/verdict USD/DXY dan TANPA label GOOD FOR atau BAD FOR di dalamnya.",'
+        '"gold_reason":"2-4 kalimat UTUH, tajam & bebas typo dalam BAHASA INDONESIA (sekitar 220-420 karakter) yang merangkum penjelasan final arah Emas XAU/USD dari Slide 4. WAJIB 100% searah dengan skor/verdict XAU/USD (jika BULLISH dilarang menyebut bearish/tertekan sebagai arah utama saat ini) dan TANPA label GOOD FOR atau BAD FOR di dalamnya.",'
         '"usd_good_for":"1 kalimat presisi kapan/kenapa USD/DXY menguat (GOOD FOR USD).",'
         '"usd_bad_for":"1 kalimat presisi kapan/kenapa USD/DXY melemah (BAD FOR USD).",'
         '"gold_good_for":"1 kalimat presisi kapan/kenapa Emas XAU/USD naik (GOOD FOR GOLD).",'
         '"gold_bad_for":"1 kalimat presisi kapan/kenapa Emas XAU/USD tertekan (BAD FOR GOLD).",'
-        '"correlation_map":[{"summary":"Ringkasan penting 1 (Makro AS, The Fed, yield obligasi & USD/DXY).","points":["Poin penting 1 berakhir titik.","Poin penting 2 berakhir titik.","Poin penting 3 berakhir titik."]},{"summary":"Ringkasan penting 2 (Geopolitik, safe-haven & emas XAU/USD).","points":["Poin penting 1 berakhir titik.","Poin penting 2 berakhir titik.","Poin penting 3 berakhir titik."]},{"summary":"Ringkasan penting 3 (FX mayor, energi & sentimen regional Rupiah/BI).","points":["Poin penting 1 berakhir titik.","Poin penting 2 berakhir titik.","Poin penting 3 berakhir titik."]}],'
+        '"correlation_map":[{"summary":"Ringkasan penting 1 Makro Dunia, FedWatch, The Fed & Emas XAU/USD.","points":["Poin penting 1 berakhir titik.","Poin penting 2 berakhir titik.","Poin penting 3 berakhir titik."]},{"summary":"Ringkasan penting 2 FXStreet, Forex, Yield Obligasi & Crypto Global.","points":["Poin penting 1 berakhir titik.","Poin penting 2 berakhir titik.","Poin penting 3 berakhir titik."]},{"summary":"Ringkasan penting 3 Geopolitik, Oil Dunia, Ekonomi Global & Rupiah.","points":["Poin penting 1 berakhir titik.","Poin penting 2 berakhir titik.","Poin penting 3 berakhir titik."]}],'
         '"unified_summary":"",'
         '"major_events":['
         '{"event":"Tema penting terverifikasi (WAJIB buat 5 sampai 6 objek berbeda, 100% Bahasa Indonesia, bebas typo)","usdImpact":"GOOD FOR USD atau BAD FOR USD atau NETRAL","goldImpact":"GOOD FOR GOLD atau BAD FOR GOLD atau NETRAL","note":"1-2 kalimat penjelasan dampak akurat ke USD, XAU/USD, dan market."}'
@@ -1294,10 +1371,23 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
     if s5_parsed:
         if s5_model and s5_model not in models_used:
             models_used.append(s5_model)
-        if s5_parsed.get("usd_reason"):
-            result["consensus"]["usd"]["explanation"] = _trim_complete_sentence(str(s5_parsed["usd_reason"]), max_chars=165)
-        if s5_parsed.get("gold_reason"):
-            result["consensus"]["gold"]["explanation"] = _trim_complete_sentence(str(s5_parsed["gold_reason"]), max_chars=165)
+        for _rk, _ak in (("usd_reason", "usd"), ("gold_reason", "gold")):
+            _raw_r = str(s5_parsed.get(_rk) or "").strip()
+            if not _raw_r:
+                continue
+            _clean_r = re.sub(r"\s+[—–-]\s+(?:GOOD|BAD)\s+FOR\b[\s\S]*$", "", _raw_r, flags=re.I)
+            _clean_r = re.sub(r"\b(?:GOOD|BAD)\s+FOR\s+(?:USD|GOLD|XAU/USD|DXY)\s*[:\-—–]?\s*", "", _clean_r, flags=re.I)
+            _clean_r = _fix_typo_and_idiom(re.sub(r"\s+", " ", _clean_r).strip())
+            _meta_vb = f"{result['consensus'][_ak].get('verdict', '')} {result['consensus'][_ak].get('bias', '')}".upper()
+            _low_r = _clean_r.lower()
+            _is_contra = (
+                ("NETRAL" not in _meta_vb) and (
+                    (("BULLISH" in _meta_vb or "GOOD FOR" in _meta_vb) and bool(re.search(r"\b(?:currently|saat ini|kini)\s+(?:bearish|melemah|turun|tertekan)\b", _low_r)))
+                    or (("BEARISH" in _meta_vb or "BAD FOR" in _meta_vb) and bool(re.search(r"\b(?:currently|saat ini|kini)\s+(?:bullish|menguat|naik)\b", _low_r)))
+                )
+            )
+            if _clean_r and not _looks_english(_clean_r) and not _is_contra:
+                result["consensus"][_ak]["explanation"] = _trim_complete_sentence(_clean_r, max_chars=480)
         for _src_k, _asset, _dst_k in (
             ("usd_good_for", "usd", "goodFor"),
             ("usd_bad_for", "usd", "badFor"),
@@ -1305,7 +1395,7 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
             ("gold_bad_for", "gold", "badFor"),
         ):
             if s5_parsed.get(_src_k):
-                result["consensus"][_asset][_dst_k] = str(s5_parsed[_src_k]).strip()
+                result["consensus"][_asset][_dst_k] = _fix_typo_and_idiom(str(s5_parsed[_src_k]).strip()) if not _looks_english(str(s5_parsed[_src_k])) else result["consensus"][_asset].get(_dst_k, "")
         if s5_parsed.get("correlation_map"):
             result["correlation_map"] = _format_cross_market_groups(s5_parsed["correlation_map"])
         _us_raw = s5_parsed.get("unified_summary")
@@ -1437,36 +1527,36 @@ def run_pipeline() -> None:
         },
         "repos": [
             "ranahaani/GNews",
-            "koala73/worldmonitor",
             "FreshRSS/FreshRSS",
+            "koala73/worldmonitor",
             "nichsedge/indoscraping",
         ],
         "slides": {
             "nemotron_1_ultra": {
                 "title": "Nemotron Ultra 550B",
-                "subtitle": "Makro & Bank Sentral (6 Pilar USD/DXY & FedWatch)",
+                "subtitle": "Makro Ekonomi Dunia, FedWatch, The Fed & Emas",
                 "repo": "ranahaani/GNews",
                 "items": b1,
                 "aboutNews": slide_sums.get("ultra_550b", ""),
             },
             "nemotron_2_lightning": {
                 "title": "Nemotron Lightning",
-                "subtitle": "Geopolitik & Safe-Haven Emas (XAU/USD)",
-                "repo": "koala73/worldmonitor",
+                "subtitle": "FXStreet, Forex, Yield Obligasi & Crypto Global",
+                "repo": "FreshRSS/FreshRSS",
                 "items": b2,
                 "aboutNews": slide_sums.get("lightning", ""),
             },
             "nemotron_3_super": {
                 "title": "Nemotron Super",
-                "subtitle": "Yield Obligasi & Feed Finansial Lintas Sesi",
-                "repo": "FreshRSS/FreshRSS",
+                "subtitle": "Geopolitik, Oil Dunia & Ekonomi Global",
+                "repo": "koala73/worldmonitor",
                 "items": b3,
                 "aboutNews": slide_sums.get("super", ""),
             },
             "nemotron_4_bolt_nano": {
                 "title": "Nvidia Nemotron Bolt & Nano",
-                "subtitle": "Hasil Rangkuman • Makro, Geopolitik & Komoditas",
-                "repo": "12 Sumber + 4 Repo",
+                "subtitle": "Sintesis Terpadu · Makro, Forex, Crypto, Oil, Geopolitik & Emas",
+                "repo": "12 Sumber + 4 Repo Tersaring",
                 "items": b4,
                 "aboutNews": slide_sums.get("bolt_nano", ""),
             },
