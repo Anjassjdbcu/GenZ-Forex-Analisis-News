@@ -437,6 +437,9 @@ fn score_sentiment(blob_tokens: &[String]) -> (f64, f64, String, String, Vec<Str
         ("gold climbs", 1.9), ("gold jumps", 2.0), ("dovish", 2.2), ("yields fall", 2.0),
         ("dollar weakens", 2.0), ("stagflation", 2.2), ("recession fears", 2.1),
         ("emas melonjak", 2.0), ("emas naik", 1.8), ("aset aman", 2.0),
+        ("gold price rises", 1.9), ("gold price climbs", 1.9), ("gold price surges", 2.1),
+        ("gold price rallies", 2.1), ("gold price jumps", 2.0), ("gold strengthens", 1.9),
+        ("gold gains", 1.8), ("emas menguat", 1.9),
     ];
 
     let gold_bear: &[(&str, f64)] = &[
@@ -444,6 +447,10 @@ fn score_sentiment(blob_tokens: &[String]) -> (f64, f64, String, String, Vec<Str
         ("treasury yields rise", 2.1), ("dollar surges", 2.1), ("gold drops", 2.0),
         ("gold slides", 2.0), ("gold falls", 1.9), ("profit taking", 1.5),
         ("emas turun", 1.8),
+        ("gold price falls", 2.0), ("gold price drops", 2.0), ("gold price slides", 2.0),
+        ("gold price slips", 1.9), ("gold price weakens", 1.9), ("gold weakens", 1.9),
+        ("gold slips", 1.8), ("gold retreats", 1.8), ("gold declines", 1.9),
+        ("gold bearish", 1.8), ("emas melemah", 1.9), ("emas tertekan", 1.8),
     ];
 
     let has_core_cpi_rises = contains_phrase(blob_tokens, "core cpi rises");
@@ -467,7 +474,10 @@ fn score_sentiment(blob_tokens: &[String]) -> (f64, f64, String, String, Vec<Str
             push_trig(term);
         }
     }
-    if !no_hike && contains_phrase(blob_tokens, "rate hike") {
+    if !no_hike && (contains_phrase(blob_tokens, "rate hike")
+        || contains_phrase(blob_tokens, "rate hikes")
+        || contains_phrase(blob_tokens, "fed hike")
+        || contains_phrase(blob_tokens, "fed hikes")) {
         usd += 2.5;
         gold -= 2.3;
         push_trig("rate hike");
@@ -524,6 +534,34 @@ fn score_sentiment(blob_tokens: &[String]) -> (f64, f64, String, String, Vec<Str
         }
     }
 
+    let has_gold_ctx = contains_phrase(blob_tokens, "gold")
+        || contains_phrase(blob_tokens, "xau")
+        || contains_phrase(blob_tokens, "emas");
+    if has_gold_ctx
+        && (contains_phrase(blob_tokens, "bearish note")
+            || contains_phrase(blob_tokens, "bearish tone"))
+        && !contains_phrase(blob_tokens, "dollar bearish")
+        && !contains_phrase(blob_tokens, "usd bearish")
+    {
+        gold -= 1.8;
+        push_trig("bearish note");
+    }
+    let is_oil_only = (contains_phrase(blob_tokens, "brent")
+        || contains_phrase(blob_tokens, "wti")
+        || contains_phrase(blob_tokens, "crude"))
+        && !has_gold_ctx;
+    if is_oil_only && gold > 0.0 {
+        gold *= 0.5;
+    }
+    let is_explainer = contains_phrase(blob_tokens, "core differences between")
+        || contains_phrase(blob_tokens, "differences between")
+        || contains_phrase(blob_tokens, "difference between")
+        || contains_phrase(blob_tokens, "beginner guide")
+        || contains_phrase(blob_tokens, "beginners guide")
+        || contains_phrase(blob_tokens, "guide to understanding");
+    if is_explainer {
+        return (0.0, 0.0, "NETRAL USD".to_string(), "NETRAL GOLD".to_string(), Vec::new());
+    }
     if gold.abs() < 0.5 && usd.abs() >= 1.5 {
         gold += -0.65 * usd;
     }

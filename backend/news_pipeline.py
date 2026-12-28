@@ -1348,7 +1348,7 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
         "Anda menyusun SLIDE 5 (Kesimpulan Pasar Real-Time) berdasarkan hasil rangkuman 12 sumber berita global dan 4 repo (termasuk konteks Rupiah, Emas, BI Rate & inflasi regional yang sudah disaring) berikut ini.\n"
         f"Skor konsensus dasar saat ini -> USD/DXY: {cons_usd.get('verdict')} ({cons_usd.get('bias')}) | XAU/USD: {cons_gold.get('verdict')} ({cons_gold.get('bias')})\n"
         "ATURAN AKURASI & ANTI-TYPO: WAJIB 100% BAHASA INDONESIA (dilarang campur Inggris seperti currently bearish/pressure/yield rises). DILARANG mengarang angka/fakta atau salah terjemah (trade truce = gencatan dagang, minutes = Risalah The Fed, down drone = menembak jatuh drone, Nataiu = Nataru, gerakan kura = gerakan kurs, kebijakan ketat The Fed bukan kekecilan). Arah kalimat WAJIB konsisten dengan verdict/bias. Semua kalimat WAJIB berakhir tanda titik (.).\n"
-        f"KUNCI ARAH WAJIB: usd_reason harus 100% searah dengan USD/DXY={cons_usd.get('verdict')} ({cons_usd.get('bias')}) dan gold_reason harus 100% searah dengan XAU/USD={cons_gold.get('verdict')} ({cons_gold.get('bias')}). Jika XAU/USD GOOD FOR GOLD/BULLISH, dilarang menulis sentimen bearish, tekanan penurunan, atau dolar kuat menekan emas. Jika verdict NETRAL, tulis faktor yang saling mengimbangi tanpa klaim dominan kuat/bearish/bullish.\n"
+        f"KUNCI ARAH WAJIB: usd_reason harus 100% searah dengan USD/DXY={cons_usd.get('verdict')} ({cons_usd.get('bias')}) dan gold_reason harus 100% searah dengan XAU/USD={cons_gold.get('verdict')} ({cons_gold.get('bias')}). Jika XAU/USD GOOD FOR GOLD/BULLISH, dilarang menulis sentimen bearish, tekanan penurunan, atau dolar kuat menekan emas. Jika verdict NETRAL, tulis faktor yang saling mengimbangi tanpa klaim dominan kuat/bearish/bullish. DILARANG menyebut Bitcoin/whale/kripto di dalam gold_reason, dan dilarang memakai kata Inggris seperti mood bearish atau liquidity (gunakan sentimen negatif/positif dan likuiditas).\n"
         "Format JSON wajib (SEMUA BAHASA INDONESIA, tajam, objektif, tanpa hiperbola):\n"
         '{"usd_reason":"2-4 kalimat UTUH, tajam & bebas typo dalam BAHASA INDONESIA (sekitar 220-420 karakter) yang merangkum penjelasan final arah USD/DXY dari Slide 4. WAJIB 100% searah dengan skor/verdict USD/DXY dan TANPA label GOOD FOR atau BAD FOR di dalamnya.",'
         '"gold_reason":"2-4 kalimat UTUH, tajam & bebas typo dalam BAHASA INDONESIA (sekitar 220-420 karakter) yang merangkum penjelasan final arah Emas XAU/USD dari Slide 4. WAJIB 100% searah dengan skor/verdict XAU/USD (jika BULLISH dilarang menyebut bearish/tertekan sebagai arah utama saat ini) dan TANPA label GOOD FOR atau BAD FOR di dalamnya.",'
@@ -1379,15 +1379,20 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
             _clean_r = re.sub(r"\s+[—–-]\s+(?:GOOD|BAD)\s+FOR\b[\s\S]*$", "", _raw_r, flags=re.I)
             _clean_r = re.sub(r"\b(?:GOOD|BAD)\s+FOR\s+(?:USD|GOLD|XAU/USD|DXY)\s*[:\-—–]?\s*", "", _clean_r, flags=re.I)
             _clean_r = _fix_typo_and_idiom(re.sub(r"\s+", " ", _clean_r).strip())
+            _clean_r = re.sub(r"\bmood\s+bearish\b", lambda m: "Sentimen negatif" if m.group(0)[0].isupper() else "sentimen negatif", _clean_r, flags=re.I)
+            _clean_r = re.sub(r"\bmood\s+bullish\b", lambda m: "Sentimen positif" if m.group(0)[0].isupper() else "sentimen positif", _clean_r, flags=re.I)
+            _clean_r = re.sub(r"\bliquidity\b", lambda m: "Likuiditas" if m.group(0)[0].isupper() else "likuiditas", _clean_r, flags=re.I)
+            _clean_r = re.sub(r"\bsaat\s+berakhiran\s+tahun\b", "menjelang akhir tahun", _clean_r, flags=re.I)
+            _clean_r = re.sub(r"(?:^|\s)[^.!?]*\b(?:whale\s+)?(?:bitcoin|btc|ethereum|eth|crypto|kripto)\b[^.!?]*[.!?]?", "", _clean_r, flags=re.I).strip() if _ak == "gold" else _clean_r
             _meta_vb = f"{result['consensus'][_ak].get('verdict', '')} {result['consensus'][_ak].get('bias', '')}".upper()
             _low_r = _clean_r.lower()
             _is_neut = ("NETRAL" in _meta_vb or "SIDEWAYS" in _meta_vb)
             _is_bull = (not _is_neut) and ("BULLISH" in _meta_vb or "GOOD FOR" in _meta_vb)
             _is_bear = (not _is_neut) and ("BEARISH" in _meta_vb or "BAD FOR" in _meta_vb)
-            _gen_bear = bool(re.search(r"\b(?:sentimen\s+bearish|bias\s+bearish|arah\s+bearish|cenderung\s+bearish|tekanan\s+harga\s+ke\s+arah\s+penurunan|mendorong\s+penurunan|arah\s+penurunan|melemah\s+tajam|anjlok\s+tajam|prospek\s+(?:bearish|negatif|turun|melemah)|(?:currently|saat ini|kini)\s+(?:bearish|melemah|turun|tertekan))\b", _low_r))
-            _gen_bull = bool(re.search(r"\b(?:sentimen\s+bullish|bias\s+bullish|arah\s+bullish|cenderung\s+bullish|tekanan\s+harga\s+ke\s+arah\s+kenaikan|mendorong\s+penguatan|mendorong\s+kenaikan|arah\s+kenaikan|menguat\s+tajam|reli\s+tajam|prospek\s+(?:bullish|positif|naik|menguat)|(?:currently|saat ini|kini)\s+(?:bullish|menguat|naik))\b", _low_r))
+            _gen_bear = bool(re.search(r"\b(?:sentimen\s+bearish|sentimen\s+negatif|mood\s+bearish|tekanan\s+jual|bias\s+bearish|arah\s+bearish|cenderung\s+bearish|tekanan\s+harga\s+ke\s+arah\s+penurunan|mendorong\s+penurunan|arah\s+penurunan|melemah\s+tajam|anjlok\s+tajam|prospek\s+(?:bearish|negatif|turun|melemah)|(?:currently|saat ini|kini)\s+(?:bearish|melemah|turun|tertekan))\b", _low_r))
+            _gen_bull = bool(re.search(r"\b(?:sentimen\s+bullish|sentimen\s+positif|mood\s+bullish|minat\s+beli|bias\s+bullish|arah\s+bullish|cenderung\s+bullish|tekanan\s+harga\s+ke\s+arah\s+kenaikan|mendorong\s+penguatan|mendorong\s+kenaikan|arah\s+kenaikan|menguat\s+tajam|reli\s+tajam|prospek\s+(?:bullish|positif|naik|menguat)|(?:currently|saat ini|kini)\s+(?:bullish|menguat|naik))\b", _low_r))
             if _ak == "gold":
-                _asset_bear = bool(re.search(r"\b(?:menekan\s+(?:permintaan\s+)?(?:emas|xau)|dolar\s+(?:as\s+)?kuat\s+mendominasi|emas\s+(?:tertekan|melemah|turun))\b", _low_r))
+                _asset_bear = bool(re.search(r"\b(?:menekan\s+(?:permintaan\s+)?(?:emas|xau)|dolar\s+(?:as\s+)?kuat\s+mendominasi|emas\s+(?:tertekan|melemah|turun|menghadapi\s+tekanan\s+jual)|penurunan\s+permintaan\s+emas)\b", _low_r))
                 _asset_bull = bool(re.search(r"\b(?:menopang\s+(?:kenaikan|penguatan|harga)\s+(?:emas|xau)|emas\s+(?:menguat|naik|didukung))\b", _low_r))
                 _neut_bias = bool(re.search(r"\b(?:dolar\s+(?:as\s+)?kuat\s+mendominasi|emas\s+(?:menguat|melemah)\s+tajam)\b", _low_r))
             else:
