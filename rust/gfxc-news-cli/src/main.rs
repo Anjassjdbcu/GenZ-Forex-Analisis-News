@@ -601,21 +601,12 @@ fn build_fallback_summary(
     triggers: &[String],
     role: &str,
 ) -> String {
-    let trig = if triggers.is_empty() {
-        "belum ada katalis arah kuat pada teks judul/ringkasan".to_string()
+    let _ = (usd_tag, gold_tag, title, role, pillar);
+    if triggers.is_empty() {
+        String::new()
     } else {
-        format!("katalis terdeteksi: {}", triggers.join(", "))
-    };
-    let focus = match role {
-        "ultra_550b" => "Fokus makro ekonomi dunia, FedWatch, The Fed & arah emas",
-        "lightning" => "FXStreet, forex, mata uang dunia, yield & crypto global",
-        "super" => "Geopolitik penggerak pasar, oil dunia & ekonomi global",
-        _ => "Sentimen pasar & komoditas regional",
-    };
-    let _ = (usd_tag, gold_tag, title);
-    format!(
-        "{focus} ({pillar}) — {trig}. Ringkasan AI belum tersedia untuk artikel ini."
-    )
+        format!("Katalis terdeteksi: {}.", triggers.join(", "))
+    }
 }
 
 fn process_pipeline(input: PipelineInput) -> PipelineOutput {

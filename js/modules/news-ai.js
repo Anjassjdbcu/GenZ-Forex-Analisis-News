@@ -213,8 +213,8 @@
           state.aiSlides[bi].aboutNews = _slideAiNote
             ? String(_slideAiNote).trim()
             : (_aiActive
-              ? `${bItems.length} berita terkurasi untuk slot ${snap.slot_label || "terbaru"}.`
-              : `Ringkasan AI NVIDIA Nemotron belum aktif pada slot ini (${bItems.length} berita tersedia). Ketuk "Baca sumber" pada kartu untuk membuka artikel asli.`);
+              ? (bItems || []).map((it) => { const _cl = (v) => String(v || "").replace(/^(?:Fokus makro ekonomi dunia|FXStreet, forex, mata uang dunia|Geopolitik penggerak pasar|Sentimen pasar & komoditas regional)[\s\S]*$/i, "").replace(/belum ada katalis arah kuat[\s\S]*$/i, "").replace(/Ringkasan AI belum tersedia[\s\S]*$/i, "").replace(/^Katalis terdeteksi:[\s\S]*$/i, "").replace(/[()]/g, "").trim(); return _cl(it && it.summary) || _cl(it && it.title); }).filter(Boolean).slice(0, 3).map((t) => "• " + t).join("\n")
+              : (bItems || []).map((it) => { const _cl = (v) => String(v || "").replace(/^(?:Fokus makro ekonomi dunia|FXStreet, forex, mata uang dunia|Geopolitik penggerak pasar|Sentimen pasar & komoditas regional)[\s\S]*$/i, "").replace(/belum ada katalis arah kuat[\s\S]*$/i, "").replace(/Ringkasan AI belum tersedia[\s\S]*$/i, "").replace(/^Katalis terdeteksi:[\s\S]*$/i, "").replace(/[()]/g, "").trim(); return _cl(it && it.summary) || _cl(it && it.title); }).filter(Boolean).slice(0, 3).map((t) => "• " + t).join("\n"));
             }
           });
           if (state.masterSlide) {

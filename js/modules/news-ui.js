@@ -381,6 +381,9 @@ const _gfxcRenderRtCard = (opts) => {
           const cleanSum = String(item.summary || "")
             .replace(/\s*Dampak terukur Rust:[^.]*\./gi, "")
             .replace(/\s*Ringkasan AI belum tersedia untuk artikel ini\.?/gi, "")
+    .replace(/^(?:Fokus makro ekonomi dunia|FXStreet, forex, mata uang dunia|Geopolitik penggerak pasar|Sentimen pasar & komoditas regional)[^.]*?(?:belum ada katalis arah kuat|katalis terdeteksi:)[^.]*\.?/gi, "")
+    .replace(/^.*belum ada katalis arah kuat pada teks judul\/ringkasan\.?/gi, "")
+    .replace(/^Katalis terdeteksi:[^.]*\.?/gi, "")
             .replace(/\s*\(Sumber judul:\s*["“]?[\s\S]*?["”]?\)\s*$/i, "")
             .trim();
           const rawEx = String(item.raw_excerpt || item.excerpt || "").trim();

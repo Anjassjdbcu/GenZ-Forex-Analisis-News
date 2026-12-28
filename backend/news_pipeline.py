@@ -876,6 +876,23 @@ def _build_nemotron_targets() -> list[tuple[str, str, dict]]:
     return targets
 
 
+def _extract_json_dict(raw_txt: str) -> dict | None:
+    if not raw_txt:
+        return None
+    s = re.sub(r"<think>[\s\S]*?</think>", "", str(raw_txt), flags=re.I).strip()
+    s = re.sub(r"^```(?:json)?\s*|\s*```$", "", s, flags=re.I).strip()
+    dec = json.JSONDecoder()
+    for cand in (s, re.sub(r",\s*([}\]])", r"\1", s)):
+        for m_obj in re.finditer(r"\{", cand):
+            try:
+                obj, _ = dec.raw_decode(cand[m_obj.start():])
+                if isinstance(obj, dict) and obj:
+                    return obj
+            except Exception:
+                pass
+    return None
+
+
 def _call_nemotron_json(
     targets: list[tuple[str, str, dict]],
     model_candidates: list[str],
@@ -884,57 +901,72 @@ def _call_nemotron_json(
     max_tokens: int,
     label: str,
 ) -> tuple[dict | None, str]:
+    import time as _t
     skip_targets: set[int] = set()
     seen_4xx: set[int] = set()
-    for ki, (_tl, endpoint_url, req_headers) in enumerate(targets, 1):
-        if ki in skip_targets:
-            continue
-        for cand_model in model_candidates:
-            if ki in skip_targets:
-                break
-            req_body = json.dumps({
-                "model": cand_model,
-                "temperature": 0.2,
-                "max_tokens": max_tokens,
-                "stream": False,
-                "chat_template_kwargs": {"enable_thinking": False},
-                "messages": [
-                    {"role": "system", "content": system_msg},
-                    {"role": "user", "content": user_msg},
-                ],
-            }, ensure_ascii=False).encode("utf-8")
-            req = urllib.request.Request(endpoint_url, data=req_body, headers=req_headers, method="POST")
-            try:
-                with urllib.request.urlopen(req, timeout=45, context=_ssl_ctx()) as resp:
-                    data = json.loads(resp.read().decode("utf-8", errors="ignore"))
-                choice = (data.get("choices") or [{}])[0]
-                finish_reason = choice.get("finish_reason", "")
-                content = ((choice.get("message") or {}).get("content") or "").strip()
-                content = re.sub(r"<think>[\s\S]*?</think>", "", content, flags=re.I).strip()
-                content = re.sub(r"^```(?:json)?\s*|\s*```$", "", content, flags=re.I).strip()
-                m = re.search(r"\{.*\}", content, re.S)
-                if not m:
-                    print(f"WARN: [{label}] key#{ki} model={cand_model} tanpa JSON (finish={finish_reason}, len={len(content)})")
-                    continue
-                parsed = json.loads(m.group(0))
-                if isinstance(parsed, dict):
-                    print(f"OK: [{label}] key#{ki} model={cand_model} finish={finish_reason}")
-                    return parsed, cand_model
-            except Exception as exc:
-                http_code = getattr(exc, "code", None)
-                detail = ""
-                if http_code and hasattr(exc, "read"):
-                    try:
-                        raw_err = exc.read().decode("utf-8", errors="ignore")[:160].replace("\n", " ")
-                        detail = " | " + re.sub(r"nvapi-[A-Za-z0-9_-]+", "[REDACTED]", raw_err)
-                    except Exception:
-                        detail = ""
-                if http_code:
-                    seen_4xx.add(http_code)
-                if http_code in (401, 403) or (http_code == 503 and "belum diatur" in detail):
-                    skip_targets.add(ki)
-                tag = f"{type(exc).__name__} HTTP {http_code}{detail}" if http_code else type(exc).__name__
-                print(f"WARN: [{label}] key#{ki} model={cand_model} dilewati ({tag})")
+    base_tokens = max(int(max_tokens or 1500), 1800)
+    deadline = _t.monotonic() + 95.0
+    for _round in range(3):
+        if _t.monotonic() >= deadline:
+            break
+        if _round > 0:
+            _t.sleep(2.5 * _round)
+        cur_tokens = min(4096, base_tokens + (_round * 650))
+        saw_transient = False
+        for ki, (_tl, endpoint_url, req_headers) in enumerate(targets, 1):
+            if ki in skip_targets or _t.monotonic() >= deadline:
+                continue
+            for cand_model in model_candidates:
+                if ki in skip_targets or _t.monotonic() >= deadline:
+                    break
+                req_body = json.dumps({
+                    "model": cand_model,
+                    "temperature": 0.2,
+                    "max_tokens": cur_tokens,
+                    "stream": False,
+                    "chat_template_kwargs": {"enable_thinking": False},
+                    "messages": [
+                        {"role": "system", "content": system_msg},
+                        {"role": "user", "content": user_msg},
+                    ],
+                }, ensure_ascii=False).encode("utf-8")
+                req = urllib.request.Request(endpoint_url, data=req_body, headers=req_headers, method="POST")
+                try:
+                    with urllib.request.urlopen(req, timeout=55, context=_ssl_ctx()) as resp:
+                        data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+                    choices = data.get("choices") or []
+                    choice = choices[0] if choices else {}
+                    finish_reason = choice.get("finish_reason", "")
+                    content = ((choice.get("message") or {}).get("content") or "").strip()
+                    parsed = _extract_json_dict(content)
+                    if parsed is not None:
+                        print(f"OK: [{label}] r{_round+1} key#{ki} model={cand_model} tok={cur_tokens} finish={finish_reason}")
+                        return parsed, cand_model
+                    saw_transient = True
+                    print(f"WARN: [{label}] r{_round+1} key#{ki} model={cand_model} JSON tidak valid/terpotong (tok={cur_tokens} finish={finish_reason})")
+                except Exception as exc:
+                    http_code = getattr(exc, "code", None)
+                    detail = ""
+                    if http_code and hasattr(exc, "read"):
+                        try:
+                            raw_err = exc.read().decode("utf-8", errors="ignore")[:160].replace("\n", " ")
+                            detail = " | " + re.sub(r"nvapi-[A-Za-z0-9_-]+", "[REDACTED]", raw_err)
+                        except Exception:
+                            detail = ""
+                    if http_code:
+                        seen_4xx.add(http_code)
+                        if http_code in (401, 403) or (http_code == 503 and "belum diatur" in detail):
+                            skip_targets.add(ki)
+                        elif http_code in (429, 500, 502, 503, 504):
+                            saw_transient = True
+                            if http_code == 429:
+                                _t.sleep(1.2)
+                    else:
+                        saw_transient = True
+                    tag = f"{type(exc).__name__} HTTP {http_code}{detail}" if http_code else type(exc).__name__
+                    print(f"WARN: [{label}] r{_round+1} key#{ki} model={cand_model} dilewati ({tag})")
+        if not saw_transient or len(skip_targets) >= len(targets):
+            break
     if 404 in seen_4xx or 410 in seen_4xx:
         print(f"INFO: [{label}] status {sorted(seen_4xx)} pada kandidat Nemotron.")
     return None, ""
@@ -1224,12 +1256,12 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
             '{"items":[{"idx":1,"summary":"2-3 kalimat Bahasa Indonesia berisi isi berita & maknanya"}],"slide_points":["poin 1","poin 2","poin 3"]}\n\n'
             "Daftar berita:\n" + "\n".join(lines)
         )
-        parsed, used_m = _call_nemotron_json(targets, model_candidates, sys_msg, user_msg, 1500, skey)
+        parsed, used_m = _call_nemotron_json(targets, model_candidates, sys_msg, user_msg, 2400, skey)
         if parsed:
             _sp_chk = " ".join(parsed.get("slide_points") or []) if isinstance(parsed.get("slide_points"), list) else str(parsed.get("slide_points") or "")
             if _looks_english(_sp_chk):
                 _retry_msg = user_msg + "\n\nPERINGATAN KERAS: Jawaban sebelumnya masih berbahasa Inggris! Tulis ULANG SELURUH summary dan slide_points 100% dalam BAHASA INDONESIA baku, bebas typo, dan berakhir tanda titik (.)."
-                _parsed2, _used2 = _call_nemotron_json(targets, model_candidates, sys_msg, _retry_msg, 1500, skey + "_idretry")
+                _parsed2, _used2 = _call_nemotron_json(targets, model_candidates, sys_msg, _retry_msg, 2400, skey + "_idretry")
                 if _parsed2:
                     parsed, used_m = _parsed2, _used2
         if parsed:
@@ -1254,8 +1286,48 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
             pts = _format_numbered_points(parsed.get("slide_points") or parsed.get("aboutNews") or "", max_items=3, max_chars=210)
             if pts:
                 slide_sums[skey] = pts
-            if skey not in slide_sums:
-                _fb_list = [str(it.get("summary") or it.get("title") or "").strip() for it in items[:3] if (it.get("summary") or it.get("title"))]
+            _rust_tpl_re = re.compile(r"belum ada katalis arah kuat|Ringkasan AI belum tersedia|penggerak pasar, oil dunia|Fokus makro ekonomi dunia|FXStreet, forex, mata uang dunia|^Katalis terdeteksi:", re.I)
+            _missing_s123 = [_it for _it in items if not str(_it.get("summary") or "").strip() or _rust_tpl_re.search(str(_it.get("summary") or ""))]
+            if _missing_s123:
+                _miss_lines = [f"{_p}. {str(_it.get('title') or '').strip()} | {str(_it.get('excerpt') or '').strip()[:200]}" for _p, _it in enumerate(_missing_s123, 1)]
+                _fill_prompt = (
+                    "Tulis ringkasan Bahasa Indonesia (tanpa bahasa Inggris, bebas tanda kurung, 2-3 kalimat bermakna per berita) dengan idx berurutan 1 sampai " + str(len(_missing_s123)) + " serta 3 poin ringkas slide_points.\n"
+                    'Format JSON wajib: {"slide_points":["poin 1","poin 2","poin 3"],"items":[{"idx":"1","summary":"..."}]}\n'
+                    "Daftar berita:\n" + "\n".join(_miss_lines)
+                )
+                _fp, _fm = _call_nemotron_json(targets, model_candidates, sys_msg, _fill_prompt, 2200, f"{skey}_fill")
+                if isinstance(_fp, dict):
+                    if _fm and _fm not in models_used:
+                        models_used.append(_fm)
+                    _fmap = {}
+                    for _fr in _fp.get("items") or _fp.get("summaries") or []:
+                        if isinstance(_fr, dict) and _fr.get("idx") is not None and _fr.get("summary"):
+                            _fd = re.sub(r"\D", "", str(_fr["idx"]))
+                            _fs = str(_fr["summary"]).strip()
+                            if _fd and _fs: _fmap[_fd] = _fs
+                    for _p, _it in enumerate(_missing_s123, 1):
+                        _fs = _fmap.get(str(_p), "")
+                        if _fs and not _is_copy_of_title(_it.get("title") or "", _fs) and not _rust_tpl_re.search(_fs):
+                            _it["summary"] = _fs if _fs[-1] in ".!?" else _fs + "."
+                            _it["engine"] = f"rust+{_fm}"
+                            total_ok += 1
+                    if not str(slide_sums.get(skey) or "").strip():
+                        _fpts = _format_numbered_points(_fp.get("slide_points") or _fp.get("aboutNews") or "", max_items=3, max_chars=210)
+                        if _fpts: slide_sums[skey] = _fpts
+            for _it in items:
+                _sm = str(_it.get("summary") or "").strip()
+                if _rust_tpl_re.search(_sm):
+                    _ex_fb = str(_it.get("excerpt") or "").strip()
+                    _it["summary"] = "" if (_rust_tpl_re.search(_ex_fb) or _is_copy_of_title(_it.get("title") or "", _ex_fb)) else _ex_fb
+            if not str(slide_sums.get(skey) or "").strip():
+                _fb_list = []
+                for _it in items:
+                    _cand = str(_it.get("summary") or "").strip()
+                    if _cand and not _rust_tpl_re.search(_cand):
+                        _fb_list.append(_cand)
+                    if len(_fb_list) >= 3: break
+                if not _fb_list:
+                    _fb_list = [re.sub(r"[()]", "", str(_it.get("title") or "")).strip() for _it in items[:3] if str(_it.get("title") or "").strip()]
                 slide_sums[skey] = _format_numbered_points(_fb_list, max_items=3, max_chars=210)
 
     s123_digest = (
