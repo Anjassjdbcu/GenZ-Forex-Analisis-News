@@ -876,29 +876,171 @@ def _build_nemotron_targets() -> list[tuple[str, str, dict]]:
     return targets
 
 
-def _extract_json_dict(raw_txt: str) -> dict | None:
+_LAST_NIM_CFG: dict = {"targets": [], "models": []}
+
+_ID_STOPWORDS = {
+    "yang", "dan", "di", "ke", "dari", "ini", "itu", "untuk", "dengan", "pada",
+    "dalam", "akan", "oleh", "menjadi", "karena", "namun", "tetapi", "serta",
+    "saat", "atau", "juga", "lebih", "masih", "belum", "dapat", "membuat",
+    "mencerminkan", "mendorong", "menekan", "menahan", "pasar", "emas", "dolar",
+    "bunga", "inflasi", "kebijakan", "obligasi", "imbal", "hasil", "suku",
+    "ekonomi", "investor", "sentimen", "risiko", "harga", "kenaikan", "penurunan",
+    "menjelang", "sebagai", "hingga", "terhadap", "tetap", "antara", "mata", "uang",
+    "menurut", "menyebut", "mendesak", "bank", "sentral", "nilai", "tukar", "data",
+    "menurunkan", "bertahan", "menguat", "melemah", "tertekan", "didukung", "menuju",
+    "laporan", "memperkirakan", "mencatat", "ketat", "tinggi", "rendah", "tahunan",
+}
+_EN_STOPWORDS = {
+    "the", "as", "and", "of", "to", "in", "for", "with", "on", "at", "by",
+    "from", "is", "are", "was", "were", "will", "be", "ahead", "begins", "slips",
+    "holds", "builds", "signal", "forecast", "outlook", "minutes", "reveal",
+    "debate", "year-end", "trading", "bearish", "bullish", "note", "week",
+    "weekly", "demand", "test", "loom", "can", "hold", "rate-hike", "bets", "weigh",
+    "asserted", "that", "country", "most", "dangerous", "enemy", "lower", "rates",
+}
+_BANNED_SUMMARY_RE = re.compile(
+    r"berita terkurasi|belum ada katalis arah kuat|Ringkasan AI belum tersedia|"
+    r"Rangkuman presisi terpadu|Geopolitik penggerak pasar|Katalis terdeteksi:|"
+    r"belum aktif pada slot ini|berita terverifikasi\s*:|Fokus makro ekonomi dunia|"
+    r"FXStreet,\s*forex,\s*mata uang dunia|Sentimen pasar\s*&\s*komoditas regional|"
+    r"\bamid\b|\brepo\s*4\b",
+    re.I,
+)
+_SOCIAL_SPAM_RE = re.compile(
+    r"(?:\s*(?:\||I)\s+via\s+[A-Za-z0-9][^\n.!?]{0,55}(?:Link to the full story[^\n]*)?|"
+    r"\s*Link to the full story in the comments(?:\s+section)?\.?|"
+    r"\s*Full story in the comments(?:\s+section)?\.?|"
+    r"\s*Follow us for more[^\n]*)\s*$",
+    re.I,
+)
+
+
+def _clean_social_headline(txt: str) -> str:
+    val = re.sub(r"\s+", " ", str(txt or "")).strip()
+    for _ in range(3):
+        nv = _SOCIAL_SPAM_RE.sub("", val).strip(" |-–—")
+        if nv == val:
+            break
+        val = nv
+    return val
+
+
+def _looks_english_only(txt: str) -> bool:
+    val = str(txt or "").strip()
+    if not val:
+        return True
+    toks = re.findall(r"[a-zA-Z]+(?:-[a-zA-Z]+)?", val.lower())
+    if len(toks) < 4:
+        return False
+    id_hits = sum(1 for t in toks if t in _ID_STOPWORDS)
+    en_hits = sum(1 for t in toks if t in _EN_STOPWORDS)
+    return en_hits >= 2 and id_hits <= 1
+
+
+def _is_clean_id_summary(txt: str, title: str = "") -> bool:
+    val = str(txt or "").strip()
+    if len(val) < 30:
+        return False
+    if _BANNED_SUMMARY_RE.search(val):
+        return False
+    if _looks_english_only(val):
+        return False
+    norm_s = re.sub(r"\W+", "", val.lower())
+    norm_t = re.sub(r"\W+", "", str(title or "").lower())
+    if norm_t and norm_s == norm_t:
+        return False
+    return True
+
+
+def _gold_oil_mismatch(txt: str) -> bool:
+    t = str(txt or "").lower()
+    has_oil = bool(re.search(r"\b(?:brent|wti|minyak|crude|opec)\b", t))
+    has_gold_macro = bool(re.search(r"\b(?:emas|xau|gold|fed|dolar|usd|yield|imbal hasil|suku bunga)\b", t))
+    return has_oil and not has_gold_macro
+
+
+def _clean_plain_ai_text(raw_txt: str, max_chars: int = 440) -> str:
+    val = re.sub(r"<think>[\s\S]*?</think>", "", str(raw_txt or ""), flags=re.I).strip()
+    val = re.sub(r"```[a-z]*\s*|\s*```", "", val, flags=re.I).strip()
+    val = re.sub(r"\*\*([^*]+)\*\*", r"\1", val)
+    val = re.sub(r"^\s*(?:Ringkasan|Penjelasan(?:\s*&\s*Ringkasan)?|Summary|Jawaban)\s*:\s*", "", val, flags=re.I).strip()
+    val = re.sub(r"[ \t]+", " ", val).strip()
+    val = val.strip('"\'` ')
+    if len(val) > max_chars:
+        cut = val[:max_chars].rsplit(".", 1)[0].strip()
+        val = (cut + ".") if len(cut) >= int(max_chars * 0.55) else (val[:max_chars].rsplit(" ", 1)[0].strip() + ".")
+    return val
+
+
+def _repair_inner_quotes(text: str) -> str:
+    out: list[str] = []
+    in_str = False
+    esc = False
+    n = len(text)
+    for i, ch in enumerate(text):
+        if esc:
+            out.append(ch)
+            esc = False
+            continue
+        if ch == "\\" and in_str:
+            out.append(ch)
+            esc = True
+            continue
+        if ch == '"':
+            if not in_str:
+                in_str = True
+                out.append(ch)
+            else:
+                j = i + 1
+                while j < n and text[j] in " \t\r\n":
+                    j += 1
+                nxt = text[j] if j < n else ""
+                if nxt in (":", ",", "}", "]", ""):
+                    in_str = False
+                    out.append(ch)
+                else:
+                    out.append('\\"')
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def _extract_json_dict(raw_txt: str, allow_array_wrap: bool = False) -> dict | None:
     if not raw_txt:
         return None
-    s = re.sub(r"<think>[\s\S]*?</think>", "", str(raw_txt), flags=re.I).strip()
-    m_fence = re.search(r"```(?:json)?\s*([\s\S]*?)```", s, flags=re.I)
+    val = re.sub(r"<think>[\s\S]*?</think>", "", str(raw_txt), flags=re.I).strip()
+    m_fence = re.search(r"```(?:json)?\s*([\s\S]*?)```", val, flags=re.I)
     if m_fence:
-        s = m_fence.group(1).strip()
-    start = s.find("{")
-    end = s.rfind("}")
-    if start == -1 or end <= start:
-        return None
-    outer = s[start:end + 1]
-    candidates = [
-        outer,
-        re.sub(r",\s*([}\]])", r"\1", outer),
-        re.sub(r",\s*([}\]])", r"\1", outer.replace("\r\n", " ").replace("\n", " ").replace("\t", " ")),
-    ]
+        val = m_fence.group(1).strip()
+
+    s_strip = val.lstrip()
+    candidates: list[str] = []
+    if allow_array_wrap and s_strip.startswith("[") and "]" in s_strip:
+        arr_s = s_strip[:s_strip.rfind("]") + 1]
+        arr_flat = arr_s.replace("\r\n", " ").replace("\n", " ").replace("\t", " ")
+        candidates = [
+            '{"items": ' + arr_s + '}',
+            '{"items": ' + re.sub(r",\s*([}\]])", r"\1", arr_flat) + '}',
+            '{"items": ' + re.sub(r",\s*([}\]])", r"\1", _repair_inner_quotes(arr_flat)) + '}',
+        ]
+    else:
+        start = val.find("{")
+        end = val.rfind("}")
+        if start != -1 and end > start:
+            outer = val[start:end + 1]
+            no_trail = re.sub(r",\s*([}\]])", r"\1", outer)
+            flat = re.sub(r",\s*([}\]])", r"\1", outer.replace("\r\n", " ").replace("\n", " ").replace("\t", " "))
+            repaired_q = re.sub(r",\s*([}\]])", r"\1", _repair_inner_quotes(flat))
+            candidates = [outer, no_trail, flat, repaired_q]
+
     dec = json.JSONDecoder(strict=False)
     for cand in candidates:
         try:
             obj = json.loads(cand, strict=False)
             if isinstance(obj, dict) and obj:
                 return obj
+            if allow_array_wrap and isinstance(obj, list) and obj:
+                return {"items": obj}
         except Exception:
             pass
         try:
@@ -910,17 +1052,34 @@ def _extract_json_dict(raw_txt: str) -> dict | None:
     return None
 
 
+def _unwrap_items_list(obj: dict) -> list:
+    if not isinstance(obj, dict):
+        return []
+    for key in ("items", "summaries", "articles", "news", "results", "berita", "ringkasan_items"):
+        val = obj.get(key)
+        if isinstance(val, list) and val:
+            return val
+    for wrap in ("data", "result", "response", "payload"):
+        sub = obj.get(wrap)
+        if isinstance(sub, dict):
+            for key in ("items", "summaries", "articles", "news", "results"):
+                val = sub.get(key)
+                if isinstance(val, list) and val:
+                    return val
+        elif isinstance(sub, list) and sub:
+            return sub
+    return []
+
+
 def _score_nemotron_payload(obj: dict | None, label: str) -> tuple[bool, int, str]:
     if not isinstance(obj, dict) or not obj:
         return False, 0, "empty"
     lbl = str(label or "").lower()
     if lbl.startswith(("ultra_550b", "lightning", "super")):
-        rows = obj.get("items") or obj.get("summaries") or obj.get("articles") or obj.get("news") or []
-        if not isinstance(rows, list):
-            rows = []
+        rows = _unwrap_items_list(obj)
         valid = sum(
             1 for r in rows
-            if isinstance(r, dict) and str(r.get("summary") or r.get("ringkasan") or r.get("text") or "").strip()
+            if isinstance(r, dict) and str(r.get("summary") or r.get("ringkasan") or r.get("penjelasan") or r.get("text") or "").strip()
         )
         return valid >= 1, valid, f"items={valid}/{len(rows)}"
     if lbl.startswith("slide4_digest"):
@@ -938,6 +1097,56 @@ def _score_nemotron_payload(obj: dict | None, label: str) -> tuple[bool, int, st
     return True, len(obj), f"keys={len(obj)}"
 
 
+def _call_nemotron_text(
+    system_msg: str,
+    user_msg: str,
+    max_tokens: int = 420,
+    label: str = "txt",
+) -> tuple[str, str]:
+    import time as _t
+    targets = _LAST_NIM_CFG.get("targets") or []
+    models = _LAST_NIM_CFG.get("models") or []
+    if not targets or not models:
+        return "", ""
+    skip_targets: set[int] = set()
+    for _round in range(2):
+        if _round > 0:
+            _t.sleep(1.5)
+        for ki, (_tl, endpoint_url, req_headers) in enumerate(targets, 1):
+            if ki in skip_targets:
+                continue
+            for cand_model in models:
+                req_body = json.dumps({
+                    "model": cand_model,
+                    "temperature": 0.25,
+                    "max_tokens": max_tokens,
+                    "stream": False,
+                    "chat_template_kwargs": {"enable_thinking": False},
+                    "messages": [
+                        {"role": "system", "content": system_msg},
+                        {"role": "user", "content": user_msg},
+                    ],
+                }, ensure_ascii=False).encode("utf-8")
+                req = urllib.request.Request(endpoint_url, data=req_body, headers=req_headers, method="POST")
+                try:
+                    with urllib.request.urlopen(req, timeout=35, context=_ssl_ctx()) as resp:
+                        data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+                    choices = data.get("choices") or []
+                    choice = choices[0] if choices else {}
+                    raw_c = ((choice.get("message") or {}).get("content") or "").strip()
+                    if raw_c:
+                        print(f"OK: [{label}] text r{_round+1} key#{ki} model={cand_model} len={len(raw_c)}")
+                        return raw_c, cand_model
+                except Exception as exc:
+                    http_code = getattr(exc, "code", None)
+                    if http_code in (401, 403):
+                        skip_targets.add(ki)
+                    elif http_code == 429:
+                        _t.sleep(1.2)
+                    print(f"WARN: [{label}] text r{_round+1} key#{ki} dilewati ({type(exc).__name__} {http_code or ''})")
+    return "", ""
+
+
 def _call_nemotron_json(
     targets: list[tuple[str, str, dict]],
     model_candidates: list[str],
@@ -947,10 +1156,15 @@ def _call_nemotron_json(
     label: str,
 ) -> tuple[dict | None, str]:
     import time as _t
+    if targets:
+        _LAST_NIM_CFG["targets"] = list(targets)
+    if model_candidates:
+        _LAST_NIM_CFG["models"] = list(model_candidates)
     skip_targets: set[int] = set()
     seen_4xx: set[int] = set()
     base_tokens = max(int(max_tokens or 1500), 1800)
     deadline = _t.monotonic() + 95.0
+    allow_arr = str(label or "").lower().startswith(("ultra_550b", "lightning", "super"))
     best_obj: dict | None = None
     best_model = ""
     best_score = -1
@@ -958,7 +1172,7 @@ def _call_nemotron_json(
         if _t.monotonic() >= deadline:
             break
         if _round > 0:
-            _t.sleep(2.5 * _round)
+            _t.sleep(2.2 * _round)
         cur_tokens = min(4096, base_tokens + (_round * 650))
         saw_transient = False
         for ki, (_tl, endpoint_url, req_headers) in enumerate(targets, 1):
@@ -986,7 +1200,7 @@ def _call_nemotron_json(
                     choice = choices[0] if choices else {}
                     finish_reason = choice.get("finish_reason", "")
                     content = ((choice.get("message") or {}).get("content") or "").strip()
-                    parsed = _extract_json_dict(content)
+                    parsed = _extract_json_dict(content, allow_array_wrap=allow_arr)
                     if parsed is not None:
                         ok_schema, sc, info = _score_nemotron_payload(parsed, label)
                         keys_str = ",".join(list(parsed.keys())[:6])
@@ -1030,6 +1244,197 @@ def _call_nemotron_json(
     if best_obj is not None:
         return best_obj, best_model
     return None, ""
+
+
+def _ensure_slide_complete(
+    skey: str,
+    slabel: str,
+    items: list[dict],
+    slide_sums: dict,
+    rust_tpl_re,
+    fmt_fn,
+) -> None:
+    import time as _t
+    if not isinstance(items, list) or not items:
+        return
+    deadline = _t.monotonic() + 85.0
+    targets = _LAST_NIM_CFG.get("targets") or []
+    models = _LAST_NIM_CFG.get("models") or []
+
+    missing_idx: list[int] = []
+    for i, it in enumerate(items):
+        if not isinstance(it, dict):
+            continue
+        it["title"] = _clean_social_headline(it.get("title") or "")
+        cur_sum = str(it.get("summary") or "").strip()
+        if cur_sum and (rust_tpl_re.search(cur_sum) or not _is_clean_id_summary(cur_sum, it.get("title") or "")):
+            cur_sum = ""
+            it["summary"] = ""
+        if not cur_sum:
+            missing_idx.append(i)
+
+    # Lapis 2: mini-batch 2 item (kutip ganda di judul dinetralkan)
+    if missing_idx and targets and models and len(missing_idx) > 1:
+        sys_b = (
+            "Anda analis makroekonomi & forex senior. Balas HANYA JSON valid: "
+            '{"items":[{"idx":1,"summary":"2-3 kalimat Bahasa Indonesia padat tanpa mengulang kata template."}]}. '
+            "Jangan menulis tanda kutip ganda di dalam isi summary."
+        )
+        for bi in range(0, len(missing_idx), 2):
+            if _t.monotonic() >= deadline:
+                break
+            chunk = missing_idx[bi:bi + 2]
+            lines = []
+            for local_i, orig_i in enumerate(chunk, 1):
+                it = items[orig_i]
+                safe_t = str(it.get("title") or "").replace('"', "'")[:240]
+                src = str(it.get("source") or "").strip()
+                exc = str(it.get("excerpt") or "").replace('"', "'")[:260]
+                lines.append(f"{local_i}. [{src}] {safe_t}" + (f" | {exc}" if exc else ""))
+            parsed_b, _bm = _call_nemotron_json(
+                targets, models, sys_b,
+                f"Slide: {slabel}\nRingkas berita berikut dalam Bahasa Indonesia faktual:\n" + "\n".join(lines),
+                1200, f"{skey}_mb{bi//2 + 1}",
+            )
+            if isinstance(parsed_b, dict):
+                rows = _unwrap_items_list(parsed_b)
+                for pos, row in enumerate(rows, 1):
+                    if not isinstance(row, dict):
+                        continue
+                    s_txt = _clean_plain_ai_text(row.get("summary") or row.get("ringkasan") or row.get("penjelasan") or row.get("text") or "", 420)
+                    ridx = row.get("idx") if row.get("idx") is not None else row.get("id")
+                    d_str = re.sub(r"\D", "", str(ridx)) if ridx is not None else str(pos)
+                    d_int = int(d_str) if d_str.isdigit() else pos
+                    if 1 <= d_int <= len(chunk):
+                        orig_i = chunk[d_int - 1]
+                        if _is_clean_id_summary(s_txt, items[orig_i].get("title") or ""):
+                            items[orig_i]["summary"] = s_txt
+                            if _bm:
+                                items[orig_i]["engine"] = f"nim:{_bm}"
+
+    # Lapis 3: teks polos Bahasa Indonesia 1-per-1 (TANPA JSON — mustahil gagal parse!)
+    still_missing = [i for i, it in enumerate(items) if isinstance(it, dict) and not _is_clean_id_summary(it.get("summary") or "", it.get("title") or "")]
+    if still_missing and targets and models:
+        sys_1 = (
+            "Anda analis forex & makroekonomi senior. Tulis ringkasan dan dampak pasar dalam "
+            "2 sampai 3 kalimat Bahasa Indonesia yang padat, faktual, dan profesional (sekitar 220-360 karakter). "
+            "Jangan gunakan JSON, tanda kutip pembuka, bullet, judul, atau kata pengantar."
+        )
+        for orig_i in still_missing:
+            if _t.monotonic() >= deadline:
+                break
+            it = items[orig_i]
+            safe_t = str(it.get("title") or "")[:280]
+            src = str(it.get("source") or "").strip()
+            exc = str(it.get("excerpt") or "")[:320]
+            usr_1 = f"Sumber: {src}\nJudul: {safe_t}" + (f"\nKutipan: {exc}" if exc else "") + "\nJelaskan inti berita dan implikasinya bagi USD, emas (XAU/USD), obligasi, atau forex."
+            raw_t, tm = _call_nemotron_text(sys_1, usr_1, max_tokens=360, label=f"{skey}_i{orig_i+1}")
+            cl_t = _clean_plain_ai_text(raw_t, max_chars=430)
+            if _is_clean_id_summary(cl_t, it.get("title") or ""):
+                it["summary"] = cl_t
+                if tm:
+                    it["engine"] = f"nim:{tm}"
+
+    # Lapis 4: pastikan aboutNews memakai Bahasa Indonesia dari summary final (BUKAN judul Inggris!)
+    id_sums = [str(it.get("summary") or "").strip() for it in items if isinstance(it, dict) and _is_clean_id_summary(it.get("summary") or "", it.get("title") or "")]
+    cur_about = str(slide_sums.get(skey) or "").strip()
+    about_bad = (
+        not cur_about
+        or bool(_BANNED_SUMMARY_RE.search(cur_about))
+        or _looks_english_only(cur_about)
+    )
+    if about_bad and id_sums:
+        built_pts: list[str] = []
+        if targets and models and _t.monotonic() < deadline:
+            sys_ab = (
+                "Tulis TEPAT 3 poin ringkasan utama dalam Bahasa Indonesia (satu poin per baris, tanpa JSON, "
+                "tanpa kalimat pembuka). Masing-masing 1 kalimat padat (maksimal 180 karakter) yang "
+                "menyintesis fakta utama dari berita berikut."
+            )
+            usr_ab = f"Slide: {slabel}\n" + "\n".join(f"- {x}" for x in id_sums[:6])
+            raw_ab, _ = _call_nemotron_text(sys_ab, usr_ab, max_tokens=320, label=f"{skey}_about")
+            for ln in str(raw_ab or "").splitlines():
+                ln_c = re.sub(r"^\s*(?:[-•*]|\d+[.)])\s*", "", ln).strip()
+                ln_c = _clean_plain_ai_text(ln_c, max_chars=210)
+                if len(ln_c) >= 28 and not _looks_english_only(ln_c) and not _BANNED_SUMMARY_RE.search(ln_c):
+                    built_pts.append(ln_c)
+                if len(built_pts) >= 3:
+                    break
+        if len(built_pts) < 2:
+            built_pts = []
+            for s_item in id_sums[:3]:
+                first_sent = s_item.split(".", 1)[0].strip()
+                cand = (first_sent + ".") if len(first_sent) >= 35 else s_item[:200].strip()
+                built_pts.append(cand)
+        if built_pts:
+            slide_sums[skey] = fmt_fn(built_pts, max_items=3, max_chars=220)
+
+    ok_cnt = sum(1 for it in items if isinstance(it, dict) and _is_clean_id_summary(it.get("summary") or "", it.get("title") or ""))
+    ab_en = _looks_english_only(slide_sums.get(skey) or "")
+    print(f"INFO: [{skey}] ensured items={ok_cnt}/{len(items)} about_len={len(str(slide_sums.get(skey) or ''))} about_en={ab_en}")
+
+
+def _ensure_family_payload_clean(payload: dict) -> dict:
+    if not isinstance(payload, dict):
+        return payload
+    slides = payload.get("slides") or {}
+    pool_id: list[str] = []
+    for sk, sv in slides.items():
+        if not isinstance(sv, dict):
+            continue
+        for it in (sv.get("items") or []):
+            if not isinstance(it, dict):
+                continue
+            it["title"] = _clean_social_headline(it.get("title") or "")
+            sm = str(it.get("summary") or "").strip()
+            if sk in ("nemotron_1_ultra", "nemotron_2_lightning", "nemotron_3_super") and _is_clean_id_summary(sm, it.get("title") or ""):
+                pool_id.append(sm)
+
+    cons = payload.get("consensus")
+    targets = _LAST_NIM_CFG.get("targets") or []
+    models = _LAST_NIM_CFG.get("models") or []
+    if isinstance(cons, dict) and pool_id:
+        for asset in ("usd", "gold"):
+            c = cons.get(asset)
+            if not isinstance(c, dict):
+                continue
+            exp = str(c.get("explanation") or "").strip()
+            needs_fix = (
+                not exp
+                or bool(_BANNED_SUMMARY_RE.search(exp))
+                or _looks_english_only(exp)
+                or (asset == "gold" and _gold_oil_mismatch(exp))
+            )
+            if not needs_fix:
+                continue
+            if asset == "gold":
+                rel = [x for x in pool_id if re.search(r"emas|xau|gold|fed|dolar|usd|imbal hasil|yield|suku bunga|cpi|risalah", x, re.I)]
+                focus = "EMAS (XAU/USD)"
+            else:
+                rel = [x for x in pool_id if re.search(r"dolar|usd|fed|suku bunga|imbal hasil|yield|cpi|ecb|boj|yen|euro|makro", x, re.I)]
+                focus = "DOLAR AS (USD/DXY)"
+            rel = (rel or pool_id)[:5]
+            new_exp = ""
+            if targets and models:
+                sys_c = (
+                    "Tulis 1 sampai 2 kalimat Bahasa Indonesia padat dan faktual (maksimal 210 karakter) "
+                    "yang menjelaskan alasan konsensus pasar berdasarkan berita terlampir. "
+                    "Jangan pakai JSON, jangan pakai kata 'berita terverifikasi', dan fokus hanya pada aset yang diminta."
+                )
+                usr_c = (
+                    f"Aset: {focus}\nVerdict: {c.get('verdict')} (skor {c.get('score')})\nBerita:\n"
+                    + "\n".join(f"- {x}" for x in rel)
+                )
+                raw_c, _ = _call_nemotron_text(sys_c, usr_c, max_tokens=220, label=f"slide5_fix_{asset}")
+                cand_c = _clean_plain_ai_text(raw_c, max_chars=230)
+                if _is_clean_id_summary(cand_c) and not (asset == "gold" and _gold_oil_mismatch(cand_c)):
+                    new_exp = cand_c
+            if not new_exp:
+                picked = rel[0].split(".", 1)[0].strip()
+                new_exp = (picked + ".") if len(picked) >= 35 else rel[0][:210].strip()
+            c["explanation"] = new_exp
+            print(f"INFO: [slide5_fix_{asset}] updated len={len(new_exp)}")
+    return payload
 
 
 def _is_copy_of_title(title: str, text: str) -> bool:
@@ -1328,11 +1733,11 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
             if used_m and used_m not in models_used:
                 models_used.append(used_m)
             by_idx: dict[str, str] = {}
-            for _pos, row in enumerate(parsed.get("items") or parsed.get("summaries") or parsed.get("articles") or parsed.get("news") or [], 1):
+            for _pos, row in enumerate(_unwrap_items_list(parsed), 1):
                 if not isinstance(row, dict): continue
-                s_txt = str(row.get("summary") or row.get("ringkasan") or row.get("text") or "").strip()
-                raw_idx = row.get("idx") if row.get("idx") is not None else row.get("id")
-                d = re.sub(r"\D", "", str(raw_idx)) if raw_idx is not None else str(_pos)
+                s_txt = _clean_plain_ai_text(row.get("summary") or row.get("ringkasan") or row.get("penjelasan") or row.get("text") or "", 440)
+                _ri = row.get("idx") if row.get("idx") is not None else row.get("id")
+                d = re.sub(r"\D", "", str(_ri)) if _ri is not None else str(_pos)
                 if not d: d = str(_pos)
                 if s_txt: by_idx[d] = s_txt
             for idx, it in enumerate(items, 1):
@@ -1374,6 +1779,7 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
                             _it["summary"] = _fs if _fs[-1] in ".!?" else _fs + "."
                             _it["engine"] = f"rust+{_fm}"
                             total_ok += 1
+                    _ensure_slide_complete(skey, slabel, items, slide_sums, _rust_tpl_re, _format_numbered_points)
                     if not str(slide_sums.get(skey) or "").strip():
                         _fpts = _format_numbered_points(_fp.get("slide_points") or _fp.get("aboutNews") or "", max_items=3, max_chars=210)
                         if _fpts: slide_sums[skey] = _fpts
@@ -1768,7 +2174,7 @@ def run_pipeline() -> None:
     }
 
     (DATA_DIR / "nemotron_family.json").write_text(
-        json.dumps(nemotron_payload, ensure_ascii=False, indent=2), encoding="utf-8"
+        json.dumps(_ensure_family_payload_clean(nemotron_payload), ensure_ascii=False, indent=2), encoding="utf-8"
     )
     (DATA_DIR / "latest_news.json").write_text(
         json.dumps(latest_news_payload, ensure_ascii=False, indent=2), encoding="utf-8"
