@@ -22,6 +22,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "gfxc-guard"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "gfxc-news-cli"
 version = "0.1.0"
 dependencies = [
