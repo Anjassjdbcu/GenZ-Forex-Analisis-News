@@ -1277,7 +1277,17 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
         '],"key_takeaways":["poin lintas 1","poin lintas 2","poin lintas 3"]}\n\n'
         + s123_digest
     )
-    s4_parsed, s4_model = _call_nemotron_json(targets, model_candidates, sys_msg, s4_prompt, 1300, "slide4_digest")
+    s4_parsed, s4_model = _call_nemotron_json(targets, model_candidates, sys_msg, s4_prompt, 2200, "slide4_digest")
+    import time as _s4_time
+    for _s4_try in range(2):
+        _s4_ok = isinstance(s4_parsed, dict) and bool(s4_parsed.get("overview") or s4_parsed.get("key_takeaways")) and isinstance(s4_parsed.get("cards"), list) and len(s4_parsed.get("cards") or []) >= 2
+        if _s4_ok:
+            break
+        print(f"[slide4] retry {_s4_try + 2}/3: hasil belum lengkap (cards={len((s4_parsed or {}).get('cards') or [])})")
+        _s4_time.sleep(2.5 * (_s4_try + 1))
+        _s4_p2, _s4_m2 = _call_nemotron_json(targets, model_candidates, sys_msg, s4_prompt, 2200, f"slide4_digest_r{_s4_try + 2}")
+        if isinstance(_s4_p2, dict) and (len(_s4_p2.get("cards") or []) > len((s4_parsed or {}).get("cards") or []) or (not s4_parsed and bool(_s4_p2))):
+            s4_parsed, s4_model = _s4_p2, _s4_m2
     b4_cards: list[dict] = []
     if s4_parsed:
         if s4_model and s4_model not in models_used:
@@ -1335,7 +1345,20 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
                 "engine": "rust+fallback",
             })
     if not slide_sums.get("bolt_nano"):
-        slide_sums["bolt_nano"] = "Rangkuman presisi terpadu dari Slide 1 Makro FedWatch & Emas, Slide 2 FXStreet Forex Yield & Crypto Global, Slide 3 Geopolitik Oil & Ekonomi Global, serta data regional tersaring."
+        _bn_pts = []
+        for _bc in b4_cards[:3]:
+            _first = re.sub(r"^(?:[•*\-]+\s*|\d+[.)]\s+)", "", re.split(r"\n+", str(_bc.get("summary") or "").strip())[0]).strip()
+            if _first and _first not in _bn_pts:
+                _bn_pts.append(_first)
+        for _sk_fb in ("ultra_550b", "lightning", "super"):
+            if len(_bn_pts) >= 3:
+                break
+            _sv = str(slide_sums.get(_sk_fb) or "").strip()
+            if _sv:
+                _first = re.sub(r"^(?:[•*\-]+\s*|\d+[.)]\s+)", "", re.split(r"\n+", _sv)[0]).strip()
+                if _first and _first not in _bn_pts:
+                    _bn_pts.append(_first)
+        slide_sums["bolt_nano"] = "\n".join(f"• {_p}" for _p in _bn_pts[:3]) if _bn_pts else slide_sums.get("ultra_550b", "")
 
     _reg_items = [it for it in (result.get("bolt_nano") or []) if it.get("repo") == "nichsedge/indoscraping" and it.get("title")][:6]
     _reg_block = ("\n\nKONTEKS REGIONAL TERFILTER (RUPIAH, EMAS, BI RATE & INFLASI):\n" + "\n".join(f"- {it.get('title')} ({it.get('source', 'Regional')})" for it in _reg_items)) if _reg_items else ""
@@ -1446,10 +1469,20 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
         if me_list:
             result["major_events"] = me_list
 
+    def _clean_s4_txt(_t: str) -> str:
+        _t = re.sub(r"\bamid\b", lambda _m: "Di tengah" if _m.group(0)[0].isupper() else "di tengah", str(_t or ""), flags=re.I)
+        _t = re.sub(r"\brepo\s*4\b", "data pasar regional", _t, flags=re.I)
+        return _t
+    for _bc in b4_cards:
+        if isinstance(_bc, dict) and _bc.get("summary"):
+            _bs = _clean_s4_txt(_fix_typo_and_idiom(str(_bc["summary"])))
+            if not re.search(r"(?m)^\s*•\s+", _bs):
+                _bs = _format_bullet_points(_bs, max_items=3, max_chars=360)
+            _bc["summary"] = _bs
     result["bolt_nano"] = b4_cards
     result["combined"] = b1 + b2 + b3
     for _sk in list(slide_sums.keys()):
-        slide_sums[_sk] = _format_bullet_points(_fix_typo_and_idiom(slide_sums[_sk]), max_items=3, max_chars=360)
+        slide_sums[_sk] = _format_bullet_points(_fix_typo_and_idiom(_clean_s4_txt(slide_sums[_sk])), max_items=3, max_chars=360)
     for _arr in (b1, b2, b3, b4_cards if "b4_cards" in locals() else []):
         for _it in _arr:
             if isinstance(_it, dict):

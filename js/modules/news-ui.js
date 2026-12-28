@@ -349,9 +349,7 @@ const _gfxcRenderRtCard = (opts) => {
   const bias = String(opts.bias || "").trim() || (opts.direction === "up" ? "Bullish" : opts.direction === "down" ? "Bearish" : "Netral");
   const slotWib = String(opts.slotWib || "").trim();
   const updWib = String(opts.updatedAtWib || "").trim();
-  const metaParts = [`Kondisi: ${escapeHtml(_fix(bias))}`];
-  if (slotWib) metaParts.push(escapeHtml(slotWib));
-  if (updWib) metaParts.push(`Update ${escapeHtml(updWib)}`);
+  const metaParts = [];
   const reason = _fix(String(opts.reason || "").replace(/\s+[—–-]\s+(?:GOOD|BAD)\s+FOR\b[\s\S]*$/i, "").replace(/\s+/g, " ").trim());
   const goodFor = opts.goodFor ? _trim(opts.goodFor, 150) : "";
   const badFor = opts.badFor ? _trim(opts.badFor, 150) : "";
@@ -362,7 +360,7 @@ const _gfxcRenderRtCard = (opts) => {
             <span style="font-size:9px;font-weight:700;letter-spacing:0.3px;opacity:0.8;text-transform:uppercase;">Real-Time Hari Ini</span>
           </div>
           <div class="gfxc-dir-verdict">${escapeHtml(opts.verdict || "NETRAL")}</div>
-          <div style="font-size:10.5px;opacity:0.82;margin:2px 0 6px;line-height:1.38;">${metaParts.join(" • ")}</div>
+          
           <div class="gfxc-dir-reason" style="line-height:1.5;margin-top:6px;">${escapeHtml(reason)}</div>
         </div>`;
 };

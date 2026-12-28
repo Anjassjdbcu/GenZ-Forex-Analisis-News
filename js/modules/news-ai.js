@@ -404,14 +404,14 @@
                         const _rawSlotWib = String(cons.slot_label || payload.slot_label || "").trim().replace(/^slot\s*/i, "");
                         const _slotWib = _rawSlotWib ? (/wib/i.test(_rawSlotWib) ? _rawSlotWib : `${_rawSlotWib} WIB`) : "";
                         const _updWib = String(cons.updated_at_wib || payload.updated_at_wib || "").trim();
-                        const _fmtMeta = (biasVal) => `Kondisi: ${escapeHtml(biasVal || "-")}${_slotWib ? " • " + escapeHtml(_slotWib) : ""}${_updWib ? " • Update " + escapeHtml(_updWib) : ""}`;
+                        const _fmtMeta = () => "";
                         cHost.innerHTML = `
                             <div style="padding:13px 14px;border-radius:14px;background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.35);">
                                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
                                     <strong style="font-size:12px;letter-spacing:0.5px;color:#38bdf8;">ARAH DOLAR AS • USD/DXY • REAL-TIME HARI INI</strong>
                                     <span style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;${badgeColor(cons.usd.verdict)}">${escapeHtml(cons.usd.verdict)}</span>
                                 </div>
-                                <div style="font-size:11px;font-weight:700;color:#e2e8f0;margin-bottom:4px;">${_fmtMeta(cons.usd.bias)}</div>
+                                
                                 <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escapeHtml(cons.usd.explanation)}</p>${(cons.usd.goodFor || cons.usd.badFor) ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:11.5px;line-height:1.45;">${cons.usd.goodFor ? `<div style="color:#86efac;"><strong style="color:#4ade80;">GOOD FOR USD:</strong> ${escapeHtml(cons.usd.goodFor)}</div>` : ""}${cons.usd.badFor ? `<div style="color:#fca5a5;"><strong style="color:#f87171;">BAD FOR USD:</strong> ${escapeHtml(cons.usd.badFor)}</div>` : ""}</div>` : ""}
                             </div>
                             <div style="padding:13px 14px;border-radius:14px;background:rgba(15,23,42,0.9);border:1px solid rgba(250,204,21,0.35);">
@@ -419,7 +419,7 @@
                                     <strong style="font-size:12px;letter-spacing:0.5px;color:#facc15;">ARAH EMAS • XAU/USD • REAL-TIME HARI INI</strong>
                                     <span style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;${badgeColor(cons.gold.verdict)}">${escapeHtml(cons.gold.verdict)}</span>
                                 </div>
-                                <div style="font-size:11px;font-weight:700;color:#e2e8f0;margin-bottom:4px;">${_fmtMeta(cons.gold.bias)}</div>
+                                
                                 <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escapeHtml(cons.gold.explanation)}</p>${(cons.gold.goodFor || cons.gold.badFor) ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:11.5px;line-height:1.45;">${cons.gold.goodFor ? `<div style="color:#86efac;"><strong style="color:#4ade80;">GOOD FOR XAU:</strong> ${escapeHtml(cons.gold.goodFor)}</div>` : ""}${cons.gold.badFor ? `<div style="color:#fca5a5;"><strong style="color:#f87171;">BAD FOR XAU:</strong> ${escapeHtml(cons.gold.badFor)}</div>` : ""}</div>` : ""}
                             </div>
                         `;
