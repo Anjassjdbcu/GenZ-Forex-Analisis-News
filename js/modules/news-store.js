@@ -6,9 +6,9 @@
 (function (global) {
   "use strict";
 
-  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v26";
+  const CACHE_KEY = "gfxc_news_all_nvidia_cache_v27";
   const LAST_SLOT_KEY = "gfxc_last_auto2h_slot";
-  const LEGACY_CACHE_KEYS = Object.freeze(["gfxc_news_all_nvidia_cache_v21", "gfxc_news_all_nvidia_cache_v22", "gfxc_news_all_nvidia_cache_v23", "gfxc_news_all_nvidia_cache_v24", "gfxc_news_all_nvidia_cache_v25"]);
+  const LEGACY_CACHE_KEYS = Object.freeze(["gfxc_news_all_nvidia_cache_v21", "gfxc_news_all_nvidia_cache_v22", "gfxc_news_all_nvidia_cache_v23", "gfxc_news_all_nvidia_cache_v24", "gfxc_news_all_nvidia_cache_v25", "gfxc_news_all_nvidia_cache_v26"]);
   const BAD_CACHE_RE = /belum ditemukan|Smart Fallback|HTTP 410/i;
   const PENDING_MASTER_RE = /menyusun\s+(ringkasan|penjelasan|peta)|menyelaraskan\s+data/i;
   const MIN_QUOTES = 55;

@@ -4,7 +4,7 @@ if (window.GenZNewsModule) { console.log("[News.js] Active 5-slide owner"); }
 
   const CAROUSEL_ID = "gfxc-news-swiper-root";
   const TICKER_ID = "gfxc-bloomberg-fixed-bar";
-  const CACHE_KEY = window.GFXCNewsStore?.CACHE_KEY || "gfxc_news_all_nvidia_cache_v26";
+  const CACHE_KEY = window.GFXCNewsStore?.CACHE_KEY || "gfxc_news_all_nvidia_cache_v27";
   
 const {
   gfxcDistributeBuckets,

@@ -200,13 +200,15 @@
             .trim();
           const _aiActive = Boolean(snap.engine_meta && snap.engine_meta.ai_nim_used);
           state.aiSlides[bi].items = bItems.map((it) => ({
-            title: it.title || "",
+            title: String(it.title || "").replace(/\s*(?:\||I)\s+via\s+[A-Za-z0-9][^\n.!?]{0,55}(?:Link to the full story[^\n]*)?$/i, "").replace(/Link to the full story in the comments(?:\s+section)?\.?$/i, "").trim(),
             summary: _cleanSum(it.summary || it.description || ""),
             source: _cleanSrc(it.source || "Sumber Berita"),
             url: /^https?:\/\//i.test(String(it.url || it.link || "")) ? String(it.url || it.link) : "",
             published_wib: it.published_wib || snap.slot_label || "",
             impact: it.pillar || it.impact || "BERITA PASAR",
-            currency: "",
+            currency: it.currency || "",
+            raw_excerpt: String(it.raw_excerpt || it.excerpt || "").trim(),
+            excerpt_status: String(it.excerpt_status || "").trim(),
           }));
           state.aiSlides[bi].engineUsed = _engTag;
           const _slideAiNote = b && (b.aboutNews || b.aiSummary || b.ai_summary || "");
@@ -285,7 +287,7 @@
 
       let payload = null;
       try {
-        const res = await fetchWithTimeout(`./data/nemotron_family.json?slot=${encodeURIComponent(slot)}&t=${Math.floor(Date.now() / 300000)}`, { cache: "no-store" }, 6000);
+        const res = await fetchWithTimeout(`./data/nemotron_family.json?slot=${encodeURIComponent(slot)}&t=${Math.floor(Date.now() / 60000)}&t=${Math.floor(Date.now() / 300000)}`, { cache: "no-store" }, 6000);
         if (res.ok) payload = await res.json();
       } catch (_) {}
 
@@ -463,6 +465,18 @@
         const _liveCooldownUntil = (() => { try { return Number(localStorage.getItem("gfxc_auto2h_live_retry_after") || 0); } catch (_) { return 0; } })();
 
         if (!force && _hasFreshTs && (_sameSlot || !hasPendingSummaries())) {
+          const _chkSnap = await tryLoadPythonAiSnapshot(activeIntervalMs);
+          const _chkTs = Number((_chkSnap && _chkSnap.generatedAtTs) || state.lastUpdatedTs || 0);
+          if (!_chkSnap || !_chkSnap.hasFullAi || !_chkTs || _lastTs === _chkTs) {
+            return;
+          }
+          try { await fetchLiveBloombergTickerQuotes(); updateTickerTrackOnly(); } catch (_) {}
+          saveCache();
+          renderCarouselContent();
+          if (_chkSnap.isNemotronFamily && typeof syncRealtimeNemotronSlides === "function") {
+            setTimeout(syncRealtimeNemotronSlides, 0);
+          }
+          state.loading = false;
           return;
         }
 
