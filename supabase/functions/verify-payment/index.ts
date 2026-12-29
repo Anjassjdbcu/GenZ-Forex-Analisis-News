@@ -176,7 +176,7 @@ async function verifySessionAndMfa(
     }
     const adminUser = await fRes.json().catch(() => null);
     if (!Array.isArray(adminUser?.factors)) {
-      console.error("verify-payment: admin user factors missing");
+      console.error("verify-payment: admin user factors missing", { status: fRes.status, type: typeof adminUser, keys: adminUser && typeof adminUser === "object" ? Object.keys(adminUser) : [] });
       throw new HttpError(503, "Status 2FA akun tidak dapat dipastikan. Coba lagi.");
     }
     hasVerifiedMfa = factorsHaveVerified(adminUser.factors);
@@ -450,7 +450,7 @@ serve(async (req) => {
     if (!receipt) {
       return jsonResponse(
         400,
-        { ok: false, message: "Transaksi belum ditemukan di BSC. Tunggu beberapa detik lalu coba lagi." },
+        { ok: false, code: "TX_NOT_FOUND", message: "Transaksi tidak ditemukan" },
         origin,
       );
     }

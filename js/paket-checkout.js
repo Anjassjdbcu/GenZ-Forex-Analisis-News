@@ -272,35 +272,13 @@
     return _gfPayWasmClientPromise;
   }
 
-  function isHardPaymentError(status, code, message) {
-    const c = String(code || "").toUpperCase();
-    const m = String(message || "").toLowerCase();
-    const hardCodes = [
-      "TX_ALREADY_USED",
-      "AMOUNT_INSUFFICIENT",
-      "NO_MATCHING_TRANSFER",
-      "DOWNGRADE_BLOCKED",
-      "TX_FAILED",
-      "INVALID_TX",
-      "INVALID_PLAN",
-      "MFA_REQUIRED",
-      "OWNER_WALLET_MISSING",
-    ];
-    if (hardCodes.includes(c)) return true;
-    if (status === 401 || status === 403 || status === 422) return true;
-    return /sudah digunakan|sudah pernah|already used|sudah dipakai|nominal kurang|tidak cocok|reverted|gagal di jaringan|downgrade|wajib mfa|login ulang/.test(m);
-  }
-
   function isRetryablePaymentResult(status, data) {
+    if (status === 401 || status === 403 || status === 409 || status === 422) return false;
     const code = String((data && data.code) || "").toUpperCase();
     const message = String((data && data.message) || "");
-    if (isHardPaymentError(status, code, message)) return false;
-    if (data && data.retryable === true) return true;
-    if (code === "WAIT_CONFIRMATIONS") return true;
-    if (status === 202 || status === 409 || status === 429 || status === 502 || status === 503 || status === 504) {
-      return true;
-    }
-    return /konfirmasi|belum ditemukan|belum masuk|pending|sedang sibuk|timeout|rate.?limit/i.test(message);
+    if ((data && data.retryable === true) || code === "WAIT_CONFIRMATIONS") return true;
+    if (status === 429 || status === 502 || status === 504) return true;
+    return status === 400 && /konfirmasi jaringan/i.test(message);
   }
 
   function sleepMs(ms) {
