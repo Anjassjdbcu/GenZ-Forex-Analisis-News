@@ -164,7 +164,7 @@ async function verifySessionAndMfa(
     hasVerifiedMfa = factorsHaveVerified(user.factors);
   } else {
     const fRes = await fetchWithTimeout(
-      `${sbUrl}/auth/v1/admin/users/${encodeURIComponent(userId)}`,
+      `${sbUrl}/auth/v1/admin/users/${encodeURIComponent(userId)}/factors`,
       {
         method: "GET",
         headers: adminHeaders(sbKey),
@@ -174,12 +174,15 @@ async function verifySessionAndMfa(
       console.error("verify-payment: failed MFA lookup", fRes.status);
       throw new HttpError(503, "Gagal memverifikasi status keamanan akun. Coba lagi.");
     }
-    const adminUser = await fRes.json().catch(() => null);
-    if (!Array.isArray(adminUser?.factors)) {
-      console.error("verify-payment: admin user factors missing", { status: fRes.status, type: typeof adminUser, keys: adminUser && typeof adminUser === "object" ? Object.keys(adminUser) : [] });
+    const adminFactors = await fRes.json().catch(() => null);
+    const factorList = Array.isArray(adminFactors)
+      ? adminFactors
+      : (Array.isArray(adminFactors?.factors) ? adminFactors.factors : null);
+    if (!factorList) {
+      console.error("verify-payment: admin factors invalid", { status: fRes.status, type: typeof adminFactors, keys: adminFactors && typeof adminFactors === "object" ? Object.keys(adminFactors) : [] });
       throw new HttpError(503, "Status 2FA akun tidak dapat dipastikan. Coba lagi.");
     }
-    hasVerifiedMfa = factorsHaveVerified(adminUser.factors);
+    hasVerifiedMfa = factorsHaveVerified(factorList);
   }
 
   if (hasVerifiedMfa && decodeJwtAal(token) !== "aal2") {
