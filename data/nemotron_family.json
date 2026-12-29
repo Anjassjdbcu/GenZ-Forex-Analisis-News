@@ -2,13 +2,13 @@
   "version": "v30-nemotron-chain-s13-s4-s5",
   "slot_key": "2026-12-29_WIB_20",
   "slot_label": "20:00 - 22:00 WIB",
-  "updated_at_wib": "2026-12-29 20:00:30 WIB",
-  "generatedAtTs": 1798549396504,
+  "updated_at_wib": "2026-12-29 20:23:11 WIB",
+  "generatedAtTs": 1798550841359,
   "engine_meta": {
     "engine": "rust-gfxc-news-cli/0.1.0",
-    "raw_count": 84,
+    "raw_count": 83,
     "accepted_count": 21,
-    "dropped_irrelevant": 27,
+    "dropped_irrelevant": 28,
     "dropped_duplicate": 2,
     "bucket_counts": {
       "ultra_550b": 6,
@@ -17,7 +17,7 @@
       "bolt_nano": 5
     },
     "ai_nim_used": true,
-    "ai_nim_model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    "ai_nim_model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"
   },
   "repos": [
     "ranahaani/GNews",
@@ -41,7 +41,7 @@
           "impact": "Inflasi CPI, PCE & PPI",
           "currency": "GOOD FOR USD • BAD FOR GOLD",
           "title": "Gold Slips As Persistent US Inflation Raises Expectations Of Further Fed Rate Hikes By Kedia Advisory",
-          "summary": "Inflasi AS terus menerus mendorong harapan peningkatan suku bunga Fed lebih lanjut. Kondisi ini mempertegang tekanan terhadap emas sebagai aset pertahanan. Pasar menilai kebijakan moneter yang lebih ketat akan mempengaruhi permintaan emas.",
+          "summary": "Persistensi inflasi AS yang tinggi mendorong ekspektasi peningkatan suku bunga Fed yang lebih lanjut, sehingga memperkuat nilai dolar dan menekan permintaan emas sebagai aset aman.",
           "source": "Investing.com India",
           "url": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxOTDA1elhCeHpnQVFyQm02bmxobmc1eVVmTVBfRnFWN1JCZnB1ZUI2RWlQVFhGREZ0NXIxaEZFMmFPekFET1VvSWJ6a0FLSDVvRE01b0JiaFJrMGMyemQ2X3loc1hnaGNCeDFfd2FyRGNuMnNVRlJudXJsNHhIajczUURSQlhyRTBmc05CbXlUUUZQT3EyZDYyR1RHVnltSHRPZ2hRVFJwWUgtbmJYWmJRSHZMOEREMXFOWXZQUmFqQ3JCZTk5cUtzQVk3enc4RHdaUTVOZw?oc=5",
           "published_at": "2026-12-29T17:30:00+07:00",
@@ -56,7 +56,7 @@
             "rate hike",
             "gold slips"
           ],
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+          "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
           "raw_excerpt": "",
           "excerpt_status": "headline_only"
         },
@@ -70,7 +70,7 @@
           "impact": "Kebijakan Moneter FOMC & Minutes",
           "currency": "GOOD FOR USD • BAD FOR GOLD",
           "title": "Treasury yields rise as investors await Fed Minutes",
-          "summary": "Imbal hasil obligasi Treasury naik sementara investor menunggu minutes Fed. Tingkat imbal hasil yang naik biasanya menarik aliran modal ke instrumen hasil, menekan permintaan pada aset non-hasil seperti emas.",
+          "summary": "Imbal hasil obligasi (yields) yang naik mencerminkan ekspektasi kebijakan moneteri ketat The Fed, yang memperkuat nilai dolar dan menimbulkan tekanan pada aset non-dolar seperti emas.",
           "source": "CNBC",
           "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9hYnhlVmdsRzBiYzN1NHpnd3VFRmdscm1wUXBaeFdiVEJQeEhpQlRKN0RkMk5mNkQ0a3RMdEFHcm9GNnhvRXZLd2FFMUxvQ1MyREdDRzlUQzBQdWV6UDM2ZmtOWkZMZDltUkZ4Nk1JMDYxb0HSAXhBVV95cUxNMC03ZG1SeWk2Nkk5ZFlaRHluRnJ4WDVtQzJVX21YMTZVNWR6clFGWVdPSktyQnduYWdnanBzdk5BWkluTTdSWUJ3cUxNMS1TdEppbGdnbVZYTmhsR3JDWU1XNTNXSXpDLXo2WnVadlRWdmE0WW9SY1o?oc=5",
           "published_at": "2026-12-29T16:23:15+07:00",
@@ -84,7 +84,7 @@
           "triggers": [
             "treasury yields rise"
           ],
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+          "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
           "raw_excerpt": "",
           "excerpt_status": "headline_only"
         },
@@ -98,7 +98,7 @@
           "impact": "Inflasi CPI, PCE & PPI",
           "currency": "GOOD FOR USD • BAD FOR GOLD",
           "title": "FX Market Summary: Core PCE 3.4% Keeps Fed Hikes Alive",
-          "summary": "Hasil Core PCE AS menembus 3,4%, menjaga harapan peningkatan suku bunga Fed tetap hidup. Data ini memperkuat narasi inflasi yang kencang, mendorong dolar kuat dan menekan harga emas di pasar internasional.",
+          "summary": "Core PCE yang stabil di level 3,4% menunjukkan inflasi masih terkontrol secara relatif, namun tetap di atas target The Fed, sehingga membebani ekspektasi peningkatan suku bunga dan menahan penurunan nilai dolar.",
           "source": "FinanceFeeds",
           "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxPelBySmYyZlF0NmNFQVpSTVZCb3ZRQjNsSngxc2x2QlV0QlYtOEJpeU1vdnJ2ZjItcjR3N0RBUmNwM3pDUUI1cVc2SDFHajRjeXhHWnJIX0V3OHl6czY5VnhTRTV4aVdIUEI2MlFVVjVlV1RBblE2MTVESkF4Y3Q2R2ZDVE1Nekh0NDdjOFZ2d1hOMkItNFRlYTAzTjlKMzJzQkZnaV9FSG9mbWRaMVhpXzc1Xy1VdkRBN0RkWGhFWVBCTTFPamFMdXhYSFd2Z2dz?oc=5",
           "published_at": "2026-12-29T13:31:59+07:00",
@@ -112,7 +112,7 @@
           "triggers": [
             "rate hike"
           ],
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+          "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
           "raw_excerpt": "",
           "excerpt_status": "headline_only"
         },
@@ -126,7 +126,7 @@
           "impact": "CME Group & FedWatch",
           "currency": "NETRAL USD • NETRAL GOLD",
           "title": "Gold futures fall 1.25% as dollar climbs above 106.",
-          "summary": "Harga emas turun 1,25% saat dolar melampaui level 106. Kenaikan nilai mata uang AS membuat emas menjadi lebih mahal bagi investor asing, sehingga permintaan turun dan menekan harga spot.",
+          "summary": "Kenaikan nilai dolar AS di atas level 106 memperkuat daya beli emas yang denominasi dalam dolar, sehingga menurunkan permintaan dan menyebabkan penurunan harga gold futures.",
           "source": "CME Group",
           "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxNd1ByYVZUaUo5WUxHMG9CdjV3a0hfM0UtTWt5UzhBUkZlMUZuUXdLMWVoNjNjN2Y0dDNCaTRBUnFkYnVUaGZEV1ozWGM0STh1ZVBQYTNZdHp6di1qMm1BU1MtTWlOVnIwNHNuZDcwNVNxNTNkaDVFYVIzN2NlLW9QNDg0b1RhOU9aN0dmVUYwN2hNTXdGeHp5OGtjcndySlNic2tRMGlsZ1F3Zw?oc=5",
           "published_at": "2026-12-29T13:04:55+07:00",
@@ -138,7 +138,7 @@
           "relevance_score": 5.57,
           "credibility_weight": 1.25,
           "triggers": [],
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+          "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
           "raw_excerpt": "",
           "excerpt_status": "headline_only"
         },
@@ -152,7 +152,7 @@
           "impact": "Kebijakan Moneter FOMC & Minutes",
           "currency": "NETRAL USD • NETRAL GOLD",
           "title": "Gold price outlook 2027: Prices could hit fresh record highs as US Fed runs out of room to raise interest rates",
-          "summary": "Outlook harga emas 2027 memperkirakan bisa mencapai rekam jejak baru. Namun, keterbatasan ruang untuk Fed menaikkan suku bunga bisa menjadi faktor pendukung harga emas di masa depan.",
+          "summary": "Harapan peningkatan suku bunga AS yang melebihi kemampuan The Fed untuk mengontrol inflasi meningkatkan daya tarik aset non-nomor, mendorong spekulasi harga emas naik menuju rekor baru.",
           "source": "Livemint",
           "url": "https://news.google.com/rss/articles/CBMiigJBVV95cUxOUGJnTkkzeVh2X1FnRVQyR0hOaXhfSlRfTnFYLUdEMnlBSVpGbWwxd3lLZzJXckd5NEVIMUdBcUowbFB1c2h4aHlSelNJV1lDSDZDU21leDlfN0IxaHZoZ2FFMWhjYnlDQkI3TXVaZEpNUldEQUx3R3NTNHIxb1NDU2xfa3lhQkp3SlRUQ2JvLTVsTXFnUGRSN0psUS1fZG1LRV80VGVudmZ3c0cwZFhtR0s5YnNwUDU3RzI1eGMzQURnSU8yUXh5OTdnUmhQbk8tb0czT0RsWmNLVHRUR1JPVVF1bDJIN0pOUEU3T0hOVDlLNTlGNWVrV1ROMmhZSXhpcElKYnNrZnZZd9IBjwJBVV95cUxQVmJRMzBfWE1Xd3J5UUprQ1FEWWh2UzRqNUl0d0l6XzVGaUdBSWJvUE93MW45b3hldmJRSWl5dEhQby1OZWlaTGVVbXZ5dUpjRGhRdFRLLTBqQWdKRlkwSzhPUGpWMVZXekt4R0REdXVYQVA4OGtWby1GN2JsMGVHbC1teW1JTmt2Vm5HVk92c08tX0ZHNmlKb0JHV3gtelJhUGxYRnlacURsVVJ6RGFlNWJldVZRVWk5VUlWWHhmU1JQZ1VCRzRBN2J3MWUyRWFFSHBhTzg0Z0NkS2dCTjJXZVlaenRidHptMk05ZGVyal9Vd3Y3dHRzdGVoZTl1WUFVdnhPWm14bVFTclZtaVpn?oc=5",
           "published_at": "2026-12-29T17:33:57+07:00",
@@ -164,7 +164,7 @@
           "relevance_score": 7.2,
           "credibility_weight": 0.9,
           "triggers": [],
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+          "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
           "raw_excerpt": "",
           "excerpt_status": "headline_only"
         },
@@ -178,7 +178,7 @@
           "impact": "Kebijakan Moneter FOMC & Minutes",
           "currency": "NETRAL USD • NETRAL GOLD",
           "title": "Gold price today: Why is bullion rising ahead of Fed minutes?",
-          "summary": "Harga bullion naik di hari ini diharapkan sebelum minutes Fed dirilis. Pasar aktif karena menantikan arah kebijakan suku bunga dan sinyal lebih lanjut dari pemimpin sentral bank AS.",
+          "summary": "Perhatian pasar terhadap rekaman video (footage) minutes The Fed menimbulkan volatilitas pada harga emas, karena ekspektasi kebijakan moneteri yang akan ditentukan oleh komite.",
           "source": "Invezz",
           "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxOZnM0THpBeWxfcHBPR2ZZLVdWdzU4dnprbWtpNE0tMUtGMXA3algzUmc4SUdmd25ITkFOUnBIWVgza0xrTTVYX3ZlNmhXeGRVOGgyVkp6S19jTzlqSUJVeXF4dkNRYXNBS0Q2a2dEZkxFWkVYMmI4MTRwS08xM0ZDTGZwTTBuZFJTUlRnaF9abTZqaWdGUFVzTG5uV2tOV1dmakJz?oc=5",
           "published_at": "2026-12-29T17:58:29+07:00",
@@ -190,12 +190,12 @@
           "relevance_score": 7.2,
           "credibility_weight": 0.9,
           "triggers": [],
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+          "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
           "raw_excerpt": "",
           "excerpt_status": "headline_only"
         }
       ],
-      "aboutNews": "• Inflasi AS yang kencang mendorong harapan peningkatan suku bunga Fed, yang biasanya menurunkan permintaan pada emas sebagai aset pertahanan nilai.\n• Kenaikan imbal hasil obligasi Treasury menarik aliran modal ke instrumen hasil, sehingga menekan tekanan beli pada emas non-hasil.\n• Kuatan dolar AS yang memaksa harga emas menjadi lebih mahal bagi investor asing, mengakibatkan penurunan permintaan global dan penurunan harga spot."
+      "aboutNews": "• Persistensi inflasi tinggi di AS mendorong ekspektasi peningkatan suku bunga The Fed, yang memperkuat nilai dolar dan menurunkan daya tarik emas sebagai aset aman.\n• Imbal hasil obligasi (yields) yang naik mencerminkan ekspektasi kebijakan moneteri ketat The Fed, memperkuat nilai dolar dan menimbulkan tekanan pada aset non-dolar seperti emas.\n• Kenaikan nilai dolar AS di atas level 106 memperkuat daya beli emas denominasi dalam dolar, sehingga menurunkan permintaan dan menimbulkan penurunan harga gold futures."
     },
     "nemotron_2_lightning": {
       "title": "Nemotron Lightning",
@@ -212,7 +212,7 @@
           "impact": "Kebijakan Moneter FOMC & Minutes",
           "currency": "NETRAL USD • NETRAL GOLD",
           "title": "Robin Brooks Sees Limited Treasury Yield Upside From Fed Pivot, Schwab’s Colin Martin Favors Bonds In 2027",
-          "summary": "Robin Brooks dari IMF dan Colin Martin dari Schwab berpendapat bahwa kebijakan pivot Fed akan membatasi kenaikan imbal hasil obligasi Treasury. Kondisi ini menguntungkan posisi obligasi pada 2027 karena volatilitas harapan suku bunga menurun. Pasar mengasumsikan transisi yang lebih halus dari kebijakan moneter yang ketat.",
+          "summary": "Brooks dan Martin membahas dampak kebijakan Fed pivot terhadap imbal hasil obligasi Treasury. Konteks ini menunjukkan potensi kenaikan imbal hasil yang terbatas, yang dapat mempengaruhi permintaan aset risiko dan aliran dana ke instrumen lain. Pasar akan memantau dekat apakah pivot Fed ini benar-benar menstabilkan atau justru memicu volatilitas imbal hasil jangka menengah.",
           "source": "Stocktwits",
           "url": "https://news.google.com/rss/articles/CBMi_gFBVV95cUxNR2RFVzZDRVh6YWhqM3RGQ0JPM2tXa2VhLXBPd09pY19MdlhvclY2aWpWYnFHMFpHd0IzZ21sSzUyYW9rX2xGTnl1bEg0YzU1OGtjbWlJd1c0OU93SG11Q3YwbHRYa0w2Ul9aZnY0ZzMwT0s2bmlrdWVLQ2VvYzczeWNLUUV3UGVfQlhDWTRGWks5MXdXMHVmdFdnbDZMTVZJSk5GXy1KRkRQZlhLMTJfd3kyR2VEQk52NlpFNFUzX3pGQzhUYmVDLW4zeERrZDRsRWZsalVOTFhVcG1SY1NCcFVMSXZVNUpHNkJhUHMzX2R1ZHV1dzZ0V3hNZkRDZw?oc=5",
           "published_at": "2026-12-29T17:14:49+07:00",
@@ -238,7 +238,7 @@
           "impact": "Forex, Yield & Keputusan The Fed",
           "currency": "NETRAL USD • NETRAL GOLD",
           "title": "EUR/USD and DXY Hit Opposite Momentum Extremes at Once",
-          "summary": "Pasar EUR/USD dan DXY (Dollar Index) menunjukkan momentum ekstrem berlawanan, di mana satu pasangan mata uang mencapai titik ekstrem sementara yang lain justru melemah atau kuat. Dinamika ini mencerminkan pergeseran sentimen trader terhadap kekuatan dolar AS versus euro di pasar forex global.",
+          "summary": "Pasangan mata uang EUR/USD dan DXY (Dollar Index) mencapai ekstrem momentum berlawanan. Kondisi ini mencerminkan pergeseran sentimen kuat antara dolar kuat dan euro lemah, atau sebaliknya. Dampak utamanya adalah peningkatan volatilitas dalam pasar forex, di mana trader akan mencari arah berdasarkan kapan ekstrem momentum tersebut akan melemah atau membalik.",
           "source": "Forex.com",
           "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOeE9jX29pa3hoRWV2aTFxcEV4SWJtRVJtQ1Z2aFcxWkNXRHJFM0ZKY29WMmhQXzhSdmtoeThXMjBYWHpBRlJWTDEycG5iUVJ3TkhxbVVQUm5TVlhLTE5EdDJlYWxXaTN4QVlPdk1oRTZVT3MtZHAzVGNUZ3ZEUE9BWFZNZHMxbFhSQWcxbk12N0tIT05pbC1vODNVaS00dEk?oc=5",
           "published_at": "2026-12-29T17:56:57+07:00",
@@ -264,7 +264,7 @@
           "impact": "Kebijakan Moneter FOMC & Minutes",
           "currency": "NETRAL USD • NETRAL GOLD",
           "title": "EUR/USD weekly outlook: ECB hike in focus after eighth straight weekly loss",
-          "summary": "Outlook mingguan EUR/USD menitikberatkan pada kemungkinan peningkatan suku bunga oleh ECB setelah delapan minggu berturut-turut mengalami kerugian. Kondisi ini menunjukkan tekanan jual terus-menerus pada pasangan mata uang ini di tengah spekulasi kebijakan moneter Eropa.",
+          "summary": "Outlook mingguan EUR/USD menitikberatkan pada kemungkinan peningkatan suku bunga oleh ECB setelah delapan minggu kerugian berturut-turut. Kondisi ini menunjukkan tekanan jual yang terus menerus pada mata uang Eropa. Jika ECB memang memulai siklus peningkatan, ini dapat memberikan dukungan sementara bagi euro, namun risiko tetap ada jika pasar merasa kekecewatan.",
           "source": "Forex.com",
           "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxOSHY5UnVlYWtNOW9zNFJ2bjNCWU5NSGR3LUVoSGZOOXN6QWFhVjNvcmt0ZDZES3NiTTA2OGp4TkZwTW9LMUVib0s5RFR1eWhxN201S1k1X3NDbEtUblZueTJLRmdqZ25lYk9wVDBxSmI4Y25vOFFlSEluTjllZVZZeUJTX0RUV2ZLenVkNk1Hc3pkdkV6R3lUTDZsbkhYR0hxRDJKcV9Vdy12azM3cUZnLVZ1b1ZOSE5ZZWUyTU9R?oc=5",
           "published_at": "2026-12-29T17:53:44+07:00",
@@ -290,7 +290,7 @@
           "impact": "Yield, The Fed & Pasar Global",
           "currency": "NETRAL USD • NETRAL GOLD",
           "title": "How weak U.S. Treasury auctions are leading global bond markets lower",
-          "summary": "Pasar obligasi global experiencing penurunan karena keterlambatan tawar ikat (auctions) obligasi AS yang melemah. Permintaan dari hyperscaler (perusahaan teknologi besar) bertabrakan dengan defisit pemerintah rekord dan tekanan inflasi, menciptakan lingkungan yield yang tidak menarik.",
+          "summary": "Pasar obligasi global experiencing penurunan karena keterbatasan permintaan lelang obligasi AS (Treasury) yang melemah. Penyebab utamanya melibatkan persaingan permintaan dari sektor teknologi (hyperscalers) yang kuat melawan defisit pemerintah yang rekord dan tekanan inflasi. Dampak negatif ini menurunkan harga obligasi dan menaikkan imbal hasil, yang dapat mempengaruhi kestabilan pasar keuangan global.",
           "source": "FreshRSS · MarketWatch",
           "url": "https://www.marketwatch.com/story/how-weak-u-s-treasury-auctions-are-leading-global-bond-markets-lower-7288639a?mod=mw_rss_topstories",
           "published_at": "2026-12-29T19:36:00+07:00",
@@ -316,7 +316,7 @@
           "impact": "Crypto Global & Dampak Pasar",
           "currency": "NETRAL USD • NETRAL GOLD",
           "title": "Key facts: Bitcoin ETF outflows; Sberbank launched BTC trading; GOPAX partly resumed transfers",
-          "summary": "Laporan faktual menyebut adanya aliran keluar dari Bitcoin ETF, peluncuran perdagangan BTC oleh Sberbank, dan pemulihan parsial transfer melalui GOPAX. Peristiwa ini mencerminkan volatilitas dan perubahan dinamika permintaan di pasar mata uang kripto secara global.",
+          "summary": "Laporan fakta menyebutkan aliran keluar dari Bitcoin ETF, peluncuran perdagangan BTC oleh Sberbank, dan pemulihan parsial transfer oleh GOPAX. Kondisi ini mencerminkan dinamika campuran di pasar kripto: ada tekanan jual dari ETF namun ada juga permintaan baru dari entitas tradisional seperti Sberbank. Pasar akan menilai apakah pemulihan transfer GOPAX cukup untuk menyeimbangkan aliran kelur dari instrumen lain.",
           "source": "TradingView",
           "url": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxQOEEySlRDWVdGUlVLejR4QmRDNWphc3p2RnFkV0lldWtMM0stam5PaE1pZEw3VDVYRmN5dDB5SFFTWmRJNm8zeDNNTUwxMDBzZzBDMVBSQ2xyS000UXdyTkhRdlJVdFhyWUd5TkVRQzdCeWtYTk9LOFpHTHhnNFJBdFI2VE1lY2NqMnhYZXU4UEprTkR3dGFBZXphdU82ZEVJMUdld0toZHAwQy13QmpxSE5mMmFfRUlCeUxleWtzMk4tbGVwN2hWNzhJN2dMeXNkdWpyTmw4N3VaTzFQcUZYSzFlWk1URXph?oc=5",
           "published_at": "2026-12-29T19:00:00+07:00",
@@ -333,7 +333,7 @@
           "excerpt_status": "headline_only"
         }
       ],
-      "aboutNews": "• Gaya trading Robin Brooks dan Colin Martin menandakan transisi menuju suku bunga lebih stabil pada 2027, menguntungkan instrumen obligasi jangka menengah.\n• Momentum ekstrem EUR/USD dan DXY mencerminkan pergeseran sentimen kuat terhadap dolar AS, menciptakan volatilitas pasangan mata uang utama di forex.\n• Outlook EUR/USD mingguan bergantung pada tindakan ECB, di mana delapan kerugian berturut-turut memicu spekulasi peningkatan suku bunga yang bisa memicu rebound atau penurunan lebih lanjut."
+      "aboutNews": "• EUR/USD dan DXY menunjukkan momentum ekstrem berlawanan, menandakan pergeseran sentimen kuat antara dolar dan euro yang memicu volatilitas forex. Pasar akan fokus pada seberapa lama ekstrem ini akan bertahan sebelum terjadi koreksi atau pembalikan arah.\n• Outlook EUR/USD mingguan menunggu peningkatan suku bunga ECB setelah delapan minggu kerugian, menandakan tekanan jual terus menerus pada euro. Jika ECB memulai siklus peningkatan, dukungan bagi euro mungkin muncul, namun risiko kekecewatan tetap tinggi.\n• Aliran keluar Bitcoin ETF bertentangan dengan peluncuran BTC Sberbank dan pemulihan GOPAX, menunjukkan dinamika campuran di pasar kripto. Pasar menilai keseimbungan antara tekanan jual ETF dan permintaan baru dari entitas tradisional."
     },
     "nemotron_3_super": {
       "title": "Nemotron Super",
@@ -350,7 +350,7 @@
           "impact": "Geopolitik & Safe-Haven XAU/USD",
           "currency": "NETRAL USD • NETRAL GOLD",
           "title": "Oil Price Forecast: Crude Rebounds as Hormuz Attacks Fuel Supply Fears",
-          "summary": "",
+          "summary": "Crude oil prices rebounded due to escalating attacks on shipping in the Strait of Hormuz, which revived fears of supply disruptions amid tight global inventories and geopolitical tension affecting transportation logistics.",
           "source": "FXEmpire",
           "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxQUzRrY3RtVEtxYU41UGp0b2tQT2U2WjRpUHJOVGNobFBXVzZhZnE0REVoUXByTVBCQ1NNMTZCeW85aVR5c1Bhb25NZy1EZ2FPMlQyS0RyRjZNNk9jeVRnVnFtM2Z0bkhWTUVqajBlVzZUM2V4U183Sm8zYmdLblRXaWpqNW5KQi1XTWZpMVAtaG1TZHpVVEtNU1ZGQXVLWTV4UmJfRlhaTUpwV013SUZTZHFBUFY4WEYzYy1zeg?oc=5",
           "published_at": "2026-12-29T14:16:19+07:00",
@@ -362,7 +362,7 @@
           "relevance_score": 6.3,
           "credibility_weight": 0.9,
           "triggers": [],
-          "engine": "rust-gfxc-news-cli/0.1.0",
+          "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
           "raw_excerpt": "",
           "excerpt_status": "headline_only"
         },
@@ -376,7 +376,7 @@
           "impact": "Geopolitik & Safe-Haven XAU/USD",
           "currency": "NETRAL USD • NETRAL GOLD",
           "title": "Oil prices steady, though Hormuz tanker attacks revive some supply concerns",
-          "summary": "",
+          "summary": "Oil prices remained steady despite renewed concerns over Hormuz tanker attacks, as market participants balanced supply risks against resilient demand and existing inventory levels in major economies.",
           "source": "Reuters",
           "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPc2lIcTZLdTJpUDFtQ2JUTlp0LThNbUVjZ094RHE1X2ZmSmJ1LS16ZFNoYkFRZjFIelpYaEpMYmlIVkxsZ2RVLUNuazFSc0FWRDdrYnpTMDBTQ2dSMWFrc3NHY0tSNjNwQ0RLZGdyLXZONkJsV3dHX1NQdU1LSU5Gd2w1SFQyWTdBREs0OVBGX0I0VjJZVFNZYkhyVmljYTZ5ZEE?oc=5",
           "published_at": "2026-12-29T18:55:33+07:00",
@@ -388,7 +388,7 @@
           "relevance_score": 4.4,
           "credibility_weight": 1.25,
           "triggers": [],
-          "engine": "rust-gfxc-news-cli/0.1.0",
+          "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
           "raw_excerpt": "",
           "excerpt_status": "headline_only"
         },
@@ -402,7 +402,7 @@
           "impact": "Geopolitik & Safe-Haven XAU/USD",
           "currency": "NETRAL USD • NETRAL GOLD",
           "title": "Oil edges up as Hormuz attacks stoke supply concern",
-          "summary": "",
+          "summary": "Oil prices edged upward as attacks in the Strait of Hormuz intensified supply concerns, contributing to upward pressure on prices amid already constrained global supply conditions and heightened risk aversion.",
           "source": "CNBC",
           "url": "https://news.google.com/rss/articles/CBMieEFVX3lxTE53cUZMM1NLejBnVWpRQjUyMGVWZFhQTjlQTDlqSktvV0xlb2VLNEdqZ3Y0Q0Zmd3hyaFIydWV3MjM1UTFOMGI4NzVUcGNjOVBWaHNOOHBTR080ZmdnUEJnWHotUm1Cam1xaERwSTB5QkNtekVfZ0xpQ9IBfkFVX3lxTE5kNEdHVmlXdFB1dGNnTXhiNmFYd1FZeVBBbGE0bkpDQmRrT0FISkpQRUh4TlVQb2lfUmNibnVEZEhhRGJJMjFCc1o4ZWdpdmRfU2J4REJ4dml3ZHVYLVNvczRyV0xWZWExMEYwcDdNX1F3UmNiRWNMTm9aOXpIUQ?oc=5",
           "published_at": "2026-12-29T11:06:00+07:00",
@@ -414,7 +414,7 @@
           "relevance_score": 4.4,
           "credibility_weight": 1.25,
           "triggers": [],
-          "engine": "rust-gfxc-news-cli/0.1.0",
+          "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
           "raw_excerpt": "",
           "excerpt_status": "headline_only"
         },
@@ -428,7 +428,7 @@
           "impact": "Geopolitik & Safe-Haven XAU/USD",
           "currency": "NETRAL USD • NETRAL GOLD",
           "title": "Oil mixed as Brent rebounds above $91, supply surplus concerns persist",
-          "summary": "",
+          "summary": "Brent crude rebounded above $91 per barrel while supply surplus concerns persisted, creating a mixed market dynamic where price gains conflicted with bearish fundamentals from oversupplied conditions.",
           "source": "Investing.com",
           "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxQVVNXTFg1Y2FKU3RhSTNMX3dSZkswVHBjd0EzWnEwNENON2pVXzE5NEI0V3dDVE51YWNyU1FBSF9PcGpRekNQVmE1RlZGTjB2X3FtQ3o2RElkMVhlSE93OEpLQXFwTFJmMm1QM2dzZHE0V0NZNktNTk1uQlFLR2FFbHhBbWlmbzc1azhnekNRX01vTG56TS1ZbVhxblI4ZFdqUFVCRzNvZElVUDBseE5RX1NyVVcyQXlBZHBPMXNEWWpsTFY0REE?oc=5",
           "published_at": "2026-12-29T13:42:49+07:00",
@@ -440,7 +440,7 @@
           "relevance_score": 3.8,
           "credibility_weight": 1.1,
           "triggers": [],
-          "engine": "rust-gfxc-news-cli/0.1.0",
+          "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
           "raw_excerpt": "",
           "excerpt_status": "headline_only"
         },
@@ -454,7 +454,7 @@
           "impact": "Geopolitik & Safe-Haven XAU/USD",
           "currency": "NETRAL USD • GOOD FOR GOLD",
           "title": "Putin admits Russian cruise missile entered Finnish airspace",
-          "summary": "Katalis terdeteksi: missile.",
+          "summary": "Putin admitted a Russian cruise missile entered Finnish airspace due to a technical error following a call with Finland's president, signaling potential geopolitical escalation in the Nordic region.",
           "source": "WorldMonitor · BBC World",
           "url": "https://www.bbc.co.uk/news/articles/c9m223jg817po?at_medium=RSS&at_campaign=rss",
           "published_at": "2026-12-29T03:03:17+07:00",
@@ -468,12 +468,12 @@
           "triggers": [
             "missile"
           ],
-          "engine": "rust-gfxc-news-cli/0.1.0",
+          "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
           "raw_excerpt": "The Russian president claimed a technical error was responsible for the incursion after a phone call with Finnish President Alexander Stubb.",
           "excerpt_status": "rss"
         }
       ],
-      "aboutNews": ""
+      "aboutNews": "• Kenaikan harga minyak dunia disebabkan oleh ketakutan kembali terkait serangan kapal di Selat Hormuz yang mengancam kesetaraan pasokan meski stok global masih terbatas.\n• Meski serangan Hormuz menguatkan risiko pasokan, harga minyak tetap stabil karena pasokan cukup dan permintaan tetap kuat di pasar global.\n• Rebound harga minyak Brent di atas $91 mencerminkan ketegangan pasokan yang bertentangan dengan kelebihan pasokan, menimbulkan dinamika pasar yang campuran."
     },
     "nemotron_4_bolt_nano": {
       "title": "Nvidia Nemotron Bolt & Nano",
@@ -483,154 +483,154 @@
         {
           "id": "s4_digest_1",
           "rank": 1,
-          "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
           "role": "slide4_digest_1",
           "repo": "Sintesis Slide 1-3",
           "pillar": "MAKRO & EMAS",
           "impact": "MAKRO & EMAS",
           "currency": "USD / XAU",
           "title": "Hasil Rangkuman • Makro, FedWatch & Emas",
-          "summary": "• Inflasi AS kencang mendorong harapan peningkatan suku bunga Fed, yang menurunkan permintaan emas sebagai aset pertahanan nilai.\n• Kenaikan imbal hasil obligasi Treasury menarik aliran modal ke instrumen hasil, menekan beli emas non-hasil.\n• Kuatan dolar AS memaksa harga emas lebih mahal bagi investor asing, mengakibatkan penurunan permintaan global dan harga spot.",
+          "summary": "• Inflasi tinggi di AS mendorong ekspektasi peningkatan suku bunga The Fed, memperkuat dolar dan menurunkan daya tarik emas.\n• Imbal hasil obligasi yang naik mencerminkan kebijakan moneter ketat, memperkuat dolar dan menekan aset non-dolar seperti emas.\n• Nilai dolar AS di atas level 106 meningkatkan daya beli emas dalam dolar, sehingga menurunkan permintaan dan harga gold futures.",
           "source": "Nvidia Nemotron Bolt & Nano",
           "url": "",
-          "published_at": "2026-12-29 20:00:30 WIB",
+          "published_at": "2026-12-29 20:23:11 WIB",
           "published_wib": "",
           "is_digest": true,
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+          "engine": "rust+nvidia/nemotron-3.5-super-vl-120b-a12b"
         },
         {
           "id": "s4_digest_2",
           "rank": 2,
-          "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
           "role": "slide4_digest_2",
           "repo": "Sintesis Slide 1-3",
           "pillar": "FOREX & CRYPTO",
           "impact": "FOREX & CRYPTO",
           "currency": "USD / XAU",
           "title": "Hasil Rangkuman • FXStreet, Forex & Crypto",
-          "summary": "• Transisi menuju suku bunga lebih stabil pada 2027 menguntungkan instrumen obligasi jangka menengah.\n• Momentum ekstrem EUR/USD dan DXY mencerminkan pergeseran sentimen kuat terhadap dolar AS, menciptakan volatilitas pasangan mata uang utama.\n• Outlook EUR/USD bergantung pada tindakan ECB, di mana delapan kerugian berturut-turut memicu spekulasi peningkatan suku bunga yang bisa memicu rebound atau penurunan lebih lanjut.",
+          "summary": "• EUR/USD dan DXY menunjukkan momentum berlawanan yang memicu volatilitas forex dan menunggu arah pembalikan atau koreksi.\n• Outlook EUR/USD menunggu peningkatan suku bunga ECB setelah delapan minggu kerugian, dengan risiko kekecewatan tetap tinggi.\n• Aliran keluar Bitcoin ETF bertentangan dengan peluncuran BTC Sberbank dan pemulihan GOPAX, menunjukkan dinamika campuran di pasar kripto.",
           "source": "Nvidia Nemotron Bolt & Nano",
           "url": "",
-          "published_at": "2026-12-29 20:00:30 WIB",
+          "published_at": "2026-12-29 20:23:11 WIB",
           "published_wib": "",
           "is_digest": true,
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+          "engine": "rust+nvidia/nemotron-3.5-super-vl-120b-a12b"
         },
         {
           "id": "s4_digest_3",
           "rank": 3,
-          "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
           "role": "slide4_digest_3",
           "repo": "Sintesis Slide 1-3",
           "pillar": "GEOPOLITIK & OIL",
           "impact": "GEOPOLITIK & OIL",
           "currency": "USD / XAU",
           "title": "Hasil Rangkuman • Geopolitik, Oil & Global",
-          "summary": "• Gaya trading Robin Brooks dan Colin Martin menandakan transisi menuju suku bunga lebih stabil pada 2027.\n• Geopolitik dan harga minyak menentukan volatilitas ekonomi global dan aliran modal.\n• Sentimen pasar dipengaruhi oleh stabilitas suku bunga dan dinamika pasar global yang berubah-ubah.",
+          "summary": "• Ketegangan di Selat Hormuz mengancam kesetaraan pasokan minyak meski stok global masih terbatas.\n• Harga minyak tetap stabil karena pasokan cukup dan permintaan global tetap kuat meski risiko serangan kapal.\n• Rebound harga minyak Brent di atas $91 mencerminkan ketegangan pasokan yang bertentangan dengan kelebihan pasokan.",
           "source": "Nvidia Nemotron Bolt & Nano",
           "url": "",
-          "published_at": "2026-12-29 20:00:30 WIB",
+          "published_at": "2026-12-29 20:23:11 WIB",
           "published_wib": "",
           "is_digest": true,
-          "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
+          "engine": "rust+nvidia/nemotron-3.5-super-vl-120b-a12b"
         }
       ],
-      "aboutNews": "• Keputusan The Fed dan suku bunga adalah driver utama gerakan emas, dolar, dan obligasi.\n• Transisi menuju suku bunga stabil pada 2027 menciptakan peluang bagi instrumen obligasi jangka menengah dan mengurangi volatilitas ekstrem.\n• Volatilitas forex (EUR/USD, DXY) dan harga minyak dipengaruhi oleh sentimen kuat terhadap dolar AS serta geopolitik global."
+      "aboutNews": "• Kebijakan moneter ketat The Fed memperkuat dolar AS dan menekan harga emas serta aset non-dolar.\n• Pasar forex dan crypto menghadapi volatilitas tinggi dari divergensi kebijakan bank sentral dan aliran dana campuran.\n• Minyak dunia stabil meski ancaman geopolitik di Selat Hormuz, dengan dinamis pasokan dan permintaan yang campuran."
     },
     "nemotron_5_consensus": {
-      "updated_at_wib": "2026-12-29 20:00:30 WIB",
+      "updated_at_wib": "2026-12-29 20:23:11 WIB",
       "slot_label": "20:00 - 22:00 WIB",
       "gold": {
         "symbol": "XAU/USD",
         "verdict": "BAD FOR GOLD",
         "bias": "BEARISH XAU/USD",
         "score": -6.68,
-        "explanation": "Inflasi AS kencang mendorong harapan peningkatan suku bunga Fed, yang menurunkan permintaan emas sebagai aset pertahanan nilai. Kenaikan imbal hasil obligasi Treasury menarik aliran modal ke instrumen hasil, menekan beli emas non-hasil. Kuatan dolar AS memaksa harga emas lebih mahal bagi investor asing, mengakibatkan penurunan permintaan global dan harga spot.",
+        "explanation": "Dolar AS yang kuat dan imbal hasil obligasi yang naik menurunkan daya tarik emas sebagai aset non-dolar. Ekspektasi peningkatan suku bunga The Fed memperkuat posisi dolar dan menekan harga gold futures.",
         "drivers": [
           "Gold Slips As Persistent US Inflation Raises Expectations Of Further Fed Rate Hike... — BAD FOR GOLD",
           "Treasury yields rise as investors await Fed Minutes — BAD FOR GOLD",
           "FX Market Summary: Core PCE 3.4% Keeps Fed Hikes Alive — BAD FOR GOLD"
         ],
-        "badFor": "Dolar AS kuat dan kenaikan imbal hasil obligasi mengekan emas sebagai aset pertahanan nilai."
+        "badFor": "Dolar AS yang kuat dan imbal hasil obligasi naik menurunkan daya tarik emas sebagai investasi non-dolar."
       },
       "usd": {
         "symbol": "USD / DXY",
         "verdict": "GOOD FOR USD",
         "bias": "BULLISH DXY",
         "score": 7.63,
-        "explanation": "Inflasi AS kencang mendorong harapan peningkatan suku bunga Fed, yang menurunkan permintaan emas sebagai aset pertahanan nilai. Kenaikan imbal hasil obligasi Treasury menarik aliran modal ke instrumen hasil, menekan beli emas non-hasil. Kuatan dolar AS memaksa harga emas lebih mahal bagi investor asing, mengakibatkan penurunan permintaan global dan harga spot.",
+        "explanation": "Inflasi AS tetap tinggi mendorong ekspektasi peningkatan suku bunga The Fed, memperkuat dolar AS dan menurunkan daya tarik emas. Imbal hasil obligasi AS naik mencerminkan kebijakan moneter ketat, memperkuat dolar dan menekan aset non-dolar. Nilai dolar AS di atas level 106 meningkatkan daya beli emas dalam dolar, sehingga menurunkan permintaan dan harga gold futures.",
         "drivers": [
           "Gold Slips As Persistent US Inflation Raises Expectations Of Further Fed Rate Hike... — GOOD FOR USD",
           "Treasury yields rise as investors await Fed Minutes — GOOD FOR USD",
           "FX Market Summary: Core PCE 3.4% Keeps Fed Hikes Alive — GOOD FOR USD"
         ],
-        "goodFor": "Dolar AS kuat mendorong DXY naik karena inflasi kencang mendorong harapan peningkatan suku bunga Fed."
+        "goodFor": "Dolar AS diperkuat oleh inflasi tinggi dan ekspektasi kebijakan moneter ketat The Fed yang memperkuat DXY."
       }
     }
   },
   "consensus": {
-    "updated_at_wib": "2026-12-29 20:00:30 WIB",
+    "updated_at_wib": "2026-12-29 20:23:11 WIB",
     "slot_label": "20:00 - 22:00 WIB",
     "gold": {
       "symbol": "XAU/USD",
       "verdict": "BAD FOR GOLD",
       "bias": "BEARISH XAU/USD",
       "score": -6.68,
-      "explanation": "Inflasi AS kencang mendorong harapan peningkatan suku bunga Fed, yang menurunkan permintaan emas sebagai aset pertahanan nilai. Kenaikan imbal hasil obligasi Treasury menarik aliran modal ke instrumen hasil, menekan beli emas non-hasil. Kuatan dolar AS memaksa harga emas lebih mahal bagi investor asing, mengakibatkan penurunan permintaan global dan harga spot.",
+      "explanation": "Dolar AS yang kuat dan imbal hasil obligasi yang naik menurunkan daya tarik emas sebagai aset non-dolar. Ekspektasi peningkatan suku bunga The Fed memperkuat posisi dolar dan menekan harga gold futures.",
       "drivers": [
         "Gold Slips As Persistent US Inflation Raises Expectations Of Further Fed Rate Hike... — BAD FOR GOLD",
         "Treasury yields rise as investors await Fed Minutes — BAD FOR GOLD",
         "FX Market Summary: Core PCE 3.4% Keeps Fed Hikes Alive — BAD FOR GOLD"
       ],
-      "badFor": "Dolar AS kuat dan kenaikan imbal hasil obligasi mengekan emas sebagai aset pertahanan nilai."
+      "badFor": "Dolar AS yang kuat dan imbal hasil obligasi naik menurunkan daya tarik emas sebagai investasi non-dolar."
     },
     "usd": {
       "symbol": "USD / DXY",
       "verdict": "GOOD FOR USD",
       "bias": "BULLISH DXY",
       "score": 7.63,
-      "explanation": "Inflasi AS kencang mendorong harapan peningkatan suku bunga Fed, yang menurunkan permintaan emas sebagai aset pertahanan nilai. Kenaikan imbal hasil obligasi Treasury menarik aliran modal ke instrumen hasil, menekan beli emas non-hasil. Kuatan dolar AS memaksa harga emas lebih mahal bagi investor asing, mengakibatkan penurunan permintaan global dan harga spot.",
+      "explanation": "Inflasi AS tetap tinggi mendorong ekspektasi peningkatan suku bunga The Fed, memperkuat dolar AS dan menurunkan daya tarik emas. Imbal hasil obligasi AS naik mencerminkan kebijakan moneter ketat, memperkuat dolar dan menekan aset non-dolar. Nilai dolar AS di atas level 106 meningkatkan daya beli emas dalam dolar, sehingga menurunkan permintaan dan harga gold futures.",
       "drivers": [
         "Gold Slips As Persistent US Inflation Raises Expectations Of Further Fed Rate Hike... — GOOD FOR USD",
         "Treasury yields rise as investors await Fed Minutes — GOOD FOR USD",
         "FX Market Summary: Core PCE 3.4% Keeps Fed Hikes Alive — GOOD FOR USD"
       ],
-      "goodFor": "Dolar AS kuat mendorong DXY naik karena inflasi kencang mendorong harapan peningkatan suku bunga Fed."
+      "goodFor": "Dolar AS diperkuat oleh inflasi tinggi dan ekspektasi kebijakan moneter ketat The Fed yang memperkuat DXY."
     }
   },
   "majorEvents": [
     {
-      "event": "Inflasi AS kencang mendorong harapan peningkatan suku bunga Fed.",
-      "usdImpact": "GOOD FOR USD",
-      "goldImpact": "BAD FOR GOLD",
-      "note": "Kenaikan suku bunga potensial menurunkan permintaan emas dan memperkuat posisi dolar di pasar forex."
-    },
-    {
-      "event": "Kenaikan imbal hasil obligasi Treasury menarik aliran modal.",
-      "usdImpact": "GOOD FOR USD",
-      "goldImpact": "BAD FOR GOLD",
-      "note": "Aliran modal ke obligasi hasil menarik dana dari emas non-hasil, mendorong tekanan harga XAU/USD turun."
-    },
-    {
-      "event": "Kuatan dolar AS memengaruhi harga emas global.",
-      "usdImpact": "GOOD FOR USD",
-      "goldImpact": "BAD FOR GOLD",
-      "note": "Dolar kuat membuat emas lebih mahal bagi investor asing, mengakibatkan penurunan permintaan global dan harga spot turun."
-    },
-    {
       "event": "Gold Slips As Persistent US Inflation Raises Expectations Of Further Fed Rate Hikes",
       "usdImpact": "NETRAL",
-      "goldImpact": "NETRAL",
-      "note": "Inflasi AS terus menerus mendorong harapan peningkatan suku bunga Fed lebih lanjut. Kondisi ini mempertegang tekanan terhadap emas sebagai aset pertahanan."
+      "goldImpact": "GOOD FOR GOLD",
+      "note": "Persistensi inflasi AS yang tinggi mendorong ekspektasi peningkatan suku bunga Fed yang lebih lanjut, sehingga memperkuat nilai dolar dan menekan permintaan emas sebagai aset aman."
     },
     {
       "event": "Treasury yields rise as investors await Fed Minutes",
+      "usdImpact": "GOOD FOR USD",
+      "goldImpact": "NETRAL",
+      "note": "Imbal hasil obligasi (yields) yang naik mencerminkan ekspektasi kebijakan moneteri ketat The Fed, yang memperkuat nilai dolar dan menimbulkan tekanan pada aset non-dolar seperti emas."
+    },
+    {
+      "event": "FX Market Summary: Core PCE 3.4% Keeps Fed Hikes Alive",
       "usdImpact": "NETRAL",
       "goldImpact": "NETRAL",
-      "note": "Imbal hasil obligasi Treasury naik sementara investor menunggu minutes Fed. Tingkat imbal hasil yang naik biasanya menarik aliran modal ke instrumen hasil, menekan permintaan pada aset non-hasil seperti emas."
+      "note": "Core PCE yang stabil di level 3,4% menunjukkan inflasi masih terkontrol secara relatif, namun tetap di atas target The Fed, sehingga membebani ekspektasi peningkatan suku bunga dan menahan penurunan nilai dolar."
+    },
+    {
+      "event": "Gold futures fall 1.25% as dollar climbs above 106",
+      "usdImpact": "NETRAL",
+      "goldImpact": "NETRAL",
+      "note": "Kenaikan nilai dolar AS di atas level 106 memperkuat daya beli emas yang denominasi dalam dolar, sehingga menurunkan permintaan dan menyebabkan penurunan harga gold futures."
+    },
+    {
+      "event": "Gold price outlook 2027: Prices could hit fresh record highs as US Fed runs out of",
+      "usdImpact": "NETRAL",
+      "goldImpact": "GOOD FOR GOLD",
+      "note": "Harapan peningkatan suku bunga AS yang melebihi kemampuan The Fed untuk mengontrol inflasi meningkatkan daya tarik aset non-nomor, mendorong spekulasi harga emas naik menuju rekor baru."
     }
   ],
-  "correlationMap": "1. Ringkasan penting 1 Makro Dunia, FedWatch, The Fed & Emas XAU/USD.\n• Inflasi AS kencang mendorong harapan peningkatan suku bunga Fed.\n• Kenaikan imbal hasil obligasi Treasury menarik aliran modal ke instrumen hasil.\n• Kuatan dolar AS memaksa harga emas lebih mahal bagi investor asing.\n2. Ringkasan penting 2 FXStreet, Forex & Yield Obligasi Global.\n• Transisi menuju suku bunga lebih stabil pada 2027 menguntungkan instrumen obligasi jangka menengah.\n• Momentum ekstrem EUR/USD dan DXY mencerminkan pergeseran sentimen kuat terhadap dolar AS.\n• Outlook EUR/USD bergantung pada tindakan ECB dan delapan kerugian berturut-turut.\n3. Ringkasan penting 3 Geopolitik, Oil Dunia & Rupiah.\n• Gaya trading Robin Brooks dan Colin Martin menandakan transisi menuju suku bunga lebih stabil pada 2027.\n• Geopolitik dan harga minyak menentukan volatilitas ekonomi global dan aliran modal.\n• Sentimen pasar dipengaruhi oleh stabilitas suku bunga dan dinamika pasar global.",
+  "correlationMap": "",
   "unifiedSummary": "",
   "rawMacroNews": [
     {
@@ -643,7 +643,7 @@
       "impact": "Inflasi CPI, PCE & PPI",
       "currency": "GOOD FOR USD • BAD FOR GOLD",
       "title": "Gold Slips As Persistent US Inflation Raises Expectations Of Further Fed Rate Hikes By Kedia Advisory",
-      "summary": "Inflasi AS terus menerus mendorong harapan peningkatan suku bunga Fed lebih lanjut. Kondisi ini mempertegang tekanan terhadap emas sebagai aset pertahanan. Pasar menilai kebijakan moneter yang lebih ketat akan mempengaruhi permintaan emas.",
+      "summary": "Persistensi inflasi AS yang tinggi mendorong ekspektasi peningkatan suku bunga Fed yang lebih lanjut, sehingga memperkuat nilai dolar dan menekan permintaan emas sebagai aset aman.",
       "source": "Investing.com India",
       "url": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxOTDA1elhCeHpnQVFyQm02bmxobmc1eVVmTVBfRnFWN1JCZnB1ZUI2RWlQVFhGREZ0NXIxaEZFMmFPekFET1VvSWJ6a0FLSDVvRE01b0JiaFJrMGMyemQ2X3loc1hnaGNCeDFfd2FyRGNuMnNVRlJudXJsNHhIajczUURSQlhyRTBmc05CbXlUUUZQT3EyZDYyR1RHVnltSHRPZ2hRVFJwWUgtbmJYWmJRSHZMOEREMXFOWXZQUmFqQ3JCZTk5cUtzQVk3enc4RHdaUTVOZw?oc=5",
       "published_at": "2026-12-29T17:30:00+07:00",
@@ -658,7 +658,7 @@
         "rate hike",
         "gold slips"
       ],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "raw_excerpt": "",
       "excerpt_status": "headline_only"
     },
@@ -672,7 +672,7 @@
       "impact": "Kebijakan Moneter FOMC & Minutes",
       "currency": "GOOD FOR USD • BAD FOR GOLD",
       "title": "Treasury yields rise as investors await Fed Minutes",
-      "summary": "Imbal hasil obligasi Treasury naik sementara investor menunggu minutes Fed. Tingkat imbal hasil yang naik biasanya menarik aliran modal ke instrumen hasil, menekan permintaan pada aset non-hasil seperti emas.",
+      "summary": "Imbal hasil obligasi (yields) yang naik mencerminkan ekspektasi kebijakan moneteri ketat The Fed, yang memperkuat nilai dolar dan menimbulkan tekanan pada aset non-dolar seperti emas.",
       "source": "CNBC",
       "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9hYnhlVmdsRzBiYzN1NHpnd3VFRmdscm1wUXBaeFdiVEJQeEhpQlRKN0RkMk5mNkQ0a3RMdEFHcm9GNnhvRXZLd2FFMUxvQ1MyREdDRzlUQzBQdWV6UDM2ZmtOWkZMZDltUkZ4Nk1JMDYxb0HSAXhBVV95cUxNMC03ZG1SeWk2Nkk5ZFlaRHluRnJ4WDVtQzJVX21YMTZVNWR6clFGWVdPSktyQnduYWdnanBzdk5BWkluTTdSWUJ3cUxNMS1TdEppbGdnbVZYTmhsR3JDWU1XNTNXSXpDLXo2WnVadlRWdmE0WW9SY1o?oc=5",
       "published_at": "2026-12-29T16:23:15+07:00",
@@ -686,7 +686,7 @@
       "triggers": [
         "treasury yields rise"
       ],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "raw_excerpt": "",
       "excerpt_status": "headline_only"
     },
@@ -700,7 +700,7 @@
       "impact": "Inflasi CPI, PCE & PPI",
       "currency": "GOOD FOR USD • BAD FOR GOLD",
       "title": "FX Market Summary: Core PCE 3.4% Keeps Fed Hikes Alive",
-      "summary": "Hasil Core PCE AS menembus 3,4%, menjaga harapan peningkatan suku bunga Fed tetap hidup. Data ini memperkuat narasi inflasi yang kencang, mendorong dolar kuat dan menekan harga emas di pasar internasional.",
+      "summary": "Core PCE yang stabil di level 3,4% menunjukkan inflasi masih terkontrol secara relatif, namun tetap di atas target The Fed, sehingga membebani ekspektasi peningkatan suku bunga dan menahan penurunan nilai dolar.",
       "source": "FinanceFeeds",
       "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxPelBySmYyZlF0NmNFQVpSTVZCb3ZRQjNsSngxc2x2QlV0QlYtOEJpeU1vdnJ2ZjItcjR3N0RBUmNwM3pDUUI1cVc2SDFHajRjeXhHWnJIX0V3OHl6czY5VnhTRTV4aVdIUEI2MlFVVjVlV1RBblE2MTVESkF4Y3Q2R2ZDVE1Nekh0NDdjOFZ2d1hOMkItNFRlYTAzTjlKMzJzQkZnaV9FSG9mbWRaMVhpXzc1Xy1VdkRBN0RkWGhFWVBCTTFPamFMdXhYSFd2Z2dz?oc=5",
       "published_at": "2026-12-29T13:31:59+07:00",
@@ -714,7 +714,7 @@
       "triggers": [
         "rate hike"
       ],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "raw_excerpt": "",
       "excerpt_status": "headline_only"
     },
@@ -728,7 +728,7 @@
       "impact": "CME Group & FedWatch",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Gold futures fall 1.25% as dollar climbs above 106.",
-      "summary": "Harga emas turun 1,25% saat dolar melampaui level 106. Kenaikan nilai mata uang AS membuat emas menjadi lebih mahal bagi investor asing, sehingga permintaan turun dan menekan harga spot.",
+      "summary": "Kenaikan nilai dolar AS di atas level 106 memperkuat daya beli emas yang denominasi dalam dolar, sehingga menurunkan permintaan dan menyebabkan penurunan harga gold futures.",
       "source": "CME Group",
       "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxNd1ByYVZUaUo5WUxHMG9CdjV3a0hfM0UtTWt5UzhBUkZlMUZuUXdLMWVoNjNjN2Y0dDNCaTRBUnFkYnVUaGZEV1ozWGM0STh1ZVBQYTNZdHp6di1qMm1BU1MtTWlOVnIwNHNuZDcwNVNxNTNkaDVFYVIzN2NlLW9QNDg0b1RhOU9aN0dmVUYwN2hNTXdGeHp5OGtjcndySlNic2tRMGlsZ1F3Zw?oc=5",
       "published_at": "2026-12-29T13:04:55+07:00",
@@ -740,7 +740,7 @@
       "relevance_score": 5.57,
       "credibility_weight": 1.25,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "raw_excerpt": "",
       "excerpt_status": "headline_only"
     },
@@ -754,7 +754,7 @@
       "impact": "Kebijakan Moneter FOMC & Minutes",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Gold price outlook 2027: Prices could hit fresh record highs as US Fed runs out of room to raise interest rates",
-      "summary": "Outlook harga emas 2027 memperkirakan bisa mencapai rekam jejak baru. Namun, keterbatasan ruang untuk Fed menaikkan suku bunga bisa menjadi faktor pendukung harga emas di masa depan.",
+      "summary": "Harapan peningkatan suku bunga AS yang melebihi kemampuan The Fed untuk mengontrol inflasi meningkatkan daya tarik aset non-nomor, mendorong spekulasi harga emas naik menuju rekor baru.",
       "source": "Livemint",
       "url": "https://news.google.com/rss/articles/CBMiigJBVV95cUxOUGJnTkkzeVh2X1FnRVQyR0hOaXhfSlRfTnFYLUdEMnlBSVpGbWwxd3lLZzJXckd5NEVIMUdBcUowbFB1c2h4aHlSelNJV1lDSDZDU21leDlfN0IxaHZoZ2FFMWhjYnlDQkI3TXVaZEpNUldEQUx3R3NTNHIxb1NDU2xfa3lhQkp3SlRUQ2JvLTVsTXFnUGRSN0psUS1fZG1LRV80VGVudmZ3c0cwZFhtR0s5YnNwUDU3RzI1eGMzQURnSU8yUXh5OTdnUmhQbk8tb0czT0RsWmNLVHRUR1JPVVF1bDJIN0pOUEU3T0hOVDlLNTlGNWVrV1ROMmhZSXhpcElKYnNrZnZZd9IBjwJBVV95cUxQVmJRMzBfWE1Xd3J5UUprQ1FEWWh2UzRqNUl0d0l6XzVGaUdBSWJvUE93MW45b3hldmJRSWl5dEhQby1OZWlaTGVVbXZ5dUpjRGhRdFRLLTBqQWdKRlkwSzhPUGpWMVZXekt4R0REdXVYQVA4OGtWby1GN2JsMGVHbC1teW1JTmt2Vm5HVk92c08tX0ZHNmlKb0JHV3gtelJhUGxYRnlacURsVVJ6RGFlNWJldVZRVWk5VUlWWHhmU1JQZ1VCRzRBN2J3MWUyRWFFSHBhTzg0Z0NkS2dCTjJXZVlaenRidHptMk05ZGVyal9Vd3Y3dHRzdGVoZTl1WUFVdnhPWm14bVFTclZtaVpn?oc=5",
       "published_at": "2026-12-29T17:33:57+07:00",
@@ -766,7 +766,7 @@
       "relevance_score": 7.2,
       "credibility_weight": 0.9,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "raw_excerpt": "",
       "excerpt_status": "headline_only"
     },
@@ -780,7 +780,7 @@
       "impact": "Kebijakan Moneter FOMC & Minutes",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Gold price today: Why is bullion rising ahead of Fed minutes?",
-      "summary": "Harga bullion naik di hari ini diharapkan sebelum minutes Fed dirilis. Pasar aktif karena menantikan arah kebijakan suku bunga dan sinyal lebih lanjut dari pemimpin sentral bank AS.",
+      "summary": "Perhatian pasar terhadap rekaman video (footage) minutes The Fed menimbulkan volatilitas pada harga emas, karena ekspektasi kebijakan moneteri yang akan ditentukan oleh komite.",
       "source": "Invezz",
       "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxOZnM0THpBeWxfcHBPR2ZZLVdWdzU4dnprbWtpNE0tMUtGMXA3algzUmc4SUdmd25ITkFOUnBIWVgza0xrTTVYX3ZlNmhXeGRVOGgyVkp6S19jTzlqSUJVeXF4dkNRYXNBS0Q2a2dEZkxFWkVYMmI4MTRwS08xM0ZDTGZwTTBuZFJTUlRnaF9abTZqaWdGUFVzTG5uV2tOV1dmakJz?oc=5",
       "published_at": "2026-12-29T17:58:29+07:00",
@@ -792,7 +792,7 @@
       "relevance_score": 7.2,
       "credibility_weight": 0.9,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "raw_excerpt": "",
       "excerpt_status": "headline_only"
     }
@@ -808,7 +808,7 @@
       "impact": "Kebijakan Moneter FOMC & Minutes",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Robin Brooks Sees Limited Treasury Yield Upside From Fed Pivot, Schwab’s Colin Martin Favors Bonds In 2027",
-      "summary": "Robin Brooks dari IMF dan Colin Martin dari Schwab berpendapat bahwa kebijakan pivot Fed akan membatasi kenaikan imbal hasil obligasi Treasury. Kondisi ini menguntungkan posisi obligasi pada 2027 karena volatilitas harapan suku bunga menurun. Pasar mengasumsikan transisi yang lebih halus dari kebijakan moneter yang ketat.",
+      "summary": "Brooks dan Martin membahas dampak kebijakan Fed pivot terhadap imbal hasil obligasi Treasury. Konteks ini menunjukkan potensi kenaikan imbal hasil yang terbatas, yang dapat mempengaruhi permintaan aset risiko dan aliran dana ke instrumen lain. Pasar akan memantau dekat apakah pivot Fed ini benar-benar menstabilkan atau justru memicu volatilitas imbal hasil jangka menengah.",
       "source": "Stocktwits",
       "url": "https://news.google.com/rss/articles/CBMi_gFBVV95cUxNR2RFVzZDRVh6YWhqM3RGQ0JPM2tXa2VhLXBPd09pY19MdlhvclY2aWpWYnFHMFpHd0IzZ21sSzUyYW9rX2xGTnl1bEg0YzU1OGtjbWlJd1c0OU93SG11Q3YwbHRYa0w2Ul9aZnY0ZzMwT0s2bmlrdWVLQ2VvYzczeWNLUUV3UGVfQlhDWTRGWks5MXdXMHVmdFdnbDZMTVZJSk5GXy1KRkRQZlhLMTJfd3kyR2VEQk52NlpFNFUzX3pGQzhUYmVDLW4zeERrZDRsRWZsalVOTFhVcG1SY1NCcFVMSXZVNUpHNkJhUHMzX2R1ZHV1dzZ0V3hNZkRDZw?oc=5",
       "published_at": "2026-12-29T17:14:49+07:00",
@@ -834,7 +834,7 @@
       "impact": "Forex, Yield & Keputusan The Fed",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "EUR/USD and DXY Hit Opposite Momentum Extremes at Once",
-      "summary": "Pasar EUR/USD dan DXY (Dollar Index) menunjukkan momentum ekstrem berlawanan, di mana satu pasangan mata uang mencapai titik ekstrem sementara yang lain justru melemah atau kuat. Dinamika ini mencerminkan pergeseran sentimen trader terhadap kekuatan dolar AS versus euro di pasar forex global.",
+      "summary": "Pasangan mata uang EUR/USD dan DXY (Dollar Index) mencapai ekstrem momentum berlawanan. Kondisi ini mencerminkan pergeseran sentimen kuat antara dolar kuat dan euro lemah, atau sebaliknya. Dampak utamanya adalah peningkatan volatilitas dalam pasar forex, di mana trader akan mencari arah berdasarkan kapan ekstrem momentum tersebut akan melemah atau membalik.",
       "source": "Forex.com",
       "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOeE9jX29pa3hoRWV2aTFxcEV4SWJtRVJtQ1Z2aFcxWkNXRHJFM0ZKY29WMmhQXzhSdmtoeThXMjBYWHpBRlJWTDEycG5iUVJ3TkhxbVVQUm5TVlhLTE5EdDJlYWxXaTN4QVlPdk1oRTZVT3MtZHAzVGNUZ3ZEUE9BWFZNZHMxbFhSQWcxbk12N0tIT05pbC1vODNVaS00dEk?oc=5",
       "published_at": "2026-12-29T17:56:57+07:00",
@@ -860,7 +860,7 @@
       "impact": "Kebijakan Moneter FOMC & Minutes",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "EUR/USD weekly outlook: ECB hike in focus after eighth straight weekly loss",
-      "summary": "Outlook mingguan EUR/USD menitikberatkan pada kemungkinan peningkatan suku bunga oleh ECB setelah delapan minggu berturut-turut mengalami kerugian. Kondisi ini menunjukkan tekanan jual terus-menerus pada pasangan mata uang ini di tengah spekulasi kebijakan moneter Eropa.",
+      "summary": "Outlook mingguan EUR/USD menitikberatkan pada kemungkinan peningkatan suku bunga oleh ECB setelah delapan minggu kerugian berturut-turut. Kondisi ini menunjukkan tekanan jual yang terus menerus pada mata uang Eropa. Jika ECB memang memulai siklus peningkatan, ini dapat memberikan dukungan sementara bagi euro, namun risiko tetap ada jika pasar merasa kekecewatan.",
       "source": "Forex.com",
       "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxOSHY5UnVlYWtNOW9zNFJ2bjNCWU5NSGR3LUVoSGZOOXN6QWFhVjNvcmt0ZDZES3NiTTA2OGp4TkZwTW9LMUVib0s5RFR1eWhxN201S1k1X3NDbEtUblZueTJLRmdqZ25lYk9wVDBxSmI4Y25vOFFlSEluTjllZVZZeUJTX0RUV2ZLenVkNk1Hc3pkdkV6R3lUTDZsbkhYR0hxRDJKcV9Vdy12azM3cUZnLVZ1b1ZOSE5ZZWUyTU9R?oc=5",
       "published_at": "2026-12-29T17:53:44+07:00",
@@ -886,7 +886,7 @@
       "impact": "Yield, The Fed & Pasar Global",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "How weak U.S. Treasury auctions are leading global bond markets lower",
-      "summary": "Pasar obligasi global experiencing penurunan karena keterlambatan tawar ikat (auctions) obligasi AS yang melemah. Permintaan dari hyperscaler (perusahaan teknologi besar) bertabrakan dengan defisit pemerintah rekord dan tekanan inflasi, menciptakan lingkungan yield yang tidak menarik.",
+      "summary": "Pasar obligasi global experiencing penurunan karena keterbatasan permintaan lelang obligasi AS (Treasury) yang melemah. Penyebab utamanya melibatkan persaingan permintaan dari sektor teknologi (hyperscalers) yang kuat melawan defisit pemerintah yang rekord dan tekanan inflasi. Dampak negatif ini menurunkan harga obligasi dan menaikkan imbal hasil, yang dapat mempengaruhi kestabilan pasar keuangan global.",
       "source": "FreshRSS · MarketWatch",
       "url": "https://www.marketwatch.com/story/how-weak-u-s-treasury-auctions-are-leading-global-bond-markets-lower-7288639a?mod=mw_rss_topstories",
       "published_at": "2026-12-29T19:36:00+07:00",
@@ -912,7 +912,7 @@
       "impact": "Crypto Global & Dampak Pasar",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Key facts: Bitcoin ETF outflows; Sberbank launched BTC trading; GOPAX partly resumed transfers",
-      "summary": "Laporan faktual menyebut adanya aliran keluar dari Bitcoin ETF, peluncuran perdagangan BTC oleh Sberbank, dan pemulihan parsial transfer melalui GOPAX. Peristiwa ini mencerminkan volatilitas dan perubahan dinamika permintaan di pasar mata uang kripto secara global.",
+      "summary": "Laporan fakta menyebutkan aliran keluar dari Bitcoin ETF, peluncuran perdagangan BTC oleh Sberbank, dan pemulihan parsial transfer oleh GOPAX. Kondisi ini mencerminkan dinamika campuran di pasar kripto: ada tekanan jual dari ETF namun ada juga permintaan baru dari entitas tradisional seperti Sberbank. Pasar akan menilai apakah pemulihan transfer GOPAX cukup untuk menyeimbangkan aliran kelur dari instrumen lain.",
       "source": "TradingView",
       "url": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxQOEEySlRDWVdGUlVLejR4QmRDNWphc3p2RnFkV0lldWtMM0stam5PaE1pZEw3VDVYRmN5dDB5SFFTWmRJNm8zeDNNTUwxMDBzZzBDMVBSQ2xyS000UXdyTkhRdlJVdFhyWUd5TkVRQzdCeWtYTk9LOFpHTHhnNFJBdFI2VE1lY2NqMnhYZXU4UEprTkR3dGFBZXphdU82ZEVJMUdld0toZHAwQy13QmpxSE5mMmFfRUlCeUxleWtzMk4tbGVwN2hWNzhJN2dMeXNkdWpyTmw4N3VaTzFQcUZYSzFlWk1URXph?oc=5",
       "published_at": "2026-12-29T19:00:00+07:00",
@@ -938,7 +938,7 @@
       "impact": "Geopolitik & Safe-Haven XAU/USD",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Oil Price Forecast: Crude Rebounds as Hormuz Attacks Fuel Supply Fears",
-      "summary": "",
+      "summary": "Crude oil prices rebounded due to escalating attacks on shipping in the Strait of Hormuz, which revived fears of supply disruptions amid tight global inventories and geopolitical tension affecting transportation logistics.",
       "source": "FXEmpire",
       "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxQUzRrY3RtVEtxYU41UGp0b2tQT2U2WjRpUHJOVGNobFBXVzZhZnE0REVoUXByTVBCQ1NNMTZCeW85aVR5c1Bhb25NZy1EZ2FPMlQyS0RyRjZNNk9jeVRnVnFtM2Z0bkhWTUVqajBlVzZUM2V4U183Sm8zYmdLblRXaWpqNW5KQi1XTWZpMVAtaG1TZHpVVEtNU1ZGQXVLWTV4UmJfRlhaTUpwV013SUZTZHFBUFY4WEYzYy1zeg?oc=5",
       "published_at": "2026-12-29T14:16:19+07:00",
@@ -950,7 +950,7 @@
       "relevance_score": 6.3,
       "credibility_weight": 0.9,
       "triggers": [],
-      "engine": "rust-gfxc-news-cli/0.1.0",
+      "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "raw_excerpt": "",
       "excerpt_status": "headline_only"
     },
@@ -964,7 +964,7 @@
       "impact": "Geopolitik & Safe-Haven XAU/USD",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Oil prices steady, though Hormuz tanker attacks revive some supply concerns",
-      "summary": "",
+      "summary": "Oil prices remained steady despite renewed concerns over Hormuz tanker attacks, as market participants balanced supply risks against resilient demand and existing inventory levels in major economies.",
       "source": "Reuters",
       "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPc2lIcTZLdTJpUDFtQ2JUTlp0LThNbUVjZ094RHE1X2ZmSmJ1LS16ZFNoYkFRZjFIelpYaEpMYmlIVkxsZ2RVLUNuazFSc0FWRDdrYnpTMDBTQ2dSMWFrc3NHY0tSNjNwQ0RLZGdyLXZONkJsV3dHX1NQdU1LSU5Gd2w1SFQyWTdBREs0OVBGX0I0VjJZVFNZYkhyVmljYTZ5ZEE?oc=5",
       "published_at": "2026-12-29T18:55:33+07:00",
@@ -976,7 +976,7 @@
       "relevance_score": 4.4,
       "credibility_weight": 1.25,
       "triggers": [],
-      "engine": "rust-gfxc-news-cli/0.1.0",
+      "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "raw_excerpt": "",
       "excerpt_status": "headline_only"
     },
@@ -990,7 +990,7 @@
       "impact": "Geopolitik & Safe-Haven XAU/USD",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Oil edges up as Hormuz attacks stoke supply concern",
-      "summary": "",
+      "summary": "Oil prices edged upward as attacks in the Strait of Hormuz intensified supply concerns, contributing to upward pressure on prices amid already constrained global supply conditions and heightened risk aversion.",
       "source": "CNBC",
       "url": "https://news.google.com/rss/articles/CBMieEFVX3lxTE53cUZMM1NLejBnVWpRQjUyMGVWZFhQTjlQTDlqSktvV0xlb2VLNEdqZ3Y0Q0Zmd3hyaFIydWV3MjM1UTFOMGI4NzVUcGNjOVBWaHNOOHBTR080ZmdnUEJnWHotUm1Cam1xaERwSTB5QkNtekVfZ0xpQ9IBfkFVX3lxTE5kNEdHVmlXdFB1dGNnTXhiNmFYd1FZeVBBbGE0bkpDQmRrT0FISkpQRUh4TlVQb2lfUmNibnVEZEhhRGJJMjFCc1o4ZWdpdmRfU2J4REJ4dml3ZHVYLVNvczRyV0xWZWExMEYwcDdNX1F3UmNiRWNMTm9aOXpIUQ?oc=5",
       "published_at": "2026-12-29T11:06:00+07:00",
@@ -1002,7 +1002,7 @@
       "relevance_score": 4.4,
       "credibility_weight": 1.25,
       "triggers": [],
-      "engine": "rust-gfxc-news-cli/0.1.0",
+      "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "raw_excerpt": "",
       "excerpt_status": "headline_only"
     },
@@ -1016,7 +1016,7 @@
       "impact": "Geopolitik & Safe-Haven XAU/USD",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Oil mixed as Brent rebounds above $91, supply surplus concerns persist",
-      "summary": "",
+      "summary": "Brent crude rebounded above $91 per barrel while supply surplus concerns persisted, creating a mixed market dynamic where price gains conflicted with bearish fundamentals from oversupplied conditions.",
       "source": "Investing.com",
       "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxQVVNXTFg1Y2FKU3RhSTNMX3dSZkswVHBjd0EzWnEwNENON2pVXzE5NEI0V3dDVE51YWNyU1FBSF9PcGpRekNQVmE1RlZGTjB2X3FtQ3o2RElkMVhlSE93OEpLQXFwTFJmMm1QM2dzZHE0V0NZNktNTk1uQlFLR2FFbHhBbWlmbzc1azhnekNRX01vTG56TS1ZbVhxblI4ZFdqUFVCRzNvZElVUDBseE5RX1NyVVcyQXlBZHBPMXNEWWpsTFY0REE?oc=5",
       "published_at": "2026-12-29T13:42:49+07:00",
@@ -1028,7 +1028,7 @@
       "relevance_score": 3.8,
       "credibility_weight": 1.1,
       "triggers": [],
-      "engine": "rust-gfxc-news-cli/0.1.0",
+      "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "raw_excerpt": "",
       "excerpt_status": "headline_only"
     },
@@ -1042,7 +1042,7 @@
       "impact": "Geopolitik & Safe-Haven XAU/USD",
       "currency": "NETRAL USD • GOOD FOR GOLD",
       "title": "Putin admits Russian cruise missile entered Finnish airspace",
-      "summary": "Katalis terdeteksi: missile.",
+      "summary": "Putin admitted a Russian cruise missile entered Finnish airspace due to a technical error following a call with Finland's president, signaling potential geopolitical escalation in the Nordic region.",
       "source": "WorldMonitor · BBC World",
       "url": "https://www.bbc.co.uk/news/articles/c9m223jg817po?at_medium=RSS&at_campaign=rss",
       "published_at": "2026-12-29T03:03:17+07:00",
@@ -1056,7 +1056,7 @@
       "triggers": [
         "missile"
       ],
-      "engine": "rust-gfxc-news-cli/0.1.0",
+      "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "raw_excerpt": "The Russian president claimed a technical error was responsible for the incursion after a phone call with Finnish President Alexander Stubb.",
       "excerpt_status": "rss"
     }
@@ -1194,7 +1194,7 @@
       "impact": "Inflasi CPI, PCE & PPI",
       "currency": "GOOD FOR USD • BAD FOR GOLD",
       "title": "Gold Slips As Persistent US Inflation Raises Expectations Of Further Fed Rate Hikes By Kedia Advisory",
-      "summary": "Inflasi AS terus menerus mendorong harapan peningkatan suku bunga Fed lebih lanjut. Kondisi ini mempertegang tekanan terhadap emas sebagai aset pertahanan. Pasar menilai kebijakan moneter yang lebih ketat akan mempengaruhi permintaan emas.",
+      "summary": "Persistensi inflasi AS yang tinggi mendorong ekspektasi peningkatan suku bunga Fed yang lebih lanjut, sehingga memperkuat nilai dolar dan menekan permintaan emas sebagai aset aman.",
       "source": "Investing.com India",
       "url": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxOTDA1elhCeHpnQVFyQm02bmxobmc1eVVmTVBfRnFWN1JCZnB1ZUI2RWlQVFhGREZ0NXIxaEZFMmFPekFET1VvSWJ6a0FLSDVvRE01b0JiaFJrMGMyemQ2X3loc1hnaGNCeDFfd2FyRGNuMnNVRlJudXJsNHhIajczUURSQlhyRTBmc05CbXlUUUZQT3EyZDYyR1RHVnltSHRPZ2hRVFJwWUgtbmJYWmJRSHZMOEREMXFOWXZQUmFqQ3JCZTk5cUtzQVk3enc4RHdaUTVOZw?oc=5",
       "published_at": "2026-12-29T17:30:00+07:00",
@@ -1209,7 +1209,7 @@
         "rate hike",
         "gold slips"
       ],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "raw_excerpt": "",
       "excerpt_status": "headline_only"
     },
@@ -1223,7 +1223,7 @@
       "impact": "Kebijakan Moneter FOMC & Minutes",
       "currency": "GOOD FOR USD • BAD FOR GOLD",
       "title": "Treasury yields rise as investors await Fed Minutes",
-      "summary": "Imbal hasil obligasi Treasury naik sementara investor menunggu minutes Fed. Tingkat imbal hasil yang naik biasanya menarik aliran modal ke instrumen hasil, menekan permintaan pada aset non-hasil seperti emas.",
+      "summary": "Imbal hasil obligasi (yields) yang naik mencerminkan ekspektasi kebijakan moneteri ketat The Fed, yang memperkuat nilai dolar dan menimbulkan tekanan pada aset non-dolar seperti emas.",
       "source": "CNBC",
       "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9hYnhlVmdsRzBiYzN1NHpnd3VFRmdscm1wUXBaeFdiVEJQeEhpQlRKN0RkMk5mNkQ0a3RMdEFHcm9GNnhvRXZLd2FFMUxvQ1MyREdDRzlUQzBQdWV6UDM2ZmtOWkZMZDltUkZ4Nk1JMDYxb0HSAXhBVV95cUxNMC03ZG1SeWk2Nkk5ZFlaRHluRnJ4WDVtQzJVX21YMTZVNWR6clFGWVdPSktyQnduYWdnanBzdk5BWkluTTdSWUJ3cUxNMS1TdEppbGdnbVZYTmhsR3JDWU1XNTNXSXpDLXo2WnVadlRWdmE0WW9SY1o?oc=5",
       "published_at": "2026-12-29T16:23:15+07:00",
@@ -1237,7 +1237,7 @@
       "triggers": [
         "treasury yields rise"
       ],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "raw_excerpt": "",
       "excerpt_status": "headline_only"
     },
@@ -1251,7 +1251,7 @@
       "impact": "Inflasi CPI, PCE & PPI",
       "currency": "GOOD FOR USD • BAD FOR GOLD",
       "title": "FX Market Summary: Core PCE 3.4% Keeps Fed Hikes Alive",
-      "summary": "Hasil Core PCE AS menembus 3,4%, menjaga harapan peningkatan suku bunga Fed tetap hidup. Data ini memperkuat narasi inflasi yang kencang, mendorong dolar kuat dan menekan harga emas di pasar internasional.",
+      "summary": "Core PCE yang stabil di level 3,4% menunjukkan inflasi masih terkontrol secara relatif, namun tetap di atas target The Fed, sehingga membebani ekspektasi peningkatan suku bunga dan menahan penurunan nilai dolar.",
       "source": "FinanceFeeds",
       "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxPelBySmYyZlF0NmNFQVpSTVZCb3ZRQjNsSngxc2x2QlV0QlYtOEJpeU1vdnJ2ZjItcjR3N0RBUmNwM3pDUUI1cVc2SDFHajRjeXhHWnJIX0V3OHl6czY5VnhTRTV4aVdIUEI2MlFVVjVlV1RBblE2MTVESkF4Y3Q2R2ZDVE1Nekh0NDdjOFZ2d1hOMkItNFRlYTAzTjlKMzJzQkZnaV9FSG9mbWRaMVhpXzc1Xy1VdkRBN0RkWGhFWVBCTTFPamFMdXhYSFd2Z2dz?oc=5",
       "published_at": "2026-12-29T13:31:59+07:00",
@@ -1265,7 +1265,7 @@
       "triggers": [
         "rate hike"
       ],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "raw_excerpt": "",
       "excerpt_status": "headline_only"
     },
@@ -1279,7 +1279,7 @@
       "impact": "CME Group & FedWatch",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Gold futures fall 1.25% as dollar climbs above 106.",
-      "summary": "Harga emas turun 1,25% saat dolar melampaui level 106. Kenaikan nilai mata uang AS membuat emas menjadi lebih mahal bagi investor asing, sehingga permintaan turun dan menekan harga spot.",
+      "summary": "Kenaikan nilai dolar AS di atas level 106 memperkuat daya beli emas yang denominasi dalam dolar, sehingga menurunkan permintaan dan menyebabkan penurunan harga gold futures.",
       "source": "CME Group",
       "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxNd1ByYVZUaUo5WUxHMG9CdjV3a0hfM0UtTWt5UzhBUkZlMUZuUXdLMWVoNjNjN2Y0dDNCaTRBUnFkYnVUaGZEV1ozWGM0STh1ZVBQYTNZdHp6di1qMm1BU1MtTWlOVnIwNHNuZDcwNVNxNTNkaDVFYVIzN2NlLW9QNDg0b1RhOU9aN0dmVUYwN2hNTXdGeHp5OGtjcndySlNic2tRMGlsZ1F3Zw?oc=5",
       "published_at": "2026-12-29T13:04:55+07:00",
@@ -1291,7 +1291,7 @@
       "relevance_score": 5.57,
       "credibility_weight": 1.25,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "raw_excerpt": "",
       "excerpt_status": "headline_only"
     },
@@ -1305,7 +1305,7 @@
       "impact": "Kebijakan Moneter FOMC & Minutes",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Gold price outlook 2027: Prices could hit fresh record highs as US Fed runs out of room to raise interest rates",
-      "summary": "Outlook harga emas 2027 memperkirakan bisa mencapai rekam jejak baru. Namun, keterbatasan ruang untuk Fed menaikkan suku bunga bisa menjadi faktor pendukung harga emas di masa depan.",
+      "summary": "Harapan peningkatan suku bunga AS yang melebihi kemampuan The Fed untuk mengontrol inflasi meningkatkan daya tarik aset non-nomor, mendorong spekulasi harga emas naik menuju rekor baru.",
       "source": "Livemint",
       "url": "https://news.google.com/rss/articles/CBMiigJBVV95cUxOUGJnTkkzeVh2X1FnRVQyR0hOaXhfSlRfTnFYLUdEMnlBSVpGbWwxd3lLZzJXckd5NEVIMUdBcUowbFB1c2h4aHlSelNJV1lDSDZDU21leDlfN0IxaHZoZ2FFMWhjYnlDQkI3TXVaZEpNUldEQUx3R3NTNHIxb1NDU2xfa3lhQkp3SlRUQ2JvLTVsTXFnUGRSN0psUS1fZG1LRV80VGVudmZ3c0cwZFhtR0s5YnNwUDU3RzI1eGMzQURnSU8yUXh5OTdnUmhQbk8tb0czT0RsWmNLVHRUR1JPVVF1bDJIN0pOUEU3T0hOVDlLNTlGNWVrV1ROMmhZSXhpcElKYnNrZnZZd9IBjwJBVV95cUxQVmJRMzBfWE1Xd3J5UUprQ1FEWWh2UzRqNUl0d0l6XzVGaUdBSWJvUE93MW45b3hldmJRSWl5dEhQby1OZWlaTGVVbXZ5dUpjRGhRdFRLLTBqQWdKRlkwSzhPUGpWMVZXekt4R0REdXVYQVA4OGtWby1GN2JsMGVHbC1teW1JTmt2Vm5HVk92c08tX0ZHNmlKb0JHV3gtelJhUGxYRnlacURsVVJ6RGFlNWJldVZRVWk5VUlWWHhmU1JQZ1VCRzRBN2J3MWUyRWFFSHBhTzg0Z0NkS2dCTjJXZVlaenRidHptMk05ZGVyal9Vd3Y3dHRzdGVoZTl1WUFVdnhPWm14bVFTclZtaVpn?oc=5",
       "published_at": "2026-12-29T17:33:57+07:00",
@@ -1317,7 +1317,7 @@
       "relevance_score": 7.2,
       "credibility_weight": 0.9,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "raw_excerpt": "",
       "excerpt_status": "headline_only"
     },
@@ -1331,7 +1331,7 @@
       "impact": "Kebijakan Moneter FOMC & Minutes",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Gold price today: Why is bullion rising ahead of Fed minutes?",
-      "summary": "Harga bullion naik di hari ini diharapkan sebelum minutes Fed dirilis. Pasar aktif karena menantikan arah kebijakan suku bunga dan sinyal lebih lanjut dari pemimpin sentral bank AS.",
+      "summary": "Perhatian pasar terhadap rekaman video (footage) minutes The Fed menimbulkan volatilitas pada harga emas, karena ekspektasi kebijakan moneteri yang akan ditentukan oleh komite.",
       "source": "Invezz",
       "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxOZnM0THpBeWxfcHBPR2ZZLVdWdzU4dnprbWtpNE0tMUtGMXA3algzUmc4SUdmd25ITkFOUnBIWVgza0xrTTVYX3ZlNmhXeGRVOGgyVkp6S19jTzlqSUJVeXF4dkNRYXNBS0Q2a2dEZkxFWkVYMmI4MTRwS08xM0ZDTGZwTTBuZFJTUlRnaF9abTZqaWdGUFVzTG5uV2tOV1dmakJz?oc=5",
       "published_at": "2026-12-29T17:58:29+07:00",
@@ -1343,7 +1343,7 @@
       "relevance_score": 7.2,
       "credibility_weight": 0.9,
       "triggers": [],
-      "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b",
+      "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "raw_excerpt": "",
       "excerpt_status": "headline_only"
     },
@@ -1357,7 +1357,7 @@
       "impact": "Kebijakan Moneter FOMC & Minutes",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Robin Brooks Sees Limited Treasury Yield Upside From Fed Pivot, Schwab’s Colin Martin Favors Bonds In 2027",
-      "summary": "Robin Brooks dari IMF dan Colin Martin dari Schwab berpendapat bahwa kebijakan pivot Fed akan membatasi kenaikan imbal hasil obligasi Treasury. Kondisi ini menguntungkan posisi obligasi pada 2027 karena volatilitas harapan suku bunga menurun. Pasar mengasumsikan transisi yang lebih halus dari kebijakan moneter yang ketat.",
+      "summary": "Brooks dan Martin membahas dampak kebijakan Fed pivot terhadap imbal hasil obligasi Treasury. Konteks ini menunjukkan potensi kenaikan imbal hasil yang terbatas, yang dapat mempengaruhi permintaan aset risiko dan aliran dana ke instrumen lain. Pasar akan memantau dekat apakah pivot Fed ini benar-benar menstabilkan atau justru memicu volatilitas imbal hasil jangka menengah.",
       "source": "Stocktwits",
       "url": "https://news.google.com/rss/articles/CBMi_gFBVV95cUxNR2RFVzZDRVh6YWhqM3RGQ0JPM2tXa2VhLXBPd09pY19MdlhvclY2aWpWYnFHMFpHd0IzZ21sSzUyYW9rX2xGTnl1bEg0YzU1OGtjbWlJd1c0OU93SG11Q3YwbHRYa0w2Ul9aZnY0ZzMwT0s2bmlrdWVLQ2VvYzczeWNLUUV3UGVfQlhDWTRGWks5MXdXMHVmdFdnbDZMTVZJSk5GXy1KRkRQZlhLMTJfd3kyR2VEQk52NlpFNFUzX3pGQzhUYmVDLW4zeERrZDRsRWZsalVOTFhVcG1SY1NCcFVMSXZVNUpHNkJhUHMzX2R1ZHV1dzZ0V3hNZkRDZw?oc=5",
       "published_at": "2026-12-29T17:14:49+07:00",
@@ -1383,7 +1383,7 @@
       "impact": "Forex, Yield & Keputusan The Fed",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "EUR/USD and DXY Hit Opposite Momentum Extremes at Once",
-      "summary": "Pasar EUR/USD dan DXY (Dollar Index) menunjukkan momentum ekstrem berlawanan, di mana satu pasangan mata uang mencapai titik ekstrem sementara yang lain justru melemah atau kuat. Dinamika ini mencerminkan pergeseran sentimen trader terhadap kekuatan dolar AS versus euro di pasar forex global.",
+      "summary": "Pasangan mata uang EUR/USD dan DXY (Dollar Index) mencapai ekstrem momentum berlawanan. Kondisi ini mencerminkan pergeseran sentimen kuat antara dolar kuat dan euro lemah, atau sebaliknya. Dampak utamanya adalah peningkatan volatilitas dalam pasar forex, di mana trader akan mencari arah berdasarkan kapan ekstrem momentum tersebut akan melemah atau membalik.",
       "source": "Forex.com",
       "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOeE9jX29pa3hoRWV2aTFxcEV4SWJtRVJtQ1Z2aFcxWkNXRHJFM0ZKY29WMmhQXzhSdmtoeThXMjBYWHpBRlJWTDEycG5iUVJ3TkhxbVVQUm5TVlhLTE5EdDJlYWxXaTN4QVlPdk1oRTZVT3MtZHAzVGNUZ3ZEUE9BWFZNZHMxbFhSQWcxbk12N0tIT05pbC1vODNVaS00dEk?oc=5",
       "published_at": "2026-12-29T17:56:57+07:00",
@@ -1409,7 +1409,7 @@
       "impact": "Kebijakan Moneter FOMC & Minutes",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "EUR/USD weekly outlook: ECB hike in focus after eighth straight weekly loss",
-      "summary": "Outlook mingguan EUR/USD menitikberatkan pada kemungkinan peningkatan suku bunga oleh ECB setelah delapan minggu berturut-turut mengalami kerugian. Kondisi ini menunjukkan tekanan jual terus-menerus pada pasangan mata uang ini di tengah spekulasi kebijakan moneter Eropa.",
+      "summary": "Outlook mingguan EUR/USD menitikberatkan pada kemungkinan peningkatan suku bunga oleh ECB setelah delapan minggu kerugian berturut-turut. Kondisi ini menunjukkan tekanan jual yang terus menerus pada mata uang Eropa. Jika ECB memang memulai siklus peningkatan, ini dapat memberikan dukungan sementara bagi euro, namun risiko tetap ada jika pasar merasa kekecewatan.",
       "source": "Forex.com",
       "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxOSHY5UnVlYWtNOW9zNFJ2bjNCWU5NSGR3LUVoSGZOOXN6QWFhVjNvcmt0ZDZES3NiTTA2OGp4TkZwTW9LMUVib0s5RFR1eWhxN201S1k1X3NDbEtUblZueTJLRmdqZ25lYk9wVDBxSmI4Y25vOFFlSEluTjllZVZZeUJTX0RUV2ZLenVkNk1Hc3pkdkV6R3lUTDZsbkhYR0hxRDJKcV9Vdy12azM3cUZnLVZ1b1ZOSE5ZZWUyTU9R?oc=5",
       "published_at": "2026-12-29T17:53:44+07:00",
@@ -1435,7 +1435,7 @@
       "impact": "Yield, The Fed & Pasar Global",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "How weak U.S. Treasury auctions are leading global bond markets lower",
-      "summary": "Pasar obligasi global experiencing penurunan karena keterlambatan tawar ikat (auctions) obligasi AS yang melemah. Permintaan dari hyperscaler (perusahaan teknologi besar) bertabrakan dengan defisit pemerintah rekord dan tekanan inflasi, menciptakan lingkungan yield yang tidak menarik.",
+      "summary": "Pasar obligasi global experiencing penurunan karena keterbatasan permintaan lelang obligasi AS (Treasury) yang melemah. Penyebab utamanya melibatkan persaingan permintaan dari sektor teknologi (hyperscalers) yang kuat melawan defisit pemerintah yang rekord dan tekanan inflasi. Dampak negatif ini menurunkan harga obligasi dan menaikkan imbal hasil, yang dapat mempengaruhi kestabilan pasar keuangan global.",
       "source": "FreshRSS · MarketWatch",
       "url": "https://www.marketwatch.com/story/how-weak-u-s-treasury-auctions-are-leading-global-bond-markets-lower-7288639a?mod=mw_rss_topstories",
       "published_at": "2026-12-29T19:36:00+07:00",
@@ -1461,7 +1461,7 @@
       "impact": "Crypto Global & Dampak Pasar",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Key facts: Bitcoin ETF outflows; Sberbank launched BTC trading; GOPAX partly resumed transfers",
-      "summary": "Laporan faktual menyebut adanya aliran keluar dari Bitcoin ETF, peluncuran perdagangan BTC oleh Sberbank, dan pemulihan parsial transfer melalui GOPAX. Peristiwa ini mencerminkan volatilitas dan perubahan dinamika permintaan di pasar mata uang kripto secara global.",
+      "summary": "Laporan fakta menyebutkan aliran keluar dari Bitcoin ETF, peluncuran perdagangan BTC oleh Sberbank, dan pemulihan parsial transfer oleh GOPAX. Kondisi ini mencerminkan dinamika campuran di pasar kripto: ada tekanan jual dari ETF namun ada juga permintaan baru dari entitas tradisional seperti Sberbank. Pasar akan menilai apakah pemulihan transfer GOPAX cukup untuk menyeimbangkan aliran kelur dari instrumen lain.",
       "source": "TradingView",
       "url": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxQOEEySlRDWVdGUlVLejR4QmRDNWphc3p2RnFkV0lldWtMM0stam5PaE1pZEw3VDVYRmN5dDB5SFFTWmRJNm8zeDNNTUwxMDBzZzBDMVBSQ2xyS000UXdyTkhRdlJVdFhyWUd5TkVRQzdCeWtYTk9LOFpHTHhnNFJBdFI2VE1lY2NqMnhYZXU4UEprTkR3dGFBZXphdU82ZEVJMUdld0toZHAwQy13QmpxSE5mMmFfRUlCeUxleWtzMk4tbGVwN2hWNzhJN2dMeXNkdWpyTmw4N3VaTzFQcUZYSzFlWk1URXph?oc=5",
       "published_at": "2026-12-29T19:00:00+07:00",
@@ -1487,7 +1487,7 @@
       "impact": "Geopolitik & Safe-Haven XAU/USD",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Oil Price Forecast: Crude Rebounds as Hormuz Attacks Fuel Supply Fears",
-      "summary": "",
+      "summary": "Crude oil prices rebounded due to escalating attacks on shipping in the Strait of Hormuz, which revived fears of supply disruptions amid tight global inventories and geopolitical tension affecting transportation logistics.",
       "source": "FXEmpire",
       "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxQUzRrY3RtVEtxYU41UGp0b2tQT2U2WjRpUHJOVGNobFBXVzZhZnE0REVoUXByTVBCQ1NNMTZCeW85aVR5c1Bhb25NZy1EZ2FPMlQyS0RyRjZNNk9jeVRnVnFtM2Z0bkhWTUVqajBlVzZUM2V4U183Sm8zYmdLblRXaWpqNW5KQi1XTWZpMVAtaG1TZHpVVEtNU1ZGQXVLWTV4UmJfRlhaTUpwV013SUZTZHFBUFY4WEYzYy1zeg?oc=5",
       "published_at": "2026-12-29T14:16:19+07:00",
@@ -1499,7 +1499,7 @@
       "relevance_score": 6.3,
       "credibility_weight": 0.9,
       "triggers": [],
-      "engine": "rust-gfxc-news-cli/0.1.0",
+      "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "raw_excerpt": "",
       "excerpt_status": "headline_only"
     },
@@ -1513,7 +1513,7 @@
       "impact": "Geopolitik & Safe-Haven XAU/USD",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Oil prices steady, though Hormuz tanker attacks revive some supply concerns",
-      "summary": "",
+      "summary": "Oil prices remained steady despite renewed concerns over Hormuz tanker attacks, as market participants balanced supply risks against resilient demand and existing inventory levels in major economies.",
       "source": "Reuters",
       "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPc2lIcTZLdTJpUDFtQ2JUTlp0LThNbUVjZ094RHE1X2ZmSmJ1LS16ZFNoYkFRZjFIelpYaEpMYmlIVkxsZ2RVLUNuazFSc0FWRDdrYnpTMDBTQ2dSMWFrc3NHY0tSNjNwQ0RLZGdyLXZONkJsV3dHX1NQdU1LSU5Gd2w1SFQyWTdBREs0OVBGX0I0VjJZVFNZYkhyVmljYTZ5ZEE?oc=5",
       "published_at": "2026-12-29T18:55:33+07:00",
@@ -1525,7 +1525,7 @@
       "relevance_score": 4.4,
       "credibility_weight": 1.25,
       "triggers": [],
-      "engine": "rust-gfxc-news-cli/0.1.0",
+      "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "raw_excerpt": "",
       "excerpt_status": "headline_only"
     },
@@ -1539,7 +1539,7 @@
       "impact": "Geopolitik & Safe-Haven XAU/USD",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Oil edges up as Hormuz attacks stoke supply concern",
-      "summary": "",
+      "summary": "Oil prices edged upward as attacks in the Strait of Hormuz intensified supply concerns, contributing to upward pressure on prices amid already constrained global supply conditions and heightened risk aversion.",
       "source": "CNBC",
       "url": "https://news.google.com/rss/articles/CBMieEFVX3lxTE53cUZMM1NLejBnVWpRQjUyMGVWZFhQTjlQTDlqSktvV0xlb2VLNEdqZ3Y0Q0Zmd3hyaFIydWV3MjM1UTFOMGI4NzVUcGNjOVBWaHNOOHBTR080ZmdnUEJnWHotUm1Cam1xaERwSTB5QkNtekVfZ0xpQ9IBfkFVX3lxTE5kNEdHVmlXdFB1dGNnTXhiNmFYd1FZeVBBbGE0bkpDQmRrT0FISkpQRUh4TlVQb2lfUmNibnVEZEhhRGJJMjFCc1o4ZWdpdmRfU2J4REJ4dml3ZHVYLVNvczRyV0xWZWExMEYwcDdNX1F3UmNiRWNMTm9aOXpIUQ?oc=5",
       "published_at": "2026-12-29T11:06:00+07:00",
@@ -1551,7 +1551,7 @@
       "relevance_score": 4.4,
       "credibility_weight": 1.25,
       "triggers": [],
-      "engine": "rust-gfxc-news-cli/0.1.0",
+      "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "raw_excerpt": "",
       "excerpt_status": "headline_only"
     },
@@ -1565,7 +1565,7 @@
       "impact": "Geopolitik & Safe-Haven XAU/USD",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Oil mixed as Brent rebounds above $91, supply surplus concerns persist",
-      "summary": "",
+      "summary": "Brent crude rebounded above $91 per barrel while supply surplus concerns persisted, creating a mixed market dynamic where price gains conflicted with bearish fundamentals from oversupplied conditions.",
       "source": "Investing.com",
       "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxQVVNXTFg1Y2FKU3RhSTNMX3dSZkswVHBjd0EzWnEwNENON2pVXzE5NEI0V3dDVE51YWNyU1FBSF9PcGpRekNQVmE1RlZGTjB2X3FtQ3o2RElkMVhlSE93OEpLQXFwTFJmMm1QM2dzZHE0V0NZNktNTk1uQlFLR2FFbHhBbWlmbzc1azhnekNRX01vTG56TS1ZbVhxblI4ZFdqUFVCRzNvZElVUDBseE5RX1NyVVcyQXlBZHBPMXNEWWpsTFY0REE?oc=5",
       "published_at": "2026-12-29T13:42:49+07:00",
@@ -1577,7 +1577,7 @@
       "relevance_score": 3.8,
       "credibility_weight": 1.1,
       "triggers": [],
-      "engine": "rust-gfxc-news-cli/0.1.0",
+      "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "raw_excerpt": "",
       "excerpt_status": "headline_only"
     },
@@ -1591,7 +1591,7 @@
       "impact": "Geopolitik & Safe-Haven XAU/USD",
       "currency": "NETRAL USD • GOOD FOR GOLD",
       "title": "Putin admits Russian cruise missile entered Finnish airspace",
-      "summary": "Katalis terdeteksi: missile.",
+      "summary": "Putin admitted a Russian cruise missile entered Finnish airspace due to a technical error following a call with Finland's president, signaling potential geopolitical escalation in the Nordic region.",
       "source": "WorldMonitor · BBC World",
       "url": "https://www.bbc.co.uk/news/articles/c9m223jg817po?at_medium=RSS&at_campaign=rss",
       "published_at": "2026-12-29T03:03:17+07:00",
@@ -1605,7 +1605,7 @@
       "triggers": [
         "missile"
       ],
-      "engine": "rust-gfxc-news-cli/0.1.0",
+      "engine": "rust+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "raw_excerpt": "The Russian president claimed a technical error was responsible for the incursion after a phone call with Finnish President Alexander Stubb.",
       "excerpt_status": "rss"
     }
