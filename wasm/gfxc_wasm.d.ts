@@ -7,7 +7,11 @@ export function calculate_lot_json(req_json: string): string;
 
 export function engine_version(): string;
 
+export function payment_precheck_json(plan: string, tx_hash: string): string;
+
 export function resample_candles_json(candles_json: string, bucket_seconds: number): string;
+
+export function verify_bep20_receipt_json(input_json: string): string;
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
@@ -16,7 +20,9 @@ export interface InitOutput {
     readonly analyze_market_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly calculate_lot_json: (a: number, b: number) => [number, number, number, number];
     readonly engine_version: () => [number, number];
+    readonly payment_precheck_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly resample_candles_json: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly verify_bep20_receipt_json: (a: number, b: number) => [number, number, number, number];
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
