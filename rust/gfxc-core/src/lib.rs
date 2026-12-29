@@ -597,3 +597,5 @@ mod tests {
 }
 
 pub mod tier_copy;
+
+pub mod payment;

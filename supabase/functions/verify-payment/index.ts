@@ -192,7 +192,7 @@ async function verifySessionAndMfa(
   return userId;
 }
 
-async function rpcCall(rpcUrl: string, method: string, params: unknown[]) {
+async function rpcCall(rpcUrl: string, method: string, params: unknown[] = []) {
   const extraRaw = (Deno.env.get("BSC_RPC_FALLBACKS") || "").trim();
   const extra = extraRaw
     ? extraRaw.split(",").map((s) => s.trim()).filter((s) => s.startsWith("https://"))
@@ -206,35 +206,96 @@ async function rpcCall(rpcUrl: string, method: string, params: unknown[]) {
       "https://bsc-dataseed3.binance.org",
     ].filter(Boolean)),
   );
-  let lastStatus = 0;
-  let lastErr = "no endpoint succeeded";
-  for (const url of endpoints) {
-    try {
-      const res = await fetchWithTimeout(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-      });
-      lastStatus = res.status;
-      if (!res.ok) {
-        lastErr = `HTTP ${res.status}`;
-        console.error("verify-payment: BSC RPC HTTP error", url, res.status);
-        continue;
-      }
-      const data = await res.json().catch(() => null);
-      if (!data || data.error || !("result" in data)) {
-        lastErr = "invalid JSON/RPC error";
-        console.error("verify-payment: BSC RPC error", url, data?.error || "invalid JSON");
-        continue;
-      }
-      return data.result;
-    } catch (e) {
-      lastErr = e instanceof Error ? e.message : String(e);
-      console.error("verify-payment: BSC RPC fetch failed", url, lastErr);
-    }
+  if (endpoints.length === 0) {
+    throw new HttpError(502, "Server BSC sedang sibuk. Coba beberapa saat lagi.");
   }
-  console.error("verify-payment: all BSC RPC endpoints failed", method, lastStatus, lastErr);
-  throw new HttpError(502, "Server BSC sedang sibuk. Coba beberapa saat lagi.");
+
+  const isReceipt = method === "eth_getTransactionReceipt";
+  const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method, params });
+  const controllers: AbortController[] = [];
+
+  return await new Promise<any>((resolve, reject) => {
+    let settled = false;
+    let completed = 0;
+    let nullCount = 0;
+    let lastStatus = 0;
+    let lastErr = "no endpoint succeeded";
+
+    const abortOthers = (winnerIdx: number) => {
+      for (let i = 0; i < controllers.length; i++) {
+        if (i !== winnerIdx) {
+          try { controllers[i].abort(); } catch (_) {}
+        }
+      }
+    };
+
+    const finishResolve = (winnerIdx: number, value: unknown) => {
+      if (settled) return;
+      settled = true;
+      abortOthers(winnerIdx);
+      resolve(value);
+    };
+
+    const onEndpointDone = () => {
+      if (settled) return;
+      completed += 1;
+      if (completed < endpoints.length) return;
+      if (isReceipt && nullCount > 0) {
+        settled = true;
+        resolve(null);
+        return;
+      }
+      settled = true;
+      console.error("verify-payment: all BSC RPC endpoints failed", method, lastStatus, lastErr);
+      reject(new HttpError(502, "Server BSC sedang sibuk. Coba beberapa saat lagi."));
+    };
+
+    endpoints.forEach((url, idx) => {
+      const ctrl = new AbortController();
+      controllers.push(ctrl);
+      const timer = setTimeout(() => ctrl.abort(), 5500);
+
+      (async () => {
+        try {
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body,
+            signal: ctrl.signal,
+          });
+          if (settled) return;
+          if (!res.ok) {
+            lastStatus = res.status;
+            lastErr = `HTTP ${res.status}`;
+            console.error("verify-payment: BSC RPC HTTP error", url, res.status);
+            return;
+          }
+          const data = await res.json().catch(() => null);
+          if (settled) return;
+          if (!data || data.error || !("result" in data)) {
+            lastErr = "invalid JSON/RPC error";
+            console.error("verify-payment: BSC RPC error", url, data?.error || "invalid JSON");
+            return;
+          }
+          if (isReceipt && data.result === null) {
+            nullCount += 1;
+            return;
+          }
+          finishResolve(idx, data.result);
+        } catch (e) {
+          if (settled) return;
+          lastErr = e instanceof Error ? e.message : String(e);
+          const isAbort = Boolean(e && typeof e === "object" && (e as { name?: string }).name === "AbortError");
+          if (!isAbort) {
+            console.error("verify-payment: BSC RPC fetch failed", url, lastErr);
+          }
+        } finally {
+          clearTimeout(timer);
+          onEndpointDone();
+        }
+      })();
+    });
+  });
 }
 
 async function supabaseRest(

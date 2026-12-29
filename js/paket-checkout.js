@@ -255,66 +255,182 @@
     if (backdrop) backdrop.dataset.open = "false";
   }
 
+  const _gfPayScriptEl =
+    (typeof document !== "undefined" &&
+      (document.currentScript || document.querySelector('script[src*="paket-checkout.js"]'))) ||
+    null;
+  const _gfPayWasmUrl =
+    _gfPayScriptEl && _gfPayScriptEl.src
+      ? new URL("payment-wasm-client.js", _gfPayScriptEl.src).href
+      : "./js/payment-wasm-client.js";
+  let _gfPayWasmClientPromise = null;
+
+  function loadPayWasmClient() {
+    if (!_gfPayWasmClientPromise) {
+      _gfPayWasmClientPromise = import(_gfPayWasmUrl).catch(() => null);
+    }
+    return _gfPayWasmClientPromise;
+  }
+
+  function isHardPaymentError(status, code, message) {
+    const c = String(code || "").toUpperCase();
+    const m = String(message || "").toLowerCase();
+    const hardCodes = [
+      "TX_ALREADY_USED",
+      "AMOUNT_INSUFFICIENT",
+      "NO_MATCHING_TRANSFER",
+      "DOWNGRADE_BLOCKED",
+      "TX_FAILED",
+      "INVALID_TX",
+      "INVALID_PLAN",
+      "MFA_REQUIRED",
+      "OWNER_WALLET_MISSING",
+    ];
+    if (hardCodes.includes(c)) return true;
+    if (status === 401 || status === 403 || status === 422) return true;
+    return /sudah digunakan|sudah pernah|already used|sudah dipakai|nominal kurang|tidak cocok|reverted|gagal di jaringan|downgrade|wajib mfa|login ulang/.test(m);
+  }
+
+  function isRetryablePaymentResult(status, data) {
+    const code = String((data && data.code) || "").toUpperCase();
+    const message = String((data && data.message) || "");
+    if (isHardPaymentError(status, code, message)) return false;
+    if (data && data.retryable === true) return true;
+    if (code === "WAIT_CONFIRMATIONS") return true;
+    if (status === 202 || status === 409 || status === 429 || status === 502 || status === 503 || status === 504) {
+      return true;
+    }
+    return /konfirmasi|belum ditemukan|belum masuk|pending|sedang sibuk|timeout|rate.?limit/i.test(message);
+  }
+
+  function sleepMs(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
   async function handleVerifySubmit() {
     if (!activePlan) return;
     const submitBtn = document.getElementById("gfPaySubmitBtn");
     const inputEl = document.getElementById("gfPayTxInput");
-    const txHash = String(inputEl?.value || "").trim();
+    const rawTxHash = String(inputEl?.value || "").trim();
 
-    if (!/^0x[a-fA-F0-9]{64}$/.test(txHash)) {
-      setStatus("error", "TXID harus diawali 0x dan terdiri dari 66 karakter.");
-      return;
-    }
-
-    const { userId, token } = await resolveCurrentUser();
-    if (!userId || !token) {
-      setStatus("error", "Sesi login tidak ditemukan atau sudah berakhir. Silakan login ulang sebelum verifikasi.");
-      return;
-    }
-
-    const { url, anonKey } = getSupabaseConfig();
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.textContent = "Memverifikasi di BSC...";
+      submitBtn.textContent = "Memvalidasi TXID...";
     }
-    setStatus("", "Mengecek transaksi di jaringan BNB Smart Chain...");
 
     try {
+      const wasmClient = await loadPayWasmClient();
+      let txHash = rawTxHash;
+      if (wasmClient && typeof wasmClient.precheckPayment === "function") {
+        const pre = await wasmClient.precheckPayment(activePlan.id, rawTxHash);
+        if (!pre.ok) {
+          setStatus("error", pre.message || "TXID harus diawali 0x dan terdiri dari 66 karakter.");
+          return;
+        }
+        txHash = pre.normalized_tx_hash || rawTxHash.toLowerCase();
+      } else {
+        if (!/^0x[a-fA-F0-9]{64}$/.test(rawTxHash)) {
+          setStatus("error", "TXID harus diawali 0x dan terdiri dari 66 karakter.");
+          return;
+        }
+        txHash = rawTxHash.toLowerCase();
+      }
+
+      const { userId, token } = await resolveCurrentUser();
+      if (!userId || !token) {
+        setStatus("error", "Sesi login tidak ditemukan atau sudah berakhir. Silakan login ulang sebelum verifikasi.");
+        return;
+      }
+
+      const { url, anonKey } = getSupabaseConfig();
       const headers = { "Content-Type": "application/json" };
       if (anonKey) headers["apikey"] = anonKey;
       headers["Authorization"] = `Bearer ${token}`;
 
-      const vpCtrl = new AbortController();
-      const vpTimer = setTimeout(() => vpCtrl.abort(), 20000);
-      let res;
-      try {
-        res = await fetch(`${url}/functions/v1/verify-payment`, {
-          method: "POST",
-          headers,
-          signal: vpCtrl.signal,
-          body: JSON.stringify({
-            tx_hash: txHash,
-            plan_id: activePlan.id,
-          }),
-        });
-      } finally {
-        clearTimeout(vpTimer);
-      }
+      const MAX_ATTEMPTS = 5;
+      const RETRY_DELAY_MS = 3500;
+      let res = null;
+      let data = {};
 
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) {
-        setStatus("error", data.message || "Verifikasi gagal. Periksa kembali TXID dan jaringan BEP20.");
+      for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+        if (submitBtn) {
+          submitBtn.textContent =
+            attempt === 1 ? "Mengecek BSC..." : `Menunggu blok (${attempt}/${MAX_ATTEMPTS})...`;
+        }
+        setStatus(
+          "",
+          attempt === 1
+            ? "Mengecek transaksi di jaringan BNB Smart Chain..."
+            : `Menunggu konfirmasi blok BSC (percobaan ${attempt}/${MAX_ATTEMPTS})...`,
+        );
+
+        const vpCtrl = new AbortController();
+        const vpTimer = setTimeout(() => vpCtrl.abort(), 16000);
+        try {
+          res = await fetch(`${url}/functions/v1/verify-payment`, {
+            method: "POST",
+            headers,
+            signal: vpCtrl.signal,
+            body: JSON.stringify({
+              tx_hash: txHash,
+              plan_id: activePlan.id,
+            }),
+          });
+          data = await res.json().catch(() => ({}));
+        } catch (_) {
+          if (attempt < 2) {
+            await sleepMs(1800);
+            continue;
+          }
+          setStatus("error", "Gagal terhubung ke server verifikasi. Coba beberapa saat lagi.");
+          return;
+        } finally {
+          clearTimeout(vpTimer);
+        }
+
+        if (res && res.ok && data && data.ok) {
+          break;
+        }
+
+        if (attempt < MAX_ATTEMPTS && isRetryablePaymentResult(res ? res.status : 0, data)) {
+          await sleepMs(RETRY_DELAY_MS);
+          continue;
+        }
+
+        setStatus(
+          "error",
+          (data && data.message) || "Verifikasi gagal. Periksa kembali TXID dan jaringan BEP20.",
+        );
         return;
       }
+
+      if (!res || !res.ok || !data || !data.ok) {
+        setStatus(
+          "error",
+          (data && data.message) || "Konfirmasi blok belum cukup. Tunggu sebentar lalu coba lagi.",
+        );
+        return;
+      }
+
+      const entitlement =
+        wasmClient && typeof wasmClient.getPlanEntitlementSnapshot === "function"
+          ? wasmClient.getPlanEntitlementSnapshot(activePlan.id, data.expires_at)
+          : null;
 
       setStatus("success", data.message || `Paket ${activePlan.name} berhasil diaktifkan!`);
       try {
         localStorage.setItem("gf_active_plan", activePlan.id);
-        window.dispatchEvent(new CustomEvent("gfxc:plan-updated", { detail: { plan: activePlan.id } }));
+        window.dispatchEvent(
+          new CustomEvent("gfxc:plan-updated", {
+            detail: { plan: activePlan.id, expiresAt: data.expires_at || null, entitlement },
+          }),
+        );
       } catch (_) {}
-      window.dispatchEvent(new CustomEvent("gf:plan-activated", { detail: { planId: activePlan.id } }));
-    } catch (_) {
-      setStatus("error", "Gagal terhubung ke server verifikasi. Coba beberapa saat lagi.");
+      window.dispatchEvent(
+        new CustomEvent("gf:plan-activated", {
+          detail: { planId: activePlan.id, expiresAt: data.expires_at || null, entitlement },
+        }),
+      );
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
@@ -322,6 +438,7 @@
       }
     }
   }
+
 
   document.addEventListener(
     "click",

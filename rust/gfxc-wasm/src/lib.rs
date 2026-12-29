@@ -1,4 +1,7 @@
-use gfxc_core::{analyze_market, calculate_lot, resample_candles, AnalysisConfig, Candle, LotRequest};
+use gfxc_core::payment::{precheck_checkout, verify_bep20_receipt, ReceiptVerifyInput};
+use gfxc_core::{
+    analyze_market, calculate_lot, resample_candles, AnalysisConfig, Candle, LotRequest,
+};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
@@ -41,4 +44,20 @@ pub fn resample_candles_json(candles_json: &str, bucket_seconds: u32) -> Result<
     let out = resample_candles(&candles, bucket_seconds as i64);
     serde_json::to_string(&out)
         .map_err(|e| JsValue::from_str(&format!("Gagal serialisasi candle: {e}")))
+}
+
+#[wasm_bindgen]
+pub fn payment_precheck_json(plan: &str, tx_hash: &str) -> Result<String, JsValue> {
+    let result = precheck_checkout(plan, tx_hash);
+    serde_json::to_string(&result)
+        .map_err(|e| JsValue::from_str(&format!("Gagal serialisasi precheck payment: {e}")))
+}
+
+#[wasm_bindgen]
+pub fn verify_bep20_receipt_json(input_json: &str) -> Result<String, JsValue> {
+    let input: ReceiptVerifyInput = serde_json::from_str(input_json)
+        .map_err(|e| JsValue::from_str(&format!("Input receipt BSC tidak valid: {e}")))?;
+    let result = verify_bep20_receipt(&input);
+    serde_json::to_string(&result)
+        .map_err(|e| JsValue::from_str(&format!("Gagal serialisasi verifikasi receipt: {e}")))
 }
