@@ -707,11 +707,16 @@ function unlockApp(profile) {
   if (!profile || typeof profile !== 'object') { lockApp(); return; }
   if (profile.__mfaRequired) { ensureServerMfaChallenge(profile); return; }
   if (profile && typeof profile === 'object') {
-    window.__GF_LAST_PROFILE__ = Object.assign({}, window.__GF_LAST_PROFILE__ || {}, profile);
+    const __prevP = window.__GF_LAST_PROFILE__ || {};
+      const __sameUser = (__prevP.id && profile.id && String(__prevP.id) === String(profile.id)) || (!__prevP.id && !profile.id && __prevP.email && profile.email && String(__prevP.email).toLowerCase() === String(profile.email).toLowerCase());
+      window.__GF_LAST_PROFILE__ = __sameUser ? Object.assign({}, __prevP, profile) : Object.assign({}, profile);
     try {
       if (profile.email) localStorage.setItem('gf_user_email', String(profile.email).trim().toLowerCase());
+      else localStorage.removeItem('gf_user_email');
       const r = profile.subscription_tier || profile.paket || profile.plan || profile.role;
       if (r) localStorage.setItem('gf_active_plan', String(r).trim().toLowerCase());
+      else localStorage.removeItem('gf_active_plan');
+      if (!__sameUser) { ['gfxc_profil_v1', 'gf_welcome_username', 'gf_username', 'trader_username', 'username'].forEach(function (k) { localStorage.removeItem(k); }); }
     } catch (_) {}
   }
   const _pkgNow = window.GenzGetUserPackage(window.__GF_LAST_PROFILE__);
@@ -723,7 +728,7 @@ function unlockApp(profile) {
 
   function lockApp() {
   window.__GF_LAST_PROFILE__ = null;
-  try { localStorage.removeItem('gf_user_email'); localStorage.removeItem('gf_active_plan'); } catch (_) {}
+  try { ['genz_profile_cache', 'gfxc_profil_v1', 'gf_user_email', 'gf_active_plan', 'gf_welcome_username', 'gf_username', 'trader_username', 'username'].forEach(function (k) { localStorage.removeItem(k); }); } catch (_) {}
   window.GenzGetUserPackage({});
     renderAuthGate();
     const gate = document.getElementById('genzAuthGate');

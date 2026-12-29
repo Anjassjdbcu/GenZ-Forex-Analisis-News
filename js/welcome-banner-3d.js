@@ -7,12 +7,19 @@
   let rafScheduled = false;
 
   try {
-    cachedUsername =
+    const _pc = JSON.parse(localStorage.getItem("genz_profile_cache") || "null") || {};
+    const _role = String(_pc.role || "").trim().toLowerCase();
+    const _isDev = _role === "developer" || _role === "dev";
+    const _raw = String(
+      _pc.username ||
       localStorage.getItem("gf_welcome_username") ||
       localStorage.getItem("gf_username") ||
       localStorage.getItem("trader_username") ||
-      localStorage.getItem("username") ||
-      "Developer";
+      localStorage.getItem("username") || ""
+    ).trim();
+    cachedUsername = (!_isDev && /^@?developer$/i.test(_raw))
+      ? "Trader"
+      : (_raw || (_isDev ? "Developer" : "Trader"));
   } catch (_) {}
 
   function detectActiveScene() {
@@ -52,7 +59,7 @@
   }
 
   function buildWelcomeHTML(username) {
-    const safeUser = String(username || cachedUsername || "Developer")
+    const safeUser = String(username || cachedUsername || "Trader")
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;");

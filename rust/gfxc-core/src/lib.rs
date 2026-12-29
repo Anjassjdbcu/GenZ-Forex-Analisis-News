@@ -599,3 +599,4 @@ mod tests {
 pub mod tier_copy;
 
 pub mod payment;
+pub mod profile;

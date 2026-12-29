@@ -1,3 +1,4 @@
+use gfxc_core::profile::{profile_storage_keys, resolve_profile_view, ProfileResolveInput};
 use gfxc_core::payment::{precheck_checkout, verify_bep20_receipt, ReceiptVerifyInput};
 use gfxc_core::{
     analyze_market, calculate_lot, resample_candles, AnalysisConfig, Candle, LotRequest,
@@ -60,4 +61,19 @@ pub fn verify_bep20_receipt_json(input_json: &str) -> Result<String, JsValue> {
     let result = verify_bep20_receipt(&input);
     serde_json::to_string(&result)
         .map_err(|e| JsValue::from_str(&format!("Gagal serialisasi verifikasi receipt: {e}")))
+}
+
+#[wasm_bindgen]
+pub fn resolve_profile_view_json(input_json: &str) -> Result<String, JsValue> {
+    let input: ProfileResolveInput = serde_json::from_str(input_json)
+        .map_err(|e| JsValue::from_str(&format!("Input profil tidak valid: {e}")))?;
+    let result = resolve_profile_view(&input);
+    serde_json::to_string(&result)
+        .map_err(|e| JsValue::from_str(&format!("Gagal serialisasi profil: {e}")))
+}
+
+#[wasm_bindgen]
+pub fn profile_storage_keys_json() -> Result<String, JsValue> {
+    serde_json::to_string(profile_storage_keys())
+        .map_err(|e| JsValue::from_str(&format!("Gagal serialisasi key profil: {e}")))
 }

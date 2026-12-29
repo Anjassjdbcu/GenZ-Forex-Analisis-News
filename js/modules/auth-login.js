@@ -137,7 +137,7 @@
     try {
       localStorage.removeItem(OLD_CACHE_KEY);
       Object.keys(localStorage).forEach((key) => {
-        if (/supabase|sb-|genz|gfx|auth|token|user|session|vip|dev/i.test(key)) {
+        if (/supabase|sb-|genz|gfx|auth|token|user|session|vip|dev|gf_active_plan|gf_welcome_username|gf_username|trader_username|^username$/i.test(key)) {
           localStorage.removeItem(key);
         }
       });

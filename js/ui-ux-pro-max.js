@@ -89,10 +89,10 @@
   const HERO_TEMPLATE = `<div class="gf-card gf-hero-card gf-beranda-slot" id="gfBerandaHeroCard">
   <div class="gf-hero-top">
     <div class="gf-hero-id-wrap">
-      <h2 class="gf-hero-title" id="gfHeroTitle">DEVELOPER &bull; ELITE PRO TERMINAL</h2>
-      <p class="gf-hero-sub" id="gfHeroSub">ID: GZ-48CD6 &bull; Active: VIP Access &bull; Memeriksa Feed Pepperstone</p>
+      <h2 class="gf-hero-title" id="gfHeroTitle">TRADER &bull; ELITE PRO TERMINAL</h2>
+      <p class="gf-hero-sub" id="gfHeroSub">ID: - &bull; Active: Free Access &bull; Memeriksa Feed Pepperstone</p>
     </div>
-    <span class="gf-badge-vip" id="gfHeroBadge">Developer</span>
+    <span class="gf-badge-vip" id="gfHeroBadge">FREE ACCESS</span>
   </div>
 
   <div class="gf-kpi-grid">
@@ -428,8 +428,9 @@
       const rawPlan = String(cached.subscription_tier || cached.active_plan || cached.paket || cached.package || cached.plan || cached.tier || "").trim();
 
       const isDev = rawRole === "developer" || rawRole === "dev";
-      const displayName = (rawName || (isDev ? "Developer" : "Trader")).toUpperCase();
-      const shortId = userId ? "GZ-" + userId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 5).toUpperCase() : "GZ-48CD6";
+      const cleanRawName = (!isDev && /^@?developer$/i.test(rawName)) ? "" : rawName;
+      const displayName = (cleanRawName || (isDev ? "Developer" : "Trader")).toUpperCase();
+      const shortId = userId ? "GZ-" + userId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 5).toUpperCase() : "-";
 
       const feedSubLabel = getFeedUiMeta().subLabel;
       let tierBadge = "FREE ACCESS";
@@ -459,7 +460,7 @@
       const subEl = document.getElementById("gfHeroSub");
       const badgeEl = document.getElementById("gfHeroBadge");
 
-      if (titleEl && (rawName || isDev)) setTextIfChanged(titleEl, displayName + " • ELITE PRO TERMINAL");
+      if (titleEl) setTextIfChanged(titleEl, displayName + " • ELITE PRO TERMINAL");
       setTextIfChanged(subEl, "ID: " + shortId + " • " + accessText);
       setTextIfChanged(badgeEl, tierBadge);
     } catch (_) {}

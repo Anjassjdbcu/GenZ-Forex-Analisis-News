@@ -627,13 +627,23 @@ function renderAuthenticatorMarkup(u) {
     let email = saved.email || "";
     let fullName = saved.name || "";
     let username = saved.username || "";
-    let bio = saved.bio || "Analisis pasar & pengembangan sistem";
-    let subtitle = saved.subtitle || "Developer GFX • Tangerang ID";
-    let joined = saved.joined || "Des 2026";
-    let accountId = saved.accountId || "GZ-48CD6";
+    let bio = saved.bio || "";
+    let subtitle = saved.subtitle || "";
+    let joined = saved.joined || "-";
+    let accountId = saved.accountId || "-";
+    try {
+      const __pc = JSON.parse(localStorage.getItem("genz_profile_cache") || "null") || {};
+      const __rl = String((window.__GF_LAST_PROFILE__ && window.__GF_LAST_PROFILE__.role) || __pc.role || saved.role || "").trim().toLowerCase();
+      if (__rl !== "developer" && __rl !== "dev") {
+        if (/^developer$/i.test(String(fullName).trim())) fullName = "";
+        if (/^@?developer$/i.test(String(username).trim())) username = "";
+        if (/^developer\s+gfx/i.test(String(subtitle).trim())) subtitle = "";
+        if (/^gz-48cd6$/i.test(String(accountId).trim())) accountId = "-";
+      }
+    } catch (_) {}
     let avatarUrl = saved.avatarUrl || "";
-    let phone = saved.phone || "+62 877-1384-0280";
-    let twoFactor = saved.twoFactor !== false;
+    let phone = saved.phone || "";
+    let twoFactor = saved.twoFactor === true;
     let twoFactorPin = saved.twoFactorPin || "";
     let securityAlerts = saved.securityAlerts !== false;
     let notifications = saved.notifications !== false;
@@ -644,7 +654,7 @@ function renderAuthenticatorMarkup(u) {
       { id: "pk-default", label: "Pengelola Kata Sandi Perangkat", createdAt: "12 Desember 2026" }
     ];
     let trustedDevices = Array.isArray(saved.trustedDevices) ? saved.trustedDevices : [
-      { id: "dev-1", name: "TECNO Spark 20 (Perangkat Ini)", location: "Tangerang, ID", active: true }
+      { id: "dev-1", name: "Perangkat Ini", location: "-", active: true }
     ];
 
     try {
@@ -667,8 +677,8 @@ function renderAuthenticatorMarkup(u) {
       }
     } catch (_) {}
 
-    if (!fullName) fullName = "Developer";
-    if (!username) username = "@Developer";
+    if (!fullName) fullName = email ? email.split("@")[0] : "Trader";
+    if (!username) username = email ? "@" + email.split("@")[0].replace(/[^a-zA-Z0-9._-]/g, "") : "@trader";
     if (!username.startsWith("@")) username = "@" + username;
     if (!email) email = "akun@zainstore.my.id";
 
