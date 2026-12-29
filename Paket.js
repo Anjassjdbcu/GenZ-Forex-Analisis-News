@@ -743,7 +743,7 @@
           <span class="gf-plan-chip gf-chip-pro">PALING POPULER</span>
           <div class="gf-plan-header">
             <h2 class="gf-plan-name">PRO</h2>
-            <p class="gf-plan-tagline">AI SCANNER UNLOCKED</p>
+            <p class="gf-plan-tagline">Tingkat Menengah</p>
           </div>
 
           <div class="gf-plan-price-box">

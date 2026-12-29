@@ -595,3 +595,5 @@ mod tests {
         assert!((h1[0].volume - 180.0).abs() < 1e-6);
     }
 }
+
+pub mod tier_copy;
