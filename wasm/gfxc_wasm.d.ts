@@ -9,7 +9,11 @@ export function engine_version(): string;
 
 export function payment_precheck_json(plan: string, tx_hash: string): string;
 
+export function profile_storage_keys_json(): string;
+
 export function resample_candles_json(candles_json: string, bucket_seconds: number): string;
+
+export function resolve_profile_view_json(input_json: string): string;
 
 export function verify_bep20_receipt_json(input_json: string): string;
 
@@ -21,7 +25,9 @@ export interface InitOutput {
     readonly calculate_lot_json: (a: number, b: number) => [number, number, number, number];
     readonly engine_version: () => [number, number];
     readonly payment_precheck_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly profile_storage_keys_json: () => [number, number, number, number];
     readonly resample_candles_json: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly resolve_profile_view_json: (a: number, b: number) => [number, number, number, number];
     readonly verify_bep20_receipt_json: (a: number, b: number) => [number, number, number, number];
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
