@@ -9,8 +9,8 @@
   "targetDateFull": "30 Des 2026",
   "targetDayKey": "Rabu, 30 Des 2026",
   "isWeekendPreview": false,
-  "generatedAtTs": 1798581135810,
-  "generatedAtWIB": "2026-12-30 04:52:15 WIB",
+  "generatedAtTs": 1798584234482,
+  "generatedAtWIB": "2026-12-30 05:43:54 WIB",
   "totalEvents": 8,
   "events": [
     {
@@ -122,7 +122,7 @@
       "impact": "Low",
       "title": "Crude Oil Inventories",
       "actual": "Menunggu",
-      "forecast": "-0.5M",
+      "forecast": "0.5M",
       "previous": "0.8M"
     }
   ]
