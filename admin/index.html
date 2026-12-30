@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Admin & Developer — GenZ Forex</title>
+  <style>
+    :root {
+      --bg: #07090e;
+      --card: #111621;
+      --line: rgba(212, 175, 55, 0.22);
+      --gold: #d4af37;
+      --silver: #cbd5e1;
+      --muted: #8b95a7;
+      --ok: #34d399;
+      --err: #f87171;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: #f1f5f9;
+      min-height: 100vh;
+      padding: 20px 14px 40px;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; }
+    .center { max-width: 400px; margin: 8vh auto 0; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 22px 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      border: 1px solid var(--line);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+    p.sub { font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 18px; }
+    label { display: block; font-size: 12px; color: var(--silver); margin: 10px 0 5px; }
+    input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: #0a0e17;
+      color: #fff;
+      font-size: 14px;
+    }
+    button, a.btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-gold { background: var(--gold); color: #0a0d14; }
+    .btn-ghost {
+      background: transparent;
+      border-color: rgba(148, 163, 184, 0.3);
+      color: var(--silver);
+    }
+    .btn-sm { width: auto; margin-top: 0; padding: 8px 12px; font-size: 12px; }
+    .msg {
+      margin-top: 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      padding: 10px 12px;
+      border-radius: 10px;
+      display: none;
+    }
+    .msg.err { display: block; color: #fecaca; background: rgba(248, 113, 113, 0.14); border: 1px solid rgba(248, 113, 113, 0.35); }
+    .msg.ok { display: block; color: #bbf7d0; background: rgba(52, 211, 153, 0.14); border: 1px solid rgba(52, 211, 153, 0.35); }
+    .hidden { display: none !important; }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat { background: #0c111b; border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 12px; padding: 14px; }
+    .stat small { display: block; color: var(--muted); font-size: 11px; margin-bottom: 6px; }
+    .stat strong { font-size: 22px; color: var(--gold); }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 4px; }
+    .tab {
+      width: auto;
+      margin: 0;
+      padding: 8px 12px;
+      font-size: 12px;
+      background: #0c111b;
+      color: var(--silver);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      white-space: nowrap;
+    }
+    .tab.active { background: var(--gold); color: #0a0d14; border-color: var(--gold); }
+    .table-wrap { overflow-x: auto; border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(148, 163, 184, 0.12); white-space: nowrap; }
+    th { color: var(--gold); background: #0c111b; font-weight: 600; }
+    .divider { text-align: center; font-size: 11px; color: var(--muted); margin: 14px 0 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Loading -->
+    <section id="view-loading" class="center card">
+      <span class="badge">GenZ Forex • Admin Gate</span>
+      <h1>Memeriksa sesi…</h1>
+      <p class="sub">Memverifikasi hak akses server Developer/Admin.</p>
+    </section>
+
+    <!-- Login -->
+    <section id="view-login" class="center card hidden">
+      <span class="badge">Khusus Admin &amp; Developer</span>
+      <h1>Masuk Konsol Admin</h1>
+      <p class="sub">Pintu ini terpisah dari server Customer. Hanya akun pemilik yang diverifikasi server yang dapat masuk.</p>
+      <form id="form-login">
+        <label for="inp-email">Email Admin</label>
+        <input id="inp-email" type="email" autocomplete="username" required />
+        <label for="inp-pass">Kata Sandi</label>
+        <input id="inp-pass" type="password" autocomplete="current-password" required />
+        <button type="submit" class="btn-gold">Masuk</button>
+      </form>
+      <div class="divider">atau</div>
+      <button type="button" id="btn-google" class="btn-ghost">Masuk dengan Google</button>
+      <a href="/" class="btn btn-ghost">Kembali ke Pintu Customer</a>
+      <div id="login-msg" class="msg"></div>
+    </section>
+
+    <!-- MFA -->
+    <section id="view-mfa" class="center card hidden">
+      <span class="badge">Verifikasi 2FA (aal2)</span>
+      <h1>Kode Authenticator</h1>
+      <p class="sub">Masukkan 6 digit kode Google Authenticator untuk membuka akses penuh database.</p>
+      <form id="form-mfa">
+        <label for="inp-totp">Kode 6 Digit</label>
+        <input id="inp-totp" type="text" inputmode="numeric" maxlength="6" placeholder="123456" required />
+        <button type="submit" class="btn-gold">Verifikasi &amp; Buka Konsol</button>
+      </form>
+      <button type="button" id="btn-mfa-logout" class="btn-ghost">Keluar</button>
+      <div id="mfa-msg" class="msg"></div>
+    </section>
+
+    <!-- Denied -->
+    <section id="view-denied" class="center card hidden">
+      <span class="badge">403 • Ditolak Server</span>
+      <h1>Akses Khusus Admin</h1>
+      <p class="sub">Akun ini tidak terdaftar sebagai pemilik/developer. Silakan gunakan pintu masuk Customer.</p>
+      <a href="/" class="btn btn-gold">Masuk ke Sisi Customer</a>
+      <button type="button" id="btn-denied-logout" class="btn-ghost">Keluar Akun</button>
+    </section>
+
+    <!-- Dashboard -->
+    <section id="view-app" class="card hidden">
+      <div class="topbar">
+        <div>
+          <span class="badge">Server Admin &amp; Developer</span>
+          <h1>Konsol GenZ Forex</h1>
+          <p class="sub" id="owner-email" style="margin-bottom:0;">—</p>
+        </div>
+        <div class="actions">
+          <button type="button" id="btn-refresh" class="btn-ghost btn-sm">Muat Ulang</button>
+          <a href="/" class="btn btn-ghost btn-sm">Pintu Customer</a>
+          <button type="button" id="btn-logout" class="btn-gold btn-sm">Keluar</button>
+        </div>
+      </div>
+
+      <div class="stats" id="stats-grid">
+        <div class="stat"><small>Profiles</small><strong id="st-profiles">—</strong></div>
+        <div class="stat"><small>Users Profile</small><strong id="st-users">—</strong></div>
+        <div class="stat"><small>Langganan IDR</small><strong id="st-subs">—</strong></div>
+        <div class="stat"><small>Transaksi USDT</small><strong id="st-txs">—</strong></div>
+      </div>
+
+      <div class="tabs">
+        <button type="button" class="tab active" data-tab="profiles">Member (profiles)</button>
+        <button type="button" class="tab" data-tab="users_profile">Users Profile</button>
+        <button type="button" class="tab" data-tab="subscriptions">Langganan IDR</button>
+        <button type="button" class="tab" data-tab="payment_txs">Transaksi USDT</button>
+      </div>
+
+      <div class="table-wrap">
+        <table id="data-table"><thead></thead><tbody></tbody></table>
+      </div>
+      <div id="app-msg" class="msg"></div>
+    </section>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/config.js"></script>
+  <script>
+    (function () {
+      const cfg = (window.APP_CONFIG && window.APP_CONFIG.supabase) || {};
+      const sb = window.supabase.createClient(cfg.url, cfg.anonKey);
+      const views = ["loading", "login", "mfa", "denied", "app"];
+      let currentTab = "profiles";
+      let totpFactorId = null;
+
+      function show(name) {
+        views.forEach((v) => document.getElementById("view-" + v).classList.toggle("hidden", v !== name));
+      }
+      function setMsg(id, text, type) {
+        const el = document.getElementById(id);
+        el.textContent = text || "";
+        el.className = text ? ("msg " + type) : "msg";
+      }
+      function esc(v) {
+        return String(v == null ? "—" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      }
+
+      async function checkAccess() {
+        show("loading");
+        const { data: sessData } = await sb.auth.getSession();
+        const session = sessData && sessData.session;
+        if (!session) { show("login"); return; }
+
+        const { data: isOwner, error: rpcErr } = await sb.rpc("is_owner_admin");
+        if (rpcErr || !isOwner) {
+          show("denied");
+          return;
+        }
+
+        const { data: aalData } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (aalData && aalData.nextLevel === "aal2" && aalData.currentLevel !== "aal2") {
+          const { data: fac } = await sb.auth.mfa.listFactors();
+          const verified = (fac && fac.totp ? fac.totp : []).find((f) => f.status === "verified");
+          if (verified) {
+            totpFactorId = verified.id;
+            show("mfa");
+            return;
+          }
+        }
+
+        document.getElementById("owner-email").textContent = session.user.email + " • Terverifikasi Server";
+        show("app");
+        await loadCounts();
+        await loadTable(currentTab);
+      }
+
+      async function loadCounts() {
+        const pairs = [
+          ["profiles", "st-profiles"],
+          ["users_profile", "st-users"],
+          ["subscriptions", "st-subs"],
+          ["payment_txs", "st-txs"],
+        ];
+        for (const [tbl, id] of pairs) {
+          const { count } = await sb.from(tbl).select("*", { count: "exact", head: true });
+          document.getElementById(id).textContent = count == null ? "—" : count;
+        }
+      }
+
+      const TABLE_COLS = {
+        profiles: ["email", "trader_username", "role", "active_plan", "is_active", "plan_expires_at"],
+        users_profile: ["email", "username", "role", "active_plan", "is_active", "trial_expires_at"],
+        subscriptions: ["username", "plan_name", "amount_idr", "payment_method", "status", "created_at"],
+        payment_txs: ["plan_id", "amount_usdt", "status", "tx_hash", "created_at"],
+      };
+
+      async function loadTable(tbl) {
+        currentTab = tbl;
+        setMsg("app-msg", "", "");
+        const cols = TABLE_COLS[tbl] || [];
+        const thead = document.querySelector("#data-table thead");
+        const tbody = document.querySelector("#data-table tbody");
+        thead.innerHTML = "<tr>" + cols.map((c) => "<th>" + esc(c) + "</th>").join("") + "</tr>";
+        tbody.innerHTML = '<tr><td colspan="' + cols.length + '">Memuat data…</td></tr>';
+
+        const { data, error } = await sb.from(tbl).select(cols.join(",")).order("created_at", { ascending: false }).limit(50);
+        if (error) {
+          tbody.innerHTML = "";
+          setMsg("app-msg", "Gagal membaca " + tbl + ": " + error.message, "err");
+          return;
+        }
+        if (!data || !data.length) {
+          tbody.innerHTML = '<tr><td colspan="' + cols.length + '">Belum ada data.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = data.map((row) =>
+          "<tr>" + cols.map((c) => "<td>" + esc(row[c]) + "</td>").join("") + "</tr>"
+        ).join("");
+      }
+
+      document.getElementById("form-login").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        setMsg("login-msg", "", "");
+        const email = document.getElementById("inp-email").value.trim();
+        const password = document.getElementById("inp-pass").value;
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) { setMsg("login-msg", "Gagal masuk: " + error.message, "err"); return; }
+        await checkAccess();
+      });
+
+      document.getElementById("btn-google").addEventListener("click", async () => {
+        setMsg("login-msg", "", "");
+        const { error } = await sb.auth.signInWithOAuth({
+          provider: "google",
+          options: { redirectTo: window.location.origin + "/admin/" },
+        });
+        if (error) setMsg("login-msg", "Gagal Google login: " + error.message, "err");
+      });
+
+      document.getElementById("form-mfa").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        setMsg("mfa-msg", "", "");
+        const code = document.getElementById("inp-totp").value.replace(/\D/g, "");
+        if (code.length !== 6 || !totpFactorId) {
+          setMsg("mfa-msg", "Masukkan 6 digit kode authenticator.", "err");
+          return;
+        }
+        const ch = await sb.auth.mfa.challenge({ factorId: totpFactorId });
+        if (ch.error) { setMsg("mfa-msg", "Gagal memulai verifikasi 2FA.", "err"); return; }
+        const vf = await sb.auth.mfa.verify({ factorId: totpFactorId, challengeId: ch.data.id, code });
+        if (vf.error) { setMsg("mfa-msg", "Kode 6 digit salah atau kedaluwarsa.", "err"); return; }
+        await checkAccess();
+      });
+
+      async function doLogout() {
+        await sb.auth.signOut();
+        show("login");
+      }
+      document.getElementById("btn-logout").addEventListener("click", doLogout);
+      document.getElementById("btn-mfa-logout").addEventListener("click", doLogout);
+      document.getElementById("btn-denied-logout").addEventListener("click", doLogout);
+      document.getElementById("btn-refresh").addEventListener("click", () => { loadCounts(); loadTable(currentTab); });
+
+      document.querySelectorAll(".tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          loadTable(btn.dataset.tab);
+        });
+      });
+
+      checkAccess();
+    })();
+  </script>
+</body>
+</html>
