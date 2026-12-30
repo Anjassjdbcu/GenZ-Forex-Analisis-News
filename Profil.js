@@ -620,6 +620,7 @@ function renderAuthenticatorMarkup(u) {
       if (media.tagName === "VIDEO") {
         if (media.readyState >= 1) update();
         media.addEventListener("loadedmetadata", update, { once: true });
+        media.addEventListener("loadeddata", update, { once: true });
         media.muted = true;
         media.play().catch(function () {});
       } else {
@@ -774,7 +775,12 @@ function renderAuthenticatorMarkup(u) {
       }
     } catch (_) {}
 
-    if (!fullName) fullName = email ? email.split("@")[0] : "Trader";
+    const _srvFb = window.__GF_LAST_PROFILE__ || {};
+    const _metaFb = window.__GF_USER_META_CACHE__ || {};
+    if (!email) email = _srvFb.email || "";
+    if (!avatarUrl) avatarUrl = _metaFb.avatar_url || _metaFb.picture || _srvFb.avatar_url || _srvFb.avatarUrl || _srvFb.photo_url || "";
+    if (!fullName) fullName = _metaFb.full_name || _metaFb.name || _srvFb.full_name || _srvFb.display_name || _srvFb.nama || (email ? email.split("@")[0] : "Trader");
+    if (!username) username = _metaFb.username || _srvFb.username || "";
     if (!username) username = email ? "@" + email.split("@")[0].replace(/[^a-zA-Z0-9._-]/g, "") : "@trader";
     if (!username.startsWith("@")) username = "@" + username;
     if (!email) email = "akun@zainstore.my.id";

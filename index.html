@@ -70,6 +70,15 @@
   }
 </style>
   <link id="gfxc-news-carousel-style" rel="stylesheet" href="css/news-carousel.css?v=1798303845">
+<style id="gfxc-hotfix-css">
+  [data-gfxc-banner-stage] { isolation: isolate; background: #0b1120; }
+  video.gfxc-banner-media-el { transform: translate3d(-50%, -50%, 0); -webkit-backface-visibility: hidden; backface-visibility: hidden; will-change: transform; background: #0b1120; }
+  html body #view-profil [data-nav-sec="sec-authenticator"] span:last-child,
+  html body #view-profil [data-action="open-security"] .gfxc-x8-pill-accent { animation: none !important; opacity: 1 !important; visibility: visible !important; }
+  html body #view-beranda { padding-bottom: calc(136px + env(safe-area-inset-bottom, 0px)) !important; }
+  html body .gf-radar-stat span { line-height: 1.35; margin-top: 2px; }
+  html body .gf-radar-note { margin-top: 8px; line-height: 1.4; }
+</style>
 </head>
 <body class="min-h-screen relative"><script>document.documentElement.dataset.gfAuthBoot="pending";setTimeout(function(){delete document.documentElement.dataset.gfAuthBoot;},6000);</script>
 <div class="aurora-layer" aria-hidden="true">
@@ -427,7 +436,7 @@
   <script src="js/emil-motion.js?v=1797174028957" defer></script>
   <script src="js/impeccable-polish.js?v=1797174028957" defer></script>
   <script src="js/welcome-banner-3d.js?v=1797174028957" defer></script>
-  <script src="Profil.js?v=1797917545" defer></script>
+  <script src="Profil.js?v=1797917546" defer></script>
   <script src="js/paket-checkout.js?v=1797906833" defer></script>
   <script src="js/chart-tier-guard.js?v=1797930620"></script>
   <script src="js/liquid-glass-real.js?v=1797681606" defer></script>
