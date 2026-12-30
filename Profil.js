@@ -374,10 +374,53 @@ function renderAuthenticatorMarkup(u) {
   let pendingCropState = null;
   let bannerAspectRatio = 3.4;
 
+  const PROFILE_STORAGE_KEY_PREFIX = "gfxc_profil_v1__";
+  function __gfProfileOwnerKey() {
+    try {
+      const pick = (o) => {
+        if (!o || typeof o !== "object") return "";
+        return String(o.id || o.user_id || o.userId || o.email || "").trim().toLowerCase();
+      };
+      let raw = "";
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || "";
+        if (!/^sb-.*-auth-token$/i.test(k)) continue;
+        try {
+          const parsed = JSON.parse(localStorage.getItem(k) || "null");
+          const usr = (parsed && parsed.user) || (parsed && parsed.currentSession && parsed.currentSession.user);
+          raw = pick(usr);
+          if (raw) break;
+        } catch (_) {}
+      }
+      if (!raw) raw = pick(window.__GF_LAST_PROFILE__);
+      if (!raw) {
+        try { raw = pick(JSON.parse(localStorage.getItem("genz_profile_cache") || "null")); } catch (_) {}
+      }
+      if (!raw) raw = String(localStorage.getItem("gf_user_email") || "").trim().toLowerCase();
+      return raw ? raw.replace(/[^a-z0-9._@-]+/g, "_") : "";
+    } catch (_) {
+      return "";
+    }
+  }
+  function __gfProfileStorageKey() {
+    const owner = __gfProfileOwnerKey();
+    return owner ? (PROFILE_STORAGE_KEY_PREFIX + owner) : "";
+  }
+  try { window.__gfProfileStorageKey = __gfProfileStorageKey; } catch (_) {}
+  function __gfFilterPasskeys(list) {
+    if (!Array.isArray(list)) return [];
+    return list.filter((p) => p && typeof p === "object" && p.id !== "pk-default" && Boolean(String(p.credentialId || "").trim()));
+  }
   function loadLocalProfile() {
     try {
-      const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
-      return raw ? JSON.parse(raw) : {};
+      const key = __gfProfileStorageKey();
+      if (!key) return {};
+      const raw = localStorage.getItem(key);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return {};
+      if (Array.isArray(parsed.passkeys)) parsed.passkeys = __gfFilterPasskeys(parsed.passkeys);
+      return parsed;
     } catch (_) {
       return {};
     }
@@ -386,7 +429,8 @@ function renderAuthenticatorMarkup(u) {
   function saveLocalProfile(patch) {
     // gfxc-save-notif-hook
     try {
-      const __prevP = JSON.parse(localStorage.getItem("gfxc_profil_v1") || "{}") || {};
+      const __sk = __gfProfileStorageKey();
+    const __prevP = __sk ? (JSON.parse(localStorage.getItem(__sk) || "{}") || {}) : {};
       if (window.GenZSecurityNotif && patch && typeof patch === "object") {
         if (typeof patch.totpEnabled === "boolean" && patch.totpEnabled !== Boolean(__prevP.totpEnabled)) {
           window.GenZSecurityNotif.notify(
@@ -415,7 +459,9 @@ function renderAuthenticatorMarkup(u) {
     } catch (_) {}
     try {
       const next = Object.assign({}, loadLocalProfile(), patch);
-      localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(next));
+      if (Array.isArray(next.passkeys)) next.passkeys = __gfFilterPasskeys(next.passkeys);
+    const __saveKey = __gfProfileStorageKey();
+    if (__saveKey) localStorage.setItem(__saveKey, JSON.stringify(next));
       return next;
     } catch (_) {
       return patch;
@@ -643,16 +689,14 @@ function renderAuthenticatorMarkup(u) {
     } catch (_) {}
     let avatarUrl = saved.avatarUrl || "";
     let phone = saved.phone || "";
-    let twoFactor = saved.twoFactor === true;
+    let twoFactor = saved.totpEnabled === true;
     let twoFactorPin = saved.twoFactorPin || "";
     let securityAlerts = saved.securityAlerts !== false;
     let notifications = saved.notifications !== false;
     let privateAccount = Boolean(saved.privateAccount);
     let autoReportAccount = Boolean(saved.autoReportAccount);
     let autoReportActivity = Boolean(saved.autoReportActivity);
-    let passkeys = Array.isArray(saved.passkeys) ? saved.passkeys : [
-      { id: "pk-default", label: "Pengelola Kata Sandi Perangkat", createdAt: "12 Desember 2026" }
-    ];
+    let passkeys = __gfFilterPasskeys(saved.passkeys);
     let trustedDevices = Array.isArray(saved.trustedDevices) ? saved.trustedDevices : [
       { id: "dev-1", name: "Perangkat Ini", location: "-", active: true }
     ];
@@ -1435,7 +1479,7 @@ function renderAuthenticatorMarkup(u) {
         const cBtn = sheet.querySelector("#gfxc-confirm-del-acc");
         if (cBtn) {
           cBtn.addEventListener("click", async function () {
-            try { localStorage.removeItem(PROFILE_STORAGE_KEY); } catch (_) {}
+            try { localStorage.removeItem(PROFILE_STORAGE_KEY); localStorage.removeItem("gfxc_profil_v1"); const __rk = __gfProfileStorageKey(); if (__rk) localStorage.removeItem(__rk); } catch (_) {}
             await deleteBannerFromDB();
             closeModal();
             showToast("Data akun lokal telah dihapus");
@@ -2355,14 +2399,18 @@ const openGoogleAuthScreen = async () => {
   const ASK_KEY = "gfxc_notif_prompted_v1";
 
   function readProfileSafe() {
-    try { return JSON.parse(localStorage.getItem("gfxc_profil_v1") || "{}") || {}; }
-    catch (_) { return {}; }
+    try {
+      const __k = typeof __gfProfileStorageKey === "function" ? __gfProfileStorageKey() : (typeof window.__gfProfileStorageKey === "function" ? window.__gfProfileStorageKey() : "");
+      return __k ? (JSON.parse(localStorage.getItem(__k) || "{}") || {}) : {};
+    } catch (_) { return {}; }
   }
 
   function writeProfileSafe(patch) {
     try {
+      const __k = typeof __gfProfileStorageKey === "function" ? __gfProfileStorageKey() : (typeof window.__gfProfileStorageKey === "function" ? window.__gfProfileStorageKey() : "");
+      if (!__k) return;
       const cur = readProfileSafe();
-      localStorage.setItem("gfxc_profil_v1", JSON.stringify(Object.assign({}, cur, patch)));
+      localStorage.setItem(__k, JSON.stringify(Object.assign({}, cur, patch)));
     } catch (_) {}
   }
 

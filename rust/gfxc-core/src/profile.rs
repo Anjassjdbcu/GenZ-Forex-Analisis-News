@@ -5,10 +5,12 @@ pub const NEUTRAL_HANDLE: &str = "@trader";
 pub const NEUTRAL_ACCOUNT_ID: &str = "-";
 pub const NEUTRAL_JOINED: &str = "-";
 pub const NEUTRAL_HERO_BADGE: &str = "FREE ACCESS";
+pub const PROFILE_STORAGE_KEY_PREFIX: &str = "gfxc_profil_v1__";
 
 pub const PROFILE_CACHE_KEYS: &[&str] = &[
     "genz_profile_cache",
     "gfxc_profil_v1",
+    "gfxc_user_profile_v1",
     "gf_user_email",
     "gf_active_plan",
     "gf_welcome_username",
@@ -49,6 +51,34 @@ pub struct ProfileView {
 
 pub fn profile_storage_keys() -> &'static [&'static str] {
     PROFILE_CACHE_KEYS
+}
+
+pub fn profile_storage_key_for(user_id: &str, email: &str) -> String {
+    let raw = if !user_id.trim().is_empty() {
+        user_id.trim().to_ascii_lowercase()
+    } else {
+        email.trim().to_ascii_lowercase()
+    };
+    let mut sanitized = String::with_capacity(raw.len());
+    let mut prev_us = false;
+    for ch in raw.chars() {
+        if ch.is_ascii_alphanumeric() || matches!(ch, '.' | '_' | '@' | '-') {
+            sanitized.push(ch);
+            prev_us = false;
+        } else if !prev_us {
+            sanitized.push('_');
+            prev_us = true;
+        }
+    }
+    if sanitized.trim_matches('_').is_empty() {
+        String::new()
+    } else {
+        format!("{PROFILE_STORAGE_KEY_PREFIX}{sanitized}")
+    }
+}
+
+pub fn is_synthetic_passkey_id(id: &str) -> bool {
+    id.trim().eq_ignore_ascii_case("pk-default")
 }
 
 pub fn is_developer_role(role: &str) -> bool {
@@ -265,5 +295,17 @@ mod tests {
         assert!(!v.cache_matches_user);
         assert_eq!(v.hero_badge, "FREE ACCESS");
         assert_eq!(v.role_tier, "free");
+    }
+
+    #[test]
+    fn scoped_storage_key_isolates_accounts() {
+        let a = profile_storage_key_for("uid-alpha", "a@example.com");
+        let b = profile_storage_key_for("uid-beta", "b@example.com");
+        assert_eq!(a, "gfxc_profil_v1__uid-alpha");
+        assert_eq!(b, "gfxc_profil_v1__uid-beta");
+        assert_ne!(a, b);
+        assert!(profile_storage_key_for("", "").is_empty());
+        assert!(is_synthetic_passkey_id("pk-default"));
+        assert!(!is_synthetic_passkey_id("pk-1735550000000"));
     }
 }

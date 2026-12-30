@@ -14,10 +14,12 @@ NEUTRAL_HANDLE = "@trader"
 NEUTRAL_ACCOUNT_ID = "-"
 NEUTRAL_JOINED = "-"
 NEUTRAL_HERO_BADGE = "FREE ACCESS"
+PROFILE_STORAGE_KEY_PREFIX = "gfxc_profil_v1__"
 
 PROFILE_CACHE_KEYS = [
     "genz_profile_cache",
     "gfxc_profil_v1",
+    "gfxc_user_profile_v1",
     "gf_user_email",
     "gf_active_plan",
     "gf_welcome_username",
@@ -25,6 +27,16 @@ PROFILE_CACHE_KEYS = [
     "trader_username",
     "username",
 ]
+
+
+def profile_storage_key_for(user_id: str, email: str) -> str:
+    raw = (user_id or "").strip().lower() or (email or "").strip().lower()
+    sanitized = re.sub(r"[^a-z0-9._@-]+", "_", raw)
+    return f"{PROFILE_STORAGE_KEY_PREFIX}{sanitized}" if sanitized.strip("_") else ""
+
+
+def is_synthetic_passkey_id(pid: str) -> bool:
+    return (pid or "").strip().lower() == "pk-default"
 
 
 def is_developer_role(role: str) -> bool:
@@ -136,12 +148,14 @@ def check_parity() -> dict[str, Any]:
     auth_js = _read("js/modules/auth-login.js")
 
     add("core_mod_profile", "pub mod profile;" in core_lib)
+    add("core_scoped_storage_prefix", "PROFILE_STORAGE_KEY_PREFIX" in core_prof and PROFILE_STORAGE_KEY_PREFIX in core_prof)
     add("wasm_exports_profile", "pub fn resolve_profile_view_json" in wasm_lib and "pub fn profile_storage_keys_json" in wasm_lib)
     add("rust_neutral_constants", f'"{NEUTRAL_DISPLAY_NAME}"' in core_prof and f'"{NEUTRAL_HANDLE}"' in core_prof and f'"{NEUTRAL_HERO_BADGE}"' in core_prof)
     missing_rust = [k for k in PROFILE_CACHE_KEYS if f'"{k}"' not in core_prof]
     add("rust_cache_keys", not missing_rust, ",".join(missing_rust))
     missing_bridge = [k for k in PROFILE_CACHE_KEYS if f"'{k}'" not in bridge_js and f'"{k}"' not in bridge_js]
     add("bridge_clears_cache_keys", not missing_bridge, ",".join(missing_bridge))
+    add("bridge_clears_scoped_prefix", PROFILE_STORAGE_KEY_PREFIX in bridge_js)
     add("bridge_no_blind_merge", "Object.assign({}, window.__GF_LAST_PROFILE__" not in bridge_js)
     add("auth_logout_regex_keys", "gf_active_plan" in auth_js and "gf_welcome_username" in auth_js)
     add("index_no_dev_static", "GZ-48CD6" not in index_html and ">DEVELOPER &bull;" not in index_html and ">Developer</span>" not in index_html)
@@ -156,7 +170,13 @@ def check_parity() -> dict[str, Any]:
         and "saved.twoFactor !== false" not in profil_js
         and "TECNO Spark 20 (Perangkat Ini)" not in profil_js,
     )
+    add("profil_no_pk_default_seed", "Pengelola Kata Sandi Perangkat" not in profil_js and "12 Desember" not in profil_js)
+    add("profil_scoped_storage_key", PROFILE_STORAGE_KEY_PREFIX in profil_js and "function __gfProfileStorageKey" in profil_js)
+    add("profil_twofactor_uses_totp", "saved.totpEnabled === true" in profil_js)
+
     ok = all(c["ok"] for c in checks)
+    add("profil_no_direct_unscoped_rw", 'getItem("gfxc_profil_v1")' not in profil_js and 'setItem("gfxc_profil_v1",' not in profil_js)
+    add("profil_no_static_2fa_pill", ">2FA Aktif<" not in profil_js)
     return {"ok": ok, "total": len(checks), "failed": sum(not c["ok"] for c in checks), "checks": checks}
 
 
@@ -178,7 +198,13 @@ def self_test() -> int:
     assert v5["cache_matches_user"] and v5["hero_badge"] == "PRO ACCESS" and v5["role_tier"] == "pro"
 
     assert format_account_id("---!!!") == "-" and format_account_id("ab-cd-ef") == "GZ-ABCDE"
-    print("OK: 6/6 self-test profile_engine.py lulus.")
+
+    a = profile_storage_key_for("uid-alpha", "a@example.com")
+    b = profile_storage_key_for("uid-beta", "b@example.com")
+    assert a == "gfxc_profil_v1__uid-alpha" and b == "gfxc_profil_v1__uid-beta" and a != b
+    assert profile_storage_key_for("", "") == ""
+    assert is_synthetic_passkey_id("pk-default") and not is_synthetic_passkey_id("pk-1735550000000")
+    print("OK: 8/8 self-test profile_engine.py lulus.")
     return 0
 
 

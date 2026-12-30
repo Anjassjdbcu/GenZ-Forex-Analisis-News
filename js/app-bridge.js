@@ -716,7 +716,7 @@ function unlockApp(profile) {
       const r = profile.subscription_tier || profile.paket || profile.plan || profile.role;
       if (r) localStorage.setItem('gf_active_plan', String(r).trim().toLowerCase());
       else localStorage.removeItem('gf_active_plan');
-      if (!__sameUser) { ['gfxc_profil_v1', 'gf_welcome_username', 'gf_username', 'trader_username', 'username'].forEach(function (k) { localStorage.removeItem(k); }); }
+      if (!__sameUser) { ['gfxc_profil_v1', 'gfxc_user_profile_v1', 'gf_welcome_username', 'gf_username', 'trader_username', 'username'].forEach(function (k) { localStorage.removeItem(k); }); Object.keys(localStorage).forEach(function (k) { if (k.indexOf('gfxc_profil_v1__') === 0) localStorage.removeItem(k); }); }
     } catch (_) {}
   }
   const _pkgNow = window.GenzGetUserPackage(window.__GF_LAST_PROFILE__);
@@ -728,7 +728,7 @@ function unlockApp(profile) {
 
   function lockApp() {
   window.__GF_LAST_PROFILE__ = null;
-  try { ['genz_profile_cache', 'gfxc_profil_v1', 'gf_user_email', 'gf_active_plan', 'gf_welcome_username', 'gf_username', 'trader_username', 'username'].forEach(function (k) { localStorage.removeItem(k); }); } catch (_) {}
+  try { ['genz_profile_cache', 'gfxc_profil_v1', 'gfxc_user_profile_v1', 'gf_user_email', 'gf_active_plan', 'gf_welcome_username', 'gf_username', 'trader_username', 'username'].forEach(function (k) { localStorage.removeItem(k); }); Object.keys(localStorage).forEach(function (k) { if (k.indexOf('gfxc_profil_v1__') === 0) localStorage.removeItem(k); }); } catch (_) {}
   window.GenzGetUserPackage({});
     renderAuthGate();
     const gate = document.getElementById('genzAuthGate');

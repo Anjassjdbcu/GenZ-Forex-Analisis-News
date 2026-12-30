@@ -43,6 +43,7 @@ fn profile_cache_keys_are_cleared_on_lock_and_logout() {
     let required = [
         "genz_profile_cache",
         "gfxc_profil_v1",
+        "gfxc_user_profile_v1",
         "gf_user_email",
         "gf_active_plan",
         "gf_welcome_username",
@@ -62,5 +63,41 @@ fn profile_cache_keys_are_cleared_on_lock_and_logout() {
     assert!(
         auth.contains("gf_active_plan") && auth.contains("gf_welcome_username"),
         "auth-login.js regex logout belum mencakup gf_active_plan / gf_welcome_username"
+    );
+}
+
+#[test]
+fn security_defaults_are_empty_and_profile_storage_is_scoped() {
+    let core = read("rust/gfxc-core/src/profile.rs");
+    let profil = read("Profil.js");
+    let bridge = read("js/app-bridge.js");
+
+    assert!(core.contains("PROFILE_STORAGE_KEY_PREFIX") && core.contains("gfxc_profil_v1__"));
+    assert!(
+        !profil.contains("Pengelola Kata Sandi Perangkat") && !profil.contains("12 Desember"),
+        "Profil.js masih menyimpan seed passkey default"
+    );
+    assert!(
+        profil.contains("gfxc_profil_v1__") && profil.contains("function __gfProfileStorageKey"),
+        "Profil.js belum mengisolasi cache profil per akun"
+    );
+    assert!(
+        profil.contains("saved.totpEnabled === true"),
+        "Profil.js twoFactor belum disinkronkan dengan totpEnabled"
+    );
+    assert!(
+        bridge.contains("gfxc_profil_v1__"),
+        "app-bridge.js belum membersihkan key profil per akun"
+    );
+
+    let profil_chk = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Profil.js")).expect("Profil.js");
+    assert!(
+        !profil_chk.contains(r#"getItem("gfxc_profil_v1")"#)
+            && !profil_chk.contains(r#"setItem("gfxc_profil_v1","#),
+        "Profil.js masih membaca/menulis langsung key gfxc_profil_v1 tanpa isolasi akun"
+    );
+    assert!(
+        !profil_chk.contains(">2FA Aktif<"),
+        "Profil.js masih menampilkan badge 2FA Aktif statis"
     );
 }
