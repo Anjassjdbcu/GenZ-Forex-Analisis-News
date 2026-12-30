@@ -77,7 +77,7 @@ jobs:
           done
 
           # Folder aset publik
-          for d in css js assets wasm; do
+          for d in css js assets wasm admin; do
             if [ -d "$d" ]; then
               cp -r "$d" "_site/$d"
             fi
