@@ -143,6 +143,16 @@
     }
   };
 
+  if (DEFAULT_TIERS.developer && !DEFAULT_TIERS.admin) {
+    DEFAULT_TIERS.admin = Object.assign({}, DEFAULT_TIERS.developer, {
+      tier: "admin",
+      label: "ADMIN • UNLIMITED",
+      allowed_categories: Array.isArray(DEFAULT_TIERS.developer.allowed_categories) ? DEFAULT_TIERS.developer.allowed_categories.slice() : [],
+      allowed_timeframes: Array.isArray(DEFAULT_TIERS.developer.allowed_timeframes) ? DEFAULT_TIERS.developer.allowed_timeframes.slice() : [],
+      allowed_patterns: Array.isArray(DEFAULT_TIERS.developer.allowed_patterns) ? DEFAULT_TIERS.developer.allowed_patterns.slice() : [],
+      locked_patterns: [],
+    });
+  }
   let policyTiers = Object.assign({}, DEFAULT_TIERS);
   let activeEntitlement = cloneEnt(DEFAULT_TIERS.unsubscribed);
   let lastReason = "verifying";
@@ -226,6 +236,7 @@
     }
 
     if (roleRaw === "developer" || roleRaw === "dev") return "developer";
+    if (roleRaw === "admin") return "admin";
 
     for (const field of ["subscription_tier", "paket", "plan", "active_plan", "tier", "role"]) {
       const v = String(profile[field] || "").trim().toLowerCase();

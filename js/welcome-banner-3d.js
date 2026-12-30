@@ -10,6 +10,7 @@
     const _pc = JSON.parse(localStorage.getItem("genz_profile_cache") || "null") || {};
     const _role = String(_pc.role || "").trim().toLowerCase();
     const _isDev = _role === "developer" || _role === "dev";
+      const _isAdmin = _role === "admin";
     const _raw = String(
       _pc.username ||
       localStorage.getItem("gf_welcome_username") ||
@@ -19,7 +20,7 @@
     ).trim();
     cachedUsername = (!_isDev && /^@?developer$/i.test(_raw))
       ? "Trader"
-      : (_raw || (_isDev ? "Developer" : "Trader"));
+      : (_raw || (_isDev ? "Developer" : _isAdmin ? "Admin" : "Trader"));
   } catch (_) {}
 
   function detectActiveScene() {

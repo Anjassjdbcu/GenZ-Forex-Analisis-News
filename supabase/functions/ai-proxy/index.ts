@@ -168,11 +168,12 @@ async function verifySessionAndAccess(authHeader: string): Promise<string> {
   };
   const role = String(prof.role || "").trim().toLowerCase();
   const isDev = role === "developer" || role === "dev";
+    const isAdmin = role === "admin";
   if (!isDev && (prof.is_active === false || role === "banned" || role === "suspended")) {
     throw new HttpError(403, "Akun sedang dinonaktifkan.");
   }
 
-  if (!isDev) {
+  if (!isDev && !isAdmin) {
     const nowMs = Date.now();
     const planExpMs = prof.plan_expires_at ? Date.parse(String(prof.plan_expires_at)) : NaN;
     const trialExpMs = prof.trial_expires_at ? Date.parse(String(prof.trial_expires_at)) : NaN;

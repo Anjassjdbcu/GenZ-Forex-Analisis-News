@@ -407,6 +407,13 @@ serve(async (req) => {
         origin,
       );
     }
+    if (curRole === "admin" && currentProfile.is_active !== false) {
+      return jsonResponse(
+        409,
+        { ok: false, message: "Akun admin sudah memiliki akses penuh." },
+        origin,
+      );
+    }
     if (currentProfile.is_active === false || curRole === "banned" || curRole === "suspended") {
       return jsonResponse(
         403,

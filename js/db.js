@@ -223,6 +223,9 @@ window.GenzDB = {
     if (profile.is_active === false || role === 'banned' || role === 'suspended') {
       return { loggedIn: true, allowed: false, expired: true, role: 'banned', label: 'Akun Dinonaktifkan' };
     }
+    if (role === 'admin') {
+      return { loggedIn: true, allowed: true, role: profile.role, label: profile.active_plan || 'ADMIN • UNLIMITED' };
+    }
     if (role === 'vip') {
       const planExpMs = profile.plan_expires_at ? Date.parse(String(profile.plan_expires_at)) : NaN;
       if (!Number.isFinite(planExpMs) || planExpMs <= Date.now()) {

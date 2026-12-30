@@ -548,6 +548,18 @@ function gfResolveUserPackage(profile) {
       email,
     };
   }
+    if (profileRole === "admin") {
+      return {
+        tier: "admin",
+        label: "ADMIN • UNLIMITED",
+        unlimited: true,
+        locked: false,
+        maxSources: 12,
+        maxArticles: 36,
+        nemotronLevel: "unlimited",
+        email,
+      };
+    }
   if (rawRole.includes("eksklusif") || rawRole.includes("exclusive")) {
     return {
       tier: "eksklusif",

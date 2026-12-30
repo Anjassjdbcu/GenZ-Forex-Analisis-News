@@ -428,8 +428,9 @@
       const rawPlan = String(cached.subscription_tier || cached.active_plan || cached.paket || cached.package || cached.plan || cached.tier || "").trim();
 
       const isDev = rawRole === "developer" || rawRole === "dev";
+    const isAdmin = rawRole === "admin";
       const cleanRawName = (!isDev && /^@?developer$/i.test(rawName)) ? "" : rawName;
-      const displayName = (cleanRawName || (isDev ? "Developer" : "Trader")).toUpperCase();
+      const displayName = (cleanRawName || (isDev ? "Developer" : isAdmin ? "Admin" : "Trader")).toUpperCase();
       const shortId = userId ? "GZ-" + userId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 5).toUpperCase() : "-";
 
       const feedSubLabel = getFeedUiMeta().subLabel;
@@ -437,12 +438,15 @@
       let accessText = "Active: Free Access • " + feedSubLabel;
 
       const planExpMs = cached.plan_expires_at ? Date.parse(String(cached.plan_expires_at)) : NaN;
-      const isPlanExpired = !isDev && Number.isFinite(planExpMs) && planExpMs <= Date.now();
+      const isPlanExpired = !isDev && !isAdmin && Number.isFinite(planExpMs) && planExpMs <= Date.now();
 
       if (isDev) {
         tierBadge = "DEVELOPER VIP";
         accessText = "Active: VIP Access • " + feedSubLabel;
-      } else if (isPlanExpired) {
+      } else if (isAdmin) {
+      tierBadge = "ADMIN UNLIMITED";
+      accessText = "Active: Admin Review • " + feedSubLabel;
+    } else if (isPlanExpired) {
         tierBadge = "EXPIRED";
         accessText = "Paket Berakhir • Perpanjang Akses";
       } else if (/vip|ultimate|elite/i.test(rawPlan) || cached.is_vip) {

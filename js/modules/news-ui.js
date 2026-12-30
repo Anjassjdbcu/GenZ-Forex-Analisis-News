@@ -191,6 +191,8 @@
     const activeSet = new Set(state.feedSourcesActive.map((x) => x.toLowerCase()));
     const badgeColor = activePkg.tier === "developer"
       ? "rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.42);color:#6ee7b7"
+      : activePkg.tier === "admin"
+      ? "rgba(203,213,225,0.14);border:1px solid rgba(203,213,225,0.42);color:#e2e8f0"
       : activePkg.tier === "eksklusif"
       ? "rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.42);color:#fcd34d"
       : activePkg.tier === "pro"
