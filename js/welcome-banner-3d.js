@@ -12,9 +12,7 @@
     const _isDev = _role === "developer" || _role === "dev";
       const _isAdmin = _role === "admin";
     const _raw = String(
-      _pc.username ||
-      (_pc && (_pc.full_name || _pc.display_name || _pc.name)) ||
-        localStorage.getItem("gf_welcome_username") ||
+      localStorage.getItem("gf_welcome_username") || (_pc && (_pc.display_name || _pc.full_name || _pc.name)) || _pc.username ||
       localStorage.getItem("gf_username") ||
       localStorage.getItem("trader_username") ||
       localStorage.getItem("username") || ""

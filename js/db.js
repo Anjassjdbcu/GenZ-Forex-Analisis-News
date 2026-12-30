@@ -185,7 +185,7 @@ window.GenzDB = {
 
     window.__GF_USER_META_CACHE__ = Object.assign({}, user.user_metadata || {}, { _phone: user.phone || '' });
       const provider = user.app_metadata?.provider || 'email';
-    const metaName = user.user_metadata?.full_name || user.user_metadata?.name || user.user_metadata?.username;
+    const metaName = user.user_metadata?.gfxc_display_name || user.user_metadata?.full_name || user.user_metadata?.name || user.user_metadata?.username;
 
     const { data: existingProfile, error: selErr } = await this.sb
       .from('users_profile')
@@ -209,7 +209,7 @@ window.GenzDB = {
       profile = res.data;
     }
 
-    try { localStorage.setItem('genz_profile_cache', JSON.stringify(profile)); } catch (_) {}
+    const _gfDn = String(user.user_metadata?.gfxc_display_name || '').trim(); if (_gfDn) { profile = { ...profile, display_name: _gfDn, full_name: _gfDn, username: _gfDn }; try { localStorage.setItem('gf_welcome_username', _gfDn); } catch (_) {} } else if (profile && profile.username) { const _pu = String(profile.username).trim(); if (_pu && !/^@?developer$/i.test(_pu)) { try { localStorage.setItem('gf_welcome_username', _pu); } catch (_) {} } } try { localStorage.setItem('genz_profile_cache', JSON.stringify(profile)); } catch (_) {}
     this.saveQuickAccount({ ...profile, provider });
     return profile;
   },

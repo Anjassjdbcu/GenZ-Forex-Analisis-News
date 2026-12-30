@@ -390,8 +390,8 @@ function renderAuthenticatorMarkup(u) {
     try {
       if (!patch || typeof patch !== "object") return;
       const payload = {};
-      if (typeof patch.name === "string" && patch.name.trim()) { payload.full_name = patch.name.trim().slice(0, 80); try { localStorage.setItem("gf_welcome_username", payload.full_name); } catch (_) {} }
-      if (typeof patch.username === "string" && patch.username.trim()) payload.username = patch.username.trim().slice(0, 40);
+      if (typeof patch.name === "string" && patch.name.trim()) { const _dn = patch.name.trim().slice(0, 80); payload.gfxc_display_name = _dn; payload.full_name = _dn; try { localStorage.setItem("gf_welcome_username", _dn); const _pc = JSON.parse(localStorage.getItem("genz_profile_cache") || "null") || {}; _pc.display_name = _dn; _pc.full_name = _dn; _pc.username = _dn; localStorage.setItem("genz_profile_cache", JSON.stringify(_pc)); } catch (_) {} }
+      if (typeof patch.username === "string" && patch.username.trim()) { const _un = patch.username.trim().slice(0, 40); payload.gfxc_username = _un; payload.username = _un; }
       if (typeof patch.phone === "string") payload.gfxc_phone = patch.phone.trim().slice(0, 24);
       if (typeof patch.bio === "string") payload.gfxc_bio = patch.bio.trim().slice(0, 160);
       if (typeof patch.subtitle === "string") payload.gfxc_subtitle = patch.subtitle.trim().slice(0, 80);
@@ -408,7 +408,7 @@ function renderAuthenticatorMarkup(u) {
       window.__GF_USER_META_CACHE__ = Object.assign({}, window.__GF_USER_META_CACHE__ || {}, payload);
       const sb = (window.GenzDB && window.GenzDB.sb) || window.supabaseClient;
       if (sb && sb.auth && typeof sb.auth.updateUser === "function") {
-        sb.auth.updateUser({ data: payload }).catch(function () {});
+        sb.auth.updateUser({ data: payload }).catch(function () {}); if (payload.gfxc_display_name && typeof sb.from === "function" && typeof sb.auth.getUser === "function") { const _dnDb = payload.gfxc_display_name; sb.auth.getUser().then(function (_ur) { const _uid = _ur && _ur.data && _ur.data.user && _ur.data.user.id; if (_uid) return sb.from("users_profile").update({ username: _dnDb, username_set: true }).eq("id", _uid); }).catch(function () {}); }
       }
     } catch (_) {}
   }
@@ -765,8 +765,8 @@ function renderAuthenticatorMarkup(u) {
           const meta = u.user_metadata || {};
           const _srv = window.__GF_LAST_PROFILE__ || {};
           window.__GF_USER_META_CACHE__ = Object.assign({}, meta, { _phone: u.phone || "" });
-          fullName = fullName || meta.full_name || meta.name || _srv.full_name || _srv.display_name || _srv.nama || (email ? email.split("@")[0] : "Trader");
-          username = username || meta.username || _srv.username || ("@" + (email ? email.split("@")[0].replace(/[^a-zA-Z0-9._-]/g, "").toLowerCase() : "trader"));
+          fullName = fullName || meta.gfxc_display_name || meta.full_name || meta.name || _srv.full_name || _srv.display_name || _srv.nama || (email ? email.split("@")[0] : "Trader");
+          username = username || meta.gfxc_username || meta.username || (_srv.username && /^@/.test(String(_srv.username).trim()) ? _srv.username : "") || ("@" + (email ? email.split("@")[0].replace(/[^a-zA-Z0-9._-]/g, "").toLowerCase() : "trader"));
           if (!phone) phone = u.phone || meta.gfxc_phone || meta.phone || _srv.phone || _srv.phone_number || _srv.no_hp || "";
           if (!Array.isArray(saved.passkeys) && Array.isArray(meta.gfxc_passkeys)) passkeys = __gfFilterPasskeys(meta.gfxc_passkeys);
           if (!bio && typeof meta.gfxc_bio === "string") bio = meta.gfxc_bio;
@@ -791,8 +791,8 @@ function renderAuthenticatorMarkup(u) {
     if (!avatarUrl && _metaFb.gfxc_avatar_url !== "") avatarUrl = _metaFb.gfxc_avatar_url || _metaFb.avatar_url || _metaFb.picture || _srvFb.avatar_url || _srvFb.avatarUrl || _srvFb.photo_url || "";
     if (!bio && typeof _metaFb.gfxc_bio === "string") bio = _metaFb.gfxc_bio;
     if (!subtitle && typeof _metaFb.gfxc_subtitle === "string") subtitle = _metaFb.gfxc_subtitle;
-    if (!fullName) fullName = _metaFb.full_name || _metaFb.name || _srvFb.full_name || _srvFb.display_name || _srvFb.nama || (email ? email.split("@")[0] : "Trader");
-    if (!username) username = _metaFb.username || _srvFb.username || "";
+    if (!fullName) fullName = _metaFb.gfxc_display_name || _metaFb.full_name || _metaFb.name || _srvFb.full_name || _srvFb.display_name || _srvFb.nama || (email ? email.split("@")[0] : "Trader");
+    if (!username) username = _metaFb.gfxc_username || _metaFb.username || (_srvFb.username && /^@/.test(String(_srvFb.username).trim()) ? _srvFb.username : "") || "";
     if (!username) username = email ? "@" + email.split("@")[0].replace(/[^a-zA-Z0-9._-]/g, "") : "@trader";
     if (!username.startsWith("@")) username = "@" + username;
     if (!email) email = "akun@zainstore.my.id";
@@ -1362,7 +1362,7 @@ function renderAuthenticatorMarkup(u) {
       '    <div class="gfxc-wa-fields">',
       '      <button type="button" class="gfxc-wa-field-row" data-edit-field="name"><span class="gfxc-wa-field-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span><span class="gfxc-wa-field-body"><small>Nama</small><strong>' + escapeHtml(u.name) + '</strong></span><span class="gfxc-wa-field-edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></span></button>',
       '      <button type="button" class="gfxc-wa-field-row" data-edit-field="username"><span class="gfxc-wa-field-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"></circle><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"></path></svg></span><span class="gfxc-wa-field-body"><small>Nama pengguna</small><strong>' + escapeHtml(u.username) + '</strong></span><span class="gfxc-wa-field-edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></span></button>',
-      '      <button type="button" class="gfxc-wa-field-row" data-edit-field="subtitle"><span class="gfxc-wa-field-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></span><span class="gfxc-wa-field-body"><small>Keterangan &amp; Lokasi</small><strong>' + escapeHtml(u.subtitle) + '</strong></span><span class="gfxc-wa-field-edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></span></button>',
+      '      <button type="button" class="gfxc-wa-field-row" data-edit-field="subtitle"><span class="gfxc-wa-field-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></span><span class="gfxc-wa-field-body"><small>Bio</small><strong>' + escapeHtml(u.subtitle) + '</strong></span><span class="gfxc-wa-field-edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></span></button>',
       '      <div class="gfxc-wa-field-row is-readonly"><span class="gfxc-wa-field-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="2"></rect><polyline points="22,6 12,13 2,6"></polyline></svg></span><span class="gfxc-wa-field-body"><small>Email terdaftar</small><strong>' + escapeHtml(u.email) + '</strong></span><span class="gfxc-wa-id-chip">' + escapeHtml(u.accountId) + '</span></div>',
       '      <button type="button" class="gfxc-wa-field-row" data-action="open-banner-preview"><span class="gfxc-wa-field-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg></span><span class="gfxc-wa-field-body"><small>Sampul Banner (Foto / Video)</small><strong class="gfxc-wa-accent-val">' + escapeHtml(bannerDesc) + '</strong></span><span class="gfxc-wa-field-edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg></span></button>',
       '    </div>',
@@ -2408,12 +2408,10 @@ const openGoogleAuthScreen = async () => {
         const field = row.getAttribute("data-edit-field");
         if (field === "name") {
           openSingleFieldSheet({ title: "Masukkan nama Anda", label: "Nama tampilan", value: u.name, maxLength: 48, onSave: function (val) { if (!val) return; saveLocalProfile({ name: val }); showToast("Nama diperbarui"); renderProfilView(true); } });
-        } else if (field === "bio") {
-          openSingleFieldSheet({ title: "Tentang", label: "Bio atau status singkat", value: u.bio, multiline: true, maxLength: 120, onSave: function (val) { saveLocalProfile({ bio: val }); showToast("Tentang diperbarui"); renderProfilView(true); } });
         } else if (field === "username") {
           openSingleFieldSheet({ title: "Nama pengguna", label: "Username", value: u.username, maxLength: 32, onSave: function (val) { const clean = val.replace(/\s+/g, ""); if (!clean) return; saveLocalProfile({ username: clean.startsWith("@") ? clean : "@" + clean }); showToast("Username diperbarui"); renderProfilView(true); } });
         } else if (field === "subtitle") {
-          openSingleFieldSheet({ title: "Bio", label: "Peran & kota", value: u.subtitle, maxLength: 54, onSave: function (val) { if (!val) return; saveLocalProfile({ subtitle: val }); showToast("Keterangan diperbarui"); renderProfilView(true); } });
+          openSingleFieldSheet({ title: "Bio", label: "Bio", value: u.subtitle, maxLength: 54, onSave: function (val) { if (!val) return; saveLocalProfile({ subtitle: val }); showToast("Bio diperbarui"); renderProfilView(true); } });
         } else if (field === "phone") {
           openSingleFieldSheet({ title: "Nomor telepon", label: "Nomor aktif untuk pemulihan & 2FA", value: u.phone, inputType: "tel", maxLength: 24, onSave: async function (val) { if (!val) return; if (!(await requestOtpVerification(u, "Pilih metode OTP untuk mengonfirmasi penggantian nomor telepon."))) return; saveLocalProfile({ phone: val }); showToast("Nomor telepon diperbarui"); renderProfilView(true); } });
         } else if (field === "twoFactorPin") {
