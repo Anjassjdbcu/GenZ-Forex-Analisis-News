@@ -122,10 +122,11 @@ function showAuthToast(msg, isError = false) {
       ? savedAccounts.map((acc) => {
         const prov = String(acc.provider || 'email').trim().toLowerCase();
         const isOauth = prov === 'google' || prov === 'facebook';
+        const hasTrusted = !isOauth && Boolean(window.GenzDB && window.GenzDB.hasTrustedDevice && window.GenzDB.hasTrustedDevice(acc.email));
         const initChar = esc((String(acc.username || acc.email || 'G').trim()[0] || 'G').toUpperCase());
-        const titleTxt = isOauth ? 'Login Langsung' : 'Akun Tersimpan';
-        const badgeTxt = isOauth ? '1x Tap' : 'Sandi / OTP';
-        const badgeStyle = isOauth
+        const titleTxt = (isOauth || hasTrusted) ? 'Login Cepat' : 'Akun Tersimpan';
+        const badgeTxt = isOauth ? '1x Tap' : (hasTrusted ? '2FA Langsung' : 'Sandi / OTP');
+        const badgeStyle = (isOauth || hasTrusted)
           ? 'background:rgba(16,185,129,0.2);color:#34d399;'
           : 'background:rgba(56,189,248,0.16);color:#7dd3fc;';
         return `
@@ -428,10 +429,8 @@ function showAuthToast(msg, isError = false) {
         showAuthToast('Memeriksa sesi akun...');
         const prof = await window.GenzDB.quickLogin(em);
         if (prof && prof.__needsReauth) {
-          if (authMode !== 'signin' && authMode !== 'otp-request') {
-            authMode = 'signin';
-            renderAuthGate();
-          }
+          authMode = (authMode === 'otp-request') ? 'otp-request' : 'signin';
+          renderAuthGate();
           const idEl = document.getElementById(authMode === 'otp-request' ? 'authOtpEmailInput' : 'authIdentifier');
           const pwEl = document.getElementById('authPassword');
           if (idEl) idEl.value = prof.email || em;
@@ -444,7 +443,7 @@ function showAuthToast(msg, isError = false) {
           return;
         }
         if (prof && prof.__mfaRequired) {
-          showAuthToast('Lanjutkan verifikasi 2FA untuk membuka akun.');
+          showAuthToast('Masukkan kode 2FA dari aplikasi Authenticator.');
           ensureServerMfaChallenge(prof);
           return;
         }
@@ -470,7 +469,7 @@ function showAuthToast(msg, isError = false) {
         e.stopPropagation();
         window.GenzDB.removeQuickAccount(btn.getAttribute('data-remove-quick'));
         renderAuthGate();
-        showAuthToast('Akun dihapus dari daftar Login Langsung.');
+        showAuthToast('Akun & akses cepat perangkat dihapus.');
       };
     });
 
@@ -748,6 +747,7 @@ function ensureServerMfaChallenge(mfaInfo) {
       if (prof) {
         unlockApp(prof);
         if (typeof showAuthToast === 'function') showAuthToast('Verifikasi 2FA berhasil!');
+          try { const __em = String(prof.email || '').trim().toLowerCase(); const __ex = (window.GenzDB.getQuickAccounts ? window.GenzDB.getQuickAccounts() : []).find((a) => String((a && a.email) || '').trim().toLowerCase() === __em); if (window.GenzDB.saveQuickAccount) window.GenzDB.saveQuickAccount({ ...prof, provider: (__ex && __ex.provider) || 'email' }); if (window.GenzDB.registerTrustedDevice) window.GenzDB.registerTrustedDevice(prof, true).catch(() => {}); } catch (_) {}
       } else {
         lockApp();
       }
@@ -826,7 +826,7 @@ function unlockApp(profile) {
           } else {
           const prof = await window.GenzDB.getProfile();
           if (prof) {
-            unlockApp(prof);
+            unlockApp(prof); if (window.GenzDB.registerTrustedDevice) window.GenzDB.registerTrustedDevice(prof, false).catch(() => {});
           } else {
             const __aalRetry = window.GenzDB.getAalStatus ? await window.GenzDB.getAalStatus() : { needsMfa: false };
             if (__aalRetry.needsMfa) {
@@ -844,6 +844,7 @@ function unlockApp(profile) {
       }
       window.GenzDB.sb.auth.onAuthStateChange(async (event, session) => {
       if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') return;
+      if (window.GenzDB && window.GenzDB._quickMfaInProgress) return;
       if (session && session.user) {
           const __aal = window.GenzDB.getAalStatus ? await window.GenzDB.getAalStatus() : { needsMfa: false };
           if (__aal.needsMfa) {
@@ -852,6 +853,7 @@ function unlockApp(profile) {
           }
           const prof = await window.GenzDB.getProfile();
           if (prof) unlockApp(prof);
+        if (prof && window.GenzDB.registerTrustedDevice) window.GenzDB.registerTrustedDevice(prof, false).catch(() => {});
         } else if (event === 'SIGNED_OUT') {
           lockApp();
         }

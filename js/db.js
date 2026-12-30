@@ -1,6 +1,8 @@
 window.GenzDB = {
   sb: null,
   QUICK_KEY: 'genz_quick_accounts_v1',
+  TRUSTED_KEY: 'genz_trusted_devices_v1',
+  _quickMfaInProgress: false,
 
   init() {
     const cfg = window.APP_CONFIG || {};
@@ -56,8 +58,125 @@ window.GenzDB = {
     try { localStorage.setItem(this.QUICK_KEY, JSON.stringify(list.slice(0, 5))); } catch (_) {}
   },
 
+  getTrustedDevices() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(this.TRUSTED_KEY) || '{}');
+      return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    } catch (_) {
+      return {};
+    }
+  },
+
+  getTrustedDeviceEntry(email) {
+    const k = String(email || '').trim().toLowerCase();
+    if (!k) return null;
+    const entry = this.getTrustedDevices()[k];
+    if (!entry || typeof entry !== 'object' || typeof entry.token !== 'string' || entry.token.length < 32) {
+      return null;
+    }
+    if (entry.expiresAt) {
+      const expMs = Date.parse(entry.expiresAt);
+      if (Number.isFinite(expMs) && expMs <= Date.now()) {
+        this.clearTrustedDeviceToken(k);
+        return null;
+      }
+    }
+    return entry;
+  },
+
+  hasTrustedDevice(email) {
+    return Boolean(this.getTrustedDeviceEntry(email));
+  },
+
+  saveTrustedDeviceToken(email, token, expiresAt) {
+    const k = String(email || '').trim().toLowerCase();
+    if (!k || typeof token !== 'string' || token.length < 32) return;
+    const map = this.getTrustedDevices();
+    map[k] = { token, expiresAt: expiresAt || '', savedAt: Date.now() };
+    try { localStorage.setItem(this.TRUSTED_KEY, JSON.stringify(map)); } catch (_) {}
+  },
+
+  clearTrustedDeviceToken(email) {
+    const k = String(email || '').trim().toLowerCase();
+    if (!k) return;
+    const map = this.getTrustedDevices();
+    if (Object.prototype.hasOwnProperty.call(map, k)) {
+      delete map[k];
+      try { localStorage.setItem(this.TRUSTED_KEY, JSON.stringify(map)); } catch (_) {}
+    }
+  },
+
+  async registerTrustedDevice(profile, force = false) {
+    try {
+      if (!this.sb) return false;
+      const cfgSb = (window.APP_CONFIG && window.APP_CONFIG.supabase) || {};
+      const sbUrl = String(cfgSb.url || '').replace(/\/+$/, '');
+      const sbAnon = String(cfgSb.anonKey || '').trim();
+      if (!sbUrl || !sbAnon) return false;
+
+      const sesRes = await this.sb.auth.getSession();
+      const session = sesRes && sesRes.data && sesRes.data.session;
+      const user = session && session.user;
+      const accessToken = session && session.access_token;
+      const email = String((profile && profile.email) || (user && user.email) || '').trim().toLowerCase();
+      if (!accessToken || !email) return false;
+
+      const aal = await this.getAalStatus();
+      if (!aal || aal.currentLevel !== 'aal2') return false;
+
+      const existing = this.getTrustedDeviceEntry(email);
+      if (!force && existing && existing.expiresAt) {
+        const expMs = Date.parse(existing.expiresAt);
+        if (Number.isFinite(expMs) && expMs - Date.now() > 7 * 86400000) return true;
+      }
+
+      const label = String((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || 'Browser').slice(0, 80);
+      const res = await fetch(`${sbUrl}/functions/v1/quick-session`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: sbAnon,
+          Authorization: `Bearer ${accessToken}`
+        },
+        body: JSON.stringify({
+          action: 'register',
+          old_device_token: existing ? existing.token : '',
+          label
+        })
+      });
+      if (!res.ok) return false;
+      const json = await res.json().catch(() => null);
+      if (json && json.ok && typeof json.device_token === 'string') {
+        this.saveTrustedDeviceToken(json.email || email, json.device_token, json.expires_at || '');
+        return true;
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
+  },
+
+  async revokeTrustedDevice(email) {
+    const k = String(email || '').trim().toLowerCase();
+    const entry = this.getTrustedDeviceEntry(k);
+    this.clearTrustedDeviceToken(k);
+    if (!entry) return;
+    try {
+      const cfgSb = (window.APP_CONFIG && window.APP_CONFIG.supabase) || {};
+      const sbUrl = String(cfgSb.url || '').replace(/\/+$/, '');
+      const sbAnon = String(cfgSb.anonKey || '').trim();
+      if (!sbUrl || !sbAnon) return;
+      await fetch(`${sbUrl}/functions/v1/quick-session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: sbAnon },
+        body: JSON.stringify({ action: 'revoke', email: k, device_token: entry.token })
+      });
+    } catch (_) {}
+  },
+
   removeQuickAccount(email) {
     const target = String(email || '').trim().toLowerCase();
+    this.revokeTrustedDevice(target).catch(() => {});
     const list = this.getQuickAccounts().filter(
       (a) => String((a && a.email) || '').trim().toLowerCase() !== target
     );
@@ -85,6 +204,64 @@ window.GenzDB = {
     const prov = String(acc.provider || 'email').trim().toLowerCase();
     if (prov === 'google' || prov === 'facebook') {
       return await this.loginWithOAuth(prov);
+    }
+
+    const trusted = this.getTrustedDeviceEntry(target);
+    if (trusted) {
+      const cfgSb = (window.APP_CONFIG && window.APP_CONFIG.supabase) || {};
+      const sbUrl = String(cfgSb.url || '').replace(/\/+$/, '');
+      const sbAnon = String(cfgSb.anonKey || '').trim();
+      if (sbUrl && sbAnon) {
+        let res;
+        try {
+          res = await fetch(`${sbUrl}/functions/v1/quick-session`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', apikey: sbAnon },
+            body: JSON.stringify({ action: 'init', email: acc.email, device_token: trusted.token })
+          });
+        } catch (_) {
+          throw new Error('Koneksi ke server gagal. Periksa internet kamu.');
+        }
+
+        const json = await res.json().catch(() => null);
+        if (res.status === 429) {
+          throw new Error((json && json.error) || 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.');
+        }
+        if (res.status >= 500) {
+          throw new Error((json && json.error) || 'Layanan Login Cepat sedang sibuk. Coba lagi.');
+        }
+        if (json && json.ok && typeof json.token_hash === 'string' && json.token_hash) {
+          this._quickMfaInProgress = true;
+          try {
+            const otpRes = await this.sb.auth.verifyOtp({
+              token_hash: json.token_hash,
+              type: json.verification_type || 'magiclink'
+            });
+            if (otpRes && otpRes.error) {
+              this._quickMfaInProgress = false;
+              return { __needsReauth: true, email: acc.email, username: acc.username || '', provider: prov || 'email' };
+            }
+            const aal = await this.getAalStatus();
+            if (!aal || !aal.needsMfa) {
+              await this.sb.auth.signOut().catch(() => {});
+              this.clearTrustedDeviceToken(target);
+              this._quickMfaInProgress = false;
+              return { __needsReauth: true, email: acc.email, username: acc.username || '', provider: prov || 'email' };
+            }
+            const outEmail = (otpRes && otpRes.data && otpRes.data.user && otpRes.data.user.email) || json.email || acc.email;
+            return { __mfaRequired: true, email: outEmail };
+          } catch (e) {
+            this._quickMfaInProgress = false;
+            throw e;
+          } finally {
+            setTimeout(() => { this._quickMfaInProgress = false; }, 1500);
+          }
+        }
+
+        if (json && json.code === 'reauth_required') {
+          this.clearTrustedDeviceToken(target);
+        }
+      }
     }
 
     return {
