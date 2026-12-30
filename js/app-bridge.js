@@ -9,22 +9,30 @@
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[c]));
 
-  function showAuthToast(msg, isError = false) {
-    let el = document.getElementById('genzAuthToast');
-    if (!el) {
-      el = document.createElement('div');
-      el.id = 'genzAuthToast';
-      el.style.cssText = 'position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:10002;max-width:92vw;padding:10px 16px;border-radius:14px;font-size:12px;font-weight:600;backdrop-filter:blur(16px);box-shadow:0 12px 32px rgba(0,0,0,0.4);transition:opacity .25s ease;';
-      document.body.appendChild(el);
-    }
-    el.style.background = isError ? 'rgba(220,38,38,0.95)' : 'rgba(15,23,42,0.95)';
-    el.style.color = '#fff';
-    el.style.border = isError ? '1px solid rgba(254,202,202,0.45)' : '1px solid rgba(56,189,248,0.5)';
-    el.textContent = msg;
-    el.style.opacity = '1';
-    clearTimeout(el._t);
-    el._t = setTimeout(() => { el.style.opacity = '0'; }, 3800);
+  function hideAuthToast() {
+  const el = document.getElementById('genzAuthToast');
+  if (!el) return;
+  clearTimeout(el._t);
+  el.style.opacity = '0';
+}
+
+function showAuthToast(msg, isError = false) {
+  let el = document.getElementById('genzAuthToast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'genzAuthToast';
+    el.style.cssText = 'position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10002;max-width:min(92vw,420px);padding:10px 16px;border-radius:14px;font-size:12px;font-weight:600;line-height:1.35;text-align:center;pointer-events:none;backdrop-filter:blur(16px);box-shadow:0 12px 32px rgba(0,0,0,0.4);transition:opacity .25s ease;';
+    document.body.appendChild(el);
   }
+  el.setAttribute('role', isError ? 'alert' : 'status');
+  el.style.background = isError ? 'rgba(220,38,38,0.95)' : 'rgba(15,23,42,0.95)';
+  el.style.color = '#fff';
+  el.style.border = isError ? '1px solid rgba(254,202,202,0.45)' : '1px solid rgba(56,189,248,0.5)';
+  el.textContent = msg;
+  el.style.opacity = '1';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.opacity = '0'; }, 3800);
+}
 
   function injectAuthStyles() {
     if (document.getElementById('genzAuthStyles')) return;
@@ -111,23 +119,33 @@
     const savedAccounts = window.GenzDB ? window.GenzDB.getQuickAccounts() : [];
 
     const quickHtml = savedAccounts.length
-      ? savedAccounts.map((acc) => `
-          <div class="auth-quick-card flex items-center justify-between gap-2">
-            <button type="button" data-quick-email="${esc(acc.email)}" class="flex-1 flex items-center gap-2.5 text-left">
-              <span class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold" style="background:rgba(56,189,248,0.28);color:#7dd3fc;">
-                ${esc((acc.username || 'G')[0].toUpperCase())}
-              </span>
-              <span class="min-w-0 flex-1">
-                <span class="block text-xs font-extrabold truncate" style="color:var(--text-main)">Login Langsung • ${esc(acc.username)}</span>
-                <span class="block text-[11px] theme-muted truncate">${esc(acc.email)}</span>
-              </span>
-              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold" style="background:rgba(16,185,129,0.22);color:#34d399;">1x Tap</span>
-            </button>
-            <button type="button" data-remove-quick="${esc(acc.email)}" title="Hapus akun tersimpan" class="px-2 py-1 text-xs theme-muted">✕</button>
-          </div>
-        `).join('')
+      ? savedAccounts.map((acc) => {
+        const prov = String(acc.provider || 'email').trim().toLowerCase();
+        const isOauth = prov === 'google' || prov === 'facebook';
+        const initChar = esc((String(acc.username || acc.email || 'G').trim()[0] || 'G').toUpperCase());
+        const titleTxt = isOauth ? 'Login Langsung' : 'Akun Tersimpan';
+        const badgeTxt = isOauth ? '1x Tap' : 'Sandi / OTP';
+        const badgeStyle = isOauth
+          ? 'background:rgba(16,185,129,0.2);color:#34d399;'
+          : 'background:rgba(56,189,248,0.16);color:#7dd3fc;';
+        return `
+        <div class="auth-quick-card flex items-center justify-between gap-2">
+          <button type="button" data-quick-email="${esc(acc.email)}" data-no-auto-loading="1" class="flex-1 min-w-0 flex items-center gap-2.5 text-left">
+            <span class="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-xs font-extrabold" style="background:rgba(56,189,248,0.28);color:#7dd3fc;">
+              ${initChar}
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="block text-xs font-extrabold truncate" style="color:var(--text-main)">${titleTxt} • ${esc(acc.username)}</span>
+              <span class="block text-[11px] theme-muted truncate">${esc(acc.email)}</span>
+            </span>
+            <span data-quick-badge class="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-md text-[10px] font-bold" style="${badgeStyle}">${badgeTxt}</span>
+          </button>
+          <button type="button" data-remove-quick="${esc(acc.email)}" data-no-auto-loading="1" title="Hapus akun tersimpan" class="px-2 py-1 text-xs theme-muted shrink-0">X</button>
+        </div>
+        `;
+      }).join('')
       : `
-          <button type="button" id="btnQuickEmpty" class="auth-quick-card flex items-center justify-between text-left opacity-85">
+          <button type="button" id="btnQuickEmpty" data-no-auto-loading="1" class="auth-quick-card flex items-center justify-between text-left opacity-85">
             <span class="flex items-center gap-2.5">
               <i data-lucide="zap" class="w-4 h-4" style="color:#38bdf8;"></i>
               <span>
@@ -181,7 +199,7 @@
 
           <!-- TOMBOL MASUK CEPAT VIA KODE OTP EMAIL -->
           ${authMode !== 'otp-verify' ? `
-            <button type="button" id="btnSwitchEmailOtp" class="auth-otp-alt-btn">
+            <button type="button" id="btnSwitchEmailOtp" data-no-auto-loading="1" class="auth-otp-alt-btn">
               ${authMode === 'otp-request' ? 'Kembali ke Login Password' : 'Masuk / Daftar dengan Kode OTP Email (6 Digit)'}
             </button>
           ` : ''}
@@ -397,18 +415,55 @@
     });
 
     gate.querySelectorAll('[data-quick-email]').forEach((btn) => {
-      btn.onclick = async () => {
-        const em = btn.getAttribute('data-quick-email');
-        try {
-          showAuthToast('Memasukkan akun via Login Langsung...');
-          const prof = await window.GenzDB.quickLogin(em);
-          if (prof && prof.__mfaRequired) { ensureServerMfaChallenge(prof); return; }
-          if (prof) unlockApp(prof);
-        } catch (err) {
-          showAuthToast(err.message || 'Gagal Login Langsung', true);
+    btn.onclick = async () => {
+      if (btn.dataset.busy === '1') return;
+      const em = btn.getAttribute('data-quick-email');
+      if (!em) return;
+      const badge = btn.querySelector('[data-quick-badge]');
+      const origBadge = badge ? badge.textContent : '';
+      btn.dataset.busy = '1';
+      btn.disabled = true;
+      if (badge) badge.textContent = '...';
+      try {
+        showAuthToast('Memeriksa sesi akun...');
+        const prof = await window.GenzDB.quickLogin(em);
+        if (prof && prof.__needsReauth) {
+          if (authMode !== 'signin' && authMode !== 'otp-request') {
+            authMode = 'signin';
+            renderAuthGate();
+          }
+          const idEl = document.getElementById(authMode === 'otp-request' ? 'authOtpEmailInput' : 'authIdentifier');
+          const pwEl = document.getElementById('authPassword');
+          if (idEl) idEl.value = prof.email || em;
+          if (pwEl && authMode === 'signin') {
+            try { pwEl.focus(); } catch (_) {}
+          } else if (idEl) {
+            try { idEl.focus(); } catch (_) {}
+          }
+          showAuthToast('Sesi sebelumnya sudah ditutup. Email terisi otomatis — lanjutkan dengan kata sandi, OTP email, atau Google.');
+          return;
         }
-      };
-    });
+        if (prof && prof.__mfaRequired) {
+          showAuthToast('Lanjutkan verifikasi 2FA untuk membuka akun.');
+          ensureServerMfaChallenge(prof);
+          return;
+        }
+        if (prof) {
+          hideAuthToast();
+          unlockApp(prof);
+          return;
+        }
+        showAuthToast('Email siap digunakan. Silakan masuk dengan sandi, OTP, atau Google.');
+      } catch (err) {
+        showAuthToast((err && err.message) || 'Gagal membuka akun. Coba masuk dengan Google, sandi, atau OTP.', true);
+      } finally {
+        delete btn.dataset.busy;
+        btn.disabled = false;
+        btn.classList.remove('gf-vf-loading');
+        if (badge) badge.textContent = origBadge;
+      }
+    };
+  });
 
     gate.querySelectorAll('[data-remove-quick]').forEach((btn) => {
       btn.onclick = (e) => {
@@ -498,7 +553,7 @@
       outBtn.onclick = async () => {
         await window.GenzDB.logout();
         lockApp();
-        showAuthToast('Kamu telah keluar. Gunakan Login Langsung untuk masuk kembali dengan 1 ketukan.');
+        showAuthToast('Kamu telah keluar. Pilih akun tersimpan untuk masuk kembali.');
       };
     }
   }

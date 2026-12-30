@@ -17,16 +17,19 @@ window.GenzDB = {
       const raw = JSON.parse(localStorage.getItem(this.QUICK_KEY) || '[]');
       if (!Array.isArray(raw)) return [];
       let dirty = false;
-      const clean = raw.map((item) => {
-        if (item && Object.prototype.hasOwnProperty.call(item, 'secret')) {
-          dirty = true;
-          const { secret, ...rest } = item;
-          return rest;
-        }
-        return item;
-      });
+      const clean = raw
+        .filter((item) => item && typeof item === 'object' && item.email)
+        .map((item) => {
+          if (Object.prototype.hasOwnProperty.call(item, 'secret')) {
+            dirty = true;
+            const { secret, ...rest } = item;
+            return rest;
+          }
+          return item;
+        });
+      if (clean.length !== raw.length) dirty = true;
       if (dirty) {
-        localStorage.setItem(this.QUICK_KEY, JSON.stringify(clean.slice(0, 3)));
+        localStorage.setItem(this.QUICK_KEY, JSON.stringify(clean.slice(0, 5)));
       }
       return clean;
     } catch (_) {
@@ -36,40 +39,60 @@ window.GenzDB = {
 
   saveQuickAccount(profile) {
     if (!profile || !profile.email) return;
-    const list = this.getQuickAccounts().filter((a) => a.email !== profile.email);
+    const cleanEmail = String(profile.email).trim().toLowerCase();
+    if (!cleanEmail) return;
+    const fallbackName = cleanEmail.split('@')[0];
+    const prov = String(profile.provider || 'email').trim().toLowerCase() || 'email';
+    const list = this.getQuickAccounts().filter(
+      (a) => String((a && a.email) || '').trim().toLowerCase() !== cleanEmail
+    );
     list.unshift({
-      id: profile.id || profile.email,
-      username: profile.username || profile.email.split('@')[0],
-      email: profile.email,
-      provider: profile.provider || 'email',
+      id: profile.id || cleanEmail,
+      username: String(profile.username || fallbackName).trim() || fallbackName,
+      email: cleanEmail,
+      provider: prov,
       savedAt: Date.now()
     });
     try { localStorage.setItem(this.QUICK_KEY, JSON.stringify(list.slice(0, 5))); } catch (_) {}
   },
 
   removeQuickAccount(email) {
-    const list = this.getQuickAccounts().filter((a) => a.email !== email);
+    const target = String(email || '').trim().toLowerCase();
+    const list = this.getQuickAccounts().filter(
+      (a) => String((a && a.email) || '').trim().toLowerCase() !== target
+    );
     try { localStorage.setItem(this.QUICK_KEY, JSON.stringify(list)); } catch (_) {}
   },
 
   async quickLogin(email) {
     if (!this.sb) throw new Error('Supabase belum siap');
-    const acc = this.getQuickAccounts().find((a) => a.email === email);
-    if (!acc) throw new Error('Akun Login Langsung tidak ditemukan.');
+    const target = String(email || '').trim().toLowerCase();
+    const acc = this.getQuickAccounts().find(
+      (a) => String((a && a.email) || '').trim().toLowerCase() === target
+    );
+    if (!acc) throw new Error('Akun tersimpan tidak ditemukan.');
 
-    const { data: { session } } = await this.sb.auth.getSession();
-    if (session?.user?.email === email) {
+    const sesRes = await this.sb.auth.getSession();
+    const session = sesRes && sesRes.data && sesRes.data.session;
+    const sesEmail = String((session && session.user && session.user.email) || '').trim().toLowerCase();
+    if (session && sesEmail && sesEmail === target) {
       const aal = await this.getAalStatus();
-      if (aal.needsMfa) return { __mfaRequired: true, email };
-      return await this.getProfile();
+      if (aal && aal.needsMfa) return { __mfaRequired: true, email: session.user.email || acc.email };
+      const prof = await this.getProfile();
+      if (prof) return prof;
     }
 
-
-    if (['google', 'facebook'].includes(acc.provider)) {
-      return await this.loginWithOAuth(acc.provider);
+    const prov = String(acc.provider || 'email').trim().toLowerCase();
+    if (prov === 'google' || prov === 'facebook') {
+      return await this.loginWithOAuth(prov);
     }
 
-    throw new Error('Sesi telah berakhir. Masuk kembali dengan Google, email/sandi, atau kode OTP email.');
+    return {
+      __needsReauth: true,
+      email: acc.email,
+      username: acc.username || '',
+      provider: prov || 'email'
+    };
   },
 
   // === 2. OAUTH (GOOGLE & FACEBOOK) & EMAIL/USERNAME ===

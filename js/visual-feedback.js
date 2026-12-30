@@ -85,14 +85,20 @@
       (e) => {
         const btn = e.target && e.target.closest ? e.target.closest("button, [role='button']") : null;
         if (!btn || btn.disabled) return;
+        const skipAuto =
+          btn.hasAttribute("data-no-auto-loading") ||
+          btn.hasAttribute("data-quick-email") ||
+          btn.hasAttribute("data-remove-quick") ||
+          /^(btnQuickEmpty|btnSwitchEmailOtp|btnCancelOtp|btnResendOtp)$/.test(btn.id || "");
+        if (skipAuto) return;
 
         const label = (btn.textContent || "").replace(/\s+/g, " ").trim();
         if (!label) return;
 
-        if (/google|masuk|login|sign in|lanjutkan/i.test(label) && !/keluar|logout/i.test(label)) {
+        if (/google|masuk|login|sign in|lanjutkan/i.test(label) && !/keluar|logout|sign out|kembali|daftar dengan kode|ganti email|hapus/i.test(label)) {
           btn.classList.add("gf-vf-loading");
-          showToast("Menghubungkan sesi akun...", "info", 2400);
-          setTimeout(() => btn.classList.remove("gf-vf-loading"), 4500);
+          showToast("Menghubungkan sesi akun...", "info", 1800);
+          setTimeout(() => btn.classList.remove("gf-vf-loading"), 3200);
         } else if (/ya,\s*yakin\s*&\s*simpan/i.test(label)) {
           btn.classList.add("gf-vf-loading");
           showToast("Mengunci nama trader permanen...", "info", 2200);
