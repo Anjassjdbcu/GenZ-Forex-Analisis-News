@@ -69,7 +69,7 @@ window.GenzDB = {
       return await this.loginWithOAuth(acc.provider);
     }
 
-    throw new Error('Sesi berakhir, silakan masuk kembali menggunakan email/password atau kode OTP.');
+    throw new Error('Sesi telah berakhir. Masuk kembali dengan Google, email/sandi, atau kode OTP email.');
   },
 
   // === 2. OAUTH (GOOGLE & FACEBOOK) & EMAIL/USERNAME ===
@@ -168,6 +168,7 @@ window.GenzDB = {
   async logout() {
     if (this.sb) await this.sb.auth.signOut();
     window.__GF_MFA_SERVER_CACHE__ = null;
+    window.__GF_USER_META_CACHE__ = null;
     try {
       localStorage.removeItem('genz_profile_cache');
       if (window.GFXCNewsStore?.clear) window.GFXCNewsStore.clear(); else localStorage.removeItem('gfxc_news_all_nvidia_cache_v26');
@@ -182,7 +183,8 @@ window.GenzDB = {
     const aal = await this.getAalStatus();
     if (aal.needsMfa) return null;
 
-    const provider = user.app_metadata?.provider || 'email';
+    window.__GF_USER_META_CACHE__ = Object.assign({}, user.user_metadata || {}, { _phone: user.phone || '' });
+      const provider = user.app_metadata?.provider || 'email';
     const metaName = user.user_metadata?.full_name || user.user_metadata?.name || user.user_metadata?.username;
 
     const { data: existingProfile, error: selErr } = await this.sb
@@ -366,13 +368,13 @@ window.GenzDB = {
     }
     if (!targetId) throw new Error('Faktor Google Authenticator belum ditemukan.');
     const ch = await this.sb.auth.mfa.challenge({ factorId: targetId });
-    if (ch.error) throw ch.error;
-    const vf = await this.sb.auth.mfa.verify({
+    if (ch.error) throw new Error(/invalid totp|invalid.*code|expired/i.test(String(ch.error.message || '')) ? 'Kode 6 digit salah atau sudah kedaluwarsa.' : (ch.error.message || 'Gagal memulai verifikasi 2FA.'));
+      const vf = await this.sb.auth.mfa.verify({
       factorId: targetId,
       challengeId: ch.data.id,
       code: cleanCode
     });
-    if (vf.error) throw vf.error;
+    if (vf.error) throw new Error(/invalid totp|invalid.*code|expired/i.test(String(vf.error.message || '')) ? 'Kode 6 digit salah atau sudah kedaluwarsa. Periksa waktu HP lalu coba lagi.' : (/rate|many/i.test(String(vf.error.message || '')) ? 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.' : (vf.error.message || 'Verifikasi 2FA gagal.')));
     try { await this.getMfaState(); } catch (_) {}
     return { ok: true, factorId: targetId, data: vf.data };
   },

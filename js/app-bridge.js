@@ -448,9 +448,11 @@
           const uVal = document.getElementById('authUsername').value;
           const res = await window.GenzDB.register(idVal, pwVal, uVal);
           if (res?.session) {
-            const prof = await window.GenzDB.getProfile();
-            if (prof) {
-              unlockApp(prof);
+            const _prevTab = document.body.getAttribute('data-active-tab') || 'beranda';
+        const prof = await window.GenzDB.getProfile();
+        if (prof) {
+          unlockApp(prof);
+          if (_prevTab && _prevTab !== 'beranda') document.body.setAttribute('data-active-tab', _prevTab);
               showAuthToast('Akun berhasil dibuat! Free Trial 7 Hari aktif.');
             } else {
               lockApp();
@@ -683,7 +685,8 @@ function ensureServerMfaChallenge(mfaInfo) {
         lockApp();
       }
     } catch (err) {
-      errEl.textContent = (err && err.message) || 'Kode 6 digit salah atau kedaluwarsa.';
+      const _mfaMsg = String((err && err.message) || '');
+      errEl.textContent = /invalid totp|invalid.*code|expired/i.test(_mfaMsg) ? 'Kode 6 digit salah atau sudah kedaluwarsa.' : (_mfaMsg || 'Kode 6 digit salah atau kedaluwarsa.');
       try { inp.select(); } catch (_) {}
     } finally {
       busy = false;
@@ -704,6 +707,7 @@ function ensureServerMfaChallenge(mfaInfo) {
 window.ensureServerMfaChallenge = ensureServerMfaChallenge;
 
 function unlockApp(profile) {
+  try { delete document.documentElement.dataset.gfAuthBoot; } catch (_) {}
   if (!profile || typeof profile !== 'object') { lockApp(); return; }
   if (profile.__mfaRequired) { ensureServerMfaChallenge(profile); return; }
   if (profile && typeof profile === 'object') {
@@ -727,6 +731,7 @@ function unlockApp(profile) {
   }
 
   function lockApp() {
+  try { delete document.documentElement.dataset.gfAuthBoot; } catch (_) {}
   window.__GF_LAST_PROFILE__ = null;
   try { ['genz_profile_cache', 'gfxc_profil_v1', 'gfxc_user_profile_v1', 'gf_user_email', 'gf_active_plan', 'gf_welcome_username', 'gf_username', 'trader_username', 'username'].forEach(function (k) { localStorage.removeItem(k); }); Object.keys(localStorage).forEach(function (k) { if (k.indexOf('gfxc_profil_v1__') === 0) localStorage.removeItem(k); }); } catch (_) {}
   window.GenzGetUserPackage({});
@@ -771,7 +776,8 @@ function unlockApp(profile) {
         lockApp();
       }
       window.GenzDB.sb.auth.onAuthStateChange(async (event, session) => {
-        if (session && session.user) {
+      if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') return;
+      if (session && session.user) {
           const __aal = window.GenzDB.getAalStatus ? await window.GenzDB.getAalStatus() : { needsMfa: false };
           if (__aal.needsMfa) {
             ensureServerMfaChallenge({ email: session.user.email });

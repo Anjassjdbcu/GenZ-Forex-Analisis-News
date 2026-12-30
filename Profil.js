@@ -178,7 +178,7 @@ function renderAuthenticatorMarkup(u) {
       const old = document.getElementById("gfxc-profil-modal"); if (old) old.remove();
       const ov = document.createElement("div");
       ov.id = "gfxc-profil-modal"; ov.className = "gfxc-profil-modal-backdrop";
-      ov.innerHTML = '<div class="gfxc-profil-modal-sheet" role="dialog" aria-modal="true"><div class="gfxc-profil-modal-handle"></div><div class="gfxc-profil-modal-head"><h3 id="gfxc-otp-title">Pilih Metode OTP</h3><button type="button" class="gfxc-profil-modal-close">&times;</button></div><div id="gfxc-otp-stage" class="gfxc-profil-sheet-body"><p class="gfxc-sheet-note">' + escapeHtml(subtitleText || "Pilih tujuan pengiriman kode verifikasi 6-digit:") + '</p><button type="button" class="gfxc-wa-source-row" data-otp-ch="email"><span>&#9993;</span><span>Kirim via Email (' + escapeHtml(u.email) + ')</span></button><button type="button" class="gfxc-wa-source-row" data-otp-ch="whatsapp"><span>&#128172;</span><span>Kirim via WhatsApp (' + escapeHtml(u.phone) + ')</span></button></div></div>';
+      ov.innerHTML = '<div class="gfxc-profil-modal-sheet" role="dialog" aria-modal="true"><div class="gfxc-profil-modal-handle"></div><div class="gfxc-profil-modal-head"><h3 id="gfxc-otp-title">Pilih Metode OTP</h3><button type="button" class="gfxc-profil-modal-close">&times;</button></div><div id="gfxc-otp-stage" class="gfxc-profil-sheet-body"><p class="gfxc-sheet-note">' + escapeHtml(subtitleText || "Pilih tujuan pengiriman kode verifikasi 6-digit:") + '</p><button type="button" class="gfxc-wa-source-row" data-otp-ch="email"><span>&#9993;</span><span>Kirim via Email (' + escapeHtml(u.email) + ')</span></button>' + (u.phone ? '<button type="button" class="gfxc-wa-source-row" data-otp-ch="whatsapp"><span>&#128172;</span><span>Kirim via WhatsApp (' + escapeHtml(u.phone) + ')</span></button>' : '') + '</div></div>';
       document.body.appendChild(ov);
       requestAnimationFrame(() => ov.classList.add("is-open"));
       let done = false, timer = null, currentToken = "", activeCh = "email", activeTarget = u.email;
@@ -268,7 +268,13 @@ function renderAuthenticatorMarkup(u) {
   }
   function getStoredPasswordMeta() {
     const s = loadLocalProfile();
-    return { hasPassword: Boolean(s.passwordHash), hash: s.passwordHash || "", salt: s.passwordSalt || "gfxc_v1", updatedAt: s.passwordUpdatedAt || "" };
+    const _um = window.__GF_USER_META_CACHE__ || {};
+    const _pm = { hasPassword: Boolean(s.passwordHash), hash: s.passwordHash || "", salt: s.passwordSalt || "gfxc_v1", updatedAt: s.passwordUpdatedAt || "" };
+    if (!_pm.hasPassword && _um.gfxc_has_password) {
+      _pm.hasPassword = true;
+      if (!_pm.updatedAt && _um.gfxc_password_updated_at) _pm.updatedAt = _um.gfxc_password_updated_at;
+    }
+    return _pm;
   }
   async function verifyStoredPassword(plain) {
     const m = getStoredPasswordMeta();
@@ -276,7 +282,7 @@ function renderAuthenticatorMarkup(u) {
   }
   function promptPasswordVerifySheet(titleText, descText) {
     return new Promise((resolve) => {
-      if (!getStoredPasswordMeta().hasPassword) { resolve(true); return; }
+      const _pmChk = getStoredPasswordMeta(); if (!_pmChk.hasPassword || !_pmChk.hash) { resolve(true); return; }
       const old = document.getElementById("gfxc-profil-modal"); if (old) old.remove();
       const ov = document.createElement("div");
       ov.id = "gfxc-profil-modal"; ov.className = "gfxc-profil-modal-backdrop";
@@ -367,6 +373,41 @@ function renderAuthenticatorMarkup(u) {
   const DB_NAME = "gfxc_banner_media_db";
   const DB_STORE = "media";
   const BANNER_KEY = "active_banner";
+  const MAX_BANNER_VIDEO_BYTES = 20 * 1024 * 1024;
+  const MAX_BANNER_IMAGE_BYTES = 8 * 1024 * 1024;
+  function __gfBannerStorageKey() {
+    const sk = (typeof __gfProfileStorageKey === "function") ? __gfProfileStorageKey() : "";
+    return sk ? (BANNER_KEY + "__" + sk) : BANNER_KEY;
+  }
+  function __gfServerBannerFallback() {
+    const _srv = window.__GF_LAST_PROFILE__ || {};
+    const _raw = String(_srv.banner_url || _srv.bannerUrl || _srv.cover_url || "").trim();
+    if (!/^https:\/\//i.test(_raw)) return null;
+    const _isVid = /\.(mp4|webm|mov)(\?|$)/i.test(_raw);
+    return { type: _isVid ? "video" : "image", url: _raw, scale: 1, panX: 0, panY: 0, fromServer: true };
+  }
+  function __gfSyncMetaToSupabase(patch) {
+    try {
+      if (!patch || typeof patch !== "object") return;
+      const payload = {};
+      if (typeof patch.name === "string" && patch.name.trim()) payload.full_name = patch.name.trim().slice(0, 80);
+      if (typeof patch.username === "string" && patch.username.trim()) payload.username = patch.username.trim().slice(0, 40);
+      if (typeof patch.phone === "string") payload.gfxc_phone = patch.phone.trim().slice(0, 24);
+      if (typeof patch.bio === "string") payload.gfxc_bio = patch.bio.trim().slice(0, 160);
+      if (typeof patch.subtitle === "string") payload.gfxc_subtitle = patch.subtitle.trim().slice(0, 80);
+      if (Array.isArray(patch.passkeys)) payload.gfxc_passkeys = __gfFilterPasskeys(patch.passkeys);
+      if (typeof patch.passwordUpdatedAt === "string" && patch.passwordUpdatedAt.trim() && !patch.passwordHash) {
+        payload.gfxc_has_password = true;
+        payload.gfxc_password_updated_at = patch.passwordUpdatedAt.trim().slice(0, 40);
+      }
+      if (!Object.keys(payload).length) return;
+      window.__GF_USER_META_CACHE__ = Object.assign({}, window.__GF_USER_META_CACHE__ || {}, payload);
+      const sb = (window.GenzDB && window.GenzDB.sb) || window.supabaseClient;
+      if (sb && sb.auth && typeof sb.auth.updateUser === "function") {
+        sb.auth.updateUser({ data: payload }).catch(function () {});
+      }
+    } catch (_) {}
+  }
 
   let isProfilTabActive = false;
   let currentSubPage = "hub";
@@ -462,6 +503,7 @@ function renderAuthenticatorMarkup(u) {
       if (Array.isArray(next.passkeys)) next.passkeys = __gfFilterPasskeys(next.passkeys);
     const __saveKey = __gfProfileStorageKey();
     if (__saveKey) localStorage.setItem(__saveKey, JSON.stringify(next));
+      __gfSyncMetaToSupabase(patch);
       return next;
     } catch (_) {
       return patch;
@@ -489,12 +531,19 @@ function renderAuthenticatorMarkup(u) {
 
   async function saveBannerToDB(record) {
     const db = await openBannerDB();
-    return new Promise(function (resolve, reject) {
-      const tx = db.transaction(DB_STORE, "readwrite");
-      tx.objectStore(DB_STORE).put(record, BANNER_KEY);
-      tx.oncomplete = function () { resolve(); };
-      tx.onerror = function () { reject(tx.error); };
-    });
+    const _bKey = __gfBannerStorageKey();
+    return await Promise.race([
+      new Promise(function (resolve, reject) {
+        const tx = db.transaction(DB_STORE, "readwrite");
+        tx.objectStore(DB_STORE).put(record, _bKey);
+        tx.oncomplete = function () { resolve(); };
+        tx.onerror = function () { reject(tx.error || new Error("Gagal menulis penyimpanan lokal")); };
+        tx.onabort = function () { reject(tx.error || new Error("Penyimpanan banner dibatalkan")); };
+      }),
+      new Promise(function (_, reject) {
+        setTimeout(function () { reject(new Error("Waktu simpan habis. Coba video lebih kecil.")); }, 15000);
+      })
+    ]);
   }
 
   async function loadBannerFromDB() {
@@ -502,11 +551,11 @@ function renderAuthenticatorMarkup(u) {
       const db = await openBannerDB();
       return await new Promise(function (resolve) {
         const tx = db.transaction(DB_STORE, "readonly");
-        const req = tx.objectStore(DB_STORE).get(BANNER_KEY);
-        req.onsuccess = function () { resolve(req.result || null); };
-        req.onerror = function () { resolve(null); };
+        const req = tx.objectStore(DB_STORE).get(__gfBannerStorageKey());
+        req.onsuccess = function () { resolve(req.result || __gfServerBannerFallback()); };
+        req.onerror = function () { resolve(__gfServerBannerFallback()); };
       });
-    } catch (_) { return null; }
+    } catch (_) { return __gfServerBannerFallback(); }
   }
 
   async function deleteBannerFromDB() {
@@ -514,7 +563,7 @@ function renderAuthenticatorMarkup(u) {
       const db = await openBannerDB();
       return await new Promise(function (resolve) {
         const tx = db.transaction(DB_STORE, "readwrite");
-        tx.objectStore(DB_STORE).delete(BANNER_KEY);
+        tx.objectStore(DB_STORE).delete(__gfBannerStorageKey());
         tx.oncomplete = function () { resolve(); };
         tx.onerror = function () { resolve(); };
       });
@@ -689,7 +738,7 @@ function renderAuthenticatorMarkup(u) {
     } catch (_) {}
     let avatarUrl = saved.avatarUrl || "";
     let phone = saved.phone || "";
-    let twoFactor = saved.totpEnabled === true;
+    let twoFactor = (window.__GF_MFA_SERVER_CACHE__ && typeof window.__GF_MFA_SERVER_CACHE__.enabled === "boolean") ? Boolean(window.__GF_MFA_SERVER_CACHE__.enabled) : (saved.totpEnabled === true);
     let twoFactorPin = saved.twoFactorPin || "";
     let securityAlerts = saved.securityAlerts !== false;
     let notifications = saved.notifications !== false;
@@ -709,14 +758,18 @@ function renderAuthenticatorMarkup(u) {
         if (u) {
           email = u.email || email;
           const meta = u.user_metadata || {};
-          fullName = fullName || meta.full_name || meta.name || (email ? email.split("@")[0] : "Developer");
-          username = username || meta.username || ("@" + (email ? email.split("@")[0].replace(/[^a-zA-Z0-9._]/g, "").toLowerCase() : "developer"));
+          const _srv = window.__GF_LAST_PROFILE__ || {};
+          window.__GF_USER_META_CACHE__ = Object.assign({}, meta, { _phone: u.phone || "" });
+          fullName = fullName || meta.full_name || meta.name || _srv.full_name || _srv.display_name || _srv.nama || (email ? email.split("@")[0] : "Trader");
+          username = username || meta.username || _srv.username || ("@" + (email ? email.split("@")[0].replace(/[^a-zA-Z0-9._-]/g, "").toLowerCase() : "trader"));
+          if (!phone) phone = u.phone || meta.gfxc_phone || meta.phone || _srv.phone || _srv.phone_number || _srv.no_hp || "";
+          if (!Array.isArray(saved.passkeys) && Array.isArray(meta.gfxc_passkeys)) passkeys = __gfFilterPasskeys(meta.gfxc_passkeys);
           if (u.id) accountId = "GZ-" + String(u.id).replace(/-/g, "").slice(0, 5).toUpperCase();
           if (u.created_at) {
             const d = new Date(u.created_at);
             if (!isNaN(d.getTime())) joined = d.toLocaleDateString("id-ID", { month: "short", year: "numeric" });
           }
-          if (meta.avatar_url && !avatarUrl) avatarUrl = meta.avatar_url;
+          if (!avatarUrl) avatarUrl = meta.avatar_url || meta.picture || _srv.avatar_url || _srv.avatarUrl || _srv.photo_url || "";
         }
       }
     } catch (_) {}
@@ -898,7 +951,9 @@ function renderAuthenticatorMarkup(u) {
     const isVideo = String(file.type || "").startsWith("video/");
     const isImage = String(file.type || "").startsWith("image/");
     if (!isVideo && !isImage) { showToast("Pilih file foto atau video yang didukung"); return; }
-    if (pendingCropState && pendingCropState.url) { try { URL.revokeObjectURL(pendingCropState.url); } catch (_) {} }
+    if (isVideo && file.size > MAX_BANNER_VIDEO_BYTES) { showToast("Ukuran video maksimal 20 MB agar tidak macet saat disimpan."); return; }
+    if (isImage && file.size > MAX_BANNER_IMAGE_BYTES) { showToast("Ukuran foto banner maksimal 8 MB."); return; }
+    if (pendingCropState && pendingCropState.url && (!activeBannerState || pendingCropState.url !== activeBannerState.url)) { try { URL.revokeObjectURL(pendingCropState.url); } catch (_) {} }
     pendingCropState = { type: isVideo ? "video" : "image", url: URL.createObjectURL(file), file: file, scale: 1, panX: 0, panY: 0, aspect: bannerAspectRatio || 3.4 };
     navigateSubPage("banner-crop", true);
   }
@@ -910,18 +965,25 @@ function renderAuthenticatorMarkup(u) {
     overlay.innerHTML = '<span class="gfxc-tt-dots"><i></i><i></i></span><span>Mengunggah...</span>';
     sec.appendChild(overlay);
     const p = pendingCropState;
+    const _cropMedia = sec.querySelector("#gfxc-crop-media");
+    if (p.type === "video" && _cropMedia && _cropMedia.error) {
+      overlay.remove();
+      showToast("Format video tidak didukung di browser ini. Gunakan MP4 (H.264).");
+      return;
+    }
     try {
-      if (activeBannerState && activeBannerState.url && activeBannerState.url !== p.url) { try { URL.revokeObjectURL(activeBannerState.url); } catch (_) {} }
+      const _oldUrl = (activeBannerState && activeBannerState.url && !activeBannerState.fromServer && activeBannerState.url !== p.url) ? activeBannerState.url : "";
       await saveBannerToDB({ type: p.type, blob: p.file, scale: p.scale, panX: p.panX, panY: p.panY });
+      if (_oldUrl) { try { URL.revokeObjectURL(_oldUrl); } catch (_) {} }
       activeBannerState = { type: p.type, url: p.url, blob: p.file, scale: p.scale, panX: p.panX, panY: p.panY };
       pendingCropState = null;
-      await new Promise(function (r) { setTimeout(r, 380); });
-      overlay.remove();
+      await new Promise(function (r) { setTimeout(r, 250); });
       showToast(p.type === "video" ? "Banner video diterapkan" : "Sampul profil diperbarui");
       navigateSubPage("hub", false);
-    } catch (_) {
+    } catch (err) {
+      showToast("Gagal menyimpan sampul: " + ((err && err.message) || "memori atau codec tidak didukung"));
+    } finally {
       overlay.remove();
-      showToast("Gagal menyimpan sampul profil");
     }
   }
 
@@ -1051,7 +1113,7 @@ function renderAuthenticatorMarkup(u) {
       '    <article class="gfxc-x8-card">',
       '      <div class="gfxc-x8-card-head"><span class="gfxc-x8-dot" aria-hidden="true"></span><span>PENGATURAN &amp; KEAMANAN</span></div>',
       '      <div class="gfxc-x8-list">',
-      '        <button type="button" class="gfxc-wa-hub-row" data-action="open-security"><span class="gfxc-wa-hub-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg></span><span class="gfxc-wa-hub-text"><strong>Akun &amp; Keamanan</strong><small>Passkey, kata sandi, 2FA, notifikasi keamanan</small></span><span class="gfxc-x8-menu-right"><span class="gfxc-x8-pill-accent">' + (u.twoFactor ? "2FA Aktif" : "Atur") + '</span><svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></span></button>',
+      '        <button type="button" class="gfxc-wa-hub-row" data-action="open-security"><span class="gfxc-wa-hub-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg></span><span class="gfxc-wa-hub-text"><strong>Akun &amp; Keamanan</strong><small>Passkey, sandi, 2FA &amp; keamanan</small></span><span class="gfxc-x8-menu-right"><span class="gfxc-x8-pill-accent">' + (u.twoFactor ? "2FA Aktif" : "Atur") + '</span><svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></span></button>',
       '      </div>',
       '    </article>',
       '    <button type="button" class="gfxc-x8-logout" data-action="logout"><span class="gfxc-x8-logout-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span>Keluar dari Akun</span></span><svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></button>',
@@ -1325,6 +1387,17 @@ function renderAuthenticatorMarkup(u) {
     if (mediaEl.tagName === "VIDEO") {
       if (mediaEl.readyState >= 1) refreshLayout();
       mediaEl.addEventListener("loadedmetadata", refreshLayout);
+      mediaEl.addEventListener("loadeddata", refreshLayout);
+      mediaEl.addEventListener("canplay", refreshLayout);
+      mediaEl.addEventListener("error", function () {
+        if (workspace && !workspace.querySelector(".gfxc-crop-err-note")) {
+          const _errBox = document.createElement("p");
+          _errBox.className = "gfxc-crop-err-note";
+          _errBox.style.cssText = "position:absolute;inset:12px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;line-height:1.45;color:#fecaca;background:rgba(15,23,42,.88);border:1px solid rgba(248,113,113,.45);border-radius:12px;padding:12px;z-index:5;";
+          _errBox.textContent = "Video ini tidak dapat diputar di browser perangkat. Pilih file MP4 (H.264).";
+          workspace.appendChild(_errBox);
+        }
+      }, { once: true });
       mediaEl.muted = true; mediaEl.play().catch(function () {});
     } else {
       if (mediaEl.complete) refreshLayout();
@@ -1417,6 +1490,17 @@ function renderAuthenticatorMarkup(u) {
   }
 
   function bindProfilEvents(sec, u, banner) {
+    const _hubSecPill = sec.querySelector('[data-action="open-security"] .gfxc-x8-pill-accent');
+    if (_hubSecPill && window.GenzDB && typeof window.GenzDB.getMfaState === "function") {
+      const _applyHubPill = function (st) {
+        const on = Boolean(st && st.enabled);
+        _hubSecPill.textContent = on ? "2FA Aktif" : "Atur";
+        _hubSecPill.style.background = on ? "rgba(16,185,129,.16)" : "";
+        _hubSecPill.style.color = on ? "#34d399" : "";
+      };
+      if (window.__GF_MFA_SERVER_CACHE__) _applyHubPill(window.__GF_MFA_SERVER_CACHE__);
+      window.GenzDB.getMfaState().then(_applyHubPill).catch(function () {});
+    }
     if (!sec._gfxcTouchLocked) {
       sec.addEventListener("touchmove", function (e) {
         if (document.getElementById("gfxc-profil-modal")) return;
@@ -1593,7 +1677,7 @@ function renderAuthenticatorMarkup(u) {
         if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Menyimpan..."; }
         try {
           const m = getStoredPasswordMeta();
-          if (m.hasPassword && pwCur) {
+          if (m.hasPassword && m.hash && pwCur) {
             if (!(await verifyStoredPassword(pwCur.value))) {
               showToast("Kata sandi saat ini salah");
               pwCur.focus();
@@ -1602,14 +1686,19 @@ function renderAuthenticatorMarkup(u) {
           }
           const salt = "gfxc_" + Date.now();
           const hash = await hashPasswordSha256(v1, salt);
-          saveLocalProfile({ passwordHash: hash, passwordSalt: salt, passwordUpdatedAt: formatTanggalIndo(new Date()) });
-          try {
-            const sb = (window.GenzDB && window.GenzDB.sb) || window.supabaseClient;
-            if (sb && sb.auth && typeof sb.auth.updateUser === "function") {
-              sb.auth.updateUser({ password: v1 }).catch(() => {});
-            }
-          } catch (_) {}
-          showToast("Kata sandi berhasil disimpan");
+          const _pwUpdatedAt = formatTanggalIndo(new Date()) ;
+      const sb = (window.GenzDB && window.GenzDB.sb) || window.supabaseClient;
+      if (sb && sb.auth && typeof sb.auth.updateUser === "function") {
+        const _pwRes = await sb.auth.updateUser({ password: v1, data: { gfxc_has_password: true, gfxc_password_updated_at: _pwUpdatedAt } });
+        if (_pwRes && _pwRes.error) {
+          const _em = String(_pwRes.error.message || "");
+          showToast(/different/i.test(_em) ? "Kata sandi baru harus berbeda dari yang lama." : ("Gagal menyimpan sandi: " + (_em || "ditolak server")));
+          return;
+        }
+        window.__GF_USER_META_CACHE__ = Object.assign({}, window.__GF_USER_META_CACHE__ || {}, { gfxc_has_password: true, gfxc_password_updated_at: _pwUpdatedAt });
+      }
+      saveLocalProfile({ passwordHash: hash, passwordSalt: salt, passwordUpdatedAt: _pwUpdatedAt });
+      showToast("Kata sandi berhasil disimpan");
           navigateSubPage("sec-password", false);
         } catch (err) {
           showToast("Gagal menyimpan sandi: " + ((err && err.message) || "coba lagi"));
@@ -1634,12 +1723,13 @@ function renderAuthenticatorMarkup(u) {
         if (!nextEmail || !nextEmail.includes("@")) return;
         const okPw = await promptPasswordVerifySheet("Verifikasi Kata Sandi", "Masukkan kata sandi Anda sebelum mengubah alamat email."); if (!okPw) return; const ok = await requestOtpVerification(u, "Pilih metode pengiriman kode OTP untuk konfirmasi perubahan email.");
         if (!ok) return;
-        saveLocalProfile({ email: nextEmail });
-        try {
-          const sb = (window.GenzDB && window.GenzDB.sb) || window.supabaseClient;
-          if (sb && sb.auth && typeof sb.auth.updateUser === "function") await sb.auth.updateUser({ email: nextEmail });
-        } catch (_) {}
-        showToast("Alamat email diperbarui");
+        const sb = (window.GenzDB && window.GenzDB.sb) || window.supabaseClient;
+      if (sb && sb.auth && typeof sb.auth.updateUser === "function") {
+        const _emRes = await sb.auth.updateUser({ email: nextEmail });
+        if (_emRes && _emRes.error) { showToast("Gagal mengubah email: " + (_emRes.error.message || "coba lagi")); return; }
+      }
+      saveLocalProfile({ email: nextEmail });
+      showToast("Konfirmasi ubah email dikirim ke " + nextEmail);
         navigateSubPage("sec-email", false);
       });
     }
@@ -1855,7 +1945,13 @@ const refreshSecAuthPill = (st) => {
     pill.textContent = on ? "Aktif" : "Nonaktif";
     pill.style.background = on ? "rgba(16,185,129,.16)" : "";
     pill.style.color = on ? "#34d399" : "";
-  } catch (_) {}
+  const hubPill = sec.querySelector('[data-action="open-security"] .gfxc-x8-pill-accent');
+        if (hubPill) {
+          hubPill.textContent = on ? "2FA Aktif" : "Atur";
+          hubPill.style.background = on ? "rgba(16,185,129,.16)" : "";
+          hubPill.style.color = on ? "#34d399" : "";
+        }
+      } catch (_) {}
 };
 
 const renderGoogleAuthPage = (st, enrollData, errMsg) => {
@@ -1874,7 +1970,7 @@ const renderGoogleAuthPage = (st, enrollData, errMsg) => {
       try { tgl = new Date(st.activatedAt).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }); } catch (_) {}
     }
     return '<div class="gfxc-wa-detail-view gfxc-subview-enter">' + topbar +
-      '<div class="gfxc-wa-pk-status is-ok" style="margin:12px 0;">&#10003; Aktif (Terverifikasi Server Supabase) sejak ' + escapeHtml(tgl) + '</div>' +
+      '<div class="gfxc-wa-pk-status is-ok" style="margin:12px 0 14px;padding:10px 12px;line-height:1.5;">&#10003; Aktif (Server Supabase)<br>Sejak ' + escapeHtml(tgl) + '</div>' +
       '<p class="gfxc-wa-form-desc">Kunci 2FA disimpan aman di server Supabase. Setiap login baru mewajibkan kode 6 digit.</p>' +
       '<form id="gfxc-totp-test-form" style="margin-top:14px;">' +
       '<label class="gfxc-wa-form-desc" style="display:block;margin-bottom:6px;">Uji kode 6 digit saat ini:</label>' +

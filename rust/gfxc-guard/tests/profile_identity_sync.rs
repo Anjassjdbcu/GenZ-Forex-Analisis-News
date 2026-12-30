@@ -100,4 +100,21 @@ fn security_defaults_are_empty_and_profile_storage_is_scoped() {
         !profil_chk.contains(">2FA Aktif<"),
         "Profil.js masih menampilkan badge 2FA Aktif statis"
     );
+    assert!(
+        profil_chk.contains("meta.gfxc_passkeys")
+            && profil_chk.contains("window.__GF_MFA_SERVER_CACHE__")
+            && profil_chk.contains("MAX_BANNER_VIDEO_BYTES")
+            && profil_chk.contains("loadeddata"),
+        "Profil.js kehilangan sinkronisasi passkey/2FA/video banner"
+    );
+    let bridge_chk = read("js/app-bridge.js");
+    assert!(
+        bridge_chk.contains("USER_UPDATED") && bridge_chk.contains("dataset.gfAuthBoot"),
+        "js/app-bridge.js belum menahan auth-boot / USER_UPDATED MFA loop"
+    );
+    let idx_chk = read("index.html");
+    assert!(
+        idx_chk.contains("data-gf-auth-boot"),
+        "index.html belum memiliki penahan flash FREE ACCESS saat boot"
+    );
 }
