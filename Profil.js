@@ -395,6 +395,10 @@ function renderAuthenticatorMarkup(u) {
       if (typeof patch.phone === "string") payload.gfxc_phone = patch.phone.trim().slice(0, 24);
       if (typeof patch.bio === "string") payload.gfxc_bio = patch.bio.trim().slice(0, 160);
       if (typeof patch.subtitle === "string") payload.gfxc_subtitle = patch.subtitle.trim().slice(0, 80);
+      if (typeof patch.avatarUrl === "string") {
+        const _av = patch.avatarUrl.trim();
+        if (!_av || /^https:\/\//i.test(_av)) payload.gfxc_avatar_url = _av;
+      }
       if (Array.isArray(patch.passkeys)) payload.gfxc_passkeys = __gfFilterPasskeys(patch.passkeys);
       if (typeof patch.passwordUpdatedAt === "string" && patch.passwordUpdatedAt.trim() && !patch.passwordHash) {
         payload.gfxc_has_password = true;
@@ -765,12 +769,18 @@ function renderAuthenticatorMarkup(u) {
           username = username || meta.username || _srv.username || ("@" + (email ? email.split("@")[0].replace(/[^a-zA-Z0-9._-]/g, "").toLowerCase() : "trader"));
           if (!phone) phone = u.phone || meta.gfxc_phone || meta.phone || _srv.phone || _srv.phone_number || _srv.no_hp || "";
           if (!Array.isArray(saved.passkeys) && Array.isArray(meta.gfxc_passkeys)) passkeys = __gfFilterPasskeys(meta.gfxc_passkeys);
+          if (!bio && typeof meta.gfxc_bio === "string") bio = meta.gfxc_bio;
+          if (!subtitle && typeof meta.gfxc_subtitle === "string") subtitle = meta.gfxc_subtitle;
+          if (typeof meta.gfxc_avatar_url === "string") {
+            if (/^https:\/\//i.test(meta.gfxc_avatar_url)) avatarUrl = meta.gfxc_avatar_url;
+            else if (meta.gfxc_avatar_url === "") avatarUrl = "";
+          }
           if (u.id) accountId = "GZ-" + String(u.id).replace(/-/g, "").slice(0, 5).toUpperCase();
           if (u.created_at) {
             const d = new Date(u.created_at);
             if (!isNaN(d.getTime())) joined = d.toLocaleDateString("id-ID", { month: "short", year: "numeric" });
           }
-          if (!avatarUrl) avatarUrl = meta.avatar_url || meta.picture || _srv.avatar_url || _srv.avatarUrl || _srv.photo_url || "";
+          if (!avatarUrl && meta.gfxc_avatar_url !== "") avatarUrl = meta.avatar_url || meta.picture || _srv.avatar_url || _srv.avatarUrl || _srv.photo_url || "";
         }
       }
     } catch (_) {}
@@ -778,7 +788,9 @@ function renderAuthenticatorMarkup(u) {
     const _srvFb = window.__GF_LAST_PROFILE__ || {};
     const _metaFb = window.__GF_USER_META_CACHE__ || {};
     if (!email) email = _srvFb.email || "";
-    if (!avatarUrl) avatarUrl = _metaFb.avatar_url || _metaFb.picture || _srvFb.avatar_url || _srvFb.avatarUrl || _srvFb.photo_url || "";
+    if (!avatarUrl && _metaFb.gfxc_avatar_url !== "") avatarUrl = _metaFb.gfxc_avatar_url || _metaFb.avatar_url || _metaFb.picture || _srvFb.avatar_url || _srvFb.avatarUrl || _srvFb.photo_url || "";
+    if (!bio && typeof _metaFb.gfxc_bio === "string") bio = _metaFb.gfxc_bio;
+    if (!subtitle && typeof _metaFb.gfxc_subtitle === "string") subtitle = _metaFb.gfxc_subtitle;
     if (!fullName) fullName = _metaFb.full_name || _metaFb.name || _srvFb.full_name || _srvFb.display_name || _srvFb.nama || (email ? email.split("@")[0] : "Trader");
     if (!username) username = _metaFb.username || _srvFb.username || "";
     if (!username) username = email ? "@" + email.split("@")[0].replace(/[^a-zA-Z0-9._-]/g, "") : "@trader";
@@ -935,7 +947,7 @@ function renderAuthenticatorMarkup(u) {
     const reader = new FileReader();
     reader.onload = function () {
       const img = new Image();
-      img.onload = function () {
+      img.onload = async function () {
         const canvas = document.createElement("canvas");
         const size = 320;
         canvas.width = size;
@@ -944,7 +956,32 @@ function renderAuthenticatorMarkup(u) {
         const minSide = Math.min(img.width, img.height);
         ctx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, size, size);
         saveLocalProfile({ avatarUrl: canvas.toDataURL("image/jpeg", 0.88) });
-        showToast("Foto profil diperbarui");
+        let _avToast = "Foto profil diperbarui";
+        try {
+          const _sb = (window.GenzDB && window.GenzDB.sb) || window.supabaseClient;
+          if (_sb && _sb.storage && _sb.auth && typeof _sb.auth.getUser === "function") {
+            const _ur = await _sb.auth.getUser();
+            const _uid = _ur && _ur.data && _ur.data.user && _ur.data.user.id;
+            const _blob = await new Promise(function (res) { canvas.toBlob(res, "image/jpeg", 0.86); });
+            if (_uid && _blob) {
+              const _path = _uid + "/avatar.jpg";
+              const _up = await _sb.storage.from("avatars").upload(_path, _blob, { upsert: true, contentType: "image/jpeg", cacheControl: "3600" });
+              if (_up && !_up.error) {
+                const _pub = _sb.storage.from("avatars").getPublicUrl(_path);
+                const _pubUrl = _pub && _pub.data && _pub.data.publicUrl ? (_pub.data.publicUrl + "?t=" + Date.now()) : "";
+                if (_pubUrl) {
+                  const _mu = await _sb.auth.updateUser({ data: { gfxc_avatar_url: _pubUrl } });
+                  window.__GF_USER_META_CACHE__ = Object.assign({}, window.__GF_USER_META_CACHE__ || {}, { gfxc_avatar_url: _pubUrl });
+                  saveLocalProfile({ avatarUrl: _pubUrl });
+                  if (_mu && _mu.error) _avToast = "Foto tersimpan lokal (meta gagal)";
+                }
+              } else {
+                _avToast = "Foto tersimpan lokal (upload gagal)";
+              }
+            }
+          }
+        } catch (_) { _avToast = "Foto tersimpan lokal (upload gagal)"; }
+        showToast(_avToast);
         if (typeof done === "function") done();
       };
       img.src = String(reader.result || "");
