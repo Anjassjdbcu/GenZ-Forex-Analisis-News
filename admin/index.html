@@ -1,363 +1,208 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-gf-auth-boot="pending" data-gf-portal="admin">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>Admin & Developer — GenZ Forex</title>
+  <base href="../" />
+  <title>Admin &amp; Developer — GenZ Forex Analisis &amp; News</title>
   <style>
-    :root {
-      --bg: #07090e;
-      --card: #111621;
-      --line: rgba(212, 175, 55, 0.22);
-      --gold: #d4af37;
-      --silver: #cbd5e1;
-      --muted: #8b95a7;
-      --ok: #34d399;
-      --err: #f87171;
+    html, body { background: #07090e; color: #f1f5f9; margin: 0; font-family: system-ui, -apple-system, sans-serif; }
+    #gf-admin-gate {
+      position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center;
+      padding: 18px; background: rgba(7, 9, 14, 0.96);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: #f1f5f9;
-      min-height: 100vh;
-      padding: 20px 14px 40px;
+    .gf-gate-card {
+      width: 100%; max-width: 390px; background: #111621; border: 1px solid rgba(212, 175, 55, 0.28);
+      border-radius: 16px; padding: 22px 18px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
     }
-    .wrap { max-width: 920px; margin: 0 auto; }
-    .center { max-width: 400px; margin: 8vh auto 0; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 22px 18px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    .gf-gate-badge {
+      display: inline-block; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+      color: #d4af37; border: 1px solid rgba(212, 175, 55, 0.3); padding: 4px 10px; border-radius: 999px; margin-bottom: 12px;
     }
-    .badge {
-      display: inline-block;
-      font-size: 11px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--gold);
-      border: 1px solid var(--line);
-      padding: 4px 10px;
-      border-radius: 999px;
-      margin-bottom: 12px;
+    .gf-gate-card h1 { font-size: 19px; margin: 0 0 6px; }
+    .gf-gate-card p { font-size: 13px; color: #94a3b8; margin: 0 0 14px; line-height: 1.5; }
+    .gf-gate-card label { display: block; font-size: 12px; color: #cbd5e1; margin: 10px 0 4px; }
+    .gf-gate-card input {
+      width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.28); background: #0a0e17; color: #fff; font-size: 14px;
     }
-    h1 { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
-    p.sub { font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 18px; }
-    label { display: block; font-size: 12px; color: var(--silver); margin: 10px 0 5px; }
-    input {
-      width: 100%;
-      padding: 11px 12px;
-      border-radius: 10px;
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      background: #0a0e17;
-      color: #fff;
-      font-size: 14px;
+    .gf-gate-btn, .gf-gate-link {
+      display: flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box;
+      margin-top: 10px; padding: 11px 14px; border-radius: 10px; font-size: 14px; font-weight: 600;
+      text-decoration: none; cursor: pointer; border: 1px solid transparent;
     }
-    button, a.btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 100%;
-      margin-top: 12px;
-      padding: 11px 14px;
-      border-radius: 10px;
-      border: 1px solid transparent;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
+    .gf-gate-gold { background: #d4af37; color: #090c12; }
+    .gf-gate-ghost { background: transparent; color: #cbd5e1; border-color: rgba(148, 163, 184, 0.3); }
+    .gf-gate-msg { margin-top: 10px; font-size: 12.5px; color: #fca5a5; min-height: 18px; }
+    .gf-hidden { display: none !important; }
+    #gf-admin-chip {
+      position: fixed; top: 8px; right: 10px; z-index: 9000; background: rgba(212, 175, 55, 0.16);
+      color: #f3d268; border: 1px solid rgba(212, 175, 55, 0.45); border-radius: 999px;
+      padding: 4px 10px; font-size: 11px; font-weight: 700; backdrop-filter: blur(8px);
     }
-    .btn-gold { background: var(--gold); color: #0a0d14; }
-    .btn-ghost {
-      background: transparent;
-      border-color: rgba(148, 163, 184, 0.3);
-      color: var(--silver);
-    }
-    .btn-sm { width: auto; margin-top: 0; padding: 8px 12px; font-size: 12px; }
-    .msg {
-      margin-top: 12px;
-      font-size: 12.5px;
-      line-height: 1.45;
-      padding: 10px 12px;
-      border-radius: 10px;
-      display: none;
-    }
-    .msg.err { display: block; color: #fecaca; background: rgba(248, 113, 113, 0.14); border: 1px solid rgba(248, 113, 113, 0.35); }
-    .msg.ok { display: block; color: #bbf7d0; background: rgba(52, 211, 153, 0.14); border: 1px solid rgba(52, 211, 153, 0.35); }
-    .hidden { display: none !important; }
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-    .stat { background: #0c111b; border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 12px; padding: 14px; }
-    .stat small { display: block; color: var(--muted); font-size: 11px; margin-bottom: 6px; }
-    .stat strong { font-size: 22px; color: var(--gold); }
-    .tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 4px; }
-    .tab {
-      width: auto;
-      margin: 0;
-      padding: 8px 12px;
-      font-size: 12px;
-      background: #0c111b;
-      color: var(--silver);
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      white-space: nowrap;
-    }
-    .tab.active { background: var(--gold); color: #0a0d14; border-color: var(--gold); }
-    .table-wrap { overflow-x: auto; border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 12px; }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(148, 163, 184, 0.12); white-space: nowrap; }
-    th { color: var(--gold); background: #0c111b; font-weight: 600; }
-    .divider { text-align: center; font-size: 11px; color: var(--muted); margin: 14px 0 6px; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <!-- Loading -->
-    <section id="view-loading" class="center card">
-      <span class="badge">GenZ Forex • Admin Gate</span>
-      <h1>Memeriksa sesi…</h1>
-      <p class="sub">Memverifikasi hak akses server Developer/Admin.</p>
-    </section>
+  <div id="gf-admin-gate">
+    <div class="gf-gate-card">
+      <span class="gf-gate-badge">Server Admin &amp; Developer</span>
+      <h1 id="gf-gate-title">Memverifikasi Akses…</h1>
+      <p id="gf-gate-desc">Pintu khusus owner (2FA aal2). Setelah lolos, aplikasi penuh akan dimuat.</p>
 
-    <!-- Login -->
-    <section id="view-login" class="center card hidden">
-      <span class="badge">Khusus Admin &amp; Developer</span>
-      <h1>Masuk Konsol Admin</h1>
-      <p class="sub">Pintu ini terpisah dari server Customer. Hanya akun pemilik yang diverifikasi server yang dapat masuk.</p>
-      <form id="form-login">
-        <label for="inp-email">Email Admin</label>
-        <input id="inp-email" type="email" autocomplete="username" required />
-        <label for="inp-pass">Kata Sandi</label>
-        <input id="inp-pass" type="password" autocomplete="current-password" required />
-        <button type="submit" class="btn-gold">Masuk</button>
+      <form id="gf-admin-login-form" class="gf-hidden">
+        <label for="gf-adm-email">Email Owner</label>
+        <input id="gf-adm-email" type="email" autocomplete="username" required />
+        <label for="gf-adm-pass">Kata Sandi</label>
+        <input id="gf-adm-pass" type="password" autocomplete="current-password" required />
+        <button type="submit" class="gf-gate-btn gf-gate-gold">Masuk Server Admin</button>
+        <button type="button" id="gf-adm-google" class="gf-gate-btn gf-gate-ghost">Masuk dengan Google</button>
       </form>
-      <div class="divider">atau</div>
-      <button type="button" id="btn-google" class="btn-ghost">Masuk dengan Google</button>
-      <a href="/" class="btn btn-ghost">Kembali ke Pintu Customer</a>
-      <div id="login-msg" class="msg"></div>
-    </section>
 
-    <!-- MFA -->
-    <section id="view-mfa" class="center card hidden">
-      <span class="badge">Verifikasi 2FA (aal2)</span>
-      <h1>Kode Authenticator</h1>
-      <p class="sub">Masukkan 6 digit kode Google Authenticator untuk membuka akses penuh database.</p>
-      <form id="form-mfa">
-        <label for="inp-totp">Kode 6 Digit</label>
-        <input id="inp-totp" type="text" inputmode="numeric" maxlength="6" placeholder="123456" required />
-        <button type="submit" class="btn-gold">Verifikasi &amp; Buka Konsol</button>
+      <form id="gf-admin-mfa-form" class="gf-hidden">
+        <label for="gf-adm-totp">Kode Google Authenticator (6 Digit)</label>
+        <input id="gf-adm-totp" type="text" inputmode="numeric" maxlength="6" placeholder="123456" required />
+        <button type="submit" class="gf-gate-btn gf-gate-gold">Verifikasi 2FA</button>
       </form>
-      <button type="button" id="btn-mfa-logout" class="btn-ghost">Keluar</button>
-      <div id="mfa-msg" class="msg"></div>
-    </section>
 
-    <!-- Denied -->
-    <section id="view-denied" class="center card hidden">
-      <span class="badge">403 • Ditolak Server</span>
-      <h1>Akses Khusus Admin</h1>
-      <p class="sub">Akun ini tidak terdaftar sebagai pemilik/developer. Silakan gunakan pintu masuk Customer.</p>
-      <a href="/" class="btn btn-gold">Masuk ke Sisi Customer</a>
-      <button type="button" id="btn-denied-logout" class="btn-ghost">Keluar Akun</button>
-    </section>
-
-    <!-- Dashboard -->
-    <section id="view-app" class="card hidden">
-      <div class="topbar">
-        <div>
-          <span class="badge">Server Admin &amp; Developer</span>
-          <h1>Konsol GenZ Forex</h1>
-          <p class="sub" id="owner-email" style="margin-bottom:0;">—</p>
-        </div>
-        <div class="actions">
-          <button type="button" id="btn-refresh" class="btn-ghost btn-sm">Muat Ulang</button>
-          <a href="/" class="btn btn-ghost btn-sm">Pintu Customer</a>
-          <button type="button" id="btn-logout" class="btn-gold btn-sm">Keluar</button>
-        </div>
+      <div id="gf-admin-denied" class="gf-hidden">
+        <button type="button" id="gf-adm-signout" class="gf-gate-btn gf-gate-ghost">Keluar Akun</button>
       </div>
 
-      <div class="stats" id="stats-grid">
-        <div class="stat"><small>Profiles</small><strong id="st-profiles">—</strong></div>
-        <div class="stat"><small>Users Profile</small><strong id="st-users">—</strong></div>
-        <div class="stat"><small>Langganan IDR</small><strong id="st-subs">—</strong></div>
-        <div class="stat"><small>Transaksi USDT</small><strong id="st-txs">—</strong></div>
-      </div>
-
-      <div class="tabs">
-        <button type="button" class="tab active" data-tab="profiles">Member (profiles)</button>
-        <button type="button" class="tab" data-tab="users_profile">Users Profile</button>
-        <button type="button" class="tab" data-tab="subscriptions">Langganan IDR</button>
-        <button type="button" class="tab" data-tab="payment_txs">Transaksi USDT</button>
-      </div>
-
-      <div class="table-wrap">
-        <table id="data-table"><thead></thead><tbody></tbody></table>
-      </div>
-      <div id="app-msg" class="msg"></div>
-    </section>
+      <a href="https://www.officialzainstore.my.id/" class="gf-gate-link gf-gate-ghost">Ke Pintu Customer</a>
+      <div id="gf-admin-msg" class="gf-gate-msg"></div>
+    </div>
   </div>
 
+  <div id="gf-admin-chip" class="gf-hidden">DEV /ADMIN</div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../js/config.js"></script>
+  <script src="js/config.js"></script>
   <script>
-    (function () {
+    (async function () {
       const cfg = (window.APP_CONFIG && window.APP_CONFIG.supabase) || {};
       const sb = window.supabase.createClient(cfg.url, cfg.anonKey);
-      const views = ["loading", "login", "mfa", "denied", "app"];
-      let currentTab = "profiles";
-      let totpFactorId = null;
+      const titleEl = document.getElementById("gf-gate-title");
+      const descEl = document.getElementById("gf-gate-desc");
+      const msgEl = document.getElementById("gf-admin-msg");
+      const loginForm = document.getElementById("gf-admin-login-form");
+      const mfaForm = document.getElementById("gf-admin-mfa-form");
+      const deniedBox = document.getElementById("gf-admin-denied");
+      let factorId = null;
+      let appMounted = false;
 
-      function show(name) {
-        views.forEach((v) => document.getElementById("view-" + v).classList.toggle("hidden", v !== name));
-      }
-      function setMsg(id, text, type) {
-        const el = document.getElementById(id);
-        el.textContent = text || "";
-        el.className = text ? ("msg " + type) : "msg";
-      }
-      function esc(v) {
-        return String(v == null ? "—" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      function setState(mode, title, desc, err) {
+        titleEl.textContent = title;
+        descEl.textContent = desc;
+        msgEl.textContent = err || "";
+        loginForm.classList.toggle("gf-hidden", mode !== "login");
+        mfaForm.classList.toggle("gf-hidden", mode !== "mfa");
+        deniedBox.classList.toggle("gf-hidden", mode !== "denied");
       }
 
-      async function checkAccess() {
-        show("loading");
-        const { data: sessData } = await sb.auth.getSession();
-        const session = sessData && sessData.session;
-        if (!session) { show("login"); return; }
+      async function mountCustomerApp() {
+        if (appMounted) return;
+        appMounted = true;
+        document.getElementById("gf-admin-gate").classList.add("gf-hidden");
+        document.getElementById("gf-admin-chip").classList.remove("gf-hidden");
 
-        const { data: isOwner, error: rpcErr } = await sb.rpc("is_owner_admin");
-        if (rpcErr || !isOwner) {
-          show("denied");
-          return;
+        const res = await fetch("index.html", { cache: "no-store" });
+        const html = await res.text();
+        const doc = new DOMParser().parseFromString(html, "text/html");
+
+        for (const el of doc.head.querySelectorAll('link[rel="stylesheet"], style')) {
+          if (el.tagName === "STYLE" && el.id === "gfxc-hotfix-css") continue;
+          const clone = document.createElement(el.tagName.toLowerCase());
+          for (const a of el.attributes) clone.setAttribute(a.name, a.value);
+          clone.textContent = el.textContent;
+          document.head.appendChild(clone);
         }
 
-        const { data: aalData } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-        if (aalData && aalData.nextLevel === "aal2" && aalData.currentLevel !== "aal2") {
+        const host = document.createElement("div");
+        host.id = "gf-admin-app-host";
+        host.innerHTML = doc.body.innerHTML;
+        document.body.appendChild(host);
+
+        const scripts = Array.from(doc.querySelectorAll("script"));
+        for (const s of scripts) {
+          const src = s.getAttribute("src");
+          if (src && /supabase/i.test(src)) continue;
+          await new Promise((resolve) => {
+            const sc = document.createElement("script");
+            for (const a of s.attributes) sc.setAttribute(a.name, a.value);
+            if (!src) {
+              sc.textContent = s.textContent;
+              document.body.appendChild(sc);
+              resolve();
+            } else {
+              sc.onload = resolve;
+              sc.onerror = resolve;
+              document.body.appendChild(sc);
+            }
+          });
+        }
+      }
+
+      async function verifyOwner() {
+        const { data: sData } = await sb.auth.getSession();
+        const session = sData && sData.session;
+        if (!session) {
+          setState("login", "Masuk Server Admin", "Gunakan akun owner yang terdaftar di server.");
+          return;
+        }
+        const { data: isOwner, error } = await sb.rpc("is_owner_admin");
+        if (error || !isOwner) {
+          setState("denied", "Akses Ditolak", "Akun ini bukan owner/developer. Silakan masuk lewat pintu Customer.");
+          return;
+        }
+        const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
           const { data: fac } = await sb.auth.mfa.listFactors();
-          const verified = (fac && fac.totp ? fac.totp : []).find((f) => f.status === "verified");
-          if (verified) {
-            totpFactorId = verified.id;
-            show("mfa");
+          const totp = (fac && fac.totp ? fac.totp : []).find((f) => f.status === "verified");
+          if (totp) {
+            factorId = totp.id;
+            setState("mfa", "Verifikasi 2FA", "Masukkan 6 digit kode Google Authenticator untuk membuka server Admin.");
             return;
           }
         }
-
-        document.getElementById("owner-email").textContent = session.user.email + " • Terverifikasi Server";
-        show("app");
-        await loadCounts();
-        await loadTable(currentTab);
+        await mountCustomerApp();
       }
 
-      async function loadCounts() {
-        const pairs = [
-          ["profiles", "st-profiles"],
-          ["users_profile", "st-users"],
-          ["subscriptions", "st-subs"],
-          ["payment_txs", "st-txs"],
-        ];
-        for (const [tbl, id] of pairs) {
-          const { count } = await sb.from(tbl).select("*", { count: "exact", head: true });
-          document.getElementById(id).textContent = count == null ? "—" : count;
-        }
-      }
-
-      const TABLE_COLS = {
-        profiles: ["email", "trader_username", "role", "active_plan", "is_active", "plan_expires_at"],
-        users_profile: ["email", "username", "role", "active_plan", "is_active", "trial_expires_at"],
-        subscriptions: ["username", "plan_name", "amount_idr", "payment_method", "status", "created_at"],
-        payment_txs: ["plan_id", "amount_usdt", "status", "tx_hash", "created_at"],
-      };
-
-      async function loadTable(tbl) {
-        currentTab = tbl;
-        setMsg("app-msg", "", "");
-        const cols = TABLE_COLS[tbl] || [];
-        const thead = document.querySelector("#data-table thead");
-        const tbody = document.querySelector("#data-table tbody");
-        thead.innerHTML = "<tr>" + cols.map((c) => "<th>" + esc(c) + "</th>").join("") + "</tr>";
-        tbody.innerHTML = '<tr><td colspan="' + cols.length + '">Memuat data…</td></tr>';
-
-        const { data, error } = await sb.from(tbl).select(cols.join(",")).order("created_at", { ascending: false }).limit(50);
-        if (error) {
-          tbody.innerHTML = "";
-          setMsg("app-msg", "Gagal membaca " + tbl + ": " + error.message, "err");
-          return;
-        }
-        if (!data || !data.length) {
-          tbody.innerHTML = '<tr><td colspan="' + cols.length + '">Belum ada data.</td></tr>';
-          return;
-        }
-        tbody.innerHTML = data.map((row) =>
-          "<tr>" + cols.map((c) => "<td>" + esc(row[c]) + "</td>").join("") + "</tr>"
-        ).join("");
-      }
-
-      document.getElementById("form-login").addEventListener("submit", async (e) => {
+      loginForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        setMsg("login-msg", "", "");
-        const email = document.getElementById("inp-email").value.trim();
-        const password = document.getElementById("inp-pass").value;
+        msgEl.textContent = "";
+        const email = document.getElementById("gf-adm-email").value.trim();
+        const password = document.getElementById("gf-adm-pass").value;
         const { error } = await sb.auth.signInWithPassword({ email, password });
-        if (error) { setMsg("login-msg", "Gagal masuk: " + error.message, "err"); return; }
-        await checkAccess();
+        if (error) { msgEl.textContent = "Login gagal: " + error.message; return; }
+        await verifyOwner();
       });
 
-      document.getElementById("btn-google").addEventListener("click", async () => {
-        setMsg("login-msg", "", "");
+      document.getElementById("gf-adm-google").addEventListener("click", async () => {
         const { error } = await sb.auth.signInWithOAuth({
           provider: "google",
           options: { redirectTo: window.location.origin + "/admin/" },
         });
-        if (error) setMsg("login-msg", "Gagal Google login: " + error.message, "err");
+        if (error) msgEl.textContent = "OAuth gagal: " + error.message;
       });
 
-      document.getElementById("form-mfa").addEventListener("submit", async (e) => {
+      mfaForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        setMsg("mfa-msg", "", "");
-        const code = document.getElementById("inp-totp").value.replace(/\D/g, "");
-        if (code.length !== 6 || !totpFactorId) {
-          setMsg("mfa-msg", "Masukkan 6 digit kode authenticator.", "err");
-          return;
-        }
-        const ch = await sb.auth.mfa.challenge({ factorId: totpFactorId });
-        if (ch.error) { setMsg("mfa-msg", "Gagal memulai verifikasi 2FA.", "err"); return; }
-        const vf = await sb.auth.mfa.verify({ factorId: totpFactorId, challengeId: ch.data.id, code });
-        if (vf.error) { setMsg("mfa-msg", "Kode 6 digit salah atau kedaluwarsa.", "err"); return; }
-        await checkAccess();
+        msgEl.textContent = "";
+        const code = document.getElementById("gf-adm-totp").value.replace(/\D/g, "");
+        const ch = await sb.auth.mfa.challenge({ factorId });
+        if (ch.error) { msgEl.textContent = "Gagal memulai 2FA."; return; }
+        const vf = await sb.auth.mfa.verify({ factorId, challengeId: ch.data.id, code });
+        if (vf.error) { msgEl.textContent = "Kode 2FA salah."; return; }
+        await verifyOwner();
       });
 
-      async function doLogout() {
+      document.getElementById("gf-adm-signout").addEventListener("click", async () => {
         await sb.auth.signOut();
-        show("login");
-      }
-      document.getElementById("btn-logout").addEventListener("click", doLogout);
-      document.getElementById("btn-mfa-logout").addEventListener("click", doLogout);
-      document.getElementById("btn-denied-logout").addEventListener("click", doLogout);
-      document.getElementById("btn-refresh").addEventListener("click", () => { loadCounts(); loadTable(currentTab); });
-
-      document.querySelectorAll(".tab").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
-          loadTable(btn.dataset.tab);
-        });
+        window.location.reload();
       });
 
-      checkAccess();
+      await verifyOwner();
     })();
   </script>
 </body>
