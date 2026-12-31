@@ -3428,6 +3428,7 @@ function updateGlobalScannerStatus(isLive, symbol, timeframe, categoryId = "") {
     return (
       window.SUPABASE_ANON_KEY ||
       window.__SUPABASE_ANON_KEY__ ||
+      (window.APP_CONFIG && window.APP_CONFIG.supabase && window.APP_CONFIG.supabase.anonKey) ||
       document.querySelector('meta[name="supabase-anon-key"]')?.getAttribute("content") ||
       ""
     );
