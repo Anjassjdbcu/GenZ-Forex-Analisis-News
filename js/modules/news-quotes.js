@@ -151,7 +151,12 @@ function _gfxcPushMsTick(q, key, price, pct) {
     }
 
     const entry = { price: price, changePct: pct };
-    if (buf.length >= 2) entry.sparkline = buf.slice();
+    const h1 = window.__GFXC_MS_H1__ && window.__GFXC_MS_H1__[sym];
+    if (Array.isArray(h1) && h1.length >= 2) {
+      entry.sparkline = h1.slice(-24).slice(0, -1).concat([price]);
+    } else if (buf.length >= 2) {
+      entry.sparkline = buf.slice();
+    }
     const prevAll = window.__GFXC_MARKET_SUMMARY__ || {};
     prevAll[sym] = Object.assign({}, prevAll[sym], entry);
     window.__GFXC_MARKET_SUMMARY__ = prevAll;
@@ -210,7 +215,94 @@ function updateQuoteEntry(key, lastPriceNum, pctNum) {
       return;
     }
 
-    function extractCandlesArray(json) {
+    
+function _gfxcMsTs(x) {
+  const v = x && (x.time ?? x.t ?? x.timestamp ?? x.date ?? x.datetime);
+  if (typeof v === "number" && isFinite(v)) return v;
+  if (typeof v === "string") {
+    const tr = v.trim();
+    if (/^\d{10,14}$/.test(tr)) return Number(tr);
+    const ms = Date.parse(tr);
+    return isFinite(ms) ? ms : 0;
+  }
+  return 0;
+}
+
+function _gfxcMsSymOf(q, key) {
+  const hay = [
+    q && q.symbol, q && q.label, q && q.name,
+    q && q.pair, q && q.psSym, key
+  ].map((v) => String(v || "").toUpperCase().replace(/\s+/g, "")).join("|");
+  if (hay.includes("XAU") || hay.includes("GOLD")) return "XAU/USD";
+  if (hay.includes("BTC") || hay.includes("BITCOIN")) return "BTC/USD";
+  if (hay.includes("EUR/JPY") || hay.includes("EURJPY")) return "";
+  if (hay.includes("EUR/USD") || hay.includes("EURUSD")) return "EUR/USD";
+  if (String(key || "").toUpperCase() === "EUR") return "EUR/USD";
+  return "";
+}
+
+async function _gfxcPreloadMsH1() {
+  try {
+    if (document.hidden) return;
+    if (typeof resolvePepperstoneSymbol !== "function") return;
+    if (!state || !Array.isArray(state.liveQuotes)) return;
+    const headers = {
+      apikey: GFXC_PS_ANON,
+      Authorization: `Bearer ${GFXC_PS_ANON}`,
+      "Content-Type": "application/json",
+    };
+    const seen = new Set();
+    const batch = {};
+    for (const q of state.liveQuotes) {
+      const sym = _gfxcMsSymOf(q, q && q.key);
+      if (!sym || seen.has(sym)) continue;
+      const psSym = resolvePepperstoneSymbol(q);
+      if (!psSym) continue;
+      seen.add(sym);
+      try {
+        const url =
+          `${GFXC_PS_URL}?symbol=${encodeURIComponent(psSym)}`
+          + `&timeframe=H1&count=24`;
+        const res = await fetchWithTimeout(url, { method: "GET", headers }, 5000);
+        if (!res.ok) continue;
+        const json = await res.json();
+        const bars = extractCandlesArray(json)
+          .slice()
+          .sort((a, b) => _gfxcMsTs(a) - _gfxcMsTs(b));
+        const closes = bars
+          .map((b) => parseFloat(b.close ?? b.c ?? b.bid ?? b.price))
+          .filter((n) => isFinite(n) && n > 0)
+          .slice(-24);
+        if (closes.length >= 2) {
+          if (!window.__GFXC_MS_H1__) window.__GFXC_MS_H1__ = {};
+          window.__GFXC_MS_H1__[sym] = closes;
+          const prev = window.__GFXC_MARKET_SUMMARY__ || {};
+          const entry = { sparkline: closes };
+          if (!prev[sym] || prev[sym].price == null) {
+            entry.price = closes[closes.length - 1];
+          }
+          prev[sym] = Object.assign({}, prev[sym], entry);
+          window.__GFXC_MARKET_SUMMARY__ = prev;
+          batch[sym] = entry;
+        }
+      } catch (_) {}
+    }
+    if (Object.keys(batch).length) {
+      if (typeof window.gfxcUpdateMarketSummary === "function") {
+        window.gfxcUpdateMarketSummary(batch);
+      } else {
+        window.dispatchEvent(
+          new CustomEvent("gfxc:market-summary", { detail: batch })
+        );
+      }
+    }
+  } catch (_) {}
+}
+
+setTimeout(_gfxcPreloadMsH1, 400);
+setInterval(_gfxcPreloadMsH1, 600000);
+
+function extractCandlesArray(json) {
       if (Array.isArray(json)) return json;
       if (Array.isArray(json?.candles)) return json.candles;
       if (Array.isArray(json?.data)) return json.data;
