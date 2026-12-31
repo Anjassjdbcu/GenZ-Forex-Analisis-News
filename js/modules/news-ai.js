@@ -2,6 +2,31 @@
 (function (global) {
   "use strict";
 
+function _gfxCleanConsText(raw) {
+  const map = {
+    "BAD FOR GOLD": "tekanan turun emas",
+    "BAD FOR XAU/USD": "tekanan turun emas",
+    "GOOD FOR GOLD": "dukungan naik emas",
+    "GOOD FOR XAU/USD": "dukungan naik emas",
+    "GOOD FOR USD": "penguatan dolar AS",
+    "GOOD FOR DXY": "penguatan dolar AS",
+    "BAD FOR USD": "pelemahan dolar AS",
+    "BAD FOR DXY": "pelemahan dolar AS",
+  };
+  return String(raw || "")
+    .replace(/\s+[\u2013\u2014-]\s*(?:GOOD|BAD)\s+FOR\b[\s\S]*$/i, "")
+    .replace(/^\s*(?:GOOD|BAD)\s+FOR\s+(?:USD|GOLD|XAU\/USD|DXY)\s*[:\u2013\u2014-]\s*/i, "")
+    .replace(/\s*\((?:GOOD|BAD)\s+FOR\s+(?:USD|GOLD|XAU\/USD|DXY)\)/gi, "")
+    .replace(/\b(?:GOOD|BAD)\s+FOR\s+(?:USD|GOLD|XAU\/USD|DXY)\b/gi,
+      (m) => map[m.toUpperCase().replace(/\s+/g, " ")] || "")
+    .replace(/\s+([.,;!?])/g, "$1")
+    .replace(/\.{2,}/g, ".")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+
+
   function createAiController(deps) {
     const {
       state,
@@ -51,10 +76,10 @@
         state.masterSlide.status = label ? `Auto 2 Jam (${label})` : "Auto 2 Jam";
         state.masterSlide.usdVerdict = cons.usd.verdict || cons.usd.bias || "NETRAL";
         state.masterSlide.usdDirection = gfxcInferDirection(cons.usd.verdict, cons.usd.bias);
-        const _uOne = String(cons.usd.explanation || cons.usd.bias || "").replace(/\s+[—–-]\s+(?:GOOD|BAD)\s+FOR\b[\s\S]*$/i, "").replace(/\b(?:GOOD|BAD)\s+FOR\s+(?:USD|GOLD|XAU\/USD|DXY)\s*[:\-—–]?\s*/gi, "").replace(/\s+/g, " ").trim(); state.masterSlide.usdReason = _uOne ? (/[.!?]$/.test(_uOne) ? _uOne : _uOne + ".") : state.masterSlide.usdReason;
+        const _uOne = _gfxCleanConsText(cons.usd.explanation || cons.usd.bias || ""); state.masterSlide.usdReason = _uOne ? (/[.!?]$/.test(_uOne) ? _uOne : _uOne + ".") : state.masterSlide.usdReason;
         state.masterSlide.goldVerdict = cons.gold.verdict || cons.gold.bias || "NETRAL";
         state.masterSlide.goldDirection = gfxcInferDirection(cons.gold.verdict, cons.gold.bias);
-        const _gOne = String(cons.gold.explanation || cons.gold.bias || "").replace(/\s+[—–-]\s+(?:GOOD|BAD)\s+FOR\b[\s\S]*$/i, "").replace(/\b(?:GOOD|BAD)\s+FOR\s+(?:USD|GOLD|XAU\/USD|DXY)\s*[:\-—–]?\s*/gi, "").replace(/\s+/g, " ").trim(); state.masterSlide.goldReason = _gOne ? (/[.!?]$/.test(_gOne) ? _gOne : _gOne + ".") : state.masterSlide.goldReason;
+        const _gOne = _gfxCleanConsText(cons.gold.explanation || cons.gold.bias || ""); state.masterSlide.goldReason = _gOne ? (/[.!?]$/.test(_gOne) ? _gOne : _gOne + ".") : state.masterSlide.goldReason;
         return true;
       }
 
@@ -234,10 +259,9 @@
             if (snap.unifiedSummary && String(snap.unifiedSummary).trim()) {
           state.masterSlide.unifiedSummary = String(snap.unifiedSummary).trim();
         } else {
-          const _gv = snap.consensus && snap.consensus.gold && snap.consensus.gold.verdict ? snap.consensus.gold.verdict : "";
-          const _uv = snap.consensus && snap.consensus.usd && snap.consensus.usd.verdict ? snap.consensus.usd.verdict : "";
-          const _pairNote = (_gv || _uv) ? ` Bias sementara: Emas ${_gv || "-"} • USD ${_uv || "-"}.` : "";
-          state.masterSlide.unifiedSummary = `Ringkasan naratif AI NVIDIA Nemotron belum aktif pada slot ${snap.slot_label || "terbaru"}.${_pairNote} Pastikan secret NVIDIA_API_KEYS aktif di GitHub Actions agar analisis lengkap muncul otomatis.`;
+          const _ge = snap.consensus?.gold?.explanation ? String(snap.consensus.gold.explanation).trim() : "";
+          const _ue = snap.consensus?.usd?.explanation ? String(snap.consensus.usd.explanation).trim() : "";
+          state.masterSlide.unifiedSummary = [_ue, _ge].filter(Boolean).join(" ") || "";
         }
           }
         }
@@ -414,7 +438,7 @@
                                     <span style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;${badgeColor(cons.usd.verdict)}">${escapeHtml(cons.usd.verdict)}</span>
                                 </div>
                                 
-                                <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escapeHtml(cons.usd.explanation)}</p>${(cons.usd.goodFor || cons.usd.badFor) ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:11.5px;line-height:1.45;">${cons.usd.goodFor ? `<div style="color:#86efac;"><strong style="color:#4ade80;">GOOD FOR USD:</strong> ${escapeHtml(cons.usd.goodFor)}</div>` : ""}${cons.usd.badFor ? `<div style="color:#fca5a5;"><strong style="color:#f87171;">BAD FOR USD:</strong> ${escapeHtml(cons.usd.badFor)}</div>` : ""}</div>` : ""}
+                                <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escapeHtml(_gfxCleanConsText(cons.usd.explanation))}</p>${(cons.usd.goodFor || cons.usd.badFor) ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:11.5px;line-height:1.45;">${cons.usd.goodFor ? `<div style="color:#86efac;"><strong style="color:#4ade80;">GOOD FOR USD:</strong> ${escapeHtml(cons.usd.goodFor)}</div>` : ""}${cons.usd.badFor ? `<div style="color:#fca5a5;"><strong style="color:#f87171;">BAD FOR USD:</strong> ${escapeHtml(cons.usd.badFor)}</div>` : ""}</div>` : ""}
                             </div>
                             <div style="padding:13px 14px;border-radius:14px;background:rgba(15,23,42,0.9);border:1px solid rgba(250,204,21,0.35);">
                                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
@@ -422,7 +446,7 @@
                                     <span style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;${badgeColor(cons.gold.verdict)}">${escapeHtml(cons.gold.verdict)}</span>
                                 </div>
                                 
-                                <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escapeHtml(cons.gold.explanation)}</p>${(cons.gold.goodFor || cons.gold.badFor) ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:11.5px;line-height:1.45;">${cons.gold.goodFor ? `<div style="color:#86efac;"><strong style="color:#4ade80;">GOOD FOR XAU:</strong> ${escapeHtml(cons.gold.goodFor)}</div>` : ""}${cons.gold.badFor ? `<div style="color:#fca5a5;"><strong style="color:#f87171;">BAD FOR XAU:</strong> ${escapeHtml(cons.gold.badFor)}</div>` : ""}</div>` : ""}
+                                <p style="margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;">${escapeHtml(_gfxCleanConsText(cons.gold.explanation))}</p>${(cons.gold.goodFor || cons.gold.badFor) ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:11.5px;line-height:1.45;">${cons.gold.goodFor ? `<div style="color:#86efac;"><strong style="color:#4ade80;">GOOD FOR XAU:</strong> ${escapeHtml(cons.gold.goodFor)}</div>` : ""}${cons.gold.badFor ? `<div style="color:#fca5a5;"><strong style="color:#f87171;">BAD FOR XAU:</strong> ${escapeHtml(cons.gold.badFor)}</div>` : ""}</div>` : ""}
                             </div>
                         `;
         }

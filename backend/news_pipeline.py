@@ -1163,7 +1163,7 @@ def _call_nemotron_json(
     skip_targets: set[int] = set()
     seen_4xx: set[int] = set()
     base_tokens = max(int(max_tokens or 1500), 1800)
-    deadline = _t.monotonic() + 95.0
+    deadline = _t.monotonic() + 110.0
     allow_arr = str(label or "").lower().startswith(("ultra_550b", "lightning", "super"))
     best_obj: dict | None = None
     best_model = ""
@@ -1173,7 +1173,7 @@ def _call_nemotron_json(
             break
         if _round > 0:
             _t.sleep(2.2 * _round)
-        cur_tokens = min(4096, base_tokens + (_round * 650))
+        cur_tokens = min(6144, base_tokens + (_round * 900))
         saw_transient = False
         for ki, (_tl, endpoint_url, req_headers) in enumerate(targets, 1):
             if ki in skip_targets or _t.monotonic() >= deadline:
@@ -1257,7 +1257,7 @@ def _ensure_slide_complete(
     import time as _t
     if not isinstance(items, list) or not items:
         return
-    deadline = _t.monotonic() + 85.0
+    deadline = _t.monotonic() + 115.0
     targets = _LAST_NIM_CFG.get("targets") or []
     models = _LAST_NIM_CFG.get("models") or []
 
@@ -1294,7 +1294,7 @@ def _ensure_slide_complete(
             parsed_b, _bm = _call_nemotron_json(
                 targets, models, sys_b,
                 f"Slide: {slabel}\nRingkas berita berikut dalam Bahasa Indonesia faktual:\n" + "\n".join(lines),
-                1200, f"{skey}_mb{bi//2 + 1}",
+                2400, f"{skey}_mb{bi//2 + 1}",
             )
             if isinstance(parsed_b, dict):
                 rows = _unwrap_items_list(parsed_b)
@@ -1328,7 +1328,7 @@ def _ensure_slide_complete(
             src = str(it.get("source") or "").strip()
             exc = str(it.get("excerpt") or "")[:320]
             usr_1 = f"Sumber: {src}\nJudul: {safe_t}" + (f"\nKutipan: {exc}" if exc else "") + "\nJelaskan inti berita dan implikasinya bagi USD, emas (XAU/USD), obligasi, atau forex."
-            raw_t, tm = _call_nemotron_text(sys_1, usr_1, max_tokens=360, label=f"{skey}_i{orig_i+1}")
+            raw_t, tm = _call_nemotron_text(sys_1, usr_1, max_tokens=520, label=f"{skey}_i{orig_i+1}")
             cl_t = _clean_plain_ai_text(raw_t, max_chars=430)
             if _is_clean_id_summary(cl_t, it.get("title") or ""):
                 it["summary"] = cl_t
@@ -1352,10 +1352,10 @@ def _ensure_slide_complete(
                 "menyintesis fakta utama dari berita berikut."
             )
             usr_ab = f"Slide: {slabel}\n" + "\n".join(f"- {x}" for x in id_sums[:6])
-            raw_ab, _ = _call_nemotron_text(sys_ab, usr_ab, max_tokens=320, label=f"{skey}_about")
+            raw_ab, _ = _call_nemotron_text(sys_ab, usr_ab, max_tokens=480, label=f"{skey}_about")
             for ln in str(raw_ab or "").splitlines():
                 ln_c = re.sub(r"^\s*(?:[-•*]|\d+[.)])\s*", "", ln).strip()
-                ln_c = _clean_plain_ai_text(ln_c, max_chars=210)
+                ln_c = _clean_plain_ai_text(ln_c, max_chars=260)
                 if len(ln_c) >= 28 and not _looks_english_only(ln_c) and not _BANNED_SUMMARY_RE.search(ln_c):
                     built_pts.append(ln_c)
                 if len(built_pts) >= 3:
@@ -1363,8 +1363,7 @@ def _ensure_slide_complete(
         if len(built_pts) < 2:
             built_pts = []
             for s_item in id_sums[:3]:
-                first_sent = s_item.split(".", 1)[0].strip()
-                cand = (first_sent + ".") if len(first_sent) >= 35 else s_item[:200].strip()
+                cand = _trim_complete_sentence(s_item, 220)
                 built_pts.append(cand)
         if built_pts:
             slide_sums[skey] = fmt_fn(built_pts, max_items=3, max_chars=220)
@@ -1675,9 +1674,9 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
         primary_model,
         "nvidia/nemotron-3.5-lightning-30b-a3b",
         "nvidia/nemotron-3.5-super-vl-120b-a12b",
+        "nvidia/nemotron-3-ultra-550b-a55b",
         "nvidia/nemotron-3.5-bolt-e4b",
         "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
-        "nvidia/nemotron-3-ultra-550b-a55b",
     ):
         if _m and _m not in model_candidates:
             model_candidates.append(_m)
@@ -1721,12 +1720,12 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
             '{"items":[{"idx":1,"summary":"2-3 kalimat Bahasa Indonesia berisi isi berita & maknanya"}],"slide_points":["poin 1","poin 2","poin 3"]}\n\n'
             "Daftar berita:\n" + "\n".join(lines)
         )
-        parsed, used_m = _call_nemotron_json(targets, model_candidates, sys_msg, user_msg, 2400, skey)
+        parsed, used_m = _call_nemotron_json(targets, model_candidates, sys_msg, user_msg, 3600, skey)
         if parsed:
             _sp_chk = " ".join(parsed.get("slide_points") or []) if isinstance(parsed.get("slide_points"), list) else str(parsed.get("slide_points") or "")
             if _looks_english(_sp_chk):
                 _retry_msg = user_msg + "\n\nPERINGATAN KERAS: Jawaban sebelumnya masih berbahasa Inggris! Tulis ULANG SELURUH summary dan slide_points 100% dalam BAHASA INDONESIA baku, bebas typo, dan berakhir tanda titik (.)."
-                _parsed2, _used2 = _call_nemotron_json(targets, model_candidates, sys_msg, _retry_msg, 2400, skey + "_idretry")
+                _parsed2, _used2 = _call_nemotron_json(targets, model_candidates, sys_msg, _retry_msg, 3800, skey + "_idretry")
                 if _parsed2:
                     parsed, used_m = _parsed2, _used2
         if parsed:
@@ -1752,52 +1751,59 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
             pts = _format_numbered_points(parsed.get("slide_points") or parsed.get("aboutNews") or "", max_items=3, max_chars=210)
             if pts:
                 slide_sums[skey] = pts
-            _rust_tpl_re = re.compile(r"belum ada katalis arah kuat|Ringkasan AI belum tersedia|penggerak pasar, oil dunia|Fokus makro ekonomi dunia|FXStreet, forex, mata uang dunia|^Katalis terdeteksi:", re.I)
-            _missing_s123 = [_it for _it in items if not str(_it.get("summary") or "").strip() or _rust_tpl_re.search(str(_it.get("summary") or ""))]
-            if _missing_s123:
-                _miss_lines = [f"{_p}. {str(_it.get('title') or '').strip()} | {str(_it.get('excerpt') or '').strip()[:200]}" for _p, _it in enumerate(_missing_s123, 1)]
-                _fill_prompt = (
-                    "Tulis ringkasan Bahasa Indonesia (tanpa bahasa Inggris, bebas tanda kurung, 2-3 kalimat bermakna per berita) dengan idx berurutan 1 sampai " + str(len(_missing_s123)) + " serta 3 poin ringkas slide_points.\n"
-                    'Format JSON wajib: {"slide_points":["poin 1","poin 2","poin 3"],"items":[{"idx":"1","summary":"..."}]}\n'
-                    "Daftar berita:\n" + "\n".join(_miss_lines)
-                )
-                _fp, _fm = _call_nemotron_json(targets, model_candidates, sys_msg, _fill_prompt, 2200, f"{skey}_fill")
-                if isinstance(_fp, dict):
-                    if _fm and _fm not in models_used:
-                        models_used.append(_fm)
-                    _fmap = {}
-                    for _pos, _fr in enumerate(_fp.get("items") or _fp.get("summaries") or _fp.get("articles") or _fp.get("news") or [], 1):
-                        if not isinstance(_fr, dict): continue
-                        _fs = str(_fr.get("summary") or _fr.get("ringkasan") or _fr.get("text") or "").strip()
-                        _ridx = _fr.get("idx") if _fr.get("idx") is not None else _fr.get("id")
-                        _fd = re.sub(r"\D", "", str(_ridx)) if _ridx is not None else str(_pos)
-                        if not _fd: _fd = str(_pos)
-                        if _fs: _fmap[_fd] = _fs
-                    for _p, _it in enumerate(_missing_s123, 1):
-                        _fs = _fmap.get(str(_p), "")
-                        if _fs and not _is_copy_of_title(_it.get("title") or "", _fs) and not _rust_tpl_re.search(_fs):
-                            _it["summary"] = _fs if _fs[-1] in ".!?" else _fs + "."
-                            _it["engine"] = f"rust+{_fm}"
-                            total_ok += 1
-                    _ensure_slide_complete(skey, slabel, items, slide_sums, _rust_tpl_re, _format_numbered_points)
-                    if not str(slide_sums.get(skey) or "").strip():
-                        _fpts = _format_numbered_points(_fp.get("slide_points") or _fp.get("aboutNews") or "", max_items=3, max_chars=210)
-                        if _fpts: slide_sums[skey] = _fpts
+        _rust_tpl_re = re.compile(r"belum ada katalis arah kuat|Ringkasan AI belum tersedia|penggerak pasar, oil dunia|Fokus makro ekonomi dunia|FXStreet, forex, mata uang dunia|^Katalis terdeteksi:", re.I)
+        _missing_s123 = [_it for _it in items if not str(_it.get("summary") or "").strip() or _rust_tpl_re.search(str(_it.get("summary") or ""))]
+        if _missing_s123:
+            _miss_lines = [f"{_p}. {str(_it.get('title') or '').strip()} | {str(_it.get('excerpt') or '').strip()[:200]}" for _p, _it in enumerate(_missing_s123, 1)]
+            _fill_prompt = (
+                "Tulis ringkasan Bahasa Indonesia (tanpa bahasa Inggris, bebas tanda kurung, 2-3 kalimat bermakna per berita) dengan idx berurutan 1 sampai " + str(len(_missing_s123)) + " serta 3 poin ringkas slide_points.\n"
+                'Format JSON wajib: {"slide_points":["poin 1","poin 2","poin 3"],"items":[{"idx":"1","summary":"..."}]}\n'
+                "Daftar berita:\n" + "\n".join(_miss_lines)
+            )
+            _fp, _fm = _call_nemotron_json(targets, model_candidates, sys_msg, _fill_prompt, 3200, f"{skey}_fill")
+            if isinstance(_fp, dict):
+                if _fm and _fm not in models_used:
+                    models_used.append(_fm)
+                _fmap = {}
+                for _pos, _fr in enumerate(_fp.get("items") or _fp.get("summaries") or _fp.get("articles") or _fp.get("news") or [], 1):
+                    if not isinstance(_fr, dict): continue
+                    _fs = str(_fr.get("summary") or _fr.get("ringkasan") or _fr.get("text") or "").strip()
+                    _ridx = _fr.get("idx") if _fr.get("idx") is not None else _fr.get("id")
+                    _fd = re.sub(r"\D", "", str(_ridx)) if _ridx is not None else str(_pos)
+                    if not _fd: _fd = str(_pos)
+                    if _fs: _fmap[_fd] = _fs
+                for _p, _it in enumerate(_missing_s123, 1):
+                    _fs = _fmap.get(str(_p), "")
+                    if _fs and not _is_copy_of_title(_it.get("title") or "", _fs) and not _rust_tpl_re.search(_fs):
+                        _it["summary"] = _fs if _fs[-1] in ".!?" else _fs + "."
+                        _it["engine"] = f"rust+{_fm}"
+                        total_ok += 1
+                _ensure_slide_complete(skey, slabel, items, slide_sums, _rust_tpl_re, _format_numbered_points)
+                if isinstance(_fp, dict) and not str(slide_sums.get(skey) or "").strip():
+                    _fpts = _format_numbered_points(_fp.get("slide_points") or _fp.get("aboutNews") or "", max_items=3, max_chars=210)
+                    if _fpts: slide_sums[skey] = _fpts
+        for _it in items:
+            _sm = str(_it.get("summary") or "").strip()
+            if _rust_tpl_re.search(_sm):
+                _ex_fb = str(_it.get("excerpt") or "").strip()
+                _it["summary"] = "" if (_rust_tpl_re.search(_ex_fb) or _is_copy_of_title(_it.get("title") or "", _ex_fb)) else _ex_fb
+        if not str(slide_sums.get(skey) or "").strip():
+            _fb_list = []
             for _it in items:
-                _sm = str(_it.get("summary") or "").strip()
-                if _rust_tpl_re.search(_sm):
-                    _ex_fb = str(_it.get("excerpt") or "").strip()
-                    _it["summary"] = "" if (_rust_tpl_re.search(_ex_fb) or _is_copy_of_title(_it.get("title") or "", _ex_fb)) else _ex_fb
-            if not str(slide_sums.get(skey) or "").strip():
-                _fb_list = []
-                for _it in items:
-                    _cand = str(_it.get("summary") or "").strip()
-                    if _cand and not _rust_tpl_re.search(_cand):
-                        _fb_list.append(_cand)
-                    if len(_fb_list) >= 3: break
-                if not _fb_list:
-                    _fb_list = [re.sub(r"[()]", "", str(_it.get("title") or "")).strip() for _it in items[:3] if str(_it.get("title") or "").strip()]
-                slide_sums[skey] = _format_numbered_points(_fb_list, max_items=3, max_chars=210)
+                _cand = str(_it.get("summary") or "").strip()
+                if _cand and not _rust_tpl_re.search(_cand):
+                    _fb_list.append(_cand)
+                if len(_fb_list) >= 3: break
+            if not _fb_list:
+                _fb_list = [
+                    _trim_complete_sentence(str(_it.get("excerpt") or ""), 200)
+                    for _it in items[:3]
+                    if _it.get("excerpt")
+                    and not _looks_english_only(str(_it.get("excerpt") or ""))
+                    and not _rust_tpl_re.search(str(_it.get("excerpt") or ""))
+                ]
+            if _fb_list:
+                slide_sums[skey] = _format_numbered_points(_fb_list, max_items=3, max_chars=260)
 
     s123_digest = (
         f"=== RINGKASAN SLIDE 1 Makro Ekonomi Dunia, FedWatch, The Fed & Emas ===\n{slide_sums.get('ultra_550b', '-')}\n\n"
@@ -1818,7 +1824,7 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
         '],"key_takeaways":["poin lintas 1","poin lintas 2","poin lintas 3"]}\n\n'
         + s123_digest
     )
-    s4_parsed, s4_model = _call_nemotron_json(targets, model_candidates, sys_msg, s4_prompt, 2200, "slide4_digest")
+    s4_parsed, s4_model = _call_nemotron_json(targets, model_candidates, sys_msg, s4_prompt, 3400, "slide4_digest")
     import time as _s4_time
     for _s4_try in range(2):
         _s4_ok = isinstance(s4_parsed, dict) and bool(s4_parsed.get("overview") or s4_parsed.get("key_takeaways")) and isinstance(s4_parsed.get("cards"), list) and len(s4_parsed.get("cards") or []) >= 2
@@ -1826,7 +1832,7 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
             break
         print(f"[slide4] retry {_s4_try + 2}/3: hasil belum lengkap (cards={len((s4_parsed or {}).get('cards') or [])})")
         _s4_time.sleep(2.5 * (_s4_try + 1))
-        _s4_p2, _s4_m2 = _call_nemotron_json(targets, model_candidates, sys_msg, s4_prompt, 2200, f"slide4_digest_r{_s4_try + 2}")
+        _s4_p2, _s4_m2 = _call_nemotron_json(targets, model_candidates, sys_msg, s4_prompt, 3400, f"slide4_digest_r{_s4_try + 2}")
         if isinstance(_s4_p2, dict) and (len(_s4_p2.get("cards") or []) > len((s4_parsed or {}).get("cards") or []) or (not s4_parsed and bool(_s4_p2))):
             s4_parsed, s4_model = _s4_p2, _s4_m2
     b4_cards: list[dict] = []
@@ -1927,10 +1933,10 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
         ']}\n\n'
         "SUMBER RANGKUMAN & KONTEKS REGIONAL:\n" + s4_text_for_s5
     )
-    s5_parsed, s5_model = _call_nemotron_json(targets, model_candidates, sys_msg, s5_prompt, 1700, "slide5_from_s4")
+    s5_parsed, s5_model = _call_nemotron_json(targets, model_candidates, sys_msg, s5_prompt, 3800, "slide5_from_s4")
     if s5_parsed and any(_looks_english(str(s5_parsed.get(k) or "")) for k in ("usd_reason", "gold_reason", "usd_good_for", "gold_good_for")):
         _s5_retry = s5_prompt + "\n\nPERINGATAN KERAS: Output sebelumnya masih berbahasa Inggris! Tulis ULANG SELURUH field dalam 100% BAHASA INDONESIA baku, bebas typo, dan berakhir tanda titik (.)."
-        _s5p2, _s5m2 = _call_nemotron_json(targets, model_candidates, sys_msg, _s5_retry, 1700, "slide5_from_s4_idretry")
+        _s5p2, _s5m2 = _call_nemotron_json(targets, model_candidates, sys_msg, _s5_retry, 4000, "slide5_from_s4_idretry")
         if _s5p2:
             s5_parsed, s5_model = _s5p2, _s5m2
     if s5_parsed:
@@ -1940,8 +1946,31 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
             _raw_r = str(s5_parsed.get(_rk) or "").strip()
             if not _raw_r:
                 continue
-            _clean_r = re.sub(r"\s+[—–-]\s+(?:GOOD|BAD)\s+FOR\b[\s\S]*$", "", _raw_r, flags=re.I)
-            _clean_r = re.sub(r"\b(?:GOOD|BAD)\s+FOR\s+(?:USD|GOLD|XAU/USD|DXY)\s*[:\-—–]?\s*", "", _clean_r, flags=re.I)
+            _clean_r = re.sub(
+                r"\s+[–—-]\s*(?:GOOD|BAD)\s+FOR\b[\s\S]*$",
+                "", _raw_r, flags=re.I)
+            _clean_r = re.sub(
+                r"^\s*(?:GOOD|BAD)\s+FOR\s+(?:USD|GOLD|XAU/USD|DXY)\s*[:–—-]\s*",
+                "", _clean_r, flags=re.I)
+            _clean_r = re.sub(
+                r"\s*\((?:GOOD|BAD)\s+FOR\s+(?:USD|GOLD|XAU/USD|DXY)\)",
+                "", _clean_r, flags=re.I)
+            _ver_map = {
+                "BAD FOR GOLD": "tekanan turun emas",
+                "BAD FOR XAU/USD": "tekanan turun emas",
+                "GOOD FOR GOLD": "dukungan naik emas",
+                "GOOD FOR XAU/USD": "dukungan naik emas",
+                "GOOD FOR USD": "penguatan dolar AS",
+                "GOOD FOR DXY": "penguatan dolar AS",
+                "BAD FOR USD": "pelemahan dolar AS",
+                "BAD FOR DXY": "pelemahan dolar AS",
+            }
+            _clean_r = re.sub(
+                r"\b(?:GOOD|BAD)\s+FOR\s+(?:USD|GOLD|XAU/USD|DXY)\b",
+                lambda _m: _ver_map.get(" ".join(_m.group(0).upper().split()), ""),
+                _clean_r, flags=re.I)
+            _clean_r = re.sub(r"\s+([.,;!?])", r"\1", _clean_r)
+            _clean_r = re.sub(r"\.{2,}", ".", _clean_r)
             _clean_r = _fix_typo_and_idiom(re.sub(r"\s+", " ", _clean_r).strip())
             _clean_r = re.sub(r"\bmood\s+bearish\b", lambda m: "Sentimen negatif" if m.group(0)[0].isupper() else "sentimen negatif", _clean_r, flags=re.I)
             _clean_r = re.sub(r"\bmood\s+bullish\b", lambda m: "Sentimen positif" if m.group(0)[0].isupper() else "sentimen positif", _clean_r, flags=re.I)
@@ -1977,15 +2006,47 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
         if s5_parsed.get("correlation_map"):
             result["correlation_map"] = _format_cross_market_groups(s5_parsed["correlation_map"])
         _us_raw = s5_parsed.get("unified_summary")
-        result["unified_summary"] = "" if result.get("correlation_map") else _format_numbered_points(_us_raw, max_items=5, max_chars=240)
+        result["unified_summary"] = _format_numbered_points(_us_raw, max_items=5, max_chars=280) if _us_raw else ""
+        def _norm_ev_impacts(ttl, note, raw_ui='', raw_gi=''):
+            def _pick(v, asset):
+                u = str(v or '').strip().upper()
+                if f'GOOD FOR {asset}' in u: return f'GOOD FOR {asset}'
+                if f'BAD FOR {asset}' in u: return f'BAD FOR {asset}'
+                return 'NETRAL'
+            ui = _pick(raw_ui, 'USD')
+            gi = _pick(raw_gi, 'GOLD')
+            t = f'{ttl} {note}'.lower()
+            nh = bool(re.search(r'\b(no|not|unlikely|tidak|batal)\\s+(?:\\w+\\s+){0,2}(?:rate\\s+hikes?|kenaikan\\s+bunga|menaikkan\\s+suku\\s+bunga|hawkish)\\b', t))
+            nc = bool(re.search(r'\b(no|not|unlikely|tidak|batal|hold[s]?|steady)\\s+(?:\\w+\\s+){0,2}(?:rate\\s+cuts?|pemangkasan|penurunan\\s+bunga|dovish)\\b|rate\\s+cuts?\\s+(?:delayed|paused|unlikely|off)', t))
+            sh = bool(re.search(r'\b(safe[- ]haven|aset\s+aman|geopolitik|perang|war|conflict|konflik|missile|tariff|tarif)\\b', t))
+            fc = bool(re.search(r'\b(fed|fomc|powell|federal\s+reserve|hawkish|dovish|rate\\s+hikes?|rate\\s+cuts?|suku\\s+bunga|king\\s+dollar|dxy|treasury\\s+yields?|yield\\s+obligasi)\\b', t))
+            ug = bool(re.search(r'\b(hawkish|king\s+dollar|higher\\s+for\\s+longer|memperkuat\\s+(?:kuasa\\s+)?(?:dolar|dollar|usd|dxy)|(?:dolar|dollar|usd|dxy)\\s+(?:menguat|perkasa|reigns|dominan)|menopang\\s+(?:dolar|dollar|usd)|yield\\s+(?:tinggi|naik)|higher\\s+(?:treasury\\s+)?yields?|suku\\s+bunga\\s+(?:lebih\\s+|tetap\\s+)?tinggi|kebijakan\\s+moneter\\s+ketat)\\b', t)) or (not nh and bool(re.search(r'\\b(rate\\s+hikes?|kenaikan\\s+(?:suku\\s+)?bunga|menaikkan\\s+suku\\s+bunga)\\b', t)))
+            ub = bool(re.search(r'\b(dovish|weaker\s+(?:dollar|usd)|(?:dolar|dollar|usd|dxy)\\s+(?:melemah|tertekan|anjlok|turun)|tekanan\\s+(?:pada\\s+)?(?:dolar|dollar|usd))\\b', t)) or (not nc and bool(re.search(r'\\b(rate\\s+cuts?|pemangkasan\\s+(?:suku\\s+)?bunga|penurunan\\s+(?:suku\\s+)?bunga)\\b', t)))
+            gb = bool(re.search(r'\b(menekan\s+(?:harga\s+)?emas|tekanan\\s+(?:pada\\s+)?(?:harga\\s+)?emas|emas\\s+(?:tertekan|melemah|turun|anjlok)|gold\\s+(?:falls?|drops?|slips?|slides?|struggles?|retreats?|pressured|lower)|yield\\s+tinggi|peluang\\s+bunga\\s+tetap\\s+tinggi|suku\\s+bunga\\s+(?:lebih\\s+|tetap\\s+)?tinggi)\\b', t))
+            gg = bool(re.search(r'\b(safe[- ]haven|aset\s+aman|emas\\s+(?:naik|menguat|reli|rebound|melonjak)|(?:mendorong|menopang)\\s+(?:harga\\s+)?emas|gold\\s+(?:rises?|rallies?|surges?|gains?|jumps?|rebounds?|higher))\\b', t))
+            if ui == 'NETRAL':
+                if ug and not ub: ui = 'GOOD FOR USD'
+                elif ub and not ug: ui = 'BAD FOR USD'
+            if gi == 'NETRAL':
+                if gg and not gb: gi = 'GOOD FOR GOLD'
+                elif gb and not gg: gi = 'BAD FOR GOLD'
+            if fc and not sh:
+                if ui == 'GOOD FOR USD' and gi == 'NETRAL': gi = 'BAD FOR GOLD'
+                elif ui == 'BAD FOR USD' and gi == 'NETRAL': gi = 'GOOD FOR GOLD'
+                elif gi == 'BAD FOR GOLD' and ui == 'NETRAL' and ug: ui = 'GOOD FOR USD'
+                elif gi == 'GOOD FOR GOLD' and ui == 'NETRAL' and ub: ui = 'BAD FOR USD'
+            return ui, gi
         me_list = []
         for ev in (s5_parsed.get("major_events") or s5_parsed.get("majorEvents") or [])[:6]:
             if isinstance(ev, dict) and ev.get("event") and ev.get("note"):
+                _ev_t = str(ev["event"]).strip()
+                _ev_n = str(ev["note"]).strip()
+                _eui, _egi = _norm_ev_impacts(_ev_t, _ev_n, ev.get("usdImpact"), ev.get("goldImpact"))
                 me_list.append({
-                    "event": str(ev["event"]).strip(),
-                    "usdImpact": str(ev.get("usdImpact") or "NETRAL").strip(),
-                    "goldImpact": str(ev.get("goldImpact") or "NETRAL").strip(),
-                    "note": str(ev["note"]).strip(),
+                    "event": _ev_t,
+                    "usdImpact": _eui,
+                    "goldImpact": _egi,
+                    "note": _ev_n,
                 })
         if len(me_list) < 5:
             _seen_ev = {re.sub(r"[^a-z0-9]+", " ", (x.get("event") or "").lower()).strip() for x in me_list}
@@ -2001,9 +2062,11 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
                 if not _k or _k in _seen_ev:
                     continue
                 _seen_ev.add(_k)
-                _low_s = _sum.lower()
-                _ui = "GOOD FOR USD" if any(w in _low_s for w in ("menguat", "menopang dolar", "hawkish", "yield")) else ("BAD FOR USD" if any(w in _low_s for w in ("melemah", "tekanan dolar", "pemangkasan")) else "NETRAL")
-                _gi = "GOOD FOR GOLD" if any(w in _low_s for w in ("safe-haven", "aset aman", "geopolitik", "emas naik")) else ("BAD FOR GOLD" if any(w in _low_s for w in ("menekan emas", "turun", "tertekan", "yield tinggi")) else "NETRAL")
+                _ui, _gi = _norm_ev_impacts(
+                    _ttl, _sum,
+                    _it.get("usdImpact") or _it.get("usd_impact"),
+                    _it.get("goldImpact") or _it.get("gold_impact"),
+                )
                 me_list.append({"event": _trim_complete_sentence(_ttl, 85).rstrip("."), "usdImpact": _ui, "goldImpact": _gi, "note": _trim_complete_sentence(_sum, 220)})
                 if len(me_list) >= 5:
                     break

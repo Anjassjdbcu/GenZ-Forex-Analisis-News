@@ -96,8 +96,8 @@
 
     const summarizedNews = newsPool.slice(0, 4).map((item) => ({
       event: item.title,
-      usdImpact: usdDirection === "BEARISH" ? "BAD FOR USD" : usdDirection === "BULLISH" ? "GOOD FOR USD" : "NETRAL",
-      goldImpact: goldDirection === "BULLISH" ? "GOOD FOR GOLD" : goldDirection === "BEARISH" ? "BAD FOR GOLD" : "NETRAL",
+      usdImpact: item.usdImpact || item.usd_impact || (usdDirection === "BEARISH" ? "BAD FOR USD" : usdDirection === "BULLISH" ? "GOOD FOR USD" : "NETRAL"),
+      goldImpact: item.goldImpact || item.gold_impact || (goldDirection === "BULLISH" ? "GOOD FOR GOLD" : goldDirection === "BEARISH" ? "BAD FOR GOLD" : "NETRAL"),
       note: explainSingleNewsFallback(item),
     }));
 

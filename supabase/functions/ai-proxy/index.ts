@@ -1928,7 +1928,7 @@ serve(async (req) => {
     }
 
     const maxTokens = Math.min(
-      isServiceCall ? 4096 : (access.tier === "pemula" ? 220 : 2048),
+      isServiceCall ? 8192 : (access.tier === "pemula" ? 220 : 2048),
       Math.max(64, Math.floor(Number(body.max_tokens) || 600)),
     );
     const tempRaw = Number(body.temperature);
