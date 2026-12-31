@@ -540,27 +540,37 @@
         }
       }
 
-      // 5. Tanda mini S1-S2 (merah) & R1-R2 (hijau) di tepi kanan (tanpa memotong candle)
+      // 5. Garis panjang putus-putus S1-S2 (merah) & R1-R2 (hijau) gaya RBS
       if (LAYERS.snr && res.snr) {
         const marks = [
-          { lbl: "R2", p: res.snr.resistance2, col: "#16a34a" },
-          { lbl: "R1", p: res.snr.resistance1, col: "#22c55e" },
-          { lbl: "S1", p: res.snr.support1, col: "#ef4444" },
-          { lbl: "S2", p: res.snr.support2, col: "#dc2626" },
+          { lbl: "R2", p: res.snr.resistance2, col: "rgba(22, 163, 74, 0.78)", textCol: "rgba(74, 222, 128, 0.92)", side: "top" },
+          { lbl: "R1", p: res.snr.resistance1, col: "rgba(34, 197, 94, 0.82)", textCol: "rgba(74, 222, 128, 0.92)", side: "top" },
+          { lbl: "S1", p: res.snr.support1,    col: "rgba(239, 68, 68, 0.82)", textCol: "rgba(248, 113, 113, 0.92)", side: "bottom" },
+          { lbl: "S2", p: res.snr.support2,    col: "rgba(220, 38, 38, 0.78)", textCol: "rgba(248, 113, 113, 0.92)", side: "bottom" },
         ];
+        const lblFont = "600 8px ui-monospace, SFMono-Regular, Menlo, monospace";
         marks.forEach((m) => {
           if (m.p == null || !isFinite(m.p)) return;
           const y = priceToY(m.p);
           if (y < 8 || y > maxBottom - 8) return;
           ctx.strokeStyle = m.col;
-          ctx.lineWidth = 1.5;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([2, 3]);
           ctx.beginPath();
-          ctx.moveTo(rightEdge - 14, y);
+          ctx.moveTo(padLeft, y);
           ctx.lineTo(rightEdge, y);
           ctx.stroke();
-          if (canClaimLabel(placed, rightEdge - 24, y, 18, 10)) {
-            drawTaggedText(ctx, m.lbl, rightEdge - 16, y, m.col, "right", "middle",
-              "700 8px ui-monospace, SFMono-Regular, Menlo, monospace");
+          ctx.setLineDash([]);
+
+          const isTop = m.side === "top";
+          const altTop = !isTop;
+          // Coba kanan (atas utk R / bawah utk S), lalu sisi sebaliknya, lalu kiri bila bertabrakan
+          if (canClaimLabel(placed, rightEdge - 12, isTop ? y - 7 : y + 7, 18, 10)) {
+            drawTaggedText(ctx, m.lbl, rightEdge - 4, isTop ? y - 2 : y + 2, m.textCol, "right", isTop ? "bottom" : "top", lblFont);
+          } else if (canClaimLabel(placed, rightEdge - 12, altTop ? y - 7 : y + 7, 18, 10)) {
+            drawTaggedText(ctx, m.lbl, rightEdge - 4, altTop ? y - 2 : y + 2, m.textCol, "right", altTop ? "bottom" : "top", lblFont);
+          } else if (canClaimLabel(placed, padLeft + 12, isTop ? y - 7 : y + 7, 18, 10)) {
+            drawTaggedText(ctx, m.lbl, padLeft + 4, isTop ? y - 2 : y + 2, m.textCol, "left", isTop ? "bottom" : "top", lblFont);
           }
         });
       }
