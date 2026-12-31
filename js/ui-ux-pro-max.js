@@ -506,15 +506,29 @@
     }
 
     const handlePairSelection = (e) => {
+      if (e && e.target && e.target.closest && e.target.closest("[data-ms-sym]")) return;
       const picked = normalizePairName(e.target && (e.target.value || e.target.textContent));
       if (picked) {
         try { localStorage.setItem("genz_active_pair", picked); } catch (_) {}
         setActivePairDisplay(picked);
         resolveUserProfile();
         refreshKpiAndSnrDisplay();
+        window.dispatchEvent(new CustomEvent("gfxc:pair-select", { detail: { symbol: picked, source: "ui-ux-pro-max" } }));
       }
     };
 
+    if (!window.__gfxcRadarPairBridge) {
+      window.__gfxcRadarPairBridge = true;
+      window.addEventListener("gfxc:pair-select", (ev) => {
+        if (!ev || !ev.detail || ev.detail.source === "ui-ux-pro-max") return;
+        const picked = normalizePairName(ev.detail.symbol || ev.detail.pair);
+        if (!picked) return;
+        try { localStorage.setItem("genz_active_pair", picked); } catch (_) {}
+        setActivePairDisplay(picked);
+        resolveUserProfile();
+        refreshKpiAndSnrDisplay();
+      });
+    }
     if (berandaRoot) berandaRoot.addEventListener("click", handlePairSelection);
     const chartView = document.getElementById("view-chart");
     if (chartView) {

@@ -147,6 +147,19 @@
     return { price, changePct, buyPct, sparkline };
   }
 
+  function mergeEntry(sym, entry) {
+    if (!entry) return;
+    const prev = state.data[sym] || {};
+    const next = Object.assign({}, prev);
+    if (entry.price != null) next.price = entry.price;
+    if (entry.changePct != null) next.changePct = entry.changePct;
+    if (entry.buyPct != null) next.buyPct = entry.buyPct;
+    if (Array.isArray(entry.sparkline) && entry.sparkline.length >= 2) {
+      next.sparkline = entry.sparkline;
+    }
+    state.data[sym] = next;
+  }
+
   function ingestPayload(payload, silent) {
     if (!payload) return;
     if (Array.isArray(payload)) {
@@ -155,14 +168,14 @@
         const sym = normSym(item.symbol || item.pair);
         if (!sym) return;
         const entry = normEntry(item);
-        if (entry) state.data[sym] = Object.assign({}, state.data[sym], entry);
+        if (entry) mergeEntry(sym, entry);
       });
     } else if (typeof payload === "object") {
       Object.keys(payload).forEach((k) => {
         const sym = normSym(k);
         if (!sym) return;
         const entry = normEntry(payload[k]);
-        if (entry) state.data[sym] = Object.assign({}, state.data[sym], entry);
+        if (entry) mergeEntry(sym, entry);
       });
     }
     if (!silent) render();
@@ -242,6 +255,7 @@
     state.active = sym;
     try {
       global.localStorage.setItem(STORE_ACTIVE, sym);
+      if (emitEvent) global.localStorage.setItem("genz_active_pair", sym);
     } catch (_) {}
     render();
     if (emitEvent) {
@@ -289,7 +303,7 @@
       state.order = o.pairs.map(normSym).filter(Boolean).slice(0, 3);
     }
     try {
-      const saved = normSym(global.localStorage.getItem(STORE_ACTIVE));
+      const saved = normSym(global.localStorage.getItem("genz_active_pair") || global.localStorage.getItem(STORE_ACTIVE));
       if (saved && state.order.indexOf(saved) >= 0) state.active = saved;
     } catch (_) {}
     if (global.__GFXC_MARKET_SUMMARY__) {

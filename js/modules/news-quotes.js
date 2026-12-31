@@ -124,7 +124,60 @@
       pendingQuotePaints.clear();
     }
 
-      function updateQuoteEntry(key, lastPriceNum, pctNum) {
+      
+let _gfxcMsDirty = {};
+let _gfxcMsTimer = null;
+function _gfxcPushMsTick(q, key, price, pct) {
+  try {
+    const hay = [
+      q && q.symbol, q && q.label, q && q.name,
+      q && q.pair, q && q.psSym, key
+    ].map((v) => String(v || "").toUpperCase().replace(/\s+/g, "")).join("|");
+    let sym = "";
+    if (hay.includes("XAU") || hay.includes("GOLD")) sym = "XAU/USD";
+    else if (hay.includes("BTC") || hay.includes("BITCOIN")) sym = "BTC/USD";
+    else if (hay.includes("EUR/JPY") || hay.includes("EURJPY")) return;
+    else if (hay.includes("EUR/USD") || hay.includes("EURUSD")) sym = "EUR/USD";
+    else if (String(key || "").toUpperCase() === "EUR") sym = "EUR/USD";
+    if (!sym) return;
+
+    if (!window.__GFXC_MS_TICKS__) window.__GFXC_MS_TICKS__ = {};
+    const buf = Array.isArray(window.__GFXC_MS_TICKS__[sym])
+      ? window.__GFXC_MS_TICKS__[sym]
+      : (window.__GFXC_MS_TICKS__[sym] = []);
+    if (!buf.length || buf[buf.length - 1] !== price) {
+      buf.push(price);
+      if (buf.length > 40) buf.splice(0, buf.length - 40);
+    }
+
+    const entry = { price: price, changePct: pct };
+    if (buf.length >= 2) entry.sparkline = buf.slice();
+    const prevAll = window.__GFXC_MARKET_SUMMARY__ || {};
+    prevAll[sym] = Object.assign({}, prevAll[sym], entry);
+    window.__GFXC_MARKET_SUMMARY__ = prevAll;
+
+    _gfxcMsDirty[sym] = entry;
+    const flush = () => {
+      const batch = _gfxcMsDirty;
+      _gfxcMsDirty = {};
+      if (!Object.keys(batch).length) return;
+      if (typeof window.gfxcUpdateMarketSummary === "function") {
+        window.gfxcUpdateMarketSummary(batch);
+      } else {
+        window.dispatchEvent(new CustomEvent("gfxc:market-summary", { detail: batch }));
+      }
+    };
+    if (!_gfxcMsTimer) {
+      flush();
+      _gfxcMsTimer = setTimeout(() => {
+        _gfxcMsTimer = null;
+        if (Object.keys(_gfxcMsDirty).length) flush();
+      }, 350);
+    }
+  } catch (_) {}
+}
+
+function updateQuoteEntry(key, lastPriceNum, pctNum) {
       const q = state.liveQuotes.find((item) => item.key === key);
       if (!q || typeof lastPriceNum !== "number" || isNaN(lastPriceNum) || lastPriceNum <= 0) return;
 
@@ -135,6 +188,7 @@
       }
 
       const safePct = typeof pctNum === "number" && !isNaN(pctNum) ? pctNum : 0;
+    _gfxcPushMsTick(q, key, lastPriceNum, safePct);
       const formattedNum =
         q.digits === 0
           ? Math.round(lastPriceNum).toLocaleString("id-ID")
