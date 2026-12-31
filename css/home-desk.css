@@ -474,3 +474,8 @@
     transition: none;
   }
 }
+
+/* Ruang aman bawah agar kartu terbawah tidak tertutup #liquidDock */
+section:has([data-gfxc-lot-calc]) {
+  padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)) !important;
+}
