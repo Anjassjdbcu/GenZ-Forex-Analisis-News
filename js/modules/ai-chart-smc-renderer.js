@@ -22,6 +22,11 @@
   const cacheMap = new WeakMap();
   const labelMap = new WeakMap();
   let lastBerandaSync = 0;
+  const snrStore = global.__GFXC_AUTO_SNR_MAP__ || (global.__GFXC_AUTO_SNR_MAP__ = {});
+  const snrBySym = global.__GFXC_AUTO_SNR_LATEST__ || (global.__GFXC_AUTO_SNR_LATEST__ = {});
+  const snrFetchAt = {};
+  const snrInFlight = {};
+  let lastEmittedSig = "";
 
   function findClosedPivots(bars, left, right) {
     const highs = [];
@@ -213,42 +218,281 @@
     return true;
   }
 
+  function normSymKey(raw) {
+    return String(raw || "").replace(/[^A-Z0-9]/gi, "").toUpperCase();
+  }
+
+  function normTfKey(raw) {
+    const k = String(raw || "").trim().toUpperCase().replace(/\s+/g, "");
+    const m = {
+      M1: "M1", "1M": "M1", "1": "M1",
+      M5: "M5", "5M": "M5", "5": "M5",
+      M15: "M15", "15M": "M15", "15": "M15",
+      M30: "M30", "30M": "M30", "30": "M30",
+      H1: "H1", "1H": "H1", "60": "H1",
+      H4: "H4", "4H": "H4", "240": "H4",
+      D1: "D1", "1D": "D1", D: "D1",
+      W1: "W1", "1W": "W1", W: "W1",
+      MN: "MN", "1MN": "MN", MN1: "MN",
+    };
+    return m[k] || "";
+  }
+
+  function inferDigits(sym) {
+    if (/JPY/i.test(sym)) return 3;
+    if (/XAU|XAG|BTC|ETH|SOL|BNB|US30|NAS|SPX|WTI|BRENT|OIL/i.test(sym)) return 2;
+    if (/EUR|GBP|AUD|NZD|USD|CAD|CHF/i.test(sym)) return 5;
+    return 2;
+  }
+
+  function getActiveTf() {
+    try {
+      const fromWin = normTfKey(global.__GFXC_ACTIVE_TF__);
+      if (fromWin) return fromWin;
+    } catch (_) {}
+    try {
+      const cc = global.GFXCChartContainers;
+      const st = cc && typeof cc.getState === "function" ? cc.getState() : null;
+      const fromState = normTfKey(st && st.activeTimeframe);
+      if (fromState) return fromState;
+    } catch (_) {}
+    try {
+      const saved = normTfKey(global.localStorage && global.localStorage.getItem("gfxc_active_tf"));
+      if (saved) return saved;
+    } catch (_) {}
+    return "H1";
+  }
+
+  function getActiveBerandaPair() {
+    try {
+      const lbl = document.getElementById("gfSnrPairLabel");
+      if (lbl && lbl.textContent && lbl.textContent.includes("\u2022")) {
+        const right = lbl.textContent.split("\u2022").pop().trim();
+        if (right) return right;
+      }
+    } catch (_) {}
+    try {
+      const saved = String(global.localStorage && global.localStorage.getItem("genz_active_pair") || "").trim();
+      if (saved) return saved;
+    } catch (_) {}
+    return "XAU/USD";
+  }
+
+  function resolveCanvasMeta(canvas) {
+    let sym = "";
+    let tf = "";
+    try {
+      const host = canvas && canvas.closest ? canvas.closest("[data-symbol],[data-pair],[data-timeframe]") : null;
+      if (host) {
+        sym = String(host.getAttribute("data-symbol") || host.getAttribute("data-pair") || "").trim();
+        tf = normTfKey(host.getAttribute("data-timeframe"));
+      }
+      if (!tf && canvas && canvas.closest) {
+        const tfHost = canvas.closest("[data-timeframe]");
+        if (tfHost) tf = normTfKey(tfHost.getAttribute("data-timeframe"));
+      }
+    } catch (_) {}
+
+    if ((!sym || !tf) && canvas && canvas.offsetParent !== null) {
+      try {
+        const cc = global.GFXCChartContainers;
+        const st = cc && typeof cc.getState === "function" ? cc.getState() : null;
+        const cat = cc && cc.categories && st ? cc.categories[st.activeSlideIndex || 0] : null;
+        if (!sym && cat && st && st.selectedSymbols && st.selectedSymbols[cat.id]) {
+          sym = String(st.selectedSymbols[cat.id]).trim();
+        }
+        if (!tf && st && st.activeTimeframe) tf = normTfKey(st.activeTimeframe);
+      } catch (_) {}
+    }
+    if (!tf) tf = getActiveTf();
+    return { sym, tf };
+  }
+
+  function saveSnrEntry(sym, tf, snr, trend, digits, source) {
+    if (!sym || !tf || !snr) return null;
+    const symKey = normSymKey(sym);
+    if (!symKey) return null;
+    const numOrNull = (v) => (v != null && v !== "" && isFinite(Number(v)) ? Number(v) : null);
+    const entry = {
+      sym,
+      symKey,
+      tf,
+      support1: numOrNull(snr.support1),
+      support2: numOrNull(snr.support2),
+      resistance1: numOrNull(snr.resistance1),
+      resistance2: numOrNull(snr.resistance2),
+      trend: trend || "neutral",
+      digits: Number.isInteger(digits) ? digits : inferDigits(sym),
+      source: source || "chart",
+      updatedAt: Date.now(),
+    };
+    const key = symKey + "|" + tf;
+    snrStore[key] = entry;
+    snrBySym[symKey] = entry;
+    global.__GFXC_AUTO_SNR__ = entry;
+
+    const sig = [key, entry.support1, entry.support2, entry.resistance1, entry.resistance2].join(":");
+    if (sig !== lastEmittedSig) {
+      lastEmittedSig = sig;
+      try {
+        global.dispatchEvent(new CustomEvent("gfxc:snr-update", { detail: entry }));
+      } catch (_) {}
+    }
+    return entry;
+  }
+
+  function extractBarsFromCacheObj(rawObj) {
+    if (Array.isArray(rawObj)) return rawObj;
+    if (rawObj && Array.isArray(rawObj.candles)) return rawObj.candles;
+    if (rawObj && Array.isArray(rawObj.data)) return rawObj.data;
+    if (rawObj && Array.isArray(rawObj.bars)) return rawObj.bars;
+    if (rawObj && rawObj.data && Array.isArray(rawObj.data.candles)) return rawObj.data.candles;
+    return [];
+  }
+
+  function computeFromRawBars(sym, tf, raw, source) {
+    if (!global.GFXCChartLayers || !Array.isArray(raw)) return null;
+    const closedLen = raw.length - 1;
+    if (closedLen < 18) return null;
+    const bars = [];
+    for (let i = 0; i < closedLen; i++) {
+      const b = raw[i];
+      if (!b || typeof b !== "object") continue;
+      const o = Number(b.open ?? b.o);
+      const h = Number(b.high ?? b.h);
+      const l = Number(b.low ?? b.l);
+      const c = Number(b.close ?? b.c ?? b.bid ?? b.price);
+      if (!isFinite(o) || !isFinite(h) || !isFinite(l) || !isFinite(c)) continue;
+      bars.push({ time: i, open: o, high: h, low: l, close: c });
+    }
+    if (bars.length < 18) return null;
+    const pivotLen = bars.length >= 90 ? 5 : 4;
+    const res = global.GFXCChartLayers.analyze(bars, {
+      pivotLeft: pivotLen,
+      pivotRight: pivotLen,
+      maxEvents: 10,
+      maxOb: 6,
+      maxFvg: 4,
+      maxSndEach: 2,
+      maxRbs: 2,
+      layers: { smc: true, fvg: true, snr: true, snd: true, rbs: true, sbr: false },
+    });
+    if (!res || !res.ok || !res.snr) return null;
+    return saveSnrEntry(sym, tf, res.snr, res.trend, inferDigits(sym), source);
+  }
+
+  function refreshMsForTf(tf) {
+    if (tf === "M1" || tf === "M5") return 45000;
+    if (tf === "M15" || tf === "M30") return 90000;
+    return 180000;
+  }
+
+  function triggerFetchSnr(sym, tf) {
+    if (typeof global.gfxcFetchOhlcCandles !== "function") return;
+    if (document.hidden) return;
+    const symKey = normSymKey(sym);
+    if (!symKey || !tf) return;
+    const key = symKey + "|" + tf;
+    if (snrInFlight[key]) return;
+    const now = Date.now();
+    const minWait = snrStore[key] ? refreshMsForTf(tf) : 12000;
+    if (now - (snrFetchAt[key] || 0) < minWait) return;
+
+    snrFetchAt[key] = now;
+    snrInFlight[key] = true;
+    global.gfxcFetchOhlcCandles(sym, tf, 120)
+      .then((bars) => {
+        if (Array.isArray(bars) && bars.length >= 18) {
+          computeFromRawBars(sym, tf, bars, "fetch");
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        snrInFlight[key] = false;
+      });
+  }
+
+  function getAutoSnr(sym, rawTf) {
+    const cleanSym = String(sym || getActiveBerandaPair()).trim();
+    const symKey = normSymKey(cleanSym);
+    const tf = normTfKey(rawTf) || getActiveTf();
+    if (!symKey || !tf) return null;
+    const key = symKey + "|" + tf;
+    const cached = snrStore[key];
+    const now = Date.now();
+    const staleMs = refreshMsForTf(tf);
+
+    if (cached && now - cached.updatedAt < staleMs) {
+      return cached;
+    }
+
+    // Coba baca dari cache candle Chart.js terlebih dahulu
+    try {
+      const api = global.GFXC_PEPPERSTONE_CHART;
+      if (api && typeof api.getLatestCandles === "function") {
+        let bars = extractBarsFromCacheObj(api.getLatestCandles(cleanSym, tf));
+        if (bars.length < 18 && cleanSym !== symKey) {
+          bars = extractBarsFromCacheObj(api.getLatestCandles(symKey, tf));
+        }
+        if (bars.length >= 18) {
+          const fresh = computeFromRawBars(cleanSym, tf, bars, "chart-cache");
+          if (fresh) return fresh;
+        }
+      }
+    } catch (_) {}
+
+    // Jika belum ada atau sudah lewat masa segarnya, ambil dari endpoint OHLC Pepperstone
+    triggerFetchSnr(cleanSym, tf);
+    return cached || null;
+  }
+
   function syncBerandaSnr(canvas, res, digits) {
     if (!LAYERS.snr || !res || !res.snr) return;
     const now = Date.now();
     if (now - lastBerandaSync < 650) return;
+    lastBerandaSync = now;
     try {
-      const viewChart = document.getElementById("view-chart");
-      if (!viewChart || viewChart.classList.contains("hidden")) return;
-      if (!canvas || canvas.offsetParent === null) return;
-      lastBerandaSync = now;
-
-      const cc = global.GFXCChartContainers;
-      const st = cc && typeof cc.getState === "function" ? cc.getState() : null;
-      const cat = cc && cc.categories && st ? cc.categories[st.activeSlideIndex || 0] : null;
-      const sym = (cat && st && st.selectedSymbols && st.selectedSymbols[cat.id])
-        || (global.localStorage && global.localStorage.getItem("genz_active_pair"))
-        || "XAU/USD";
-
-      const dec = Number.isInteger(digits) ? digits : 2;
-      const fmt = (v) => (v != null && isFinite(Number(v)) ? Number(v).toFixed(dec) : "--");
-      const s = res.snr;
-      const s1El = document.getElementById("gfValS1");
-      const s2El = document.getElementById("gfValS2");
-      const r1El = document.getElementById("gfValR1");
-      const r2El = document.getElementById("gfValR2");
-      const pairEl = document.getElementById("gfSnrPairLabel");
-      const statusEl = document.getElementById("gfSnrStatus");
-
-      if (s1El) s1El.textContent = fmt(s.support1);
-      if (s2El) s2El.textContent = fmt(s.support2);
-      if (r1El) r1El.textContent = fmt(s.resistance1);
-      if (r2El) r2El.textContent = fmt(s.resistance2);
-      if (pairEl) pairEl.textContent = "SETUP AI CHART \u2022 " + sym;
-      if (statusEl && (s.support1 != null || s.resistance1 != null)) {
-        statusEl.textContent = "Auto SNR (S1-S2 / R1-R2)";
-      }
+      const meta = resolveCanvasMeta(canvas);
+      if (!meta.sym || !meta.tf) return;
+      saveSnrEntry(meta.sym, meta.tf, res.snr, res.trend, digits, "chart");
     } catch (_) {}
+  }
+
+  global.GFXCGetAutoSnr = getAutoSnr;
+  global.GFXCSyncSetupAiChart = function () {
+    const sym = getActiveBerandaPair();
+    const tf = getActiveTf();
+    const res = getAutoSnr(sym, tf);
+    if (res) {
+      try { global.dispatchEvent(new CustomEvent("gfxc:snr-update", { detail: res })); } catch (_) {}
+    }
+    return res;
+  };
+
+  if (!global.__gfxcAutoSnrWatcher__) {
+    global.__gfxcAutoSnrWatcher__ = true;
+    const kick = (delay) => setTimeout(() => {
+      try { global.GFXCSyncSetupAiChart(); } catch (_) {}
+    }, delay);
+
+    kick(600);
+    kick(2200);
+    setInterval(() => {
+      if (document.hidden) return;
+      const vb = document.getElementById("view-beranda");
+      if (vb && !vb.classList.contains("hidden")) {
+        try { getAutoSnr(getActiveBerandaPair(), getActiveTf()); } catch (_) {}
+      }
+    }, 3000);
+    global.addEventListener("gfxc:timeframe-select", () => kick(180));
+    document.addEventListener("click", (ev) => {
+      if (ev.target && ev.target.closest && ev.target.closest("[data-gfxc-market-summary]")) {
+        kick(120);
+      }
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) kick(300);
+    });
   }
 
   function drawZoneBox(ctx, x1, x2, yTop, yBot, maxBottom, padLeft, plotW, opts) {

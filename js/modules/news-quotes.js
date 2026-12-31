@@ -424,6 +424,57 @@ function _gfxcCheckChartTf() {
 }
 
 window.gfxcSyncMarketSummaryTf = (tf) => _gfxcSyncMsTf(tf, true);
+window.gfxcFetchOhlcCandles = async function (rawSym, rawTf, count) {
+  try {
+    if (document.hidden) return null;
+    if (typeof resolvePepperstoneSymbol !== "function") return null;
+    const symTxt = String(rawSym || "").trim();
+    const symKey = symTxt.replace(/[^A-Z0-9]/gi, "").toUpperCase();
+    if (!symKey) return null;
+    const tf = _gfxcNormTf(rawTf) || _gfxcDetectChartTf() || "H1";
+    const cnt = Math.max(30, Math.min(200, Number(count) || 120));
+
+    let psSym = "";
+    if (state && Array.isArray(state.liveQuotes)) {
+      for (const q of state.liveQuotes) {
+        const qSym = String(_gfxcMsSymOf(q, q && q.key) || "").replace(/[^A-Z0-9]/gi, "").toUpperCase();
+        if (qSym && qSym === symKey) {
+          psSym = resolvePepperstoneSymbol(q) || "";
+          break;
+        }
+      }
+    }
+    if (!psSym) {
+      psSym = resolvePepperstoneSymbol({ symbol: symTxt, key: symTxt, pair: symTxt }) || symKey;
+    }
+
+    const headers = {
+      apikey: GFXC_PS_ANON,
+      Authorization: `Bearer ${GFXC_PS_ANON}`,
+      "Content-Type": "application/json",
+    };
+    const url =
+      `${GFXC_PS_URL}?symbol=${encodeURIComponent(psSym)}`
+      + `&timeframe=${encodeURIComponent(tf)}&count=${cnt}`;
+    const res = await fetchWithTimeout(url, { method: "GET", headers }, 6000);
+    if (!res.ok) return null;
+    const json = await res.json();
+    const bars = extractCandlesArray(json)
+      .slice()
+      .sort((a, b) => _gfxcMsTs(a) - _gfxcMsTs(b))
+      .map((b, i) => ({
+        time: b.time ?? b.t ?? b.timestamp ?? b.date ?? b.datetime ?? i,
+        open: Number(b.open ?? b.o),
+        high: Number(b.high ?? b.h),
+        low: Number(b.low ?? b.l),
+        close: Number(b.close ?? b.c ?? b.bid ?? b.price),
+      }))
+      .filter((b) => isFinite(b.open) && isFinite(b.high) && isFinite(b.low) && isFinite(b.close));
+    return bars.length >= 18 ? bars : null;
+  } catch (_) {
+    return null;
+  }
+};
 window.addEventListener("gfxc:timeframe-select", (ev) => {
   if (!ev || !ev.detail || ev.detail.source === "news-quotes") return;
   const tf = _gfxcNormTf(ev.detail.timeframe || ev.detail.tf);

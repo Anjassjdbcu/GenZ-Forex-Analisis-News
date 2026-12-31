@@ -357,15 +357,45 @@
       setTextIfChanged(r2El, fmtSnr(sig.resistance2));
     } else {
       const feedMeta = getFeedUiMeta();
-      setTextIfChanged(pairEl, "SETUP AI CHART • " + terminalState.activePair);
-      setClassIfChanged(statusEl, feedMeta.badgeClass);
-      setTextIfChanged(statusEl, feedMeta.badgeText);
-      setTextIfChanged(s1El, "--");
-      setTextIfChanged(s2El, "--");
-      setTextIfChanged(r1El, "--");
-      setTextIfChanged(r2El, "--");
+      let autoTf = "H1";
+      try {
+        const cc = window.GFXCChartContainers;
+        const st = cc && typeof cc.getState === "function" ? cc.getState() : null;
+        autoTf = String(window.__GFXC_ACTIVE_TF__ || (st && st.activeTimeframe) || localStorage.getItem("gfxc_active_tf") || "H1").trim().toUpperCase();
+      } catch (_) {}
+      const auto = (typeof window.GFXCGetAutoSnr === "function") ? window.GFXCGetAutoSnr(terminalState.activePair, autoTf) : null;
+      const fmtAutoSnr = (v) => (v != null && v !== "" && Number.isFinite(Number(v)) ? Number(v).toFixed(preset.decimals) : "--");
+      const hasAuto = auto && (
+        (auto.support1 != null && Number.isFinite(Number(auto.support1)))
+        || (auto.support2 != null && Number.isFinite(Number(auto.support2)))
+        || (auto.resistance1 != null && Number.isFinite(Number(auto.resistance1)))
+        || (auto.resistance2 != null && Number.isFinite(Number(auto.resistance2)))
+      );
+      setTextIfChanged(pairEl, "SETUP AI CHART \u2022 " + terminalState.activePair);
+      if (hasAuto) {
+        setClassIfChanged(statusEl, "gf-snr-status is-live");
+        setTextIfChanged(statusEl, "AUTO SNR \u2022 " + (auto.tf || autoTf));
+        setTextIfChanged(s1El, fmtAutoSnr(auto.support1));
+        setTextIfChanged(s2El, fmtAutoSnr(auto.support2));
+        setTextIfChanged(r1El, fmtAutoSnr(auto.resistance1));
+        setTextIfChanged(r2El, fmtAutoSnr(auto.resistance2));
+      } else {
+        setClassIfChanged(statusEl, feedMeta.badgeClass);
+        setTextIfChanged(statusEl, feedMeta.badgeText);
+        setTextIfChanged(s1El, "--");
+        setTextIfChanged(s2El, "--");
+        setTextIfChanged(r1El, "--");
+        setTextIfChanged(r2El, "--");
+      }
     }
   }
+
+if (!window.__gfxcSnrUiBound) {
+  window.__gfxcSnrUiBound = true;
+  window.addEventListener("gfxc:snr-update", () => { try { refreshKpiAndSnrDisplay(); } catch (_) {} });
+  window.addEventListener("gfxc:timeframe-select", () => { try { refreshKpiAndSnrDisplay(); } catch (_) {} });
+}
+
 
   window.GenZSignalBridge = {
     setChartAiSignal: function (payload) {
