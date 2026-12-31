@@ -20,6 +20,7 @@
     onSelect: null,
     active: "XAU/USD",
     order: DEFAULT_ORDER.slice(),
+    timeframe: "",
     data: {},
   };
 
@@ -30,6 +31,22 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
+  }
+
+  function normTf(raw) {
+    const k = String(raw || "").trim().toUpperCase().replace(/\s+/g, "");
+    const m = {
+      M1: "M1", "1M": "M1", "1": "M1",
+      M5: "M5", "5M": "M5", "5": "M5",
+      M15: "M15", "15M": "M15", "15": "M15",
+      M30: "M30", "30M": "M30", "30": "M30",
+      H1: "H1", "1H": "H1", "60": "H1",
+      H4: "H4", "4H": "H4", "240": "H4",
+      D1: "D1", "1D": "D1", D: "D1",
+      W1: "W1", "1W": "W1", W: "W1",
+      MN: "MN", "1MN": "MN", MN1: "MN",
+    };
+    return m[k] || "";
   }
 
   function normSym(raw) {
@@ -171,6 +188,10 @@
         if (entry) mergeEntry(sym, entry);
       });
     } else if (typeof payload === "object") {
+      if (payload.__timeframe) {
+        const _t = normTf(payload.__timeframe);
+        if (_t) state.timeframe = _t;
+      }
       Object.keys(payload).forEach((k) => {
         const sym = normSym(k);
         if (!sym) return;
@@ -189,7 +210,8 @@
     }).length;
     const isLive = liveCount > 0;
     const pillCls = isLive ? "gfxc-ms-pill" : "gfxc-ms-pill gfxc-ms-pill--idle";
-    const pillTxt = isLive ? "LIVE \u2022 24H" : "STANDBY \u2022 24H";
+    const tfLbl = state.timeframe || "AUTO";
+    const pillTxt = isLive ? "LIVE \u2022 " + tfLbl : "STANDBY \u2022 " + tfLbl;
 
     const tilesHtml = state.order.map((sym, idx) => {
       const d = state.data[sym] || {};
@@ -280,6 +302,15 @@
       selectPair(btn.getAttribute("data-ms-sym"), true);
     });
 
+    global.addEventListener("gfxc:timeframe-select", (ev) => {
+      if (!ev || !ev.detail) return;
+      const t = normTf(ev.detail.timeframe || ev.detail.tf);
+      if (t && t !== state.timeframe) {
+        state.timeframe = t;
+        render();
+      }
+    });
+
     global.addEventListener("gfxc:market-summary", (ev) => {
       if (ev && ev.detail) ingestPayload(ev.detail, false);
     });
@@ -289,6 +320,13 @@
       selectPair(ev.detail.symbol || ev.detail.pair, false);
     });
   }
+
+  global.gfxcSetMarketSummaryTimeframe = function (tf) {
+    const t = normTf(tf);
+    if (!t) return;
+    state.timeframe = t;
+    render();
+  };
 
   global.gfxcUpdateMarketSummary = function (payload) {
     ingestPayload(payload, false);
@@ -305,6 +343,16 @@
     try {
       const saved = normSym(global.localStorage.getItem("genz_active_pair") || global.localStorage.getItem(STORE_ACTIVE));
       if (saved && state.order.indexOf(saved) >= 0) state.active = saved;
+    } catch (_) {}
+    try {
+      const cc = global.GFXCChartContainers;
+      const st = cc && typeof cc.getState === "function" ? cc.getState() : null;
+      const t0 = normTf(
+        global.__GFXC_ACTIVE_TF__
+        || (st && st.activeTimeframe)
+        || global.localStorage.getItem("gfxc_active_tf")
+      );
+      if (t0) state.timeframe = t0;
     } catch (_) {}
     if (global.__GFXC_MARKET_SUMMARY__) {
       ingestPayload(global.__GFXC_MARKET_SUMMARY__, true);

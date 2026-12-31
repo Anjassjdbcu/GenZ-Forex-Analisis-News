@@ -151,10 +151,13 @@ function _gfxcPushMsTick(q, key, price, pct) {
     }
 
     const entry = { price: price, changePct: pct };
-    const h1 = window.__GFXC_MS_H1__ && window.__GFXC_MS_H1__[sym];
-    if (Array.isArray(h1) && h1.length >= 2) {
-      entry.sparkline = h1.slice(-24).slice(0, -1).concat([price]);
-    } else if (buf.length >= 2) {
+    const _tf = window.__GFXC_ACTIVE_TF__ || "";
+    if (_tf) entry.timeframe = _tf;
+    const _bars = _tf && window.__GFXC_MS_BARS__ && window.__GFXC_MS_BARS__[_tf]
+      && window.__GFXC_MS_BARS__[_tf][sym];
+    if (Array.isArray(_bars) && _bars.length >= 2) {
+      entry.sparkline = _bars.slice(-24).slice(0, -1).concat([price]);
+    } else if ((!window.__GFXC_MS_TICK_TF__ || window.__GFXC_MS_TICK_TF__ === _tf) && buf.length >= 2) {
       entry.sparkline = buf.slice();
     }
     const prevAll = window.__GFXC_MARKET_SUMMARY__ || {};
@@ -241,18 +244,86 @@ function _gfxcMsSymOf(q, key) {
   return "";
 }
 
-async function _gfxcPreloadMsH1() {
+const _GFXC_TF_MAP = {
+  M1: "M1", "1M": "M1", "1": "M1",
+  M5: "M5", "5M": "M5", "5": "M5",
+  M15: "M15", "15M": "M15", "15": "M15",
+  M30: "M30", "30M": "M30", "30": "M30",
+  H1: "H1", "1H": "H1", "60": "H1",
+  H4: "H4", "4H": "H4", "240": "H4",
+  D1: "D1", "1D": "D1", D: "D1",
+  W1: "W1", "1W": "W1", W: "W1",
+  MN: "MN", "1MN": "MN", MN1: "MN",
+};
+const _GFXC_TF_BTN_RE = /^(?:M1|M5|M15|M30|H1|H4|D1|W1|MN|1M|5M|15M|30M|1H|4H|1D|1W)$/i;
+let _gfxcMsActiveTf = "";
+let _gfxcMsReqSeq = 0;
+let _gfxcMsFetchTimer = null;
+let _gfxcMsRefreshTimer = null;
+let _gfxcMsClickTf = "";
+let _gfxcMsClickTs = 0;
+
+function _gfxcNormTf(raw) {
+  const k = String(raw || "").trim().toUpperCase().replace(/\s+/g, "");
+  return _GFXC_TF_MAP[k] || "";
+}
+
+function _gfxcDetectChartTf() {
   try {
-    if (document.hidden) return;
+    const cc = window.GFXCChartContainers;
+    const st = cc && typeof cc.getState === "function" ? cc.getState() : null;
+    const fromState = _gfxcNormTf(st && st.activeTimeframe);
+    if (fromState) return fromState;
+  } catch (_) {}
+  try {
+    const activePair = String(localStorage.getItem("genz_active_pair") || "").toUpperCase();
+    const nodes = document.querySelectorAll("[data-timeframe]");
+    let fallbackTf = "";
+    for (const el of nodes) {
+      const tf = _gfxcNormTf(el.getAttribute("data-timeframe"));
+      if (!tf) continue;
+      if (!fallbackTf) fallbackTf = tf;
+      const sym = String(el.getAttribute("data-symbol") || el.getAttribute("data-pair") || "").toUpperCase();
+      if (activePair && sym && sym === activePair) return tf;
+    }
+    if (fallbackTf) return fallbackTf;
+  } catch (_) {}
+  try {
+    const saved = _gfxcNormTf(localStorage.getItem("gfxc_active_tf"));
+    if (saved) return saved;
+  } catch (_) {}
+  return "H1";
+}
+
+function _gfxcTfRefreshMs(tf) {
+  if (tf === "M1" || tf === "M5") return 60000;
+  if (tf === "M15" || tf === "M30") return 120000;
+  return 300000;
+}
+
+function _gfxcEmitMsBatch(batch) {
+  if (typeof window.gfxcUpdateMarketSummary === "function") {
+    window.gfxcUpdateMarketSummary(batch);
+  } else {
+    window.dispatchEvent(new CustomEvent("gfxc:market-summary", { detail: batch }));
+  }
+}
+
+async function _gfxcFetchMsTf(tf) {
+  try {
+    if (document.hidden || !tf) return;
     if (typeof resolvePepperstoneSymbol !== "function") return;
     if (!state || !Array.isArray(state.liveQuotes)) return;
+    const seq = ++_gfxcMsReqSeq;
     const headers = {
       apikey: GFXC_PS_ANON,
       Authorization: `Bearer ${GFXC_PS_ANON}`,
       "Content-Type": "application/json",
     };
     const seen = new Set();
-    const batch = {};
+    const batch = { __timeframe: tf };
+    let countOk = 0;
+
     for (const q of state.liveQuotes) {
       const sym = _gfxcMsSymOf(q, q && q.key);
       if (!sym || seen.has(sym)) continue;
@@ -262,10 +333,12 @@ async function _gfxcPreloadMsH1() {
       try {
         const url =
           `${GFXC_PS_URL}?symbol=${encodeURIComponent(psSym)}`
-          + `&timeframe=H1&count=24`;
+          + `&timeframe=${encodeURIComponent(tf)}&count=24`;
         const res = await fetchWithTimeout(url, { method: "GET", headers }, 5000);
+        if (seq !== _gfxcMsReqSeq) return;
         if (!res.ok) continue;
         const json = await res.json();
+        if (seq !== _gfxcMsReqSeq) return;
         const bars = extractCandlesArray(json)
           .slice()
           .sort((a, b) => _gfxcMsTs(a) - _gfxcMsTs(b));
@@ -274,33 +347,122 @@ async function _gfxcPreloadMsH1() {
           .filter((n) => isFinite(n) && n > 0)
           .slice(-24);
         if (closes.length >= 2) {
-          if (!window.__GFXC_MS_H1__) window.__GFXC_MS_H1__ = {};
-          window.__GFXC_MS_H1__[sym] = closes;
+          if (!window.__GFXC_MS_BARS__) window.__GFXC_MS_BARS__ = {};
+          if (!window.__GFXC_MS_BARS__[tf]) window.__GFXC_MS_BARS__[tf] = {};
+          window.__GFXC_MS_BARS__[tf][sym] = closes;
+
           const prev = window.__GFXC_MARKET_SUMMARY__ || {};
-          const entry = { sparkline: closes };
-          if (!prev[sym] || prev[sym].price == null) {
-            entry.price = closes[closes.length - 1];
-          }
-          prev[sym] = Object.assign({}, prev[sym], entry);
+          const prevSym = prev[sym] || {};
+          const liveSeries = (prevSym.price != null && prevSym.price > 0)
+            ? closes.slice(0, -1).concat([prevSym.price])
+            : closes;
+          const entry = { timeframe: tf, sparkline: liveSeries };
+          if (prevSym.price == null) entry.price = closes[closes.length - 1];
+          prev[sym] = Object.assign({}, prevSym, entry);
           window.__GFXC_MARKET_SUMMARY__ = prev;
           batch[sym] = entry;
+          countOk += 1;
         }
       } catch (_) {}
     }
-    if (Object.keys(batch).length) {
-      if (typeof window.gfxcUpdateMarketSummary === "function") {
-        window.gfxcUpdateMarketSummary(batch);
-      } else {
-        window.dispatchEvent(
-          new CustomEvent("gfxc:market-summary", { detail: batch })
-        );
-      }
+
+    if (seq === _gfxcMsReqSeq && countOk > 0) {
+      _gfxcEmitMsBatch(batch);
     }
   } catch (_) {}
 }
 
-setTimeout(_gfxcPreloadMsH1, 400);
-setInterval(_gfxcPreloadMsH1, 600000);
+function _gfxcScheduleRefresh(tf) {
+  if (_gfxcMsRefreshTimer) clearInterval(_gfxcMsRefreshTimer);
+  _gfxcMsRefreshTimer = setInterval(() => {
+    if (_gfxcMsActiveTf) _gfxcFetchMsTf(_gfxcMsActiveTf);
+  }, _gfxcTfRefreshMs(tf));
+}
+
+function _gfxcSyncMsTf(rawTf, forceFetch) {
+  const tf = _gfxcNormTf(rawTf) || _gfxcDetectChartTf();
+  if (!tf) return;
+  const changed = tf !== _gfxcMsActiveTf;
+  _gfxcMsActiveTf = tf;
+  window.__GFXC_ACTIVE_TF__ = tf;
+  try { localStorage.setItem("gfxc_active_tf", tf); } catch (_) {}
+
+  if (changed) {
+    window.__GFXC_MS_TICKS__ = {};
+    window.__GFXC_MS_TICK_TF__ = tf;
+    window.dispatchEvent(new CustomEvent("gfxc:timeframe-select", {
+      detail: { timeframe: tf, source: "news-quotes" },
+    }));
+    const cached = window.__GFXC_MS_BARS__ && window.__GFXC_MS_BARS__[tf];
+    if (cached && Object.keys(cached).length) {
+      const fastBatch = { __timeframe: tf };
+      for (const sym of Object.keys(cached)) {
+        fastBatch[sym] = { timeframe: tf, sparkline: cached[sym] };
+      }
+      _gfxcEmitMsBatch(fastBatch);
+    }
+    _gfxcScheduleRefresh(tf);
+  }
+
+  if (changed || forceFetch) {
+    if (_gfxcMsFetchTimer) clearTimeout(_gfxcMsFetchTimer);
+    _gfxcMsFetchTimer = setTimeout(() => _gfxcFetchMsTf(tf), changed ? 100 : 20);
+  }
+}
+
+function _gfxcCheckChartTf() {
+  let detected = _gfxcDetectChartTf();
+  if (_gfxcMsClickTf && Date.now() - _gfxcMsClickTs < 400) {
+    const cc = window.GFXCChartContainers;
+    const st = cc && typeof cc.getState === "function" ? cc.getState() : null;
+    const stateTf = _gfxcNormTf(st && st.activeTimeframe);
+    if (!stateTf || stateTf === _gfxcMsActiveTf) detected = _gfxcMsClickTf;
+  }
+  if (detected && detected !== _gfxcMsActiveTf) {
+    _gfxcSyncMsTf(detected, true);
+  }
+}
+
+window.gfxcSyncMarketSummaryTf = (tf) => _gfxcSyncMsTf(tf, true);
+window.addEventListener("gfxc:timeframe-select", (ev) => {
+  if (!ev || !ev.detail || ev.detail.source === "news-quotes") return;
+  const tf = _gfxcNormTf(ev.detail.timeframe || ev.detail.tf);
+  if (tf) _gfxcSyncMsTf(tf, true);
+});
+document.addEventListener("click", (ev) => {
+  const el = ev.target && ev.target.closest
+    ? ev.target.closest("[data-timeframe],[data-tf],[data-interval],button")
+    : null;
+  if (!el) return;
+  if (el.closest("#liquidDock,[data-gfxc-market-summary],[data-gfxc-lot-calc],[data-gfxc-quick-signals]")) return;
+  const attrTf = _gfxcNormTf(
+    el.getAttribute("data-timeframe")
+    || el.getAttribute("data-tf")
+    || el.getAttribute("data-interval")
+  );
+  const txt = String(el.textContent || "").trim();
+  const txtTf = _GFXC_TF_BTN_RE.test(txt) ? _gfxcNormTf(txt) : "";
+  const hit = attrTf || (el.closest("#view-chart") ? txtTf : "");
+  if (hit) {
+    _gfxcMsClickTf = hit;
+    _gfxcMsClickTs = Date.now();
+    setTimeout(_gfxcCheckChartTf, 90);
+    setTimeout(_gfxcCheckChartTf, 280);
+  }
+});
+document.addEventListener("change", (ev) => {
+  if (!ev.target || !ev.target.closest || !ev.target.closest("#view-chart")) return;
+  setTimeout(_gfxcCheckChartTf, 90);
+});
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) _gfxcCheckChartTf();
+});
+
+_gfxcMsActiveTf = _gfxcDetectChartTf();
+window.__GFXC_ACTIVE_TF__ = _gfxcMsActiveTf;
+window.__GFXC_MS_TICK_TF__ = _gfxcMsActiveTf;
+setTimeout(() => _gfxcSyncMsTf(_gfxcDetectChartTf(), true), 400);
+setInterval(_gfxcCheckChartTf, 1000);
 
 function extractCandlesArray(json) {
       if (Array.isArray(json)) return json;
