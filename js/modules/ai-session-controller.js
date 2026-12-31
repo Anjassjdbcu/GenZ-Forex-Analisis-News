@@ -30,6 +30,7 @@
     notes: {},
     verdicts: {},
     progress: "",
+    selectedPair: "XAU/USD",
   };
 
   function toNum(v) {
@@ -446,9 +447,10 @@
     const results = [];
     const errors = [];
 
-    for (let i = 0; i < PAIRS.length; i++) {
+    const targetPairs = [state.selectedPair || PAIRS[0]];
+    for (let i = 0; i < targetPairs.length; i++) {
       if (abortRun || myRun !== runToken) return;
-      const sym = PAIRS[i];
+      const sym = targetPairs[i];
       state.progress = (i + 1) + "/" + PAIRS.length;
       state.message = "Menganalisis " + sym + " M15 (News + Chart + cTrader) " + state.progress + "...";
       renderBar();
@@ -540,8 +542,31 @@
       ".gfxc-ai-msg{font-size:10.5px;line-height:1.35;color:#94a3b8;}",
       ".gfxc-ai-bar.is-err .gfxc-ai-msg{color:#fca5a5;}",
       ".gfxc-ai-note{font-size:10px;line-height:1.35;color:#6ee7b7;border-top:1px solid rgba(148,163,184,.12);padding-top:4px;}",
+      ".gfxc-pair-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:2px;}",
+      ".gfxc-pair-tab{height:28px;border-radius:8px;border:1px solid rgba(148,163,184,.2);background:rgba(15,23,42,.55);color:#94a3b8;font-size:11px;font-weight:700;cursor:pointer;}",
+      ".gfxc-pair-tab.is-active{background:rgba(16,185,129,.18);border-color:#10b981;color:#ecfdf5;}",
+      ".gfxc-hd-row.gfxc-row-hidden{display:none!important;}",
+      "nav.bottom-nav, .bottom-nav, #bottomNav{background:rgba(7,12,24,.94)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;}",
     ].join("");
     document.head.appendChild(st);
+  }
+
+
+  function applyPairFilter() {
+    const active = state.selectedPair || PAIRS[0];
+    document.querySelectorAll(".gfxc-hd-row").forEach((row) => {
+      const pairEl = row.querySelector(".gfxc-hd-pair");
+      const sym = pairEl ? pairEl.textContent.trim().toUpperCase() : "";
+      if (!sym) return;
+      row.classList.toggle("gfxc-row-hidden", sym !== active);
+    });
+    if (barEl) {
+      barEl.querySelectorAll(".gfxc-pair-tab").forEach((btn) => {
+        const isAct = btn.getAttribute("data-pair") === active;
+        btn.classList.toggle("is-active", isAct);
+        btn.setAttribute("aria-pressed", isAct ? "true" : "false");
+      });
+    }
   }
 
   function ensureBarMounted() {
@@ -559,6 +584,9 @@
       '  <div class="gfxc-ai-bar-info"><span class="gfxc-ai-dot"></span><span class="gfxc-ai-title">AI M15: OFF</span></div>',
       '  <button type="button" class="gfxc-ai-toggle" aria-pressed="false">ON</button>',
       '</div>',
+      '<div class="gfxc-pair-tabs">'
+      + PAIRS.map((p) => '<button type="button" class="gfxc-pair-tab" data-pair="' + p + '">' + p + '</button>').join('')
+      + '</div>',
       '<div class="gfxc-ai-track"><div class="gfxc-ai-fill"></div></div>',
       '<div class="gfxc-ai-msg"></div>',
       '<div class="gfxc-ai-note" style="display:none;"></div>',
@@ -579,11 +607,22 @@
       if (state.active) stopSession();
       else startSession();
     });
+    barEl.querySelectorAll(".gfxc-pair-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = btn.getAttribute("data-pair");
+        if (!p) return;
+        state.selectedPair = p;
+        applyPairFilter();
+        renderBar();
+      });
+    });
+    applyPairFilter();
     return true;
   }
 
   function renderBar() {
     if (!ensureBarMounted() || !ui) return;
+    applyPairFilter();
 
     barEl.classList.remove("is-on", "is-scan", "is-err");
     ui.btn.classList.remove("is-on", "is-scan");
@@ -630,16 +669,25 @@
 
   function boot() {
     loadSession();
-    let tries = 0;
-    const mountLoop = setInterval(() => {
-      tries += 1;
+    const syncMount = () => {
       if (ensureBarMounted()) {
+        applyPairFilter();
         renderBar();
-        clearInterval(mountLoop);
-      } else if (tries >= 20) {
-        clearInterval(mountLoop);
       }
-    }, 350);
+    };
+    syncMount();
+    if (typeof MutationObserver !== "undefined" && document.body) {
+      const obs = new MutationObserver(() => {
+        const hasRow = Boolean(document.querySelector(".gfxc-hd-row"));
+        if (hasRow && (!barEl || !barEl.isConnected)) {
+          syncMount();
+        } else if (hasRow) {
+          applyPairFilter();
+        }
+      });
+      obs.observe(document.body, { childList: true, subtree: true });
+    }
+    setInterval(syncMount, 2500);
   }
 
   global.GFXCAiSession = {
