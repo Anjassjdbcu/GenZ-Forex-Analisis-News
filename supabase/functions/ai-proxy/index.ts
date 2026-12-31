@@ -1166,11 +1166,37 @@ function maxAgeForTimeframe(tf: string): number {
   return 1800;
 }
 
+function normPairSymbol(raw: string): string {
+  return raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+function normCtraderTf(raw: string): string {
+  const t = raw.trim().toUpperCase();
+  const alias: Record<string, string> = {
+    "1": "M1",
+    "1M": "M1",
+    "5": "M5",
+    "5M": "M5",
+    "15": "M15",
+    "15M": "M15",
+    "30": "M30",
+    "30M": "M30",
+    "60": "H1",
+    "1H": "H1",
+    "240": "H4",
+    "4H": "H4",
+    "D": "D1",
+    "1D": "D1",
+  };
+  const mapped = alias[t] || t;
+  return ["M1", "M5", "M15", "M30", "H1", "H4", "D1"].includes(mapped) ? mapped : "M15";
+}
+
 function normalizeSnapshot(raw: unknown, fallbackSymbol: string, fallbackTf: string): CtraderSnapshot | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
-  const symbol = String(o.symbol || fallbackSymbol || "").trim().toUpperCase();
-  const timeframe = String(o.timeframe || fallbackTf || "M15").trim().toUpperCase();
+  const symbol = normPairSymbol(String(o.symbol || fallbackSymbol || ""));
+  const timeframe = normCtraderTf(String(o.timeframe || fallbackTf || "M15"));
   const bid = Number(o.bid);
   const ask = Number(o.ask);
   const rawPrice = Number(o.price ?? o.close ?? o.mid);
@@ -1187,7 +1213,8 @@ function normalizeSnapshot(raw: unknown, fallbackSymbol: string, fallbackTf: str
   }
   const ageSec = tsMs > 0 ? Math.max(0, Math.round((Date.now() - tsMs) / 1000)) : 999999;
   const maxAge = maxAgeForTimeframe(timeframe);
-  const spreadRaw = Number(o.spread_pips ?? o.spread);
+  const rawSpreadVal = o.spread_pips ?? o.spread;
+  const spreadRaw = (rawSpreadVal === null || rawSpreadVal === undefined || rawSpreadVal === "") ? NaN : Number(rawSpreadVal);
   const indicators = o.indicators && typeof o.indicators === "object"
     ? (o.indicators as Record<string, unknown>)
     : {};
@@ -1213,22 +1240,50 @@ async function fetchStoredCtraderSnapshot(
   symbol: string,
   timeframe: string,
 ): Promise<CtraderSnapshot | null> {
-  const table = (Deno.env.get("CTRADER_SNAPSHOT_TABLE") || "").trim();
+  const normSym = normPairSymbol(symbol);
+  const normTf = normCtraderTf(timeframe);
+  const rawTable = (Deno.env.get("CTRADER_SNAPSHOT_TABLE") || "ctrader_snapshots").trim();
+  const table = TABLE_NAME_RE.test(rawTable) ? rawTable : "ctrader_snapshots";
   const sbUrl = (Deno.env.get("SUPABASE_URL") || "").trim().replace(/\/+$/, "");
   const sbServiceKey = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "").trim();
-  if (!table || !TABLE_NAME_RE.test(table) || !sbUrl || !sbServiceKey) return null;
+  if (!normSym || !sbUrl || !sbServiceKey) return null;
 
   const q =
     `${sbUrl}/rest/v1/${table}` +
-    `?symbol=eq.${encodeURIComponent(symbol.toUpperCase())}` +
-    `&timeframe=eq.${encodeURIComponent(timeframe.toUpperCase())}` +
+    `?symbol=eq.${encodeURIComponent(normSym)}` +
+    `&timeframe=eq.${encodeURIComponent(normTf)}` +
     `&order=updated_at.desc&limit=1`;
   const res = await fetchWithTimeout(q, { method: "GET", headers: adminHeaders(sbServiceKey) }, 5000)
     .catch(() => null);
   if (!res || !res.ok) return null;
   const rows = await res.json().catch(() => null);
   if (!Array.isArray(rows) || rows.length === 0) return null;
-  return normalizeSnapshot(rows[0], symbol, timeframe);
+  return normalizeSnapshot(rows[0], normSym, normTf);
+}
+
+async function fetchLiveCtraderSnapshotViaEdge(
+  symbol: string,
+  timeframe: string,
+): Promise<CtraderSnapshot | null> {
+  const normSym = normPairSymbol(symbol);
+  const normTf = normCtraderTf(timeframe);
+  const sbUrl = (Deno.env.get("SUPABASE_URL") || "").trim().replace(/\/+$/, "");
+  const sbServiceKey = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "").trim();
+  if (!normSym || !sbUrl || !sbServiceKey) return null;
+
+  const res = await fetchWithTimeout(
+    `${sbUrl}/functions/v1/ctrader-snapshot`,
+    {
+      method: "POST",
+      headers: adminHeaders(sbServiceKey),
+      body: JSON.stringify({ symbol: normSym, timeframe: normTf }),
+    },
+    10000,
+  ).catch(() => null);
+  if (!res || !res.ok) return null;
+  const data = await res.json().catch(() => null) as Record<string, unknown> | null;
+  if (!data || data.ok !== true || !data.snapshot) return null;
+  return normalizeSnapshot(data.snapshot, normSym, normTf);
 }
 
 function extractChatText(upstreamText: string): string {
@@ -1399,8 +1454,8 @@ serve(async (req) => {
         (Deno.env.get("CTRADER_ACCESS_TOKEN") || "").trim(),
     );
     const snapshotTableConfigured = TABLE_NAME_RE.test(
-      (Deno.env.get("CTRADER_SNAPSHOT_TABLE") || "").trim(),
-    );
+    (Deno.env.get("CTRADER_SNAPSHOT_TABLE") || "ctrader_snapshots").trim(),
+  );
     const proAllowSell =
       (Deno.env.get("PRO_ALLOW_SELL") || "false").trim().toLowerCase() === "true";
 
@@ -1449,8 +1504,8 @@ serve(async (req) => {
 
     // === MODE BARU: KONSENSUS SERENTAK (News + Chart AI Pattern + Sinyal Cepat) berbasis cTrader real-time ===
     if (body.action === "unified_analysis") {
-      const symbol = String(body.symbol || "").trim().toUpperCase();
-      const timeframe = String(body.timeframe || "M15").trim().toUpperCase();
+      const symbol = normPairSymbol(String(body.symbol || ""));
+      const timeframe = normCtraderTf(String(body.timeframe || "M15"));
       const newsContext = String(body.news_context || "").trim().slice(0, 3500);
 
       if (!symbol) {
@@ -1466,9 +1521,14 @@ serve(async (req) => {
         );
       }
 
-      const snapshot =
-        normalizeSnapshot(body.market_snapshot, symbol, timeframe) ||
-        (await fetchStoredCtraderSnapshot(symbol, timeframe));
+      let snapshot = await fetchStoredCtraderSnapshot(symbol, timeframe);
+    if (!snapshot || !snapshot.fresh) {
+      const liveSnap = await fetchLiveCtraderSnapshotViaEdge(symbol, timeframe);
+      if (liveSnap) snapshot = liveSnap;
+    }
+    if (!snapshot && (isServiceCall || access.tier === "developer" || access.tier === "admin")) {
+      snapshot = normalizeSnapshot(body.market_snapshot, symbol, timeframe);
+    }
 
       if (!snapshot || !snapshot.fresh) {
         return jsonResp(
