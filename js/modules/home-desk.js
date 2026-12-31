@@ -20,6 +20,7 @@
   const DEFAULT_SIGNALS = [
     { symbol: "XAU/USD", direction: "WAIT", timeframe: "M15", rr: 2 },
     { symbol: "EUR/USD", direction: "WAIT", timeframe: "M15", rr: 2 },
+    { symbol: "BTC/USD", direction: "WAIT", timeframe: "M15", rr: 2 },
   ];
 
   const state = {
