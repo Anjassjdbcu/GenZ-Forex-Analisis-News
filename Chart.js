@@ -2905,6 +2905,9 @@ function updateGlobalScannerStatus(isLive, symbol, timeframe, categoryId = "") {
         }
 
         updateGlobalScannerStatus(true, currentSym, currentTf);
+      if (typeof window.runUnifiedAnalysis === "function" && (!slotEl.closest || slotEl.closest(".gfxc-chart-slide.is-active"))) {
+        window.runUnifiedAnalysis(currentSym, currentTf, "").catch(() => {});
+      }
 
         if (changed || !state.activeAbort) {
           startTickStream();
@@ -3395,3 +3398,86 @@ function updateGlobalScannerStatus(isLive, symbol, timeframe, categoryId = "") {
   }
 })();
 /* === GFXC_PEPPERSTONE_LIVE_CHART_ENGINE_V1_END === */
+
+
+/* === OmniRoute Unified Analysis Bridge (News + Chart AI Pattern + Sinyal Cepat) === */
+(() => {
+  const DEFAULT_AI_PROXY = "https://hirlvprzhpdypjuzfsta.supabase.co/functions/v1/ai-proxy";
+  const CACHE_MS = 25000;
+  const _cache = new Map();
+  let _inflight = null;
+
+  function _readSessionToken() {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || "";
+        if (!/^sb-.*-auth-token$/i.test(k)) continue;
+        const parsed = JSON.parse(localStorage.getItem(k) || "null");
+        const tok = parsed?.access_token || parsed?.currentSession?.access_token || "";
+        if (tok) return tok;
+      }
+    } catch (_) {}
+    return "";
+  }
+
+  function _readAnonKey() {
+    return (
+      window.SUPABASE_ANON_KEY ||
+      window.__SUPABASE_ANON_KEY__ ||
+      document.querySelector('meta[name="supabase-anon-key"]')?.getAttribute("content") ||
+      ""
+    );
+  }
+
+  window.runUnifiedAnalysis = async function (symbol, timeframe, newsContext = "") {
+    const sym = String(symbol || "").trim().toUpperCase();
+    const tf = String(timeframe || "M15").trim().toUpperCase();
+    if (!sym) return null;
+
+    const key = `${sym}:${tf}`;
+    const cached = _cache.get(key);
+    if (cached && Date.now() - cached.ts < CACHE_MS) {
+      return cached.data;
+    }
+
+    const token = _readSessionToken();
+    const anon = _readAnonKey();
+    if (!token || !anon) return null;
+
+    if (_inflight) return _inflight;
+    _inflight = (async () => {
+      try {
+        const res = await fetch(DEFAULT_AI_PROXY, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: anon,
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            action: "unified_analysis",
+            symbol: sym,
+            timeframe: tf,
+            news_context: String(newsContext || "").slice(0, 3500),
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.unified_verdict) {
+          return { ok: false, status: res.status, error: data?.error || "Gagal analisis serentak." };
+        }
+        _cache.set(key, { ts: Date.now(), data });
+        window.__GFXC_UNIFIED_VERDICT__ = data.unified_verdict;
+        window.dispatchEvent(
+          new CustomEvent("gfxc:unified-verdict", { detail: data.unified_verdict }),
+        );
+        return data;
+      } catch (err) {
+        return { ok: false, error: err?.message || "Koneksi ai-proxy gagal." };
+      } finally {
+        _inflight = null;
+      }
+    })();
+
+    return _inflight;
+  };
+})();
