@@ -265,11 +265,17 @@
 
         if (!res.ok) {
           lastErr = `HTTP ${res.status}`;
-          if (res.status === 401 || res.status === 403) {
+          if (res.status === 401) {
             return { ok: false, error: "Sesi login diperlukan untuk analisis AI." };
           }
-          if (res.status === 404 || res.status === 410 || res.status === 429) {
+          if (res.status === 403) {
+            const errBody = await res.json().catch(() => null);
+            return { ok: false, status: 403, error: errBody?.error || "Akses ditolak (cek paket atau verifikasi 2FA)." };
+          }
+          if (res.status === 404 || res.status === 410) {
             healthState.modelCooldownUntil.set(model, Date.now() + 10 * 60 * 1000);
+          } else if (res.status === 429) {
+            healthState.modelCooldownUntil.set(model, Date.now() + 30 * 1000);
             healthState.stats.selfHealsTriggered += 1;
             persistDiagnostics();
           }

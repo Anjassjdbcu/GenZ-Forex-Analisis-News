@@ -279,6 +279,7 @@
                 "Content-Type": "application/json",
               },
               body: JSON.stringify({
+                module: "news",
                 model,
                 messages: [
                   { role: "system", content: systemPrompt },
