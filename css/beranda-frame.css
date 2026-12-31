@@ -1,0 +1,80 @@
+/* GenZ Forex — Bingkai Hijau Menyatu #view-beranda (atas: Welcome, bawah: Kalkulator Lot) */
+html body #view-beranda {
+  --gfxc-uf-border: 1px solid var(--border-color);
+}
+
+html body #view-beranda:not(.hidden) {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+  row-gap: 0 !important;
+}
+
+/* Hilangkan garis pemisah atas/bawah, jarak antar-kartu, sudut tengah & glow luar */
+html body #view-beranda > :not(script):not(style):not(template):not(.hidden) {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  border-top: 0 !important;
+  border-bottom: 0 !important;
+  border-left: var(--gfxc-uf-border) !important;
+  border-right: var(--gfxc-uf-border) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* Penutup ATAS: Banner ucapan selamat datang */
+html body #view-beranda > .gf-welcome-card {
+  border-top: var(--gfxc-uf-border) !important;
+  border-bottom: 0 !important;
+  border-radius: 16px 16px 0 0 !important;
+  overflow: hidden !important;
+}
+
+/* Hapus garis bingkai ganda di dalam banner selamat datang (isi teks tetap utuh) */
+html body #view-beranda > .gf-welcome-card > .gf-welcome-bg,
+html body #view-beranda > .gf-welcome-card::before,
+html body #view-beranda > .gf-welcome-card::after {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  border-radius: inherit !important;
+}
+
+/* Hapus garis tepi ganda pada pembungkus .gfxc-hd-card (Sinyal Cepat & Kalkulator Lot) */
+html body #view-beranda > [data-gfxc-quick-signals] .gfxc-hd-card,
+html body #view-beranda > [data-gfxc-lot-calc] .gfxc-hd-card {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+}
+
+/* Hapus garis tipis pseudo-element di tepi atas/bawah kartu luar */
+html body #view-beranda > .gf-card::before,
+html body #view-beranda > .gf-card::after,
+html body #view-beranda > [data-gfxc-quick-signals] .gfxc-hd-card::before,
+html body #view-beranda > [data-gfxc-quick-signals] .gfxc-hd-card::after,
+html body #view-beranda > [data-gfxc-lot-calc] .gfxc-hd-card::before,
+html body #view-beranda > [data-gfxc-lot-calc] .gfxc-hd-card::after {
+  border-top: 0 !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Penutup BAWAH: tepat di bawah Kalkulator Lot & Risiko (tidak turun ke dock) */
+html body #view-beranda > [data-gfxc-lot-calc] {
+  border-bottom: var(--gfxc-uf-border) !important;
+  border-radius: 0 0 16px 16px !important;
+  overflow: hidden !important;
+}
+
+html body #view-beranda > [data-gfxc-lot-calc] .gfxc-hd-card {
+  border-radius: 0 0 15px 15px !important;
+}
