@@ -1,0 +1,658 @@
+/* GenZ Forex — Saklar Sesi AI 1-Siklus M15 (Auto-OFF setelah 15 menit)
+ * Default OFF (0 token). Indikator chart tetap murni JS (0 token).
+ * Saat ON: ambil rangkuman Menu News + indikator chart M15 lokal ->
+ * panggil window.runUnifiedAnalysis(sym, "M15", ctx) berurutan (server tarik cTrader).
+ * Setelah 15 menit: otomatis OFF sendiri & reset sinyal ke WAIT.
+ */
+(function (global) {
+  "use strict";
+
+  const STORE_SESSION = "gfxc_ai_session_v1";
+  const STORE_SIG = "gfxc_quick_signals_v1";
+  const DURATION_MS = 15 * 60 * 1000;
+  const PAIRS = ["XAU/USD", "EUR/USD", "BTC/USD"];
+  const DECIMALS = { "XAU/USD": 2, "EUR/USD": 4, "BTC/USD": 2 };
+  const TIMEFRAME = "M15";
+
+  let tickTimer = null;
+  let abortRun = false;
+  let runToken = 0;
+  let barEl = null;
+  let ui = null;
+
+  const state = {
+    active: false,
+    scanning: false,
+    startedAt: 0,
+    expiresAt: 0,
+    status: "idle", // idle | scanning | active | expired | stopped | error
+    message: "AI nonaktif (0 token). Tekan ON untuk 1 sesi sinyal M15.",
+    notes: {},
+    verdicts: {},
+    progress: "",
+  };
+
+  function toNum(v) {
+    if (v === null || v === undefined || v === "") return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function formatCountdown(ms) {
+    const total = Math.max(0, Math.ceil(ms / 1000));
+    const mm = String(Math.floor(total / 60)).padStart(2, "0");
+    const ss = String(total % 60).padStart(2, "0");
+    return mm + ":" + ss;
+  }
+
+  function hasLoginToken() {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || "";
+        if (!/^sb-.*-auth-token$/i.test(k)) continue;
+        const parsed = JSON.parse(localStorage.getItem(k) || "null");
+        const tok = parsed && (parsed.access_token || (parsed.currentSession && parsed.currentSession.access_token));
+        if (tok) return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function loadSession() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORE_SESSION) || "null");
+      if (!raw || typeof raw !== "object") return;
+      state.active = Boolean(raw.active);
+      state.startedAt = Number(raw.startedAt) || 0;
+      state.expiresAt = Number(raw.expiresAt) || 0;
+      state.status = String(raw.status || "idle");
+      state.message = String(raw.message || state.message);
+      state.notes = raw.notes && typeof raw.notes === "object" ? raw.notes : {};
+      state.verdicts = raw.verdicts && typeof raw.verdicts === "object" ? raw.verdicts : {};
+
+      if (state.active) {
+        if (Date.now() >= state.expiresAt) {
+          expireSession(true);
+        } else {
+          startTicker();
+          rehydrateSignalsFromState();
+        }
+      }
+    } catch (_) {}
+  }
+
+  function saveSession() {
+    try {
+      localStorage.setItem(STORE_SESSION, JSON.stringify({
+        active: state.active,
+        startedAt: state.startedAt,
+        expiresAt: state.expiresAt,
+        status: state.status,
+        message: state.message,
+        notes: state.notes,
+        verdicts: state.verdicts,
+      }));
+    } catch (_) {}
+  }
+
+  function stripHtml(txt) {
+    return String(txt || "")
+      .replace(/<[^>]*>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function collectNewsSummary() {
+    const items = [];
+    const seen = new Set();
+    const pushItem = (txt) => {
+      const clean = stripHtml(txt);
+      if (!clean || clean.length < 18) return;
+      const key = clean.toLowerCase().slice(0, 64);
+      if (seen.has(key)) return;
+      seen.add(key);
+      items.push(clean.slice(0, 220));
+    };
+
+    // 1. Cek global news store jika ada
+    const globals = [
+      global.__GFXC_NEWS__,
+      global.GFXC_NEWS_ITEMS,
+      global.GFXCNewsItems,
+      global.newsItems,
+    ];
+    for (const src of globals) {
+      if (Array.isArray(src)) {
+        src.slice(0, 10).forEach((x) => {
+          if (!x) return;
+          pushItem((x.title || x.headline || "") + (x.summary || x.description ? " — " + (x.summary || x.description) : ""));
+        });
+      }
+    }
+
+    // 2. Baca langsung dari DOM Menu News (#view-news)
+    try {
+      const root = document.getElementById("view-news");
+      if (root) {
+        const nodes = root.querySelectorAll("article, [data-news-item], .news-card, .gf-news-card, .gfxc-news-card, h3, h4");
+        for (let i = 0; i < nodes.length && items.length < 8; i++) {
+          const el = nodes[i];
+          const t = el.textContent || "";
+          if (t.length >= 20 && t.length <= 420) pushItem(t);
+        }
+      }
+    } catch (_) {}
+
+    // 3. Fallback localStorage cache berita
+    if (items.length < 3) {
+      try {
+        for (let i = 0; i < localStorage.length && items.length < 8; i++) {
+          const k = localStorage.key(i) || "";
+          if (!/news|feed|rss|macro/i.test(k)) continue;
+          if (/gfxc_ai_session|gfxc_quick_signals|gfxc_risk_calc/i.test(k)) continue;
+          const val = JSON.parse(localStorage.getItem(k) || "null");
+          const arr = Array.isArray(val) ? val : (val && Array.isArray(val.items) ? val.items : (val && Array.isArray(val.articles) ? val.articles : null));
+          if (!arr) continue;
+          arr.slice(0, 8).forEach((x) => {
+            if (x && typeof x === "object") {
+              pushItem((x.title || x.headline || "") + (x.impact ? " [" + x.impact + "]" : ""));
+            }
+          });
+        }
+      } catch (_) {}
+    }
+
+    if (!items.length) {
+      return "[RANGKUMAN BERITA MENU NEWS]\n(Belum ada berita termuat di Menu News saat tombol ON ditekan; gunakan konteks pasar & data cTrader server.)";
+    }
+    return ("[RANGKUMAN BERITA MENU NEWS]\n- " + items.slice(0, 7).join("\n- ")).slice(0, 1650);
+  }
+
+  function extractCandles(rawObj) {
+    if (Array.isArray(rawObj)) return rawObj;
+    if (rawObj && Array.isArray(rawObj.candles)) return rawObj.candles;
+    if (rawObj && Array.isArray(rawObj.data)) return rawObj.data;
+    if (rawObj && Array.isArray(rawObj.bars)) return rawObj.bars;
+    if (rawObj && rawObj.data && Array.isArray(rawObj.data.candles)) return rawObj.data.candles;
+    return [];
+  }
+
+  async function collectIndicatorContext(sym) {
+    try {
+      let bars = [];
+      const api = global.GFXC_PEPPERSTONE_CHART;
+      if (api && typeof api.getLatestCandles === "function") {
+        bars = extractCandles(api.getLatestCandles(sym, TIMEFRAME));
+      }
+      if (bars.length < 20 && typeof global.gfxcFetchOhlcCandles === "function") {
+        const fetched = await global.gfxcFetchOhlcCandles(sym, TIMEFRAME, 120);
+        if (Array.isArray(fetched)) bars = fetched;
+      }
+      if (bars.length < 20 || !global.GFXCChartLayers || typeof global.GFXCChartLayers.analyze !== "function") {
+        return "[INDIKATOR CHART M15]\nData candle M15 lokal belum cukup; rujuk snapshot cTrader server.";
+      }
+
+      const norm = [];
+      for (let i = 0; i < bars.length - 1; i++) {
+        const b = bars[i];
+        if (!b || typeof b !== "object") continue;
+        const o = toNum(b.open ?? b.o);
+        const h = toNum(b.high ?? b.h);
+        const l = toNum(b.low ?? b.l);
+        const c = toNum(b.close ?? b.c ?? b.bid ?? b.price);
+        if (o === null || h === null || l === null || c === null) continue;
+        norm.push({ time: i, open: o, high: h, low: l, close: c });
+      }
+      if (norm.length < 20) {
+        return "[INDIKATOR CHART M15]\nCandle valid belum cukup.";
+      }
+
+      const pivotLen = norm.length >= 90 ? 5 : 4;
+      const res = global.GFXCChartLayers.analyze(norm, {
+        pivotLeft: pivotLen,
+        pivotRight: pivotLen,
+        maxEvents: 5,
+        maxOb: 4,
+        maxFvg: 4,
+        maxSndEach: 2,
+        maxRbs: 2,
+        layers: { smc: true, fvg: true, snr: true, snd: true, rbs: true, sbr: false },
+      });
+      if (!res || !res.ok) return "[INDIKATOR CHART M15]\nAnalisis struktur lokal belum tersedia.";
+
+      const dec = DECIMALS[sym] || 2;
+      const fmt = (v) => (v !== null && v !== undefined && Number.isFinite(Number(v)) ? Number(v).toFixed(dec) : "-");
+      const last = norm[norm.length - 1];
+      const evs = (res.events || []).slice(-3).map((e) => e.type + " " + e.dir + "@" + fmt(e.price)).join(", ") || "-";
+      const obs = (res.orderBlocks || []).slice(-2).map((z) => z.dir + " OB " + fmt(z.bottom) + "-" + fmt(z.top)).join(", ") || "-";
+      const fvgs = (res.fvg || []).slice(-2).map((z) => z.dir + " FVG " + fmt(z.bottom) + "-" + fmt(z.top)).join(", ") || "-";
+      const dem = res.snd && res.snd.demand && res.snd.demand[0]
+        ? res.snd.demand[0].pattern + " " + fmt(res.snd.demand[0].bottom) + "-" + fmt(res.snd.demand[0].top) : "-";
+      const sup = res.snd && res.snd.supply && res.snd.supply[0]
+        ? res.snd.supply[0].pattern + " " + fmt(res.snd.supply[0].bottom) + "-" + fmt(res.snd.supply[0].top) : "-";
+      const rbs = res.rbs && res.rbs[0] ? fmt(res.rbs[0].price) + " (" + res.rbs[0].status + ")" : "-";
+      const snr = res.snr || {};
+
+      return [
+        "[INDIKATOR CHART M15 — CLOSED CANDLES]",
+        "Pair: " + sym + " | Close M15: " + fmt(last.close) + " | Trend: " + res.trend,
+        "SNR: S1=" + fmt(snr.support1) + " | S2=" + fmt(snr.support2) + " | R1=" + fmt(snr.resistance1) + " | R2=" + fmt(snr.resistance2),
+        "Struktur: " + evs,
+        "OB Aktif: " + obs,
+        "FVG Aktif: " + fvgs,
+        "SND: Demand=" + dem + " | Supply=" + sup,
+        "RBS: " + rbs,
+        "Instruksi Sinyal: Tahan 15 menit pada M15, rasio RR 1:1. Jika konfluensi berita + chart lemah, keluarkan NO_TRADE/WAIT.",
+      ].join("\n").slice(0, 1550);
+    } catch (_) {
+      return "[INDIKATOR CHART M15]\nGagal baca indikator lokal; gunakan data cTrader server.";
+    }
+  }
+
+  function normalizeVerdict(raw, sym) {
+    const v = raw && typeof raw === "object" ? raw : {};
+    const dec = DECIMALS[sym] || 2;
+    const rawDir = String(v.direction_locked || v.direction || v.signal || v.action || "WAIT").trim().toUpperCase();
+    const dir = (rawDir === "BUY" || rawDir === "LONG") ? "BUY"
+      : (rawDir === "SELL" || rawDir === "SHORT") ? "SELL"
+      : "WAIT";
+
+    let entry = toNum(v.entry ?? v.entry_price ?? v.price);
+    let sl = toNum(v.sl ?? v.stop_loss);
+    let tp = toNum(v.tp ?? v.tp1 ?? v.take_profit);
+    let isLive = false;
+
+    if ((dir === "BUY" || dir === "SELL") && entry !== null && sl !== null && Math.abs(entry - sl) > 0) {
+      const dist = Math.abs(entry - sl);
+      entry = Number(entry.toFixed(dec));
+      sl = Number(sl.toFixed(dec));
+      tp = Number((dir === "BUY" ? entry + dist : entry - dist).toFixed(dec)); // kunci RR 1:1
+      isLive = true;
+    } else if (dir === "BUY" || dir === "SELL") {
+      entry = null;
+      sl = null;
+      tp = null;
+    } else {
+      entry = null;
+      sl = null;
+      tp = null;
+    }
+
+    const note = stripHtml(
+      v.reason || v.summary || v.rationale || v.consensus_note || v.verdict_text || v.message || ""
+    ).slice(0, 160);
+
+    return {
+      symbol: sym,
+      timeframe: TIMEFRAME,
+      direction: isLive ? dir : "WAIT",
+      direction_locked: isLive ? dir : "NO_TRADE",
+      entry,
+      sl,
+      tp,
+      rr: 1,
+      isLive,
+      note,
+      updatedAt: Date.now(),
+    };
+  }
+
+  function buildWaitList() {
+    return PAIRS.map((symbol) => ({
+      symbol,
+      direction: "WAIT",
+      direction_locked: "NO_TRADE",
+      timeframe: TIMEFRAME,
+      entry: null,
+      sl: null,
+      tp: null,
+      rr: 1,
+      isLive: false,
+    }));
+  }
+
+  function pushSignalsToDesk(list) {
+    try {
+      localStorage.setItem(STORE_SIG, JSON.stringify(list));
+    } catch (_) {}
+    try {
+      global.dispatchEvent(new CustomEvent("gfxc:quick-signals", { detail: list }));
+    } catch (_) {}
+    list.forEach((sig) => {
+      try {
+        global.dispatchEvent(new CustomEvent("gfxc:unified-verdict", { detail: sig }));
+      } catch (_) {}
+    });
+  }
+
+  function updateSentimentUi(verdict) {
+    const el = document.getElementById("gfKpiSentiment");
+    if (!el) return;
+    if (!state.active || !verdict) {
+      el.textContent = "Standby";
+      el.className = "gf-kpi-val gf-num gf-accent";
+      return;
+    }
+    const dir = verdict.direction || "WAIT";
+    el.textContent = dir === "WAIT" ? "Netral" : dir;
+    el.className = "gf-kpi-val gf-num " + (
+      dir === "BUY" ? "gf-pos" : dir === "SELL" ? "gf-neg" : "gf-accent"
+    );
+  }
+
+  function rehydrateSignalsFromState() {
+    const list = PAIRS.map((sym) => state.verdicts[sym] || {
+      symbol: sym,
+      direction: "WAIT",
+      direction_locked: "NO_TRADE",
+      timeframe: TIMEFRAME,
+      entry: null,
+      sl: null,
+      tp: null,
+      rr: 1,
+      isLive: false,
+    });
+    pushSignalsToDesk(list);
+    updateSentimentUi(state.verdicts["XAU/USD"] || null);
+  }
+
+  function stopTicker() {
+    if (tickTimer) {
+      clearInterval(tickTimer);
+      tickTimer = null;
+    }
+  }
+
+  function expireSession(silent) {
+    stopTicker();
+    abortRun = true;
+    runToken += 1;
+    state.active = false;
+    state.scanning = false;
+    state.startedAt = 0;
+    state.expiresAt = 0;
+    state.progress = "";
+    state.status = "expired";
+    state.message = "Sesi 15 menit selesai — otomatis OFF (0 token). Tekan ON untuk sinyal baru.";
+    state.verdicts = {};
+    state.notes = {};
+    saveSession();
+    pushSignalsToDesk(buildWaitList());
+    updateSentimentUi(null);
+    if (!silent) renderBar();
+  }
+
+  function stopSession() {
+    stopTicker();
+    abortRun = true;
+    runToken += 1;
+    state.active = false;
+    state.scanning = false;
+    state.startedAt = 0;
+    state.expiresAt = 0;
+    state.progress = "";
+    state.status = "stopped";
+    state.message = "AI dimatikan (0 token). Tekan ON untuk sesi sinyal M15 baru.";
+    state.verdicts = {};
+    state.notes = {};
+    saveSession();
+    pushSignalsToDesk(buildWaitList());
+    updateSentimentUi(null);
+    renderBar();
+  }
+
+  function startTicker() {
+    stopTicker();
+    tickTimer = setInterval(() => {
+      if (!state.active) {
+        stopTicker();
+        return;
+      }
+      const left = state.expiresAt - Date.now();
+      if (left <= 0) {
+        expireSession(false);
+        return;
+      }
+      renderBar();
+    }, 1000);
+  }
+
+  async function startSession() {
+    if (state.scanning) return;
+    if (!hasLoginToken()) {
+      state.status = "error";
+      state.message = "Login dulu untuk mengaktifkan AI (memerlukan sesi akun aktif).";
+      renderBar();
+      return;
+    }
+    if (typeof global.runUnifiedAnalysis !== "function") {
+      state.status = "error";
+      state.message = "Engine analisis AI belum siap. Tunggu sebentar lalu tekan ON lagi.";
+      renderBar();
+      return;
+    }
+
+    abortRun = false;
+    const myRun = ++runToken;
+    state.active = false;
+    state.scanning = true;
+    state.status = "scanning";
+    state.notes = {};
+    state.verdicts = {};
+    state.message = "Mengumpulkan berita Menu News & indikator M15...";
+    renderBar();
+
+    const newsText = collectNewsSummary();
+    const results = [];
+    const errors = [];
+
+    for (let i = 0; i < PAIRS.length; i++) {
+      if (abortRun || myRun !== runToken) return;
+      const sym = PAIRS[i];
+      state.progress = (i + 1) + "/" + PAIRS.length;
+      state.message = "Menganalisis " + sym + " M15 (News + Chart + cTrader) " + state.progress + "...";
+      renderBar();
+
+      const chartCtx = await collectIndicatorContext(sym);
+      if (abortRun || myRun !== runToken) return;
+
+      const combinedCtx = (newsText + "\n\n" + chartCtx).slice(0, 3450);
+      let resp = null;
+      try {
+        resp = await global.runUnifiedAnalysis(sym, TIMEFRAME, combinedCtx);
+      } catch (err) {
+        resp = { ok: false, error: (err && err.message) || "Koneksi AI gagal." };
+      }
+      if (abortRun || myRun !== runToken) return;
+
+      if (resp && resp.unified_verdict) {
+        const norm = normalizeVerdict(resp.unified_verdict, sym);
+        state.verdicts[sym] = norm;
+        if (norm.note) state.notes[sym] = norm.note;
+        results.push(norm);
+      } else {
+        const errMsg = resp && resp.error ? String(resp.error) : "Belum ada verdict";
+        errors.push(sym + ": " + errMsg.slice(0, 70));
+        results.push({
+          symbol: sym,
+          timeframe: TIMEFRAME,
+          direction: "WAIT",
+          direction_locked: "NO_TRADE",
+          entry: null,
+          sl: null,
+          tp: null,
+          rr: 1,
+          isLive: false,
+        });
+      }
+    }
+
+    if (abortRun || myRun !== runToken) return;
+    state.scanning = false;
+    state.progress = "";
+
+    const gotAny = Object.keys(state.verdicts).length > 0;
+    if (!gotAny) {
+      state.active = false;
+      state.status = "error";
+      state.message = errors.length ? errors[0] : "AI belum mengembalikan sinyal. Tetap OFF (0 token).";
+      saveSession();
+      renderBar();
+      return;
+    }
+
+    state.startedAt = Date.now();
+    state.expiresAt = state.startedAt + DURATION_MS;
+    state.active = true;
+    state.status = "active";
+
+    const liveCount = results.filter((r) => r.isLive).length;
+    const summaryPart = liveCount > 0
+      ? liveCount + " sinyal aktif (RR 1:1) — tahan 15m lalu otomatis OFF."
+      : "Hasil konsensus WAIT (belum ada setup valid) — otomatis OFF di 00:00.";
+    state.message = errors.length ? summaryPart + " (" + errors[0] + ")" : summaryPart;
+
+    saveSession();
+    pushSignalsToDesk(results);
+    updateSentimentUi(state.verdicts["XAU/USD"] || results[0] || null);
+    startTicker();
+    renderBar();
+  }
+
+  function injectStyles() {
+    if (document.getElementById("gfxcAiSessionStyles")) return;
+    const st = document.createElement("style");
+    st.id = "gfxcAiSessionStyles";
+    st.textContent = [
+      ".gfxc-ai-bar{margin:8px 0 10px;padding:9px 11px;border-radius:11px;background:rgba(15,23,42,.72);border:1px solid rgba(148,163,184,.18);display:flex;flex-direction:column;gap:6px;font-family:inherit;}",
+      ".gfxc-ai-bar-top{display:flex;align-items:center;justify-content:space-between;gap:10px;}",
+      ".gfxc-ai-bar-info{display:flex;align-items:center;gap:7px;min-width:0;font-size:11.5px;font-weight:600;color:#cbd5e1;}",
+      ".gfxc-ai-dot{width:8px;height:8px;border-radius:50%;flex:0 0 8px;background:#64748b;}",
+      ".gfxc-ai-bar.is-on .gfxc-ai-dot{background:#10b981;box-shadow:0 0 8px rgba(16,185,129,.75);}",
+      ".gfxc-ai-bar.is-scan .gfxc-ai-dot{background:#f59e0b;box-shadow:0 0 8px rgba(245,158,11,.7);}",
+      ".gfxc-ai-bar.is-err .gfxc-ai-dot{background:#ef4444;}",
+      ".gfxc-ai-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
+      ".gfxc-ai-toggle{min-width:68px;height:30px;padding:0 12px;border-radius:999px;border:1px solid rgba(148,163,184,.28);background:#1e293b;color:#e2e8f0;font-size:11px;font-weight:700;letter-spacing:.04em;cursor:pointer;flex:0 0 auto;transition:background .18s,border-color .18s,color .18s;}",
+      ".gfxc-ai-toggle.is-on{background:#059669;border-color:#10b981;color:#ecfdf5;}",
+      ".gfxc-ai-toggle.is-scan{background:#b45309;border-color:#f59e0b;color:#fffbeb;cursor:wait;}",
+      ".gfxc-ai-track{height:2px;width:100%;background:rgba(148,163,184,.16);border-radius:999px;overflow:hidden;}",
+      ".gfxc-ai-fill{height:100%;width:0%;background:linear-gradient(90deg,#10b981,#eab308);transition:width .5s linear;}",
+      ".gfxc-ai-msg{font-size:10.5px;line-height:1.35;color:#94a3b8;}",
+      ".gfxc-ai-bar.is-err .gfxc-ai-msg{color:#fca5a5;}",
+      ".gfxc-ai-note{font-size:10px;line-height:1.35;color:#6ee7b7;border-top:1px solid rgba(148,163,184,.12);padding-top:4px;}",
+    ].join("");
+    document.head.appendChild(st);
+  }
+
+  function ensureBarMounted() {
+    if (barEl && barEl.isConnected) return true;
+    const row = document.querySelector(".gfxc-hd-row");
+    const sigContainer = row ? row.parentElement : null;
+    if (!sigContainer || !sigContainer.parentElement) return false;
+
+    injectStyles();
+    barEl = document.createElement("div");
+    barEl.className = "gfxc-ai-bar";
+    barEl.id = "gfxcAiSessionBar";
+    barEl.innerHTML = [
+      '<div class="gfxc-ai-bar-top">',
+      '  <div class="gfxc-ai-bar-info"><span class="gfxc-ai-dot"></span><span class="gfxc-ai-title">AI M15: OFF</span></div>',
+      '  <button type="button" class="gfxc-ai-toggle" aria-pressed="false">ON</button>',
+      '</div>',
+      '<div class="gfxc-ai-track"><div class="gfxc-ai-fill"></div></div>',
+      '<div class="gfxc-ai-msg"></div>',
+      '<div class="gfxc-ai-note" style="display:none;"></div>',
+    ].join("");
+
+    // Pasang sebagai sibling sebelum daftar sinyal supaya tidak ikut terhapus saat renderSignals()
+    sigContainer.parentElement.insertBefore(barEl, sigContainer);
+
+    ui = {
+      title: barEl.querySelector(".gfxc-ai-title"),
+      btn: barEl.querySelector(".gfxc-ai-toggle"),
+      fill: barEl.querySelector(".gfxc-ai-fill"),
+      msg: barEl.querySelector(".gfxc-ai-msg"),
+      note: barEl.querySelector(".gfxc-ai-note"),
+    };
+    ui.btn.addEventListener("click", () => {
+      if (state.scanning) return;
+      if (state.active) stopSession();
+      else startSession();
+    });
+    return true;
+  }
+
+  function renderBar() {
+    if (!ensureBarMounted() || !ui) return;
+
+    barEl.classList.remove("is-on", "is-scan", "is-err");
+    ui.btn.classList.remove("is-on", "is-scan");
+
+    if (state.scanning) {
+      barEl.classList.add("is-scan");
+      ui.btn.classList.add("is-scan");
+      ui.title.textContent = "Menganalisis M15 " + (state.progress || "...");
+      ui.btn.textContent = "...";
+      ui.btn.setAttribute("aria-pressed", "true");
+      ui.fill.style.width = "100%";
+    } else if (state.active) {
+      const left = Math.max(0, state.expiresAt - Date.now());
+      const pct = Math.max(0, Math.min(100, (left / DURATION_MS) * 100));
+      barEl.classList.add("is-on");
+      ui.btn.classList.add("is-on");
+      ui.title.textContent = "AI M15 ON \u2022 " + formatCountdown(left);
+      ui.btn.textContent = "OFF";
+      ui.btn.setAttribute("aria-pressed", "true");
+      ui.fill.style.width = pct.toFixed(1) + "%";
+    } else {
+      if (state.status === "error") barEl.classList.add("is-err");
+      ui.title.textContent = state.status === "expired"
+        ? "Selesai 15m \u2022 Auto OFF"
+        : "AI M15: OFF (0 Token)";
+      ui.btn.textContent = "ON";
+      ui.btn.setAttribute("aria-pressed", "false");
+      ui.fill.style.width = "0%";
+    }
+
+    ui.msg.textContent = state.message || "";
+
+    const noteParts = PAIRS
+      .filter((p) => state.notes[p])
+      .map((p) => p + ": " + state.notes[p]);
+    if (state.active && noteParts.length) {
+      ui.note.style.display = "block";
+      ui.note.textContent = noteParts.join(" | ").slice(0, 260);
+    } else {
+      ui.note.style.display = "none";
+      ui.note.textContent = "";
+    }
+  }
+
+  function boot() {
+    loadSession();
+    let tries = 0;
+    const mountLoop = setInterval(() => {
+      tries += 1;
+      if (ensureBarMounted()) {
+        renderBar();
+        clearInterval(mountLoop);
+      } else if (tries >= 20) {
+        clearInterval(mountLoop);
+      }
+    }, 350);
+  }
+
+  global.GFXCAiSession = {
+    isActive: () => state.active,
+    isScanning: () => state.scanning,
+    getState: () => Object.assign({}, state),
+    start: startSession,
+    stop: stopSession,
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})(typeof window !== "undefined" ? window : globalThis);
