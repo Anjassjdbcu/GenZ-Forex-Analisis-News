@@ -1,5 +1,5 @@
 /* GenZ Forex — Saklar Sesi AI 1-Siklus M15 (Auto-OFF setelah 15 menit)
- * Default OFF (0 token). Indikator chart tetap murni JS (0 token).
+ * Default OFF. Indikator chart tetap murni JS.
  * Saat ON: ambil rangkuman Menu News + indikator chart M15 lokal ->
  * panggil window.runUnifiedAnalysis(sym, "M15", ctx) berurutan (server tarik cTrader).
  * Setelah 15 menit: otomatis OFF sendiri & reset sinyal ke WAIT.
@@ -26,7 +26,7 @@
     startedAt: 0,
     expiresAt: 0,
     status: "idle", // idle | scanning | active | expired | stopped | error
-    message: "AI nonaktif (0 token). Tekan ON untuk 1 sesi sinyal M15.",
+    message: "AI nonaktif. Tekan ON untuk 1 sesi sinyal M15.",
     notes: {},
     verdicts: {},
     progress: "",
@@ -373,7 +373,7 @@
     state.expiresAt = 0;
     state.progress = "";
     state.status = "expired";
-    state.message = "Sesi 15 menit selesai — otomatis OFF (0 token). Tekan ON untuk sinyal baru.";
+    state.message = "Sesi 15 menit selesai — otomatis OFF. Tekan ON untuk sinyal baru.";
     state.verdicts = {};
     state.notes = {};
     saveSession();
@@ -392,7 +392,7 @@
     state.expiresAt = 0;
     state.progress = "";
     state.status = "stopped";
-    state.message = "AI dimatikan (0 token). Tekan ON untuk sesi sinyal M15 baru.";
+    state.message = "AI dimatikan. Tekan ON untuk sesi sinyal M15 baru.";
     state.verdicts = {};
     state.notes = {};
     saveSession();
@@ -471,7 +471,7 @@
         if (norm.note) state.notes[sym] = norm.note;
         results.push(norm);
       } else {
-        const errMsg = resp && resp.error ? String(resp.error) : "Belum ada verdict";
+        const errMsg = (resp && (resp.error || resp.message)) ? String(resp.error || resp.message) : (resp === null ? "Sesi/Anon key tidak terbaca (return null)" : "Status " + (resp && resp.status || "?") + " — tidak ada unified_verdict");
         errors.push(sym + ": " + errMsg.slice(0, 70));
         results.push({
           symbol: sym,
@@ -495,7 +495,7 @@
     if (!gotAny) {
       state.active = false;
       state.status = "error";
-      state.message = errors.length ? errors[0] : "AI belum mengembalikan sinyal. Tetap OFF (0 token).";
+      state.message = errors.length ? errors[0] : "AI belum mengembalikan sinyal. Tetap OFF.";
       saveSession();
       renderBar();
       return;
@@ -608,7 +608,7 @@
       if (state.status === "error") barEl.classList.add("is-err");
       ui.title.textContent = state.status === "expired"
         ? "Selesai 15m \u2022 Auto OFF"
-        : "AI M15: OFF (0 Token)";
+        : "AI M15: OFF";
       ui.btn.textContent = "ON";
       ui.btn.setAttribute("aria-pressed", "false");
       ui.fill.style.width = "0%";
