@@ -2565,6 +2565,8 @@ function updateGlobalScannerStatus(isLive, symbol, timeframe, categoryId = "") {
       let rawMinP = Infinity;
       let rawMaxP = -Infinity;
 
+      if (window.GFXCChartSmc && window.GFXCChartSmc.drawBack) window.GFXCChartSmc.drawBack(ctx, { allCandles, totalLen, padLeft, plotW, height, padBottom, stepX, priceToY, indexToX, digits });
+
       for (let i = firstVisIdx; i <= lastVisIdx; i++) {
         const c = allCandles[i];
         const isLiveBar = i === totalLen - 1;
@@ -2686,6 +2688,8 @@ function updateGlobalScannerStatus(isLive, symbol, timeframe, categoryId = "") {
         ctx.fillStyle = color;
         ctx.fillRect(xCenter - bodyW / 2, topY, bodyW, rectH);
       }
+
+      if (window.GFXCChartSmc && window.GFXCChartSmc.drawFront) window.GFXCChartSmc.drawFront(ctx, { allCandles, totalLen, padLeft, plotW, height, padBottom, stepX, priceToY, indexToX, digits });
 
       if (state.showEma) {
         const drawLine = (series, strokeColor) => {
