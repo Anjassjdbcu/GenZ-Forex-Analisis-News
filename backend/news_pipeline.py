@@ -1424,7 +1424,7 @@ def _ensure_family_payload_clean(payload: dict) -> dict:
                     f"Aset: {focus}\nVerdict: {c.get('verdict')} (skor {c.get('score')})\nBerita:\n"
                     + "\n".join(f"- {x}" for x in rel)
                 )
-                raw_c, _ = _call_nemotron_text(sys_c, usr_c, max_tokens=220, label=f"slide5_fix_{asset}")
+                raw_c, _ = _call_nemotron_text(sys_c, usr_c, max_tokens=550, label=f"slide5_fix_{asset}")
                 cand_c = _clean_plain_ai_text(raw_c, max_chars=230)
                 if _is_clean_id_summary(cand_c) and not (asset == "gold" and _gold_oil_mismatch(cand_c)):
                     new_exp = cand_c
@@ -1533,6 +1533,89 @@ def _format_bullet_points(val, max_items: int = 3, max_chars: int = 360) -> str:
 
 def _format_numbered_points(val, max_items: int = 3, max_chars: int = 360) -> str:
     return _format_bullet_points(val, max_items=max_items, max_chars=max(max_chars, 360))
+
+
+def _norm_ev_impacts(ttl, note, raw_ui="", raw_gi=""):
+    def _pick(v, asset):
+        u = str(v or "").strip().upper()
+        if f"GOOD FOR {asset}" in u:
+            return f"GOOD FOR {asset}"
+        if f"BAD FOR {asset}" in u:
+            return f"BAD FOR {asset}"
+        return "NETRAL"
+
+    ui = _pick(raw_ui, "USD")
+    gi = _pick(raw_gi, "GOLD")
+    t = f"{ttl} {note}".lower()
+    nh = bool(re.search(
+        r"\b(no|not|unlikely|tidak|batal)\s+(?:\w+\s+){0,2}"
+        r"(?:rate\s+hikes?|kenaikan\s+(?:suku\s+)?bunga|"
+        r"menaikkan\s+suku\s+bunga|hawkish)\b", t))
+    nc = bool(re.search(
+        r"\b(no|not|unlikely|tidak|batal|hold[s]?|steady)\s+"
+        r"(?:\w+\s+){0,2}(?:rate\s+cuts?|pemangkasan|"
+        r"penurunan\s+(?:suku\s+)?bunga|dovish)\b|"
+        r"rate\s+cuts?\s+(?:delayed|paused|unlikely|off)", t))
+    sh = bool(re.search(
+        r"\b(safe[- ]haven|aset\s+aman|geopolitik|perang|"
+        r"war|conflict|konflik|missile|tariff|tarif)\b", t))
+    fc = bool(re.search(
+        r"\b(fed|fomc|powell|federal\s+reserve|hawkish|dovish|"
+        r"rate\s+hikes?|rate\s+cuts?|suku\s+bunga|king\s+dollar|"
+        r"dxy|treasury\s+yields?|yield\s+obligasi)\b", t))
+    ug = bool(re.search(
+        r"\b(hawkish|king\s+dollar|higher\s+for\s+longer|"
+        r"memperkuat\s+(?:kuasa\s+)?(?:dolar|dollar|usd|dxy)|"
+        r"(?:dolar|dollar|usd|dxy)\s+(?:menguat|perkasa|reigns|dominan)|"
+        r"menopang\s+(?:dolar|dollar|usd)|yield\s+(?:tinggi|naik)|"
+        r"higher\s+(?:treasury\s+)?yields?|"
+        r"suku\s+bunga\s+(?:lebih\s+|tetap\s+)?tinggi|"
+        r"kebijakan\s+moneter\s+ketat)\b", t)) or (
+            not nh and bool(re.search(
+                r"\b(rate\s+hikes?|kenaikan\s+(?:suku\s+)?bunga|"
+                r"menaikkan\s+suku\s+bunga)\b", t)))
+    ub = bool(re.search(
+        r"\b(dovish|weaker\s+(?:dollar|usd)|"
+        r"(?:dolar|dollar|usd|dxy)\s+(?:melemah|tertekan|anjlok|turun)|"
+        r"tekanan\s+(?:pada\s+)?(?:dolar|dollar|usd))\b", t)) or (
+            not nc and bool(re.search(
+                r"\b(rate\s+cuts?|pemangkasan\s+(?:suku\s+)?bunga|"
+                r"penurunan\s+(?:suku\s+)?bunga)\b", t)))
+    gb = bool(re.search(
+        r"\b(menekan\s+(?:harga\s+)?emas|"
+        r"tekanan\s+(?:pada\s+)?(?:harga\s+)?emas|"
+        r"emas\s+(?:tertekan|melemah|turun|anjlok)|"
+        r"gold\s+(?:falls?|drops?|slips?|slides?|struggles?|"
+        r"retreats?|pressured|lower)|yield\s+tinggi|"
+        r"peluang\s+bunga\s+tetap\s+tinggi|"
+        r"suku\s+bunga\s+(?:lebih\s+|tetap\s+)?tinggi)\b", t))
+    gg = bool(re.search(
+        r"\b(safe[- ]haven|aset\s+aman|"
+        r"emas\s+(?:naik|menguat|reli|rebound|melonjak)|"
+        r"(?:mendorong|menopang)\s+(?:harga\s+)?emas|"
+        r"gold\s+(?:rises?|rallies?|surges?|gains?|jumps?|"
+        r"rebounds?|higher))\b", t))
+    if ui == "NETRAL":
+        if ug and not ub:
+            ui = "GOOD FOR USD"
+        elif ub and not ug:
+            ui = "BAD FOR USD"
+    if gi == "NETRAL":
+        if gg and not gb:
+            gi = "GOOD FOR GOLD"
+        elif gb and not gg:
+            gi = "BAD FOR GOLD"
+    if fc and not sh:
+        if ui == "GOOD FOR USD" and gi == "NETRAL":
+            gi = "BAD FOR GOLD"
+        elif ui == "BAD FOR USD" and gi == "NETRAL":
+            gi = "GOOD FOR GOLD"
+        elif gi == "BAD FOR GOLD" and ui == "NETRAL" and ug:
+            ui = "GOOD FOR USD"
+        elif gi == "GOOD FOR GOLD" and ui == "NETRAL" and ub:
+            ui = "BAD FOR USD"
+    return ui, gi
+
 
 def _format_cross_market_groups(val, fallback_groups=None) -> str:
     groups = []
@@ -2007,35 +2090,6 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
             result["correlation_map"] = _format_cross_market_groups(s5_parsed["correlation_map"])
         _us_raw = s5_parsed.get("unified_summary")
         result["unified_summary"] = _format_numbered_points(_us_raw, max_items=5, max_chars=280) if _us_raw else ""
-        def _norm_ev_impacts(ttl, note, raw_ui='', raw_gi=''):
-            def _pick(v, asset):
-                u = str(v or '').strip().upper()
-                if f'GOOD FOR {asset}' in u: return f'GOOD FOR {asset}'
-                if f'BAD FOR {asset}' in u: return f'BAD FOR {asset}'
-                return 'NETRAL'
-            ui = _pick(raw_ui, 'USD')
-            gi = _pick(raw_gi, 'GOLD')
-            t = f'{ttl} {note}'.lower()
-            nh = bool(re.search(r'\b(no|not|unlikely|tidak|batal)\\s+(?:\\w+\\s+){0,2}(?:rate\\s+hikes?|kenaikan\\s+bunga|menaikkan\\s+suku\\s+bunga|hawkish)\\b', t))
-            nc = bool(re.search(r'\b(no|not|unlikely|tidak|batal|hold[s]?|steady)\\s+(?:\\w+\\s+){0,2}(?:rate\\s+cuts?|pemangkasan|penurunan\\s+bunga|dovish)\\b|rate\\s+cuts?\\s+(?:delayed|paused|unlikely|off)', t))
-            sh = bool(re.search(r'\b(safe[- ]haven|aset\s+aman|geopolitik|perang|war|conflict|konflik|missile|tariff|tarif)\\b', t))
-            fc = bool(re.search(r'\b(fed|fomc|powell|federal\s+reserve|hawkish|dovish|rate\\s+hikes?|rate\\s+cuts?|suku\\s+bunga|king\\s+dollar|dxy|treasury\\s+yields?|yield\\s+obligasi)\\b', t))
-            ug = bool(re.search(r'\b(hawkish|king\s+dollar|higher\\s+for\\s+longer|memperkuat\\s+(?:kuasa\\s+)?(?:dolar|dollar|usd|dxy)|(?:dolar|dollar|usd|dxy)\\s+(?:menguat|perkasa|reigns|dominan)|menopang\\s+(?:dolar|dollar|usd)|yield\\s+(?:tinggi|naik)|higher\\s+(?:treasury\\s+)?yields?|suku\\s+bunga\\s+(?:lebih\\s+|tetap\\s+)?tinggi|kebijakan\\s+moneter\\s+ketat)\\b', t)) or (not nh and bool(re.search(r'\\b(rate\\s+hikes?|kenaikan\\s+(?:suku\\s+)?bunga|menaikkan\\s+suku\\s+bunga)\\b', t)))
-            ub = bool(re.search(r'\b(dovish|weaker\s+(?:dollar|usd)|(?:dolar|dollar|usd|dxy)\\s+(?:melemah|tertekan|anjlok|turun)|tekanan\\s+(?:pada\\s+)?(?:dolar|dollar|usd))\\b', t)) or (not nc and bool(re.search(r'\\b(rate\\s+cuts?|pemangkasan\\s+(?:suku\\s+)?bunga|penurunan\\s+(?:suku\\s+)?bunga)\\b', t)))
-            gb = bool(re.search(r'\b(menekan\s+(?:harga\s+)?emas|tekanan\\s+(?:pada\\s+)?(?:harga\\s+)?emas|emas\\s+(?:tertekan|melemah|turun|anjlok)|gold\\s+(?:falls?|drops?|slips?|slides?|struggles?|retreats?|pressured|lower)|yield\\s+tinggi|peluang\\s+bunga\\s+tetap\\s+tinggi|suku\\s+bunga\\s+(?:lebih\\s+|tetap\\s+)?tinggi)\\b', t))
-            gg = bool(re.search(r'\b(safe[- ]haven|aset\s+aman|emas\\s+(?:naik|menguat|reli|rebound|melonjak)|(?:mendorong|menopang)\\s+(?:harga\\s+)?emas|gold\\s+(?:rises?|rallies?|surges?|gains?|jumps?|rebounds?|higher))\\b', t))
-            if ui == 'NETRAL':
-                if ug and not ub: ui = 'GOOD FOR USD'
-                elif ub and not ug: ui = 'BAD FOR USD'
-            if gi == 'NETRAL':
-                if gg and not gb: gi = 'GOOD FOR GOLD'
-                elif gb and not gg: gi = 'BAD FOR GOLD'
-            if fc and not sh:
-                if ui == 'GOOD FOR USD' and gi == 'NETRAL': gi = 'BAD FOR GOLD'
-                elif ui == 'BAD FOR USD' and gi == 'NETRAL': gi = 'GOOD FOR GOLD'
-                elif gi == 'BAD FOR GOLD' and ui == 'NETRAL' and ug: ui = 'GOOD FOR USD'
-                elif gi == 'GOOD FOR GOLD' and ui == 'NETRAL' and ub: ui = 'BAD FOR USD'
-            return ui, gi
         me_list = []
         for ev in (s5_parsed.get("major_events") or s5_parsed.get("majorEvents") or [])[:6]:
             if isinstance(ev, dict) and ev.get("event") and ev.get("note"):
@@ -2085,6 +2139,71 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
             _bc["summary"] = _bs
     result["bolt_nano"] = b4_cards
     result["combined"] = b1 + b2 + b3
+    # [FINAL_S5_FALLBACK] pastikan major_events, correlation_map & unified_summary selalu terisi dari AI asli
+    _cur_me = result.get("major_events") or []
+    _bad_me = (not _cur_me) or any(
+        re.match(r"^(?:hasil\s+rangkuman|intisari|ringkasan)\b", str(x.get("event") or "").strip(), re.I)
+        for x in _cur_me if isinstance(x, dict)
+    )
+    if _bad_me:
+        _seen_fb, _new_me = set(), []
+        for _it in (list(b1) + list(b2) + list(b3)):
+            if not isinstance(_it, dict):
+                continue
+            _ttl = _fix_typo_and_idiom(str(_it.get("title") or "").strip())
+            if re.match(r"^(?:hasil\s+rangkuman|intisari|ringkasan)\b", _ttl, re.I):
+                continue
+            _sum = _fix_typo_and_idiom(str(_it.get("summary") or "").strip())
+            if not _sum or _looks_english_only(_sum):
+                continue
+            _key = re.sub(r"[^a-z0-9]+", " ", _ttl.lower()).strip()[:48]
+            if not _key or _key in _seen_fb:
+                continue
+            _seen_fb.add(_key)
+            _ui, _gi = _norm_ev_impacts(
+                _ttl, _sum,
+                _it.get("usdImpact") or _it.get("usd_impact"),
+                _it.get("goldImpact") or _it.get("gold_impact"),
+            )
+            _new_me.append({
+                "event": _trim_complete_sentence(_ttl, 90).rstrip("."),
+                "usdImpact": _ui,
+                "goldImpact": _gi,
+                "note": _trim_complete_sentence(_sum, 240),
+            })
+            if len(_new_me) >= 5:
+                break
+        if _new_me:
+            result["major_events"] = _new_me
+    if not str(result.get("correlation_map") or "").strip():
+        def _pts_of(_key):
+            _raw = str(slide_sums.get(_key) or "")
+            _out = []
+            for _ln in _raw.splitlines():
+                _c = re.sub(r"^\s*(?:[•\-\*]|\d+[.)])\s*", "", _ln).strip()
+                if len(_c) >= 24 and not _looks_english_only(_c):
+                    _out.append(_trim_complete_sentence(_c, 220))
+                if len(_out) >= 3:
+                    break
+            return _out
+        _grp_fb = []
+        for _hdr, _sk in (
+            ("Makro AS, kebijakan The Fed, yield obligasi, dan arah USD/DXY.", "ultra_550b"),
+            ("Geopolitik, permintaan safe-haven, dan arah emas XAU/USD.", "super"),
+            ("FX mayor, komoditas energi, dan sentimen kripto serta Rupiah.", "lightning"),
+        ):
+            _p = _pts_of(_sk)
+            if _p:
+                _grp_fb.append({"summary": _hdr, "points": _p})
+        if _grp_fb:
+            result["correlation_map"] = _format_cross_market_groups(_grp_fb)
+    if not str(result.get("unified_summary") or "").strip():
+        _c_fb = result.get("consensus") or {}
+        _u_ex = str((_c_fb.get("usd") or {}).get("explanation") or "").strip()
+        _g_ex = str((_c_fb.get("gold") or {}).get("explanation") or "").strip()
+        _u_pts = [x for x in (_u_ex, _g_ex) if x]
+        if _u_pts:
+            result["unified_summary"] = _format_numbered_points(_u_pts, max_items=3, max_chars=280)
     for _sk in list(slide_sums.keys()):
         slide_sums[_sk] = _format_bullet_points(_fix_typo_and_idiom(_clean_s4_txt(slide_sums[_sk])), max_items=3, max_chars=360)
     for _arr in (b1, b2, b3, b4_cards if "b4_cards" in locals() else []):

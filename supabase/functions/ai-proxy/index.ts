@@ -930,9 +930,9 @@ async function executeRouteChain(opts: {
 
     if (keysToTry.length === 0) continue;
 
-    const effMaxTokens = Math.min(opts.maxTokens, target.maxTokensCap || opts.maxTokens);
+    const effMaxTokens = opts.isServiceCall ? opts.maxTokens : Math.min(opts.maxTokens, target.maxTokensCap || opts.maxTokens);
     const endpoint = target.provider === "nvidia" ? NVIDIA_ENDPOINT : OPENROUTER_ENDPOINT;
-    const perReqMs = opts.isServiceCall ? 15000 : 8500;
+    const perReqMs = opts.isServiceCall ? 45000 : 8500;
 
     let stripOptionalFlags = false;
     let moveNextTarget = false;
