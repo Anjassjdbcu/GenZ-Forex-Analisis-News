@@ -479,3 +479,33 @@
 section:has([data-gfxc-lot-calc]) {
   padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)) !important;
 }
+
+/* [BERANDA_FULL_BLEED] */
+html body main:has(#view-beranda:not(.hidden)) {
+  max-width: none !important;
+  width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+html body #view-beranda {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  box-sizing: border-box !important;
+}
+
+html body #view-beranda > .gf-beranda-slot,
+html body #view-beranda > .anim-card,
+html body #view-beranda > .gf-card {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  box-sizing: border-box !important;
+}
