@@ -118,8 +118,14 @@
     if (!baseCanvas) return;
 
     const { sym, tf } = getActiveChartInfo();
-    const raw = global.GFXC_PEPPERSTONE_CHART.getLatestCandles(sym, tf);
-    if (!Array.isArray(raw) || raw.length < 15) return;
+    const rawObj = global.GFXC_PEPPERSTONE_CHART.getLatestCandles(sym, tf);
+    const raw = Array.isArray(rawObj) ? rawObj
+      : (rawObj && Array.isArray(rawObj.candles)) ? rawObj.candles
+      : (rawObj && Array.isArray(rawObj.data)) ? rawObj.data
+      : (rawObj && Array.isArray(rawObj.bars)) ? rawObj.bars
+      : (rawObj && rawObj.data && Array.isArray(rawObj.data.candles)) ? rawObj.data.candles
+      : [];
+    if (raw.length < 15) return;
 
     const res = global.GFXCChartLayers.analyze(raw, { layers: STATE.layers });
     STATE.lastResult = res;
