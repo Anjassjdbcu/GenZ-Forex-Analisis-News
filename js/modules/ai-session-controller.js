@@ -509,7 +509,7 @@
     const liveCount = results.filter((r) => r.isLive).length;
     const summaryPart = liveCount > 0
       ? liveCount + " sinyal aktif (RR 1:1) — tahan 15m lalu otomatis OFF."
-      : "Hasil konsensus WAIT (belum ada setup valid) — otomatis OFF di 00:00.";
+      : "Hasil konsensus WAIT (belum ada setup valid) — otomatis OFF saat timer habis.";
     state.message = errors.length ? summaryPart + " (" + errors[0] + ")" : summaryPart;
 
     saveSession();
@@ -621,7 +621,7 @@
       .map((p) => p + ": " + state.notes[p]);
     if (state.active && noteParts.length) {
       ui.note.style.display = "block";
-      ui.note.textContent = noteParts.join(" | ").slice(0, 260);
+      ui.note.textContent = noteParts.join(" | ").slice(0, 480);
     } else {
       ui.note.style.display = "none";
       ui.note.textContent = "";
