@@ -559,7 +559,7 @@
             fill: "rgba(56, 189, 248, 0.08)",
             stroke: "rgba(56, 189, 248, 0.30)",
             dash: [2, 2],
-            label: "D \u00b7 " + z.pattern,
+            label: z.pattern,
             labelColor: "rgba(125, 211, 252, 0.85)",
           });
         });
