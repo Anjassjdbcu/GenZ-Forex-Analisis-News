@@ -2565,8 +2565,6 @@ function updateGlobalScannerStatus(isLive, symbol, timeframe, categoryId = "") {
       let rawMinP = Infinity;
       let rawMaxP = -Infinity;
 
-      if (window.GFXCChartSmc && window.GFXCChartSmc.drawBack) window.GFXCChartSmc.drawBack(ctx, { allCandles, totalLen, padLeft, plotW, height, padBottom, stepX, priceToY, indexToX, digits });
-
       for (let i = firstVisIdx; i <= lastVisIdx; i++) {
         const c = allCandles[i];
         const isLiveBar = i === totalLen - 1;
@@ -2660,6 +2658,8 @@ function updateGlobalScannerStatus(isLive, symbol, timeframe, categoryId = "") {
 
       const bodyW = Math.max(Math.min(stepX * 0.72, 16), 2);
 
+      try { if (window.GFXCChartSmc && window.GFXCChartSmc.drawBack) window.GFXCChartSmc.drawBack(ctx, { allCandles, totalLen, padLeft, plotW, height, padBottom, stepX, priceToY, indexToX, digits }); } catch (_e) { if (!window.__gfxcSmcErr) { window.__gfxcSmcErr = 1; console.warn("[GFXCChartSmc:back]", _e); } }
+
       for (let i = firstVisIdx; i <= lastVisIdx; i++) {
         const c = allCandles[i];
         const isLiveBar = i === totalLen - 1;
@@ -2689,7 +2689,7 @@ function updateGlobalScannerStatus(isLive, symbol, timeframe, categoryId = "") {
         ctx.fillRect(xCenter - bodyW / 2, topY, bodyW, rectH);
       }
 
-      if (window.GFXCChartSmc && window.GFXCChartSmc.drawFront) window.GFXCChartSmc.drawFront(ctx, { allCandles, totalLen, padLeft, plotW, height, padBottom, stepX, priceToY, indexToX, digits });
+      try { if (window.GFXCChartSmc && window.GFXCChartSmc.drawFront) window.GFXCChartSmc.drawFront(ctx, { allCandles, totalLen, padLeft, plotW, height, padBottom, stepX, priceToY, indexToX, digits }); } catch (_e) { if (!window.__gfxcSmcErr) { window.__gfxcSmcErr = 1; console.warn("[GFXCChartSmc:front]", _e); } }
 
       if (state.showEma) {
         const drawLine = (series, strokeColor) => {
