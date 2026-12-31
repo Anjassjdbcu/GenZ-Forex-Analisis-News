@@ -121,10 +121,10 @@
       <span class="gf-snr-status" id="gfSnrStatus">Menghubungkan Pepperstone...</span>
     </div>
     <div class="gf-snr-levels gf-num">
-      <div><span>SL</span><strong class="gf-neg" id="gfValSl">--</strong></div>
-      <div><span>TP</span><strong class="gf-pos" id="gfValTp">--</strong></div>
-      <div><span>Support 1</span><strong class="gf-accent" id="gfValS1">--</strong></div>
-      <div><span>Resistance 1</span><strong class="gf-gold" id="gfValR1">--</strong></div>
+      <div><span>Support 1</span><strong class="gf-neg" id="gfValS1">--</strong></div>
+      <div><span>Support 2</span><strong class="gf-neg" id="gfValS2">--</strong></div>
+      <div><span>Resistance 1</span><strong class="gf-pos" id="gfValR1">--</strong></div>
+      <div><span>Resistance 2</span><strong class="gf-pos" id="gfValR2">--</strong></div>
     </div>
   </div>
 </div>`;
@@ -338,30 +338,32 @@
 
     const sig = terminalState.activeSignal;
     const preset = PAIR_PRESETS[(sig && sig.pair) || terminalState.activePair] || { decimals: 2 };
-    const slEl = document.getElementById("gfValSl");
-    const tpEl = document.getElementById("gfValTp");
     const s1El = document.getElementById("gfValS1");
+    const s2El = document.getElementById("gfValS2");
     const r1El = document.getElementById("gfValR1");
+    const r2El = document.getElementById("gfValR2");
     const statusEl = document.getElementById("gfSnrStatus");
     const pairEl = document.getElementById("gfSnrPairLabel");
 
     if (sig) {
       setTextIfChanged(pairEl, "LIVE SINYAL • " + sig.pair + " (" + sig.direction + ")");
       setClassIfChanged(statusEl, "gf-snr-status is-live");
-      setTextIfChanged(statusEl, "Aktif Jam Ini (1 S1 / 1 R1)");
-      setTextIfChanged(slEl, Number(sig.sl).toFixed(preset.decimals));
-      setTextIfChanged(tpEl, Number(sig.tp).toFixed(preset.decimals));
-      setTextIfChanged(s1El, Number(sig.support1).toFixed(preset.decimals));
-      setTextIfChanged(r1El, Number(sig.resistance1).toFixed(preset.decimals));
+      const fmtSnr = (v) => (v != null && v !== "" && Number.isFinite(Number(v)) ? Number(v).toFixed(preset.decimals) : "--");
+      const hasS2R2 = (sig.support2 != null && sig.support2 !== "" && Number.isFinite(Number(sig.support2))) || (sig.resistance2 != null && sig.resistance2 !== "" && Number.isFinite(Number(sig.resistance2)));
+      setTextIfChanged(statusEl, hasS2R2 ? "Aktif Jam Ini (S1-S2 / R1-R2)" : "Aktif Jam Ini (1 S1 / 1 R1)");
+      setTextIfChanged(s1El, fmtSnr(sig.support1));
+      setTextIfChanged(s2El, fmtSnr(sig.support2));
+      setTextIfChanged(r1El, fmtSnr(sig.resistance1));
+      setTextIfChanged(r2El, fmtSnr(sig.resistance2));
     } else {
       const feedMeta = getFeedUiMeta();
       setTextIfChanged(pairEl, "SETUP AI CHART • " + terminalState.activePair);
       setClassIfChanged(statusEl, feedMeta.badgeClass);
       setTextIfChanged(statusEl, feedMeta.badgeText);
-      setTextIfChanged(slEl, "--");
-      setTextIfChanged(tpEl, "--");
       setTextIfChanged(s1El, "--");
+      setTextIfChanged(s2El, "--");
       setTextIfChanged(r1El, "--");
+      setTextIfChanged(r2El, "--");
     }
   }
 
