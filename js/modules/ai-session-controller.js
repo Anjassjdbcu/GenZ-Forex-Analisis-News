@@ -279,6 +279,47 @@
   }
 
 
+
+  async function detectHolidayClose(sym) {
+    // Crypto tetap buka 24/7 saat hari libur bank/Tahun Baru
+    if (/^BTC\//i.test(String(sym || ""))) return null;
+
+    const now = new Date();
+    const mm = now.getMonth() + 1;
+    const dd = now.getDate();
+
+    // 1. Cek tanggal libur global tetap (Tahun Baru & Natal)
+    if (mm === 1 && dd === 1) {
+      return "Tutup mendadak karna tahun baru";
+    }
+    if (mm === 12 && dd === 25) {
+      return "Tutup mendadak karna Natal";
+    }
+
+    // 2. Cek event libur/tutup mendadak dari data/latest_calendar.json
+    try {
+      const res = await fetch("data/latest_calendar.json?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) return null;
+      const cal = await res.json();
+      const arr = Array.isArray(cal) ? cal : (cal.events || cal.items || cal.data || []);
+      const todayIso = now.toISOString().slice(0, 10);
+      const hit = arr.find((ev) => {
+        if (!ev || typeof ev !== "object") return false;
+        const dStr = String(ev.date || ev.time || ev.datetime || "");
+        if (dStr && !dStr.includes(todayIso)) return false;
+        const txt = String(ev.title || ev.event || ev.name || ev.description || "").toLowerCase();
+        return /new year|tahun baru|bank holiday|market closed|holiday|libur|christmas|natal|good friday/.test(txt);
+      });
+      if (hit) {
+        const title = String(hit.title || hit.event || hit.name || "Event Kalender").trim();
+        if (/new year|tahun baru/i.test(title)) return "Tutup mendadak karna tahun baru";
+        return "Tutup mendadak karna " + title.slice(0, 42);
+      }
+    } catch (_) {}
+
+    return null;
+  }
+
   async function buildStructuralFallback(sym, bridge) {
     try {
       let bars = [];
@@ -576,6 +617,29 @@
       state.message = "Menganalisis " + sym + " M15 (News + Chart + cTrader) " + state.progress + "...";
       renderBar();
 
+      const holidayReason = await detectHolidayClose(sym);
+      if (abortRun || myRun !== runToken) return;
+      if (holidayReason) {
+        const closedSig = {
+          symbol: sym,
+          timeframe: TIMEFRAME,
+          direction: "NO TRADE",
+          direction_locked: "NO_TRADE",
+          entry: null,
+          sl: null,
+          tp: null,
+          rr: Math.max(1, Math.min(5, Number(state.selectedRr) || 1)),
+          isLive: false,
+          source: holidayReason,
+          note: "NO TRADE • " + holidayReason,
+          updatedAt: Date.now(),
+        };
+        state.verdicts[sym] = closedSig;
+        state.notes[sym] = closedSig.note;
+        results.push(closedSig);
+        continue;
+      }
+
       const [bridge, chartCtx] = await Promise.all([
         fetchParallelBridge(),
         collectIndicatorContext(sym),
@@ -637,8 +701,11 @@
     state.active = true;
     state.status = "active";
 
+    const holidaySig = results.find((r) => r.direction === "NO TRADE" && /Tutup mendadak/i.test(r.source || ""));
     const liveCount = results.filter((r) => r.isLive).length;
-    const summaryPart = liveCount > 0
+    const summaryPart = holidaySig
+      ? "No trade • " + holidaySig.source
+      : liveCount > 0
       ? liveCount + " sinyal aktif • RR 1:" + (state.selectedRr || 1) + " — tahan 15m lalu otomatis OFF."
       : "Hasil konsensus WAIT • belum ada setup valid — otomatis OFF saat timer habis.";
     state.message = errors.length ? summaryPart + " (" + errors[0] + ")" : summaryPart;
@@ -749,7 +816,23 @@
   function syncActiveRowDom() {
     const active = state.selectedPair || PAIRS[0];
     const sig = state.verdicts && state.verdicts[active];
-    if (!sig || !sig.isLive || sig.entry == null || sig.sl == null || sig.tp == null) return;
+    if (!sig) return;
+    if (sig.direction === "NO TRADE" && /Tutup mendadak/i.test(sig.source || "")) {
+      document.querySelectorAll(".gfxc-hd-row").forEach((row) => {
+        const pairEl = row.querySelector(".gfxc-hd-pair");
+        if (!pairEl || pairEl.textContent.trim().toUpperCase() !== active) return;
+        const dirEl = row.querySelector(".gfxc-hd-dir");
+        if (dirEl) {
+          dirEl.textContent = "NO TRADE";
+          dirEl.classList.remove("gfxc-hd-dir--buy", "gfxc-hd-dir--sell");
+          dirEl.classList.add("gfxc-hd-dir--wait");
+        }
+        const noteEl = row.querySelector(".gfxc-hd-note");
+        if (noteEl) noteEl.textContent = sig.source;
+      });
+      return;
+    }
+    if (!sig.isLive || sig.entry == null || sig.sl == null || sig.tp == null) return;
     const dec = DECIMALS[active] || 2;
     const fmt = (v) => (v != null && Number.isFinite(Number(v)) ? Number(v).toFixed(dec) : "—");
     document.querySelectorAll(".gfxc-hd-row").forEach((row) => {
