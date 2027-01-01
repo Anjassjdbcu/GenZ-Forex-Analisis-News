@@ -202,6 +202,336 @@
     if (!silent) render();
   }
 
+  const MS_NEWS_URL = "./data/parallel-context.json";
+  const MS_NEWS_TTL_MS = 5 * 60 * 1000;
+  const MS_BARS_FETCH_TTL_MS = 45 * 1000;
+  const msState = {
+    booted: false,
+    newsFetchedAt: 0,
+    newsInflight: false,
+    pairBias: null,
+    newsUpdatedAt: "",
+    barsCache: {},
+    barsFetchAt: {},
+    barsInflight: {},
+    smcCache: {},
+  };
+
+  function extractMsCandles(rawObj) {
+    if (Array.isArray(rawObj)) return rawObj;
+    if (!rawObj || typeof rawObj !== "object") return [];
+    if (Array.isArray(rawObj.candles)) return rawObj.candles;
+    if (Array.isArray(rawObj.bars)) return rawObj.bars;
+    if (Array.isArray(rawObj.data)) return rawObj.data;
+    if (rawObj.data && typeof rawObj.data === "object") {
+      if (Array.isArray(rawObj.data.candles)) return rawObj.data.candles;
+      if (Array.isArray(rawObj.data.bars)) return rawObj.data.bars;
+      if (Array.isArray(rawObj.data.data)) return rawObj.data.data;
+    }
+    return [];
+  }
+
+  function msTf() {
+    const raw = normTf(state.timeframe);
+    if (!raw || raw === "AUTO") return "M15";
+    return raw;
+  }
+
+  function msToNum(v) {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function calcMsEma(closes, period) {
+    if (!Array.isArray(closes) || closes.length < period) return null;
+    const k = 2 / (period + 1);
+    let ema = 0;
+    for (let i = 0; i < period; i++) ema += closes[i];
+    ema /= period;
+    for (let i = period; i < closes.length; i++) {
+      ema = closes[i] * k + ema * (1 - k);
+    }
+    return ema;
+  }
+
+  function calcMsAtr(bars, period) {
+    if (!Array.isArray(bars) || bars.length < period + 1) return null;
+    let sum = 0;
+    const start = Math.max(1, bars.length - period);
+    let cnt = 0;
+    for (let i = start; i < bars.length; i++) {
+      const h = bars[i].high;
+      const l = bars[i].low;
+      const pc = bars[i - 1].close;
+      sum += Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc));
+      cnt++;
+    }
+    return cnt > 0 ? sum / cnt : null;
+  }
+
+  function refreshParallelNewsCtx(force) {
+    if (msState.newsInflight) return;
+    if (!force && msState.newsFetchedAt && Date.now() - msState.newsFetchedAt < MS_NEWS_TTL_MS) return;
+    if (typeof fetch !== "function") return;
+    msState.newsInflight = true;
+    const url = MS_NEWS_URL + "?t=" + Math.floor(Date.now() / 60000);
+    fetch(url, { cache: "no-store" })
+      .then((res) => (res && res.ok ? res.json() : null))
+      .then((json) => {
+        if (json && typeof json === "object") {
+          msState.pairBias = json.pair_bias && typeof json.pair_bias === "object" ? json.pair_bias : null;
+          msState.newsUpdatedAt = String(json.updated_at || "");
+          msState.newsFetchedAt = Date.now();
+          try { scheduleRender(); } catch (_) { render(); }
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        msState.newsInflight = false;
+        if (!msState.newsFetchedAt) msState.newsFetchedAt = Date.now() - MS_NEWS_TTL_MS + 30000;
+      });
+  }
+
+  function getMsBars(sym) {
+    const tf = msTf();
+    const key = sym + "__" + tf;
+    let bars = [];
+    let stale = false;
+    const api = global.GFXC_PEPPERSTONE_CHART;
+    if (api && typeof api.getLatestCandles === "function") {
+      const cands = [sym, String(sym || "").replace(/\//g, "")];
+      for (let i = 0; i < cands.length; i++) {
+        const raw = api.getLatestCandles(cands[i], tf);
+        const list = extractMsCandles(raw);
+        if (list.length >= 20) {
+          bars = list;
+          const fa = raw && typeof raw === "object" ? Number(raw.fetchedAt || 0) : 0;
+          if (fa > 0 && Date.now() - fa > 60000) stale = true;
+          break;
+        }
+      }
+    }
+    const localHit = msState.barsCache[key];
+    if (bars.length < 20 && localHit && Array.isArray(localHit.bars) && localHit.bars.length >= 20) {
+      bars = localHit.bars;
+      if (Date.now() - localHit.ts > 60000) stale = true;
+    }
+    if ((bars.length < 20 || stale) && !msState.barsInflight[key] && typeof global.gfxcFetchOhlcCandles === "function") {
+      const lastTry = msState.barsFetchAt[key] || 0;
+      if (Date.now() - lastTry >= MS_BARS_FETCH_TTL_MS && !document.hidden) {
+        msState.barsInflight[key] = true;
+        msState.barsFetchAt[key] = Date.now();
+        Promise.resolve(global.gfxcFetchOhlcCandles(sym, tf, 100))
+          .then((fetched) => {
+            const list = extractMsCandles(fetched);
+            if (list.length >= 20) {
+              msState.barsCache[key] = { ts: Date.now(), bars: list };
+              try { scheduleRender(); } catch (_) { render(); }
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            msState.barsInflight[key] = false;
+          });
+      }
+    }
+    return bars;
+  }
+
+  function evalSmcSnapshot(sym, bars) {
+    const tf = msTf();
+    const closedLen = bars.length > 21 ? bars.length - 1 : bars.length;
+    const norm = [];
+    for (let i = 0; i < closedLen; i++) {
+      const b = bars[i];
+      if (!b || typeof b !== "object") continue;
+      const o = msToNum(b.open ?? b.o);
+      const h = msToNum(b.high ?? b.h);
+      const l = msToNum(b.low ?? b.l);
+      const c = msToNum(b.close ?? b.c ?? b.bid ?? b.price);
+      if (o === null || h === null || l === null || c === null) continue;
+      norm.push({ time: i, open: o, high: h, low: l, close: c, rawTs: b.time ?? b.ts ?? i });
+    }
+    if (norm.length < 20) return null;
+    const lastClosed = norm[norm.length - 1];
+    const cacheKey = sym + "__" + tf;
+    const sig = norm.length + "|" + lastClosed.rawTs + "|" + lastClosed.close;
+    const cached = msState.smcCache[cacheKey];
+    if (cached && cached.sig === sig) return cached;
+
+    let res = null;
+    if (global.GFXCChartLayers && typeof global.GFXCChartLayers.analyze === "function") {
+      try {
+        const pivotLen = norm.length >= 90 ? 5 : 4;
+        res = global.GFXCChartLayers.analyze(
+          norm.map((x) => ({ time: x.time, open: x.open, high: x.high, low: x.low, close: x.close })),
+          {
+            pivotLeft: pivotLen,
+            pivotRight: pivotLen,
+            maxEvents: 10,
+            maxOb: 6,
+            maxFvg: 4,
+            maxSndEach: 2,
+            maxRbs: 2,
+            layers: { smc: true, fvg: true, snr: true, snd: true, rbs: true, sbr: false },
+          }
+        );
+      } catch (_) {
+        res = null;
+      }
+    }
+    const closes = norm.map((x) => x.close);
+    const ema9 = calcMsEma(closes, 9);
+    const ema21 = calcMsEma(closes, 21);
+    const atr = calcMsAtr(norm, 14) || Math.max(Math.abs(lastClosed.high - lastClosed.low), 1e-6);
+    const boxLen = Math.min(12, norm.length - 2);
+    const box = norm.slice(norm.length - 1 - boxLen, norm.length - 1);
+    let boxHigh = -Infinity;
+    let boxLow = Infinity;
+    for (let i = 0; i < box.length; i++) {
+      if (box[i].high > boxHigh) boxHigh = box[i].high;
+      if (box[i].low < boxLow) boxLow = box[i].low;
+    }
+    const snap = { sig, res, ema9, ema21, atr, lastClosed, boxHigh, boxLow };
+    msState.smcCache[cacheKey] = snap;
+    return snap;
+  }
+
+  function ensureMeterLoops() {
+    if (msState.booted) return;
+    msState.booted = true;
+    refreshParallelNewsCtx(true);
+    setInterval(() => {
+      if (!document.hidden) refreshParallelNewsCtx(false);
+    }, MS_NEWS_TTL_MS);
+    setInterval(() => {
+      if (document.hidden) return;
+      state.order.forEach((sym) => getMsBars(sym));
+    }, 30000);
+  }
+
+  function computePairMeter(sym, d) {
+    ensureMeterLoops();
+    const sources = [];
+    let delta = 0;
+
+    // 1. News Bias dari pipeline Rust + Python (data/parallel-context.json, 0 token AI)
+    let newsDelta = 0;
+    const pb = msState.pairBias && msState.pairBias[sym];
+    if (pb && typeof pb === "object") {
+      const bullS = Math.max(0, msToNum(pb.bull_score) || 0);
+      const bearS = Math.max(0, msToNum(pb.bear_score) || 0);
+      const total = bullS + bearS;
+      if (total > 0) {
+        const norm = (bullS - bearS) / total;
+        const conf = Math.min(1, total / 6);
+        newsDelta = norm * conf * 10;
+      }
+      sources.push("News " + (pb.bias || "NEUTRAL"));
+    }
+
+    // 2. Chart Pepperstone + Indikator SMC (real-time, 0 token AI)
+    const bars = getMsBars(sym);
+    const snap = bars.length >= 20 ? evalSmcSnapshot(sym, bars) : null;
+    const rawLast = bars.length ? bars[bars.length - 1] : null;
+    const psLive = rawLast ? msToNum(rawLast.close ?? rawLast.c ?? rawLast.bid ?? rawLast.price) : null;
+    const livePx = (d && num(d.price) != null && num(d.price) > 0)
+      ? num(d.price)
+      : (psLive != null && psLive > 0 ? psLive : (snap ? snap.lastClosed.close : null));
+
+    let chartDelta = 0;
+    if (snap && livePx !== null) {
+      const res = snap.res;
+      const atr = Math.max(snap.atr || 0, livePx * 0.0002, 1e-9);
+      let smcScore = 0;
+
+      if (res && res.ok) {
+        // Trend struktur utama
+        if (res.trend === "bull") smcScore += 10;
+        else if (res.trend === "bear") smcScore -= 10;
+
+        // 2 event BOS/CHoCH terakhir
+        const evs = Array.isArray(res.events) ? res.events.slice(-2) : [];
+        let evPts = 0;
+        for (let i = 0; i < evs.length; i++) {
+          const w = i === evs.length - 1 ? 6 : 3;
+          const ed = String((evs[i] && evs[i].dir) || "").toLowerCase();
+          if (ed.indexOf("bull") !== -1) evPts += w;
+          else if (ed.indexOf("bear") !== -1) evPts -= w;
+        }
+        smcScore += Math.max(-8, Math.min(8, evPts));
+
+        // Reaksi zona OB / FVG / Supply-Demand aktif dekat harga live
+        let zonePts = 0;
+        const obs = Array.isArray(res.orderBlocks) ? res.orderBlocks.slice(-4) : [];
+        for (let i = obs.length - 1; i >= 0; i--) {
+          const z = obs[i];
+          const top = msToNum(z && z.top);
+          const bot = msToNum(z && z.bottom);
+          const zd = String((z && z.dir) || "").toLowerCase();
+          if (top === null || bot === null) continue;
+          if (zd.indexOf("bull") !== -1 && livePx >= bot && livePx - top <= atr * 2.5) { zonePts += 4; break; }
+          if (zd.indexOf("bear") !== -1 && livePx <= top && bot - livePx <= atr * 2.5) { zonePts -= 4; break; }
+        }
+        const fvgs = Array.isArray(res.fvg) ? res.fvg.slice(-4) : [];
+        for (let i = fvgs.length - 1; i >= 0; i--) {
+          const z = fvgs[i];
+          const top = msToNum(z && z.top);
+          const bot = msToNum(z && z.bottom);
+          const zd = String((z && z.dir) || "").toLowerCase();
+          if (top === null || bot === null) continue;
+          const mid = (top + bot) / 2;
+          if (Math.abs(livePx - mid) <= atr * 2.5) {
+            if (zd.indexOf("bull") !== -1) { zonePts += 4; break; }
+            if (zd.indexOf("bear") !== -1) { zonePts -= 4; break; }
+          }
+        }
+        smcScore += Math.max(-8, Math.min(8, zonePts));
+      }
+
+      // Momentum EMA9 vs EMA21
+      let emaPts = 0;
+      if (snap.ema9 !== null && snap.ema21 !== null) {
+        if (livePx > snap.ema9 && snap.ema9 > snap.ema21) emaPts = 5;
+        else if (livePx < snap.ema9 && snap.ema9 < snap.ema21) emaPts = -5;
+        else if (livePx > snap.ema21) emaPts = 2;
+        else if (livePx < snap.ema21) emaPts = -2;
+      }
+
+      // Dorongan live & breakout rentang 12 candle
+      let momPts = 0;
+      if (snap.ema9 !== null) {
+        momPts += Math.max(-1, Math.min(1, (livePx - snap.ema9) / (atr * 2))) * 4;
+      }
+      if (isFinite(snap.boxHigh) && livePx > snap.boxHigh + atr * 0.08) momPts += 4;
+      else if (isFinite(snap.boxLow) && livePx < snap.boxLow - atr * 0.08) momPts -= 4;
+
+      chartDelta = Math.max(-32, Math.min(32, smcScore + emaPts + momPts));
+      sources.push("Chart " + msTf() + " + SMC");
+    }
+
+    // 3. Kontribusi ringan persentase harian (atau fallback jika candle belum termuat)
+    const chg = d && num(d.changePct) != null ? num(d.changePct) : 0;
+    const chgDelta = snap
+      ? Math.max(-2, Math.min(2, chg * 1.5))
+      : Math.max(-10, Math.min(10, chg * 3));
+
+    if (!snap && !pb && d && d.buyPct != null && Number.isFinite(Number(d.buyPct))) {
+      const ext = Math.max(5, Math.min(95, Math.round(Number(d.buyPct))));
+      return { bullPct: ext, bearPct: 100 - ext, tip: "Bull " + ext + "% / Bear " + (100 - ext) + "% • Feed" };
+    }
+
+    delta = newsDelta + chartDelta + chgDelta;
+    const bullPct = Math.max(5, Math.min(95, Math.round(50 + delta)));
+    const bearPct = 100 - bullPct;
+    const srcTxt = sources.length ? sources.join(" + ") : "Harga Live";
+    return {
+      bullPct,
+      bearPct,
+      tip: "Bull " + bullPct + "% vs Bear " + bearPct + "% • " + srcTxt,
+    };
+  }
+
   function _patchMsNode(live, next) {
     if (!live || !next || live.nodeType !== next.nodeType) return false;
     if (live.nodeType === 3) {
@@ -291,25 +621,10 @@
       const chg = fmtChange(d.changePct);
       const tone = d.changePct > 0 ? "up" : d.changePct < 0 ? "down" : "idle";
 
-      let sentLbl = "\u2014 WAIT";
-      let sentCls = "";
-      let barCls = "";
-      let barW = 0;
-
-      if (d.buyPct != null) {
-        if (d.buyPct >= 50) {
-          sentLbl = d.buyPct + "% BUY";
-          sentCls = "gfxc-ms-sent-lbl--up";
-          barCls = isActive ? "gfxc-ms-bar-fill--active" : "gfxc-ms-bar-fill--up";
-          barW = d.buyPct;
-        } else {
-          const sellPct = 100 - d.buyPct;
-          sentLbl = sellPct + "% SELL";
-          sentCls = "gfxc-ms-sent-lbl--down";
-          barCls = "gfxc-ms-bar-fill--down";
-          barW = sellPct;
-        }
-      }
+      const meter = computePairMeter(sym, d);
+      const bullPct = meter.bullPct;
+      const bearPct = meter.bearPct;
+      const meterTip = meter.tip;
 
       return (
         '<button type="button" class="gfxc-ms-tile'
@@ -322,13 +637,16 @@
         + "</div>"
         + '<div class="gfxc-ms-price">' + esc(fmtPrice(sym, d.price)) + "</div>"
         + buildSparkSvg(sym, idx, d.sparkline, tone, isActive)
-        + '<div class="gfxc-ms-sent">'
-        + '<span class="gfxc-ms-sent-lbl ' + sentCls + '">'
-        + esc(sentLbl) + "</span>"
-        + '<span class="gfxc-ms-bar">'
-        + '<span class="gfxc-ms-bar-fill ' + barCls + '" '
-        + 'style="width:' + barW + '%"></span>'
-        + "</span></div>"
+        + '<div class="gfxc-ms-sent gfxc-ms-sent--split" title="' + esc(meterTip) + '">'
+          + '<span class="gfxc-ms-side gfxc-ms-side--bull" style="flex:' + bullPct + ' 1 0%">'
+            + '<span class="gfxc-ms-line gfxc-ms-line--bull"></span>'
+            + '<span class="gfxc-ms-num gfxc-ms-num--bull">' + bullPct + '</span>'
+          + '</span>'
+          + '<span class="gfxc-ms-side gfxc-ms-side--bear" style="flex:' + bearPct + ' 1 0%">'
+            + '<span class="gfxc-ms-num gfxc-ms-num--bear">' + bearPct + '</span>'
+            + '<span class="gfxc-ms-line gfxc-ms-line--bear"></span>'
+          + '</span>'
+        + '</div>'
         + "</button>"
       );
     }).join("");
@@ -429,6 +747,8 @@
     ingestPayload(payload, true);
     scheduleRender();
   };
+
+  global.gfxcGetMarketMeter = function (sym) { return computePairMeter(normSym(sym), state.data[normSym(sym)] || {}); };
 
   global.gfxcMountMarketSummary = function (opts) {
     const o = opts || {};

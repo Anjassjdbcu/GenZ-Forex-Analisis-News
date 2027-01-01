@@ -267,3 +267,57 @@
     transition: none;
   }
 }
+
+/* === Split Sentiment Meter (---50 50---) Real-time: Chart + SMC + News (Rust/Python) === */
+.gfxc-ms-sent.gfxc-ms-sent--split {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-height: 16px;
+  margin-top: 6px;
+  padding: 0;
+  background: transparent;
+}
+.gfxc-ms-side {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 24px;
+  transition: flex-grow 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.gfxc-ms-side--bull {
+  justify-content: flex-end;
+}
+.gfxc-ms-side--bear {
+  justify-content: flex-start;
+}
+.gfxc-ms-line {
+  flex: 1 1 5px;
+  min-width: 5px;
+  height: 3.5px;
+  border-radius: 999px;
+}
+.gfxc-ms-line--bull {
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.38), #34d399);
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.35);
+}
+.gfxc-ms-line--bear {
+  background: linear-gradient(90deg, #f87171, rgba(239, 68, 68, 0.38));
+  box-shadow: 0 0 6px rgba(248, 113, 113, 0.35);
+}
+.gfxc-ms-num {
+  flex: 0 0 auto;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.gfxc-ms-num--bull {
+  color: #34d399;
+}
+.gfxc-ms-num--bear {
+  color: #f87171;
+}
