@@ -1043,12 +1043,8 @@
 
     state.reconciling = true;
     const parallelNews = formatParallelNews(bridge);
-    const mergedNews = parallelNews ? (parallelNews + "
-
-" + newsText) : newsText;
-    const combinedCtx = (mergedNews + "
-
-" + chartCtx).slice(0, 3450);
+    const mergedNews = parallelNews ? (parallelNews + "\n\n" + newsText) : newsText;
+    const combinedCtx = (mergedNews + "\n\n" + chartCtx).slice(0, 3450);
 
     const resp = await withTimeout(
       global.runUnifiedAnalysis(targetPair, TIMEFRAME, combinedCtx),

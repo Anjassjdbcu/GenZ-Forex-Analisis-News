@@ -1711,8 +1711,10 @@ serve(async (req) => {
       const signalVote = voteFromResult("quick_signal", signalRes);
 
       const votes = [newsVote, chartVote, signalVote];
-      const allBuy = votes.every((v) => v.meta.ok && v.bias === "BUY");
-      const allSell = votes.every((v) => v.meta.ok && v.bias === "SELL");
+      const buyCount = votes.filter((v) => v.meta.ok && v.bias === "BUY").length;
+      const sellCount = votes.filter((v) => v.meta.ok && v.bias === "SELL").length;
+      const allBuy = buyCount >= 2 && sellCount === 0;
+      const allSell = sellCount >= 2 && buyCount === 0;
 
       let finalAction: "BUY" | "SELL" | "NO_TRADE" = "NO_TRADE";
       let marketState = "KONSOLIDASI";

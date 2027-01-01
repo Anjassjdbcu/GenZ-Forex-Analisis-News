@@ -1,43 +1,43 @@
 {
-  "updated_at": "2027-01-01T03:38:18.815735+00:00",
+  "updated_at": "2027-01-01T04:11:06.898228+00:00",
   "pipeline": "rust+python-parallel-v3",
   "news": {
     "count": 5,
     "sources": [
       "data/latest_news.json"
     ],
-    "bias": "BULLISH",
-    "strength": 8,
-    "bull_score": 12,
-    "bear_score": 4,
+    "bias": "BEARISH",
+    "strength": 9,
+    "bull_score": 1,
+    "bear_score": 10,
     "slides": [
       {
         "slide": 1,
-        "title": "Gold price will rise to $4,500/oz in 2027, silver will reach $56/oz as inflation cools and the Fed pauses – J.P. Morgan",
-        "impact": "Inflasi CPI, PCE & PPI",
+        "title": "US dollar forecast: Fed set to deliver a dovish rate hike?",
+        "impact": "Kebijakan Moneter FOMC & Minutes",
         "source": "data/latest_news.json"
       },
       {
         "slide": 2,
-        "title": "Gold News: Gold Rally Defies Stronger Dollar as 10-Year Yield Tops 5.2%",
-        "impact": "Arah Emas XAU/USD & The Fed",
+        "title": "Traders expect three Fed rate hikes by June as inflation risks rise",
+        "impact": "Inflasi CPI, PCE & PPI",
         "source": "data/latest_news.json"
       },
       {
         "slide": 3,
-        "title": "Fed Reserve signals gradual interest rate hikes in 2027",
+        "title": "Federal Reserve Outlines Path for Additional Interest Rate Hikes by 2027",
         "impact": "Kebijakan Moneter FOMC & Minutes",
         "source": "data/latest_news.json"
       },
       {
         "slide": 4,
-        "title": "Most Fed policymakers see progress on US inflation as 'stalled' | Gulf Times",
-        "impact": "Inflasi CPI, PCE & PPI",
+        "title": "Gold News: Gold Rally Defies Stronger Dollar as 10-Year Yield Tops 5.2%",
+        "impact": "Arah Emas XAU/USD & The Fed",
         "source": "data/latest_news.json"
       },
       {
         "slide": 5,
-        "title": "S&P500 Forecast: SPX slips ahead of the FOMC rate decision & Nvidia filing deadline",
+        "title": "Gold could return to record highs in 2027 once the Fed blinks – AuAg Funds’ Eric Strand",
         "impact": "Kebijakan Moneter FOMC & Minutes",
         "source": "data/latest_news.json"
       }
@@ -45,23 +45,23 @@
   },
   "pair_bias": {
     "XAU/USD": {
-      "bias": "BULLISH",
-      "strength": 8,
+      "bias": "BEARISH",
+      "strength": 9,
       "matched_slides": 12,
-      "bull_score": 12,
-      "bear_score": 4
+      "bull_score": 1,
+      "bear_score": 10
     },
     "EUR/USD": {
-      "bias": "BULLISH",
-      "strength": 8,
-      "matched_slides": 10,
-      "bull_score": 12,
-      "bear_score": 4
+      "bias": "BEARISH",
+      "strength": 9,
+      "matched_slides": 11,
+      "bull_score": 1,
+      "bear_score": 10
     },
     "BTC/USD": {
       "bias": "NEUTRAL",
       "strength": 0,
-      "matched_slides": 1,
+      "matched_slides": 2,
       "bull_score": 0,
       "bear_score": 0
     }
@@ -78,5 +78,5 @@
       "checkedAtWIB": "2026-12-09 14:00:36 WIB"
     }
   },
-  "recommended_bias": "BULLISH"
+  "recommended_bias": "BEARISH"
 }
