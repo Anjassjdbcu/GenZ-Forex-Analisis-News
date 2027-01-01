@@ -815,7 +815,7 @@
             </li>
             <li>
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>Sinyal adaptif 1:1 Pips TP &amp; SL, Scalping</span>
+              <span>Sinyal adaptif 1:1 - 1:5 Pips TP &amp; SL</span>
             </li>
             <li>
               <span class="gf-ico-check" aria-hidden="true">✓</span>

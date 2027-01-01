@@ -9,6 +9,7 @@
 
   const STORE_SESSION = "gfxc_ai_session_v1";
   const STORE_SIG = "gfxc_quick_signals_v1";
+  const STORE_RR = "gfxc_rr_ratio_v1";
   const DURATION_MS = 15 * 60 * 1000;
   const PAIRS = ["XAU/USD", "EUR/USD", "BTC/USD"];
   const DECIMALS = { "XAU/USD": 2, "EUR/USD": 4, "BTC/USD": 2 };
@@ -31,6 +32,7 @@
     verdicts: {},
     progress: "",
     selectedPair: "XAU/USD",
+    selectedRr: 1,
   };
 
   function toNum(v) {
@@ -61,6 +63,8 @@
 
   function loadSession() {
     try {
+      const savedRr = Number(localStorage.getItem(STORE_RR));
+      if (Number.isInteger(savedRr) && savedRr >= 1 && savedRr <= 5) state.selectedRr = savedRr;
       const raw = JSON.parse(localStorage.getItem(STORE_SESSION) || "null");
       if (!raw || typeof raw !== "object") return;
       state.active = Boolean(raw.active);
@@ -243,7 +247,7 @@
         "FVG Aktif: " + fvgs,
         "SND: Demand=" + dem + " | Supply=" + sup,
         "RBS: " + rbs,
-        "Instruksi Sinyal: Tahan 15 menit pada M15, rasio RR 1:1. Jika konfluensi berita + chart lemah, keluarkan NO_TRADE/WAIT.",
+        "Instruksi Sinyal: Tahan 15 menit pada M15, rasio RR 1:" + (state.selectedRr || 1) + ". Jika konfluensi berita + chart lemah, keluarkan NO_TRADE/WAIT.",
       ].join("\n").slice(0, 1550);
     } catch (_) {
       return "[INDIKATOR CHART M15]\nGagal baca indikator lokal; gunakan data cTrader server.";
@@ -267,7 +271,8 @@
       const dist = Math.abs(entry - sl);
       entry = Number(entry.toFixed(dec));
       sl = Number(sl.toFixed(dec));
-      tp = Number((dir === "BUY" ? entry + dist : entry - dist).toFixed(dec)); // kunci RR 1:1
+      const rrMul = Math.max(1, Math.min(5, Number(state.selectedRr) || 1));
+      tp = Number((dir === "BUY" ? entry + dist * rrMul : entry - dist * rrMul).toFixed(dec));
       isLive = true;
     } else if (dir === "BUY" || dir === "SELL") {
       entry = null;
@@ -291,7 +296,7 @@
       entry,
       sl,
       tp,
-      rr: 1,
+      rr: Math.max(1, Math.min(5, Number(state.selectedRr) || 1)),
       isLive,
       note,
       updatedAt: Date.now(),
@@ -307,7 +312,7 @@
       entry: null,
       sl: null,
       tp: null,
-      rr: 1,
+      rr: Math.max(1, Math.min(5, Number(state.selectedRr) || 1)),
       isLive: false,
     }));
   }
@@ -350,7 +355,7 @@
       entry: null,
       sl: null,
       tp: null,
-      rr: 1,
+      rr: Math.max(1, Math.min(5, Number(state.selectedRr) || 1)),
       isLive: false,
     });
     pushSignalsToDesk(list);
@@ -483,7 +488,7 @@
           entry: null,
           sl: null,
           tp: null,
-          rr: 1,
+          rr: Math.max(1, Math.min(5, Number(state.selectedRr) || 1)),
           isLive: false,
         });
       }
@@ -544,6 +549,8 @@
       ".gfxc-ai-note{font-size:10px;line-height:1.35;color:#6ee7b7;border-top:1px solid rgba(148,163,184,.12);padding-top:4px;}",
       ".gfxc-pair-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:2px;}",
       ".gfxc-pair-tab{height:28px;border-radius:8px;border:1px solid rgba(148,163,184,.2);background:rgba(15,23,42,.55);color:#94a3b8;font-size:11px;font-weight:700;cursor:pointer;}",
+      ".gfxc-rr-btn{display:inline-flex;align-items:center;justify-content:center;padding:2px 8px;border-radius:6px;border:1px solid rgba(250,204,21,.45);background:rgba(250,204,21,.12);color:#fde047;font-size:11px;font-weight:700;cursor:pointer;line-height:1.2;}",
+      ".gfxc-rr-btn:active{transform:scale(.95);}",
       ".gfxc-pair-tab.is-active{background:rgba(16,185,129,.18);border-color:#10b981;color:#ecfdf5;}",
       ".gfxc-hd-row.gfxc-row-hidden{display:none!important;}",
       "nav.bottom-nav, .bottom-nav, #bottomNav{background:rgba(7,12,24,.94)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;}",
@@ -551,6 +558,66 @@
     document.head.appendChild(st);
   }
 
+
+
+  function applyRrToSignals(rr) {
+    const cleanRr = Math.max(1, Math.min(5, Number(rr) || 1));
+    state.selectedRr = cleanRr;
+    try { localStorage.setItem(STORE_RR, String(cleanRr)); } catch (_) {}
+
+    const list = PAIRS.map((sym) => {
+      const cur = state.verdicts[sym];
+      if (cur && cur.isLive && cur.entry != null && cur.sl != null && (cur.direction === "BUY" || cur.direction === "SELL")) {
+        const dec = DECIMALS[sym] || 2;
+        const dist = Math.abs(cur.entry - cur.sl);
+        const newTp = Number((cur.direction === "BUY" ? cur.entry + dist * cleanRr : cur.entry - dist * cleanRr).toFixed(dec));
+        const updated = Object.assign({}, cur, { tp: newTp, rr: cleanRr });
+        state.verdicts[sym] = updated;
+        return updated;
+      }
+      if (cur) {
+        const updated = Object.assign({}, cur, { rr: cleanRr });
+        state.verdicts[sym] = updated;
+        return updated;
+      }
+      return {
+        symbol: sym, direction: "WAIT", direction_locked: "NO_TRADE",
+        timeframe: TIMEFRAME, entry: null, sl: null, tp: null, rr: cleanRr, isLive: false,
+      };
+    });
+    if (state.active) saveSession();
+    pushSignalsToDesk(list);
+    enhanceRrButtons();
+  }
+
+  function enhanceRrButtons() {
+    const rrLabel = "1:" + (state.selectedRr || 1);
+    document.querySelectorAll(".gfxc-hd-row").forEach((row) => {
+      const spans = row.querySelectorAll("span, div, b, strong");
+      for (let i = spans.length - 1; i >= 0; i--) {
+        const el = spans[i];
+        if (el.children.length > 0) continue;
+        const txt = (el.textContent || "").trim();
+        if (/^1:[1-5]$/.test(txt)) {
+          if (txt !== rrLabel) el.textContent = rrLabel;
+          if (!el.dataset.rrBound) {
+            el.dataset.rrBound = "1";
+            el.classList.add("gfxc-rr-btn");
+            el.setAttribute("role", "button");
+            el.setAttribute("tabindex", "0");
+            el.setAttribute("title", "Ketuk untuk ubah rasio Risk/Reward (1:1 sampai 1:5)");
+            el.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              ev.preventDefault();
+              const next = state.selectedRr >= 5 ? 1 : (state.selectedRr || 1) + 1;
+              applyRrToSignals(next);
+            });
+          }
+          break;
+        }
+      }
+    });
+  }
 
   function applyPairFilter() {
     const active = state.selectedPair || PAIRS[0];
@@ -623,6 +690,7 @@
   function renderBar() {
     if (!ensureBarMounted() || !ui) return;
     applyPairFilter();
+    enhanceRrButtons();
 
     barEl.classList.remove("is-on", "is-scan", "is-err");
     ui.btn.classList.remove("is-on", "is-scan");
