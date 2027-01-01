@@ -639,7 +639,7 @@
 
     const liveCount = results.filter((r) => r.isLive).length;
     const summaryPart = liveCount > 0
-      ? liveCount + " sinyal aktif (RR 1:1) — tahan 15m lalu otomatis OFF."
+      ? liveCount + " sinyal aktif (RR 1:" + (state.selectedRr || 1) + ") — tahan 15m lalu otomatis OFF."
       : "Hasil konsensus WAIT (belum ada setup valid) — otomatis OFF saat timer habis.";
     state.message = errors.length ? summaryPart + " (" + errors[0] + ")" : summaryPart;
 
@@ -712,6 +712,7 @@
     if (state.active) saveSession();
     pushSignalsToDesk(list);
     enhanceRrButtons();
+    syncActiveRowDom();
   }
 
   function enhanceRrButtons() {
@@ -740,6 +741,32 @@
           break;
         }
       }
+    });
+  }
+
+
+  function syncActiveRowDom() {
+    const active = state.selectedPair || PAIRS[0];
+    const sig = state.verdicts && state.verdicts[active];
+    if (!sig || !sig.isLive || sig.entry == null || sig.sl == null || sig.tp == null) return;
+    const dec = DECIMALS[active] || 2;
+    const fmt = (v) => (v != null && Number.isFinite(Number(v)) ? Number(v).toFixed(dec) : "—");
+    document.querySelectorAll(".gfxc-hd-row").forEach((row) => {
+      const pairEl = row.querySelector(".gfxc-hd-pair");
+      if (!pairEl || pairEl.textContent.trim().toUpperCase() !== active) return;
+      const dirEl = row.querySelector(".gfxc-hd-dir");
+      if (dirEl) {
+        dirEl.textContent = sig.direction;
+        dirEl.classList.remove("gfxc-hd-dir--wait", "gfxc-hd-dir--buy", "gfxc-hd-dir--sell");
+        dirEl.classList.add(sig.direction === "BUY" ? "gfxc-hd-dir--buy" : "gfxc-hd-dir--sell");
+      }
+      const noteEl = row.querySelector(".gfxc-hd-note");
+      if (noteEl) noteEl.textContent = sig.source || "STRUKTUR M15";
+      const html = row.innerHTML
+        .replace(/E\s*[-—–]\s*(?=<|\s|$)/g, "E " + fmt(sig.entry) + " ")
+        .replace(/SL\s*[-—–]\s*(?=<|\s|$)/g, "SL " + fmt(sig.sl) + " ")
+        .replace(/TP\s*[-—–]\s*(?=<|\s|$)/g, "TP " + fmt(sig.tp) + " ");
+      if (html !== row.innerHTML) row.innerHTML = html;
     });
   }
 
