@@ -365,7 +365,7 @@
       + '<div class="gfxc-hd-readout" data-hd-readout>'
       + '<div class="gfxc-hd-lot-col">'
       + '<span class="gfxc-hd-lot-lbl">Lot Optimal</span>'
-      + '<span class="gfxc-hd-lot-val" data-hd-lot>0.00 LOT</span>'
+      + '<span class="gfxc-hd-lot-val notranslate" translate="no" data-hd-lot>0.00 LOT</span>'
       + "</div>"
       + '<div class="gfxc-hd-stats">'
       + '<span>Risiko Maks: <strong data-hd-risk>$0.00</strong></span>'

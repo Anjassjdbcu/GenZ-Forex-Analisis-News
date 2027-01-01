@@ -632,10 +632,10 @@
         + 'data-ms-sym="' + esc(sym) + '" '
         + 'aria-pressed="' + (isActive ? "true" : "false") + '">'
         + '<div class="gfxc-ms-top">'
-        + '<span class="gfxc-ms-sym">' + esc(sym) + "</span>"
+        + '<span class="gfxc-ms-sym notranslate" translate="no">' + esc(sym) + "</span>"
         + '<span class="gfxc-ms-chg ' + chg.cls + '">' + esc(chg.txt) + "</span>"
         + "</div>"
-        + '<div class="gfxc-ms-price">' + esc(fmtPrice(sym, d.price)) + "</div>"
+        + '<div class="gfxc-ms-price notranslate" translate="no">' + esc(fmtPrice(sym, d.price)) + "</div>"
         + buildSparkSvg(sym, idx, d.sparkline, tone, isActive)
         + '<div class="gfxc-ms-sent gfxc-ms-sent--split" title="' + esc(meterTip) + '">'
           + '<span class="gfxc-ms-side gfxc-ms-side--bull" style="flex:' + bullPct + ' 1 0%">'
