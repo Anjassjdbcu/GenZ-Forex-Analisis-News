@@ -362,7 +362,7 @@
         rr: rrMul,
         isLive: true,
         source: "STRUKTUR M15",
-        note: "STRUKTUR M15 (" + dir + " • RR 1:" + rrMul + ") | Trend: " + (res.trend || "neutral") + " | News: " + newsBias + " | Fallback saat konsensus AI NO_TRADE.",
+        note: "STRUKTUR M15 • " + dir + " • RR 1:" + rrMul + " | Trend: " + (res.trend || "neutral") + " | News: " + newsBias + " | Fallback saat konsensus AI NO_TRADE.",
         updatedAt: Date.now(),
       };
     } catch (_) {
@@ -543,7 +543,7 @@
     if (state.scanning) return;
     if (!hasLoginToken()) {
       state.status = "error";
-      state.message = "Login dulu untuk mengaktifkan AI (memerlukan sesi akun aktif).";
+      state.message = "Login dulu untuk mengaktifkan AI.";
       renderBar();
       return;
     }
@@ -639,8 +639,8 @@
 
     const liveCount = results.filter((r) => r.isLive).length;
     const summaryPart = liveCount > 0
-      ? liveCount + " sinyal aktif (RR 1:" + (state.selectedRr || 1) + ") — tahan 15m lalu otomatis OFF."
-      : "Hasil konsensus WAIT (belum ada setup valid) — otomatis OFF saat timer habis.";
+      ? liveCount + " sinyal aktif • RR 1:" + (state.selectedRr || 1) + " — tahan 15m lalu otomatis OFF."
+      : "Hasil konsensus WAIT • belum ada setup valid — otomatis OFF saat timer habis.";
     state.message = errors.length ? summaryPart + " (" + errors[0] + ")" : summaryPart;
 
     saveSession();
