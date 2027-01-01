@@ -1,27 +1,33 @@
-/* === GFXC_HYBRID_LANG_ENGINE_V4_6 ===
- * Universal Direct Translation Engine V4.6 (64 bahasa, 0 token AI)
- * - Zero-nesting locker (PASS_B -> uRe -> PASS_A via replaceUnmasked)
- * - Generational AbortController + Map inFlightKeys (tanpa race condition / deadlock)
- * - Retry backoff failMap + cleanup waiters (tanpa leak memori)
- * - Debounced cache flush (800ms + pagehide/visibilitychange)
- * - Safe restoreAllOriginals() (tidak menimpa teks live terbaru dari aplikasi)
- * - Fast MutationObserver (tanpa querySelectorAll("div") di tiap mutasi)
- * - Clean native hub row sync (selaras .gfxc-wa-hub-row, tanpa !important layout override)
- * - Adaptive Light/Dark bottom sheet + Android Back (popstate) guard
- * - Cache guard + purge v3_/.../v45_ -> v46_
+/* === GFXC_HYBRID_LANG_ENGINE_V4_8 ===
+ * Universal Direct Translation Engine V4.8 (64 bahasa, 0 token AI)
+ * - Fixes descendant placeholder/title scanning in scanRoot()
+ * - Epoch-based origNodeMap/origAttrMap invalidation (no stale unmarked nodes)
+ * - Single-rAF MutationObserver batch: updateHubUI() always runs BEFORE scanRoot()
+ * - Zero-lookbehind TOKEN_PASS_B (Safari < 16.4 & older Android WebView safe)
+ *   + supports 1.234,5%, 100%-50%, 3-5%, -2.5%, 10-$5, $100K-$50K, 1:1,5 & 1:10.5
+ * - Smart splitHeroTitle() (translates common UI prefixes before bullet)
+ * - HTTP 429/503 circuit breaker + deadlock-free pumpQueue() across 3x+ switchLang()
+ * - Auto-retry timer for non-HUB_TITLE (:pending) + bounded failMap + waiter dedup
+ * - Watertight closingBackPending popstate state machine (preserves history.state)
+ * - Safe-area toast + 16px search input (no iOS zoom) + adaptive Light/Dark UI
+ * - Cache purge v3_/.../v47_ -> v48_
  */
 (function () {
-  if (typeof window === "undefined" || window.__gfxcLangV46Ready) return;
-  window.__gfxcLangV46Ready = true;
+  if (typeof window === "undefined" || window.__gfxcLangV48Ready) return;
+  window.__gfxcLangV48Ready = true;
 
   const STORE_KEY = "gfxc_app_lang";
-  const CACHE_PREFIX = "gfxc_tr_v46_";
+  const CACHE_PREFIX = "gfxc_tr_v48_";
   const OLD_CACHE_PREFIXES = [
     "gfxc_tr_v3_", "gfxc_tr_v31_", "gfxc_tr_v4_", "gfxc_tr_v41_",
-    "gfxc_tr_v42_", "gfxc_tr_v43_", "gfxc_tr_v44_", "gfxc_tr_v45_"
+    "gfxc_tr_v42_", "gfxc_tr_v43_", "gfxc_tr_v44_", "gfxc_tr_v45_",
+    "gfxc_tr_v46_", "gfxc_tr_v47_"
   ];
   const MAX_CACHE = 1500;
+  const MAX_FAILS = 300;
   const HUB_SEL = '.gfxc-lang-hub-row, [data-action="open-language"], #gfxc-lang-hub-row';
+  const ATTR_LIST = ["placeholder", "title"];
+  const ATTR_SEL = "[placeholder], [title]";
   const IS_ID_DEVICE = /^id\b/i.test(
     String((typeof navigator !== "undefined" && navigator && navigator.language) || "")
   );
@@ -248,6 +254,7 @@
   const FX_CONCAT_FULL_RE = new RegExp("^(?:" + FX_CONCAT_RE + ")$");
   const TECH_LOWER_SET = new Set(["rust", "python", "javascript", "tradingview", "pepperstone", "supabase", "firebase", "ctrader", "luxalgo", "passkey", "nvidia", "mfa"]);
   const USER_STOP_RE = /^(?:user|admin|guest|pengguna|trader|developer|pengembang|akun|member|owner|staff|support|sistem|system|bot|pro|vip|max|min|one|two|dev|app|web|buy|sell|new|old|hot|top|all|pay|api|log|key|gas|oil|fee|win|now|day|end|set|tab|faq|ini|itu|dan|apa|ada|mau|cek|jam|tim|via|per|non|sub|demo|test|free|live|auto|gold|nama|name)$/i;
+  const COMMON_HERO_PREFIX_RE = /^(?:trader|status|berita|news|market|sinyal|signal|info|alert|peringatan|sesi|session|update|harga|price|risiko|risk|akun|account|paket|plan|error|sukses|gagal|catatan|note|jadwal|schedule|kalender|calendar|filter|mode|level|target|wallet|saldo|balance|total|server|ai|cs|live|vip|pro|basic|klasik|super\s+vip|pengaturan|keamanan|notif|notifikasi)$/i;
 
   const TOKEN_PASS_B = new RegExp([
     "https?:\\/\\/[^\\s<>\"')\\]]*[^\\s<>\"')\\].,;:]",
@@ -259,7 +266,7 @@
     "\\bPython\\s+(?:Worker|Engine|Script|Core|Backend)\\b",
     "\\b(?:GenZ\\s+FOREX|GenZ|ZainStore|Pepperstone|TradingView|Supabase|Firebase|cTrader|LuxAlgo|Passkey|JavaScript|Python|Rust|NVIDIA)\\b",
     "[+-]?\\$\\d+(?:[.,]\\d+)*(?:\\s*[KkMmBb](?![A-Za-z]))?",
-    "(?<!\\d)[+-]?\\d+(?:[.,]\\d+)?%"
+    "[+-]?\\d+(?:[.,]\\d+)*%"
   ].join("|"), "gi");
 
   const TOKEN_PASS_A = new RegExp(
@@ -274,7 +281,7 @@
       "|(?:[1-9]\\d*[mhdwMHDW]|[MHDW]\\d+)\\s*[-–]\\s*(?:[1-9]\\d*[mhdwMHDW]|[MHDW]\\d+)" +
       "|(?:E|SL|TP)\\s+\\d+(?:[.,]\\d+)*" +
       "|USDT\\s+BEP20" +
-      "|\\d+:\\d+(?:\\.\\d+)?" +
+      "|\\d+:\\d+(?:[.,]\\d+)?" +
       "|[Rr][Pp]\\.?\\s*\\d+(?:[.,]\\d+)*(?:\\s*(?:[KkMmBb]|[Rr][Bb]|[Jj][Tt])(?![A-Za-z]))?" +
       "|\\d+(?:[.,]\\d+)*\\s*(?:[Ll][Oo][Tt]|[Pp][Ii][Pp][Ss]?|[Tt][Oo][Kk][Ee][Nn][Ss]?)" +
       "|\\d+(?:[.,]\\d+)*[mM]" +
@@ -308,17 +315,21 @@
   const pendingRoots = new Set();
 
   let activeCode = "id";
+  let langEpoch = 0;
   let runGen = 0;
   let globalInFlight = 0;
   let activeInFlight = 0;
+  let circuitUntil = 0;
+  let circuitTrips = 0;
   let rafPending = false;
-  let hubRafPending = false;
+  let hubCheckPending = false;
+  let hubRetryTimer = null;
   let pumpTimer = null;
   let cacheTimer = null;
   let toastTimer = null;
   let pushedHistory = false;
-  let ignoreNextPop = false;
-  let ignorePopTimer = null;
+  let closingBackPending = false;
+  let closingBackTimer = null;
   let lastFocusedEl = null;
   let modalEl = null;
   let listEl = null;
@@ -358,6 +369,8 @@
 
   function clearCache() {
     failMap.clear();
+    circuitUntil = 0;
+    circuitTrips = 0;
     dirtyCaches.clear();
     if (cacheTimer) { clearTimeout(cacheTimer); cacheTimer = null; }
     Object.keys(memCaches).forEach(function (k) { delete memCaches[k]; });
@@ -405,11 +418,26 @@
     }, 800);
   }
 
+  function pruneFailMap(now) {
+    if (failMap.size <= MAX_FAILS) return;
+    failMap.forEach(function (val, key) {
+      if (now >= val.until) failMap.delete(key);
+    });
+    while (failMap.size > MAX_FAILS) {
+      const oldest = failMap.keys().next().value;
+      if (oldest === undefined) break;
+      failMap.delete(oldest);
+    }
+  }
+
   function markFail(qKey) {
+    const now = Date.now();
     const prev = failMap.get(qKey);
     const count = prev ? prev.count + 1 : 1;
     const delay = count === 1 ? 15000 : (count === 2 ? 45000 : 180000);
-    failMap.set(qKey, { count: count, until: Date.now() + delay });
+    failMap.set(qKey, { count: count, until: now + delay });
+    pruneFailMap(now);
+    return delay;
   }
 
   function isInBackoff(qKey) {
@@ -429,27 +457,41 @@
   function replaceUnmasked(str, re, hold) {
     const parts = str.split(/(QXZ\d+ZXQ)/g);
     for (let i = 0; i < parts.length; i += 2) {
-      if (!parts[i]) continue;
+      const seg = parts[i];
+      if (!seg) continue;
       re.lastIndex = 0;
-      parts[i] = parts[i].replace(re, hold);
+      parts[i] = seg.replace(re, function (m, offset) {
+        return hold(m, offset, seg);
+      });
     }
     return parts.join("");
   }
 
   function maskTokens(text) {
     const tokens = [];
-    function hold(m) {
+    function holdB(m, offset, full) {
+      if (m && (m[0] === "+" || m[0] === "-") && offset > 0 && /[\d%A-Za-z]/.test(full[offset - 1])) {
+        const rest = m.slice(1);
+        const idx = tokens.length;
+        tokens.push(rest);
+        return m[0] + "QXZ" + idx + "ZXQ";
+      }
       const idx = tokens.length;
       tokens.push(m);
       return "QXZ" + idx + "ZXQ";
     }
-    let masked = replaceUnmasked(text, TOKEN_PASS_B, hold);
+    function holdPlain(m) {
+      const idx = tokens.length;
+      tokens.push(m);
+      return "QXZ" + idx + "ZXQ";
+    }
+    let masked = replaceUnmasked(text, TOKEN_PASS_B, holdB);
     const u = detectUserName();
     if (u) {
       const uRe = new RegExp("\\b" + escRe(u) + "\\b", u.length >= 4 ? "gi" : "g");
-      masked = replaceUnmasked(masked, uRe, hold);
+      masked = replaceUnmasked(masked, uRe, holdPlain);
     }
-    masked = replaceUnmasked(masked, TOKEN_PASS_A, hold);
+    masked = replaceUnmasked(masked, TOKEN_PASS_A, holdPlain);
     return { masked: masked, tokens: tokens };
   }
 
@@ -476,7 +518,7 @@
     const m = String(raw || "").match(/^(\s*)([^•]+?)(\s*•\s*)(.+?)(\s*)$/);
     if (!m) return null;
     const left = normWs(m[2]);
-    if (!left || left.toUpperCase() === "TRADER") return null;
+    if (!left || COMMON_HERO_PREFIX_RE.test(left)) return null;
     return { lead: m[1], name: left, sep: m[3], rest: normWs(m[4]), trail: m[5] };
   }
 
@@ -511,7 +553,7 @@
     return Boolean(el.closest && el.closest(PROTECT_SEL));
   }
 
-  function writeTextNode(node, val, ariaEl) {
+  function writeTextNode(node, val, ariaEl, titleCode) {
     if (!node || !node.parentElement) return;
     if (node.nodeValue !== val) {
       appliedNodeMap.set(node, val);
@@ -519,6 +561,7 @@
       node.parentElement.setAttribute("data-gfxc-tn", "1");
     }
     if (ariaEl && ariaEl.setAttribute) ariaEl.setAttribute("aria-label", val);
+    if (titleCode) node.parentElement.setAttribute("data-gfxc-lang-title-code", titleCode);
   }
 
   function writeAttr(el, attr, val) {
@@ -531,6 +574,7 @@
   }
 
   function restoreAllOriginals() {
+    langEpoch++;
     if (typeof document === "undefined" || !document.body) return;
     const tEls = document.querySelectorAll('[data-gfxc-tn="1"]');
     for (let i = 0; i < tEls.length; i++) {
@@ -538,13 +582,15 @@
       const children = el.childNodes;
       for (let j = 0; j < children.length; j++) {
         const n = children[j];
-        if (n.nodeType === 3 && origNodeMap.has(n) && appliedNodeMap.has(n)) {
-          // Hanya kembalikan jika teks belum ditimpa pembaruan live aplikasi
-          if (n.nodeValue === appliedNodeMap.get(n)) {
-            const orig = origNodeMap.get(n);
-            if (n.nodeValue !== orig) n.nodeValue = orig;
+        if (n.nodeType === 3) {
+          const rec = origNodeMap.get(n);
+          if (rec && appliedNodeMap.has(n)) {
+            if (n.nodeValue === appliedNodeMap.get(n) && n.nodeValue !== rec.text) {
+              n.nodeValue = rec.text;
+            }
           }
           appliedNodeMap.delete(n);
+          origNodeMap.delete(n);
         }
       }
       el.removeAttribute("data-gfxc-tn");
@@ -557,13 +603,34 @@
       if (om && am) {
         Object.keys(am).forEach(function (attr) {
           if (el.getAttribute(attr) === am[attr] && om[attr] !== undefined) {
-            el.setAttribute(attr, om[attr]);
+            el.setAttribute(attr, om[attr].val);
           }
         });
       }
       appliedAttrMap.delete(el);
+      origAttrMap.delete(el);
       el.removeAttribute("data-gfxc-attr-tn");
     }
+  }
+
+  function scheduleHubRetry(code, delayMs) {
+    if (hubRetryTimer || activeCode !== code || code === "id") return;
+    if (Object.prototype.hasOwnProperty.call(HUB_TITLE, code)) return;
+    const now = Date.now();
+    const wait = Math.max(delayMs || 15250, circuitUntil > now ? (circuitUntil - now + 300) : 0);
+    hubRetryTimer = setTimeout(function () {
+      hubRetryTimer = null;
+      if (activeCode === code) updateHubUI();
+    }, wait);
+  }
+
+  function hasHubWaiter(qKey, code) {
+    const arr = waiters.get(qKey);
+    if (!arr) return false;
+    for (let i = 0; i < arr.length; i++) {
+      if (arr[i].titleCode === code) return true;
+    }
+    return false;
   }
 
   function flushWaiters(qKey, translatedMasked, tokens, isRtl) {
@@ -576,8 +643,8 @@
       const w = arr[i];
       if (!w.node || !w.node.isConnected) continue;
       if (w.type === "attr") writeAttr(w.node, w.attr, val);
-      else if (w.hero) writeTextNode(w.node, w.hero.lead + w.hero.name + w.hero.sep + val + w.hero.trail, w.ariaEl);
-      else writeTextNode(w.node, w.lead + val + w.trail, w.ariaEl);
+      else if (w.hero) writeTextNode(w.node, w.hero.lead + w.hero.name + w.hero.sep + val + w.hero.trail, w.ariaEl, w.titleCode);
+      else writeTextNode(w.node, w.lead + val + w.trail, w.ariaEl, w.titleCode);
     }
   }
 
@@ -590,7 +657,14 @@
     const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" +
       encodeURIComponent(sl) + "&tl=" + encodeURIComponent(tl) + "&dt=t&q=" + encodeURIComponent(maskedText);
     return fetch(url, ac ? { signal: ac.signal } : undefined)
-      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (r) {
+        if (!r.ok) {
+          const err = new Error("HTTP " + r.status);
+          err.status = r.status;
+          throw err;
+        }
+        return r.json();
+      })
       .then(function (data) {
         if (!Array.isArray(data) || !Array.isArray(data[0])) throw new Error("Bad gtx");
         return data[0].map(function (seg) { return seg && typeof seg[0] === "string" ? seg[0] : ""; }).join("");
@@ -604,11 +678,26 @@
       });
   }
 
+  function schedulePump(delay) {
+    if (pumpTimer || activeCode === "id") return;
+    if (queueP1.length === 0 && queueP2.length === 0) return;
+    pumpTimer = setTimeout(pumpQueue, Math.max(30, delay || 30));
+  }
+
   function pumpQueue() {
     if (pumpTimer) { clearTimeout(pumpTimer); pumpTimer = null; }
     if (activeCode === "id") return;
+    const now = Date.now();
+    if (now < circuitUntil) {
+      schedulePump(circuitUntil - now + 150);
+      return;
+    }
     const maxConc = queueP1.length > 0 ? 4 : 2;
     while (activeInFlight < maxConc && globalInFlight < 6) {
+      if (Date.now() < circuitUntil) {
+        schedulePump(circuitUntil - Date.now() + 150);
+        break;
+      }
       const item = queueP1.length ? queueP1.shift() : (queueP2.length ? queueP2.shift() : null);
       if (!item) break;
       queuedKeys.delete(item.qKey);
@@ -620,10 +709,14 @@
       fetchSingle(item.sl, item.tl, item.masked, myGen)
         .then(function (rawOut) {
           if (myGen !== runGen || item.code !== activeCode) return;
+          circuitTrips = 0;
+          circuitUntil = 0;
           const cleanOut = String(rawOut || "").trim();
           if (!cleanOut || restoreTokens(cleanOut, item.tokens, item.isRtl) === null) {
-            markFail(item.qKey);
+            const needHubRetry = hasHubWaiter(item.qKey, item.code);
+            const delay = markFail(item.qKey);
             waiters.delete(item.qKey);
+            if (needHubRetry) scheduleHubRetry(item.code, delay + 250);
             return;
           }
           failMap.delete(item.qKey);
@@ -634,19 +727,28 @@
         })
         .catch(function (err) {
           if (myGen === runGen) {
+            const needHubRetry = hasHubWaiter(item.qKey, item.code);
             waiters.delete(item.qKey);
-            if (!err || err.name !== "AbortError") markFail(item.qKey);
+            if (!err || err.name !== "AbortError") {
+              if (err && (err.status === 429 || err.status === 503)) {
+                circuitTrips++;
+                const cd = Math.min(120000, 45000 * circuitTrips);
+                circuitUntil = Date.now() + cd;
+                markFail(item.qKey);
+                if (needHubRetry) scheduleHubRetry(item.code, cd + 300);
+                schedulePump(cd + 150);
+              } else {
+                const delay = markFail(item.qKey);
+                if (needHubRetry) scheduleHubRetry(item.code, delay + 250);
+              }
+            }
           }
         })
         .finally(function () {
           globalInFlight = Math.max(0, globalInFlight - 1);
           if (inFlightKeys.get(item.qKey) === myGen) inFlightKeys.delete(item.qKey);
-          if (myGen === runGen) {
-            activeInFlight = Math.max(0, activeInFlight - 1);
-            if (queueP1.length > 0 || queueP2.length > 0) {
-              pumpTimer = setTimeout(pumpQueue, 30);
-            }
-          }
+          if (myGen === runGen) activeInFlight = Math.max(0, activeInFlight - 1);
+          schedulePump(30);
         });
     }
   }
@@ -658,8 +760,8 @@
     const loc = lookupLocal(code, trimmed);
     if (loc !== null) {
       if (waiterBase.type === "attr") writeAttr(waiterBase.node, waiterBase.attr, loc);
-      else if (waiterBase.hero) writeTextNode(waiterBase.node, waiterBase.hero.lead + waiterBase.hero.name + waiterBase.hero.sep + loc + waiterBase.hero.trail, waiterBase.ariaEl);
-      else writeTextNode(waiterBase.node, waiterBase.lead + loc + waiterBase.trail, waiterBase.ariaEl);
+      else if (waiterBase.hero) writeTextNode(waiterBase.node, waiterBase.hero.lead + waiterBase.hero.name + waiterBase.hero.sep + loc + waiterBase.hero.trail, waiterBase.ariaEl, waiterBase.titleCode);
+      else writeTextNode(waiterBase.node, waiterBase.lead + loc + waiterBase.trail, waiterBase.ariaEl, waiterBase.titleCode);
       return;
     }
     if (isProtectedText(trimmed)) return;
@@ -667,20 +769,34 @@
     if (!hasTranslatableLeft(maskedObj.masked)) return;
     const cKey = "auto::" + maskedObj.masked;
     const qKey = code + "|" + cKey;
-    if (isInBackoff(qKey)) return;
+    if (isInBackoff(qKey)) {
+      if (waiterBase.titleCode === code) {
+        const entry = failMap.get(qKey);
+        scheduleHubRetry(code, entry ? Math.max(250, entry.until - Date.now() + 250) : 15250);
+      }
+      return;
+    }
     const cache = getCache(code);
     if (Object.prototype.hasOwnProperty.call(cache, cKey)) {
       const restored = restoreTokens(cache[cKey], maskedObj.tokens, Boolean(info.rtl));
       if (restored !== null) {
         if (waiterBase.type === "attr") writeAttr(waiterBase.node, waiterBase.attr, restored);
-        else if (waiterBase.hero) writeTextNode(waiterBase.node, waiterBase.hero.lead + waiterBase.hero.name + waiterBase.hero.sep + restored + waiterBase.hero.trail, waiterBase.ariaEl);
-        else writeTextNode(waiterBase.node, waiterBase.lead + restored + waiterBase.trail, waiterBase.ariaEl);
+        else if (waiterBase.hero) writeTextNode(waiterBase.node, waiterBase.hero.lead + waiterBase.hero.name + waiterBase.hero.sep + restored + waiterBase.hero.trail, waiterBase.ariaEl, waiterBase.titleCode);
+        else writeTextNode(waiterBase.node, waiterBase.lead + restored + waiterBase.trail, waiterBase.ariaEl, waiterBase.titleCode);
         return;
       }
     }
     let arr = waiters.get(qKey);
     if (!arr) { arr = []; waiters.set(qKey, arr); }
-    arr.push(waiterBase);
+    let exists = false;
+    for (let i = 0; i < arr.length; i++) {
+      if (arr[i].node === waiterBase.node && arr[i].type === waiterBase.type && arr[i].attr === waiterBase.attr) {
+        arr[i] = waiterBase;
+        exists = true;
+        break;
+      }
+    }
+    if (!exists) arr.push(waiterBase);
     if (!queuedKeys.has(qKey) && inFlightKeys.get(qKey) !== runGen) {
       queuedKeys.add(qKey);
       const item = {
@@ -692,15 +808,35 @@
     }
   }
 
+  function scanElAttrs(el, code, forceP1) {
+    if (!el || el.nodeType !== 1 || isAttrSkippedEl(el)) return;
+    for (let i = 0; i < ATTR_LIST.length; i++) {
+      const attr = ATTR_LIST[i];
+      const cur = el.getAttribute(attr);
+      if (!cur) continue;
+      const am = appliedAttrMap.get(el);
+      if (am && am[attr] === cur) continue;
+      let om = origAttrMap.get(el);
+      if (!om) { om = Object.create(null); origAttrMap.set(el, om); }
+      const rec = om[attr];
+      if (!rec || rec.epoch !== langEpoch || (am && am[attr] !== undefined && cur !== am[attr])) {
+        om[attr] = { val: cur, epoch: langEpoch };
+      }
+      applyOrQueue(om[attr].val, el, { type: "attr", node: el, attr: attr }, code, forceP1 ? 1 : 2);
+    }
+  }
+
   function handleTextNode(node, code, forceP1) {
     if (!node || !node.parentElement || isSkippedEl(node.parentElement)) return;
     const raw = String(node.nodeValue || "");
     const prevApplied = appliedNodeMap.get(node);
     if (prevApplied !== undefined && raw === prevApplied) return;
-    if (!origNodeMap.has(node) || (prevApplied !== undefined && raw !== prevApplied)) {
-      origNodeMap.set(node, raw);
+    let rec = origNodeMap.get(node);
+    if (!rec || rec.epoch !== langEpoch || (prevApplied !== undefined && raw !== prevApplied)) {
+      rec = { text: raw, epoch: langEpoch };
+      origNodeMap.set(node, rec);
     }
-    const orig = origNodeMap.get(node);
+    const orig = rec.text;
     const prio = forceP1 ? 1 : 2;
     const hs = splitHeroTitle(orig);
     if (hs) {
@@ -716,18 +852,9 @@
     if (!root || code === "id") return;
     if (root.nodeType === 3) { handleTextNode(root, code, forceP1); return; }
     if (root.nodeType !== 1 || !root.querySelectorAll) return;
-    if (!isAttrSkippedEl(root)) {
-      ["placeholder", "title"].forEach(function (attr) {
-        const cur = root.getAttribute(attr);
-        if (!cur) return;
-        const am = appliedAttrMap.get(root);
-        if (am && am[attr] === cur) return;
-        let om = origAttrMap.get(root);
-        if (!om) { om = Object.create(null); origAttrMap.set(root, om); }
-        if (om[attr] === undefined) om[attr] = cur;
-        applyOrQueue(om[attr], root, { type: "attr", node: root, attr: attr }, code, forceP1 ? 1 : 2);
-      });
-    }
+    scanElAttrs(root, code, forceP1);
+    const attrEls = root.querySelectorAll(ATTR_SEL);
+    for (let i = 0; i < attrEls.length; i++) scanElAttrs(attrEls[i], code, forceP1);
     if (isSkippedEl(root)) return;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
     let node;
@@ -757,9 +884,9 @@
 
   function ensureStyle() {
     if (typeof document === "undefined" || !document.head) return;
-    if (document.getElementById("gfxc-lang-v46-style")) return;
+    if (document.getElementById("gfxc-lang-v48-style")) return;
     const st = document.createElement("style");
-    st.id = "gfxc-lang-v46-style";
+    st.id = "gfxc-lang-v48-style";
     st.textContent = [
       ".gfxc-lang-hub-row{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}",
       ".gfxc-lang-hub-row .gfxc-lang-hub-title{display:block;}",
@@ -775,12 +902,13 @@
       "#gfxc-lang-modal .gfxc-lm-close{appearance:none;border:1px solid var(--lm-border);background:var(--lm-surface);color:var(--lm-fg);font-size:13px;font-weight:600;border-radius:10px;padding:6px 12px;cursor:pointer;min-height:34px;touch-action:manipulation;}",
       "#gfxc-lang-modal .gfxc-lm-close:active{opacity:0.75;}",
       "#gfxc-lang-modal .gfxc-lm-search-wrap{padding:12px 16px 8px;flex-shrink:0;}",
-      "#gfxc-lang-modal .gfxc-lm-search{width:100%;box-sizing:border-box;background:var(--lm-input);color:var(--lm-fg);border:1px solid var(--lm-border);border-radius:12px;padding:11px 14px;font-size:14px;outline:none;transition:border-color 0.15s ease;}",
+      "#gfxc-lang-modal .gfxc-lm-search{width:100%;box-sizing:border-box;background:var(--lm-input);color:var(--lm-fg);border:1px solid var(--lm-border);border-radius:12px;padding:11px 14px;font-size:16px;outline:none;transition:border-color 0.15s ease;}",
       "#gfxc-lang-modal .gfxc-lm-search:focus{border-color:var(--lm-accent);}",
       "#gfxc-lang-modal .gfxc-lm-search::placeholder{color:var(--lm-muted);}",
       "#gfxc-lang-modal .gfxc-lm-list{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 12px 14px;display:flex;flex-direction:column;gap:6px;}",
       "#gfxc-lang-modal .gfxc-lm-item{width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:10px 14px;border-radius:12px;border:1px solid var(--lm-border);background:var(--lm-surface);color:var(--lm-fg);text-align:left;cursor:pointer;touch-action:manipulation;transition:background 0.12s ease,border-color 0.12s ease;}",
       "#gfxc-lang-modal .gfxc-lm-item:active{opacity:0.82;}",
+      "#gfxc-lang-modal .gfxc-lm-item:focus-visible{outline:2px solid var(--lm-accent);outline-offset:-2px;}",
       "#gfxc-lang-modal .gfxc-lm-item.is-active{background:var(--lm-accent-bg);border-color:var(--lm-accent-bd);}",
       "#gfxc-lang-modal .gfxc-lm-item-txt{display:flex;flex-direction:column;min-width:0;gap:2px;}",
       "#gfxc-lang-modal .gfxc-lm-native{font-size:14.5px;font-weight:600;color:var(--lm-fg);line-height:1.25;}",
@@ -790,7 +918,8 @@
       "#gfxc-lang-modal .gfxc-lm-empty{padding:28px 16px;text-align:center;color:var(--lm-muted);font-size:13.5px;display:none;}",
       "#gfxc-lang-modal.is-rtl .gfxc-lm-sheet{direction:rtl;text-align:right;}",
       "#gfxc-lang-modal.is-rtl .gfxc-lm-item{text-align:right;}",
-      "#gfxc-lang-status{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(10px);z-index:2147483001;background:#161a23;color:#f3f4f6;border:1px solid rgba(212,175,55,0.48);border-radius:999px;padding:8px 16px;font-size:12.5px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,0.42);opacity:0;pointer-events:none;transition:opacity 0.18s ease,transform 0.18s ease;white-space:nowrap;}",
+      "#gfxc-lang-status{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis;transform:translateX(-50%) translateY(10px);z-index:2147483001;background:#161a23;color:#f3f4f6;border:1px solid rgba(212,175,55,0.48);border-radius:999px;padding:8px 16px;font-size:12.5px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,0.42);opacity:0;pointer-events:none;transition:opacity 0.18s ease,transform 0.18s ease;white-space:nowrap;}",
+      "#gfxc-lang-status.is-light{background:#ffffff;color:#0f172a;border-color:rgba(176,138,24,0.55);box-shadow:0 8px 24px rgba(15,23,42,0.16);}",
       "#gfxc-lang-status.is-show{opacity:1;transform:translateX(-50%) translateY(0);}"
     ].join("");
     document.head.appendChild(st);
@@ -812,7 +941,7 @@
     }
     if (row.getAttribute("aria-haspopup") !== "dialog") row.setAttribute("aria-haspopup", "dialog");
 
-    const titleEl = row.querySelector ? row.querySelector(".gfxc-lang-hub-title, [data-gfxc-lang-title='1']") : null;
+    const titleEl = row.querySelector ? row.querySelector('.gfxc-lang-hub-title, [data-gfxc-lang-title="1"]') : null;
     if (!titleEl) return;
     titleEl.setAttribute("data-gfxc-lang-skip", "1");
     if (Object.prototype.hasOwnProperty.call(HUB_TITLE, activeCode)) {
@@ -820,23 +949,41 @@
       if (titleEl.textContent !== label) titleEl.textContent = label;
       titleEl.setAttribute("data-gfxc-lang-title-code", activeCode);
       if (row.getAttribute("aria-label") !== label) row.setAttribute("aria-label", label);
-    } else if (titleEl.getAttribute("data-gfxc-lang-title-code") !== activeCode) {
-      titleEl.setAttribute("data-gfxc-lang-title-code", activeCode);
-      titleEl.textContent = "Bahasa";
-      if (row.getAttribute("aria-label") !== "Bahasa") row.setAttribute("aria-label", "Bahasa");
-      const tn = titleEl.firstChild;
-      if (tn && tn.nodeType === 3) {
-        applyOrQueue("Bahasa", titleEl, { type: "text", node: tn, lead: "", trail: "", ariaEl: row }, activeCode, 1);
+    } else {
+      const curState = titleEl.getAttribute("data-gfxc-lang-title-code");
+      if (curState !== activeCode) {
+        if (curState !== activeCode + ":pending") {
+          titleEl.setAttribute("data-gfxc-lang-title-code", activeCode + ":pending");
+          titleEl.textContent = "Bahasa";
+          if (row.getAttribute("aria-label") !== "Bahasa") row.setAttribute("aria-label", "Bahasa");
+        }
+        const tn = titleEl.firstChild;
+        if (tn && tn.nodeType === 3) {
+          applyOrQueue("Bahasa", titleEl, { type: "text", node: tn, lead: "", trail: "", ariaEl: row, titleCode: activeCode }, activeCode, 1);
+        }
       }
     }
   }
 
-  function scheduleHubCheck() {
-    if (hubRafPending || typeof document === "undefined") return;
-    hubRafPending = true;
+  function scheduleMutationWork(root, isHub) {
+    if (isHub) hubCheckPending = true;
+    if (root && activeCode !== "id") pendingRoots.add(root);
+    if (!hubCheckPending && pendingRoots.size === 0) return;
+    if (rafPending) return;
+    rafPending = true;
     const run = function () {
-      hubRafPending = false;
-      updateHubUI();
+      rafPending = false;
+      if (hubCheckPending) {
+        hubCheckPending = false;
+        updateHubUI();
+      }
+      if (activeCode !== "id" && pendingRoots.size > 0) {
+        const roots = Array.from(pendingRoots);
+        pendingRoots.clear();
+        for (let i = 0; i < roots.length; i++) scanRoot(roots[i], activeCode, true);
+      } else {
+        pendingRoots.clear();
+      }
     };
     if (typeof requestAnimationFrame === "function") requestAnimationFrame(run);
     else setTimeout(run, 16);
@@ -853,6 +1000,7 @@
       el.setAttribute("aria-live", "polite");
       document.body.appendChild(el);
     }
+    el.classList.toggle("is-light", isLightTheme());
     el.textContent = text;
     el.classList.add("is-show");
     if (toastTimer) clearTimeout(toastTimer);
@@ -976,6 +1124,19 @@
     return modalEl;
   }
 
+  function pushModalHistory() {
+    if (typeof history === "undefined" || typeof history.pushState !== "function") return;
+    try {
+      const nextState = Object.assign(
+        {},
+        history.state && typeof history.state === "object" ? history.state : null,
+        { gfxcLangModal: 1 }
+      );
+      history.pushState(nextState, "");
+      pushedHistory = true;
+    } catch (_) {}
+  }
+
   function openModal() {
     const m = ensureModal();
     if (!m) return;
@@ -996,11 +1157,8 @@
     m.classList.add("is-open");
     m.setAttribute("aria-hidden", "false");
     document.body.classList.add("gfxc-lang-modal-open");
-    if (!wasOpen && typeof history !== "undefined" && typeof history.pushState === "function") {
-      try {
-        history.pushState({ gfxcLangModal: 1 }, "");
-        pushedHistory = true;
-      } catch (_) {}
+    if (!wasOpen && !closingBackPending) {
+      pushModalHistory();
     }
     if (modalTitleEl && typeof modalTitleEl.focus === "function") {
       try { modalTitleEl.focus(); } catch (_) {}
@@ -1019,10 +1177,19 @@
       pushedHistory = false;
     } else if (wasOpen && pushedHistory && typeof history !== "undefined" && history.state && history.state.gfxcLangModal === 1) {
       pushedHistory = false;
-      ignoreNextPop = true;
-      if (ignorePopTimer) clearTimeout(ignorePopTimer);
-      ignorePopTimer = setTimeout(function () { ignoreNextPop = false; ignorePopTimer = null; }, 500);
-      try { history.back(); } catch (_) { ignoreNextPop = false; }
+      closingBackPending = true;
+      if (closingBackTimer) clearTimeout(closingBackTimer);
+      closingBackTimer = setTimeout(function () {
+        closingBackPending = false;
+        closingBackTimer = null;
+        if (modalEl && modalEl.classList.contains("is-open") && !pushedHistory) {
+          pushModalHistory();
+        }
+      }, 350);
+      try { history.back(); } catch (_) {
+        closingBackPending = false;
+        if (closingBackTimer) { clearTimeout(closingBackTimer); closingBackTimer = null; }
+      }
     }
     if (wasOpen && lastFocusedEl && lastFocusedEl.isConnected && typeof lastFocusedEl.focus === "function") {
       try { lastFocusedEl.focus(); } catch (_) {}
@@ -1035,21 +1202,6 @@
     else openModal();
   }
 
-  function scheduleBatchScan(root) {
-    if (!root || activeCode === "id") return;
-    pendingRoots.add(root);
-    if (rafPending) return;
-    rafPending = true;
-    const run = function () {
-      rafPending = false;
-      const roots = Array.from(pendingRoots);
-      pendingRoots.clear();
-      for (let i = 0; i < roots.length; i++) scanRoot(roots[i], activeCode, true);
-    };
-    if (typeof requestAnimationFrame === "function") requestAnimationFrame(run);
-    else setTimeout(run, 16);
-  }
-
   function switchLang(code) {
     const info = LANG_MAP[code] || LANG_MAP.id;
     const set = genControllers.get(runGen);
@@ -1057,6 +1209,7 @@
     runGen++;
     activeInFlight = 0;
     if (pumpTimer) { clearTimeout(pumpTimer); pumpTimer = null; }
+    if (hubRetryTimer) { clearTimeout(hubRetryTimer); hubRetryTimer = null; }
     queueP1.length = 0; queueP2.length = 0; queuedKeys.clear(); waiters.clear();
     activeCode = info.code;
     try { localStorage.setItem(STORE_KEY, activeCode); } catch (_) {}
@@ -1100,13 +1253,13 @@
               for (let j = 0; j < m.addedNodes.length; j++) {
                 const an = m.addedNodes[j];
                 if (!sawHub && nodeHasHubRow(an)) sawHub = true;
-                if (activeCode !== "id") scheduleBatchScan(an);
+                if (activeCode !== "id") pendingRoots.add(an);
               }
             } else if (m.type === "characterData" && activeCode !== "id") {
-              scheduleBatchScan(m.target);
+              pendingRoots.add(m.target);
             }
           }
-          if (sawHub) scheduleHubCheck();
+          scheduleMutationWork(null, sawHub);
         });
         mo.observe(document.body, { childList: true, subtree: true, characterData: true });
       }
@@ -1139,10 +1292,13 @@
 
     if (typeof window.addEventListener === "function") {
       window.addEventListener("popstate", function (e) {
-        if (ignoreNextPop) {
-          ignoreNextPop = false;
-          if (ignorePopTimer) { clearTimeout(ignorePopTimer); ignorePopTimer = null; }
+        if (closingBackPending) {
+          closingBackPending = false;
+          if (closingBackTimer) { clearTimeout(closingBackTimer); closingBackTimer = null; }
           if (e && e.stopImmediatePropagation) e.stopImmediatePropagation();
+          if (modalEl && modalEl.classList.contains("is-open")) {
+            pushModalHistory();
+          }
           return;
         }
         if (modalEl && modalEl.classList.contains("is-open")) {
@@ -1164,7 +1320,7 @@
   }
 
   window.GFXCAppLang = {
-    version: "4.6.0",
+    version: "4.8.0",
     get: function () { return activeCode; },
     set: function (code) { if (LANG_MAP[code]) switchLang(code); },
     list: function () { return LANGS.slice(); },
@@ -1175,12 +1331,24 @@
     flushCache: flushDirtyCaches,
     refreshUI: updateHubUI,
     stats: function () {
-      return { lang: activeCode, p1: queueP1.length, p2: queueP2.length, inFlight: activeInFlight, globalInFlight: globalInFlight, fails: failMap.size };
+      return {
+        lang: activeCode,
+        p1: queueP1.length,
+        p2: queueP2.length,
+        inFlight: activeInFlight,
+        globalInFlight: globalInFlight,
+        fails: failMap.size,
+        circuitOpen: Date.now() < circuitUntil,
+        epoch: langEpoch
+      };
     },
     _diag: {
-      maskTokens: maskTokens, restoreTokens: restoreTokens,
-      splitHeroTitle: splitHeroTitle, hasTranslatableLeft: hasTranslatableLeft,
-      isProtectedText: isProtectedText, isLightTheme: isLightTheme
+      maskTokens: maskTokens,
+      restoreTokens: restoreTokens,
+      splitHeroTitle: splitHeroTitle,
+      hasTranslatableLeft: hasTranslatableLeft,
+      isProtectedText: isProtectedText,
+      isLightTheme: isLightTheme
     }
   };
 })();
