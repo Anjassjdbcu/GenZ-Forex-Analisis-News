@@ -1,24 +1,24 @@
-/* === GFXC_HYBRID_LANG_ENGINE_V4_2 ===
- * Universal Direct Translation Engine V4.2 (64 bahasa, 0 token AI)
+/* === GFXC_HYBRID_LANG_ENGINE_V4_3 ===
+ * Universal Direct Translation Engine V4.3 (64 bahasa, 0 token AI)
  * - 1 string per request (0 cross-line reordering di Arab/CJK/Indic)
  * - Tab-scoped lazy scan + section[id^='view-'] observer (subtree:false, 0 lag HP)
  * - Split SKIP_TEXT_TAGS vs SKIP_ATTR_TAGS (placeholder INPUT/TEXTAREA jalan di 63 bahasa)
  * - Auto syncPill pada boot, switchLang, klik tab, view observer & inject Profil.js (.gfxc-lang-hub-sub protected)
- * - Akurat detectBucket (bebas salah deteksi status/mode/AS/US; mendukung judul berita Inggris penuh)
+ * - Akurat detectBucket (ID vs EN berita & label finansial ID di dalam #view-news)
  * - Pure-Indonesian pre-API normalization (khusus bucket sl=id; / bln inline; Buy norm)
- * - Native Intl.DateTimeFormat(-u-nu-latn) untuk tanggal semua 64 bahasa (RTL Arab alami, dukung • ID: GZ-*)
- * - Auto-localize 4 label modal untuk 45 bahasa di luar DICT dengan escHtml() aman
- * - Unified locker: pair khusus TICKERS (+USDT/USDC/BUSD), Rp (+rb/jt), $1.2M/$50K, email/URL, 1:1/1:5, 1M-D1, Nemotron, username filter
- * - Dual-cap queue (globalInFlight<=6, activeGen<=4/2) anti macet saat gonta-ganti bahasa cepat
- * - Auto purge stale cache v3_, v31_, v4_, v41_ -> v42_
+ * - Native Intl.DateTimeFormat(-u-nu-latn) untuk tanggal semua 64 bahasa (RTL Arab alami + isolasi ID: GZ-*)
+ * - Auto-localize 4 label modal untuk 45 bahasa target di luar DICT dengan escHtml() aman
+ * - Zero-nesting locker (PASS_B -> uRe -> PASS_A via replaceUnmasked): URL umum, email, @handle bersih, pair slash & 6-huruf (XAUUSD/BTCUSDT), TP1-TP5/SL1-SL5, Rp (+rb/jt/M), $1.2M/$50K, 1:1/1:10.5, 1M-D1/15m-1h, 15m/1.2M, 3-5%, Nemotron, username filter
+ * - Dual-cap queue (globalInFlight<=6, activeGen<=4/2) + AbortController per generasi saat switchLang()
+ * - Auto purge stale cache v3_, v31_, v4_, v41_, v42_ -> v43_
  */
 (function () {
-  if (typeof window === "undefined" || window.__gfxcLangV42Ready) return;
-  window.__gfxcLangV42Ready = true;
+  if (typeof window === "undefined" || window.__gfxcLangV43Ready) return;
+  window.__gfxcLangV43Ready = true;
 
   const STORE_KEY = "gfxc_app_lang";
-  const CACHE_PREFIX = "gfxc_tr_v42_";
-  const OLD_CACHE_PREFIXES = ["gfxc_tr_v3_", "gfxc_tr_v31_", "gfxc_tr_v4_", "gfxc_tr_v41_"];
+  const CACHE_PREFIX = "gfxc_tr_v43_";
+  const OLD_CACHE_PREFIXES = ["gfxc_tr_v3_", "gfxc_tr_v31_", "gfxc_tr_v4_", "gfxc_tr_v41_", "gfxc_tr_v42_"];
   const MAX_CACHE = 1500;
   const IS_ID_DEVICE = /^id\b/i.test(String((typeof navigator !== "undefined" && navigator && navigator.language) || ""));
 
@@ -614,7 +614,10 @@
     ],
     ar: [
       [/^PEPPERSTONE\s*•\s*(.+)$/i, function (_, c) { const t = mapCat(c, "ar"); return t ? "\u2066PEPPERSTONE\u2069 • " + t : null; }],
-      [/^Bergabung:\s*(.+?)(\s*•.*)?$/i, function (_, d, tail) { return "تاريخ الانضمام: " + formatJoinedDate(d, "ar") + (tail || ""); }],
+      [/^Bergabung:\s*(.+?)(\s*•.*)?$/i, function (_, d, tail) {
+        const safeTail = tail ? tail.replace(/(ID:\s*\S+)/i, "\u2066$1\u2069") : "";
+        return "تاريخ الانضمام: " + formatJoinedDate(d, "ar") + safeTail;
+      }],
       [/^Memuat chart\s+(.+?)\s*\(([^)]+)\)\.{0,3}$/i, "جارٍ تحميل شارت \u2066$1 ($2)\u2069..."],
       [/^Menghubungkan\s+(.+)$/i, "جارٍ الاتصال بـ \u2066$1\u2069"],
       [/^(\d+)\s+Aktif$/i, "$1 نشط"],
@@ -717,6 +720,9 @@
   const TICKER_SET = new Set(TICKERS);
   const TICKERS_RE = TICKERS.slice().sort(function (a, b) { return b.length - a.length; }).join("|");
 
+  const FX_CONCAT_RE = "(?:XAU|XAG|EUR|GBP|AUD|NZD|USD|CAD|CHF|JPY|BTC|ETH|SOL|BNB|XRP|DOGE|LINK|ADA|DOT|AVAX|LTC|BCH|TON|TRX|SUI|PEPE|MATIC|POL|UNI|ARB|OP|NEAR|APT|ATOM|XLM|ICP|FIL|AAVE|MKR|RUNE|FTM|EGLD|HBAR|ALGO|VET|THETA|EOS|XTZ|INJ|WIF|BONK|SHIB)(?:USD|USDT|USDC|BUSD|EUR|GBP|JPY|CHF|CAD|AUD|NZD|IDR|SGD|CNH|CNY|HKD|BTC|ETH)|USOIL|UKOIL";
+  const FX_CONCAT_FULL_RE = new RegExp("^(?:" + FX_CONCAT_RE + ")$");
+
   const TECH_LOWER_SET = new Set([
     "rust", "python", "javascript", "tradingview", "pepperstone",
     "supabase", "firebase", "ctrader", "luxalgo", "passkey", "nvidia", "mfa"
@@ -724,11 +730,28 @@
 
   const USER_STOP_RE = /^(?:user|admin|guest|pengguna|trader|developer|pengembang|akun|member|owner|staff|support|sistem|system|bot|pro|vip|max|min|one|two|dev|app|web|buy|sell|new|old|hot|top|all|pay|api|log|key|gas|oil|fee|win|now|day|end|set|tab|faq|ini|itu|dan|apa|ada|mau|cek|jam|tim|via|per|non|sub|demo|test|free|live|auto|gold|nama|name)$/i;
 
-  // V4.2: pair khusus TICKERS (+USDT/USDC/BUSD), rasio sebelum Pips, Rp (+rb/jt) tanpa greedy space/dot
+  // PASS B (dijalankan PERTAMA): URL umum, email, domain ZainStore, @handle bersih, brand/Nemotron, USD, % (anti rentang 3-5%)
+  // Catatan: \d+m dan HH:MM sengaja di PASS_A agar tidak memotong 1M-D1, 15m-1h, Rp 10M, Rp 1.5M, dan 1:10.5
+  const TOKEN_PASS_B = new RegExp([
+    "https?:\\/\\/[^\\s<>\"')]*[^\\s<>\"').,;:]",
+    "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}",
+    "(?:www\\.)?(?:officialzainstore|zainstore)\\.my\\.id\\b",
+    "@[A-Za-z0-9_.-]*[A-Za-z0-9_]",
+    "\\b(?:NVIDIA\\s+)?Nemotron(?:\\s*[\\d.]+)?(?:\\s+(?:Super|Ultra|Pro|Bolt|Nano|Flash|Turbo|Mini|Lite|\\d+B|\\d+M))*(?:\\s*&\\s*(?:Super|Ultra|Pro|Bolt|Nano|Flash|Turbo|Mini|Lite|\\d+B))?\\b",
+    "\\bRust\\s+(?:Engine|Router|Worker|Core|Backend)\\b",
+    "\\bPython\\s+(?:Worker|Engine|Script|Core|Backend)\\b",
+    "\\b(?:GenZ\\s+FOREX|GenZ|ZainStore|Pepperstone|TradingView|Supabase|Firebase|cTrader|LuxAlgo|Passkey|JavaScript|Python|Rust|NVIDIA)\\b",
+    "[+-]?\\$\\d+(?:[.,]\\d+)*(?:\\s*[KkMmBb](?![A-Za-z]))?",
+    "(?<!\\d)[+-]?\\d+(?:[.,]\\d+)?%"
+  ].join("|"), "gi");
+
+  // PASS A (dijalankan TERAKHIR via replaceUnmasked): pair slash/6-huruf, TP1-5/SL1-5, TF range, rasio/jam, Rp (+rb/jt/M), unit, \d+m, ticker
   const TOKEN_PASS_A = new RegExp(
     "\\b(?:" +
       "GZ-[A-Z0-9-]+" +
       "|(?:" + TICKERS_RE + ")\\s*\\/\\s*(?:" + TICKERS_RE + ")" +
+      "|" + FX_CONCAT_RE +
+      "|TP[1-5]|SL[1-5]" +
       "|[A-Z0-9]{2,6}\\.[A-Z]{1,3}" +
       "|US(?:500|100|30)|NAS100|GER40|UK100|JPN225|HK50|SPX500" +
       "|EMA\\d+|SMA\\d+" +
@@ -738,29 +761,15 @@
       "|\\d+:\\d+(?:\\.\\d+)?" +
       "|[Rr][Pp]\\.?\\s*\\d+(?:[.,]\\d+)*(?:\\s*(?:[KkMmBb]|[Rr][Bb]|[Jj][Tt])(?![A-Za-z]))?" +
       "|\\d+(?:[.,]\\d+)*\\s*(?:[Ll][Oo][Tt]|[Pp][Ii][Pp][Ss]?|[Tt][Oo][Kk][Ee][Nn][Ss]?)" +
+      "|\\d+(?:[.,]\\d+)*[mM]" +
       "|" + TICKERS_RE +
     ")\\b",
     "g"
   );
 
-  const TOKEN_PASS_B = new RegExp([
-    "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}",
-    "(?:https?:\\/\\/)?(?:www\\.)?(?:officialzainstore|zainstore)\\.my\\.id\\b",
-    "@[A-Za-z0-9_.-]+",
-    "\\b(?:NVIDIA\\s+)?Nemotron(?:\\s*[\\d.]+)?(?:\\s+(?:Super|Ultra|Pro|Bolt|Nano|Flash|Turbo|Mini|Lite|\\d+B|\\d+M))*(?:\\s*&\\s*(?:Super|Ultra|Pro|Bolt|Nano|Flash|Turbo|Mini|Lite|\\d+B))?\\b",
-    "\\bRust\\s+(?:Engine|Router|Worker|Core|Backend)\\b",
-    "\\bPython\\s+(?:Worker|Engine|Script|Core|Backend)\\b",
-    "\\b(?:GenZ\\s+FOREX|GenZ|ZainStore|Pepperstone|TradingView|Supabase|Firebase|cTrader|LuxAlgo|Passkey|JavaScript|Python|Rust|NVIDIA)\\b",
-    "\\b\\d+m\\b",
-    "[+-]?\\$\\d+(?:[.,]\\d+)*(?:\\s*[KkMmBb](?![A-Za-z]))?",
-    "[+-]?\\d+(?:[.,]\\d+)?%",
-    "\\b\\d{1,2}:\\d{2}\\b",
-    "\\b\\d+:\\d+(?:\\.\\d+)?\\b"
-  ].join("|"), "gi");
-
   const EN_HINT_RE = /\b(?:the|and|for|with|from|that|this|these|those|have|has|had|will|would|could|should|are|is|was|were|been|being|into|onto|upon|after|before|over|under|amid|despite|during|since|while|until|through|between|against|toward|towards|about|above|below|across|around|within|without|of|to|by|not|than|then|when|where|why|how|what|who|which|whose|their|our|your|its|more|most|less|such|both|each|every|other|another|some|any|many|much|few|very|just|also|only|even|still|already|yet|here|there|again|never|always|often|ahead|early|late|steady|past|settle[sd]?|settling|lower|higher|surges?|surged|surging|falls?|fell|falling|rises?|rose|rising|stocks?|crude|oil|war|fears?|rates?|inflation|economy|economic|rally|rallies|rallied|drops?|dropped|dropping|gains?|gained|gaining|slumps?|slumped|beats?|misses?|missed|outlook|forecasts?|shifts?|shifted|moves?|moved|turns?|turned|leads?|led|holds?|held|breaks?|broke|hits?|reaches?|reached|pushes?|pushed|pulls?|pulled|sends?|sent|keeps?|kept|climbs?|climbed|tumbles?|tumbled|plunges?|plunged|soars?|soared|jumps?|jumped|slides?|slid|eases?|eased|extends?|extended|trims?|trimmed|cuts?|raises?|raised|hikes?|hiked|pauses?|paused|signals?|signaled|warns?|warned|eyes?|sees?|seen|says?|said|expects?|expected|reports?|reported|posts?|posted|adds?|added|loses?|lost|wins?|won|faces?|faced|seeks?|sought|backs?|backed|blocks?|blocked|weakens?|weakened|strengthens?|strengthened|yields?|bonds?|treasur(?:y|ies)|dollar|pounds?|yen|franc|equities|shares?|futures?|commodities|currencies|gold|silver|copper|wheat|corn|coffee|cocoa|sugar|energy|central|banks?|fed|powell|trump|biden|china|chinese|iran|iranian|israel|ukraine|russia|russian|europe|european|japan|japanese|british|german|germany|canada|canadian|indian?|brazil|geopolitical|tariffs?|sanctions?|tensions?|conflicts?|talks?|deals?|trade|gdp|payrolls?|jobs?|unemployment|spending|sales|earnings|revenue|debt|deficit|stimulus|hawkish|dovish|bullish|bearish|recession|recovery|slowdown|growth|demand|supply|output|prices?|pricing|costs?|markets?|investors?|traders?|analysts?|economists?|policymakers?|officials?|buyers?|sellers?|risk-off|risk-on|safe-haven|volatility|volatile|momentum|selloff|buyback|quarterly|annual|monthly|weekly|daily)\b/gi;
   const EN_SHORT_RE = /\b(?:standby|high impact|medium impact|low impact|risk reward|strong buy|strong sell|market movers?|live signal|quick signals?|ai sentiment|stop loss|take profit|break even|price action|order block|fair value|buy limit|sell limit|buy stop|sell stop|time frame|economic calendar|coming soon|no data|try again|view all|read more|load more|sign in|sign up|sign out|log in|log out|elite pro terminal|risk-off|risk-on|safe-haven|trade status|market update|live market|auto off|auto on)\b/i;
-  const ID_HINT_RE = /\b(?:yang|dan|dari|untuk|dengan|tidak|bisa|belum|selesai|terkunci|ringkasan|penjelasan|catatan|berlangganan|langganan|tekan|otomatis|berita|pasar|harga|analisis|sinyal|keamanan|akun|keluar|masuk|daftar|bergabung|pengaturan|dampak|saat|pada|akan|adalah|dalam|karena|namun|tetapi|tapi|atau|jika|kalau|bila|menit|hari|minggu|bulan|tahun|kemarin|besok|sekarang|memuat|menghubungkan|sesi|baru|aktif|nonaktif|siaga|siap|saldo|risiko|nilai|poin|persen|pergerakan|cepat|lambat|paket|beranda|profil|ubah|ganti|kirim|tutup|cari|hanya|saja|tanpa|selalu|sistem|tidur|peringatan|notifikasi|segera|simpan|hapus|buka|lihat|baca|semua|lain|lainnya|kendala|bangun|bangunkan|contoh|tulis|perang|dagang|ekonomi|inflasi|melemah|menguat|anjlok|melonjak|naik|turun|mulai|berhasil|gagal|menunggu|kesalahan|silakan|coba|sudah|telah|sedang|dapat|ingin|gunakan|pakai|ambil|bagikan|salin|unduh|unggah|pasang|hubungkan|verifikasi|pembayaran|tagihan|riwayat|judul|pesan|masalah|solusi|fitur|layanan|produk|gratis|berbayar|diskon|hemat|jumlah|biaya|beli|jual|tahan|tinggi|rendah|atas|bawah|aman|bahaya|penting|utama|khusus|umum|resmi|asli|penuh|kosong|tersedia|habis|nyala|mati|hidup|sebagai|seperti|antara|melalui|selama|hingga|sampai|sejak|setelah|sebelum|ketika|sebab|melainkan|sedangkan|serta|juga|pula|masih|tetap|pernah|bukan|jangan|kurang|lebih|paling|sangat|cukup|terlalu|agak|hampir|seluruh|setiap|beberapa|banyak|sedikit|sendiri|anda|kamu|saya|aku|kami|kita|mereka|pengembang|indikator|kalkulator|grafik)\b/i;
+  const ID_HINT_RE = /\b(?:yang|dan|dari|untuk|dengan|tidak|bisa|belum|selesai|terkunci|ringkasan|penjelasan|catatan|berlangganan|langganan|tekan|otomatis|berita|pasar|harga|analisis|sinyal|keamanan|akun|keluar|masuk|daftar|bergabung|pengaturan|dampak|saat|pada|akan|adalah|dalam|karena|namun|tetapi|tapi|atau|jika|kalau|bila|menit|hari|minggu|bulan|tahun|kemarin|besok|sekarang|memuat|menghubungkan|sesi|baru|aktif|nonaktif|siaga|siap|saldo|risiko|nilai|poin|persen|pergerakan|cepat|lambat|paket|beranda|profil|ubah|ganti|kirim|tutup|cari|hanya|saja|tanpa|selalu|sistem|tidur|peringatan|notifikasi|segera|simpan|hapus|buka|lihat|baca|semua|lain|lainnya|kendala|bangun|bangunkan|contoh|tulis|perang|dagang|ekonomi|inflasi|melemah|menguat|anjlok|melonjak|naik|turun|mulai|berhasil|gagal|menunggu|kesalahan|silakan|coba|sudah|telah|sedang|dapat|ingin|gunakan|pakai|ambil|bagikan|salin|unduh|unggah|pasang|hubungkan|verifikasi|pembayaran|tagihan|riwayat|judul|pesan|masalah|solusi|fitur|layanan|produk|gratis|berbayar|diskon|hemat|jumlah|biaya|beli|jual|tahan|tinggi|rendah|atas|bawah|aman|bahaya|penting|utama|khusus|umum|resmi|asli|penuh|kosong|tersedia|habis|nyala|mati|hidup|sebagai|seperti|antara|melalui|selama|hingga|sampai|sejak|setelah|sebelum|ketika|sebab|melainkan|sedangkan|serta|juga|pula|masih|tetap|pernah|bukan|jangan|kurang|lebih|paling|sangat|cukup|terlalu|agak|hampir|seluruh|setiap|beberapa|banyak|sedikit|sendiri|anda|kamu|saya|aku|kami|kita|mereka|pengembang|indikator|kalkulator|grafik|komoditas|saham|minyak|emas|perak|rilis|kripto|valas|dolar|rupiah|bunga|suku|panduan|aturan|kebijakan|kontak|bantuan|dukungan)\b/i;
 
   let LETTER_RE;
   let NON_LETTER_RE;
@@ -816,6 +825,7 @@
   const waiters = new Map();
   const inFlightKeys = new Set();
   const queuedKeys = new Set();
+  const genControllers = new Map();
   const queueP1 = [];
   const queueP2 = [];
 
@@ -936,6 +946,26 @@
     }, 650);
   }
 
+  function trackController(gen, ac) {
+    let set = genControllers.get(gen);
+    if (!set) { set = new Set(); genControllers.set(gen, set); }
+    set.add(ac);
+  }
+
+  function untrackController(gen, ac) {
+    const set = genControllers.get(gen);
+    if (!set) return;
+    set.delete(ac);
+    if (set.size === 0) genControllers.delete(gen);
+  }
+
+  function abortGen(gen) {
+    const set = genControllers.get(gen);
+    if (!set) return;
+    genControllers.delete(gen);
+    set.forEach(function (ac) { try { ac.abort(); } catch (_) {} });
+  }
+
   function detectUserName() {
     let n = "";
     try {
@@ -969,6 +999,9 @@
     if (!hasLetters(trimmed)) return true;
     if (/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(trimmed)) return true;
     if (/^https?:\/\/\S+$/i.test(trimmed)) return true;
+    if (/^(?:www\.)?(?:officialzainstore|zainstore)\.my\.id$/i.test(trimmed)) return true;
+    if (FX_CONCAT_FULL_RE.test(trimmed)) return true;
+    if (/^(?:TP[1-5]|SL[1-5])$/.test(trimmed)) return true;
     if (/^[A-Z]{2,6}\s*\/\s*[A-Z]{2,6}$/.test(trimmed)) {
       const parts = trimmed.split("/");
       if (TICKER_SET.has(parts[0].trim()) && TICKER_SET.has(parts[1].trim())) return true;
@@ -1051,6 +1084,17 @@
     return out;
   }
 
+  function replaceUnmasked(str, re, hold) {
+    const parts = str.split(/(QXZ\d+ZXQ)/g);
+    for (let i = 0; i < parts.length; i += 2) {
+      if (!parts[i]) continue;
+      re.lastIndex = 0;
+      parts[i] = parts[i].replace(re, hold);
+    }
+    return parts.join("");
+  }
+
+  // Zero-nesting: PASS_B (URL/email/@handle/brand/$/%) -> username -> PASS_A (pair/6-huruf/TP/SL/TF range/rasio/Rp/unit/m/ticker)
   function maskTokens(text) {
     const tokens = [];
     function hold(m) {
@@ -1058,15 +1102,10 @@
       tokens.push(m);
       return "QXZ" + idx + "ZXQ";
     }
-    TOKEN_PASS_A.lastIndex = 0;
-    let masked = text.replace(TOKEN_PASS_A, hold);
+    let masked = replaceUnmasked(text, TOKEN_PASS_B, hold);
     const uRe = getUserRegex();
-    if (uRe) {
-      uRe.lastIndex = 0;
-      masked = masked.replace(uRe, hold);
-    }
-    TOKEN_PASS_B.lastIndex = 0;
-    masked = masked.replace(TOKEN_PASS_B, hold);
+    if (uRe) masked = replaceUnmasked(masked, uRe, hold);
+    masked = replaceUnmasked(masked, TOKEN_PASS_A, hold);
     return { masked: masked, tokens: tokens };
   }
 
@@ -1259,11 +1298,23 @@
     }
   }
 
-  function fetchWithTimeout(url, ms) {
+  function fetchWithTimeout(url, ms, gen) {
     if (typeof AbortController !== "function") return fetch(url);
     const ac = new AbortController();
-    const tm = setTimeout(function () { ac.abort(); }, ms || 6500);
-    return fetch(url, { signal: ac.signal }).finally(function () { clearTimeout(tm); });
+    let timedOut = false;
+    if (gen !== undefined) trackController(gen, ac);
+    const tm = setTimeout(function () { timedOut = true; ac.abort(); }, ms || 6500);
+    return fetch(url, { signal: ac.signal }).catch(function (err) {
+      if (err && err.name === "AbortError" && timedOut) {
+        const te = new Error("TIMEOUT");
+        te.isTimeout = true;
+        throw te;
+      }
+      throw err;
+    }).finally(function () {
+      clearTimeout(tm);
+      if (gen !== undefined) untrackController(gen, ac);
+    });
   }
 
   function parseGtx(data) {
@@ -1276,9 +1327,9 @@
     return out;
   }
 
-  function fetchSingle(sl, tl, maskedText) {
+  function fetchSingle(sl, tl, maskedText, gen) {
     const u1 = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" + encodeURIComponent(sl) + "&tl=" + encodeURIComponent(tl) + "&dt=t&q=" + encodeURIComponent(maskedText);
-    return fetchWithTimeout(u1, 6500).then(function (r) {
+    return fetchWithTimeout(u1, 6500, gen).then(function (r) {
       if (r.status === 429 || r.status === 503) {
         const err = new Error("LIMIT " + r.status);
         err.isRateLimit = true;
@@ -1291,9 +1342,14 @@
       if (s === null) throw new Error("Bad gtx");
       return s;
     }).catch(function (err1) {
-      if (err1 && err1.isRateLimit) throw err1;
+      if (err1 && (err1.isRateLimit || err1.name === "AbortError")) throw err1;
+      if (gen !== undefined && gen !== runGen) {
+        const ab = new Error("ABORTED");
+        ab.name = "AbortError";
+        throw ab;
+      }
       const u2 = "https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=" + encodeURIComponent(sl) + "&tl=" + encodeURIComponent(tl) + "&q=" + encodeURIComponent(maskedText);
-      return fetchWithTimeout(u2, 6500).then(function (r) {
+      return fetchWithTimeout(u2, 6500, gen).then(function (r) {
         if (r.status === 429 || r.status === 503) {
           const err = new Error("LIMIT " + r.status);
           err.isRateLimit = true;
@@ -1340,7 +1396,7 @@
       globalInFlight++;
       activeInFlight++;
       inFlightKeys.add(item.qKey);
-      fetchSingle(item.sl, item.tl, item.masked).then(function (rawOut) {
+      fetchSingle(item.sl, item.tl, item.masked, myGen).then(function (rawOut) {
         if (myGen !== runGen || item.code !== activeCode) return;
         const cleanOut = String(rawOut || "").trim();
         if (!cleanOut) return;
@@ -1360,7 +1416,7 @@
         failMap.delete(item.qKey);
         flushWaiters(item.qKey, cleanOut, item.tokens, item.isRtl);
       }).catch(function (err) {
-        if (myGen !== runGen) return;
+        if (myGen !== runGen || (err && err.name === "AbortError")) return;
         if (err && err.isRateLimit) {
           const rlCount = (item._rlCount || 0) + 1;
           globalCooldownUntil = Date.now() + (rlCount === 1 ? 8000 : rlCount === 2 ? 16000 : 30000);
@@ -1589,6 +1645,7 @@
   function switchLang(code) {
     const info = LANG_MAP[code] || LANG_MAP.id;
     const target = info.code;
+    abortGen(runGen);
     runGen++;
     activeInFlight = 0;
     queueP1.length = 0;
@@ -1653,12 +1710,13 @@
     ];
     const cache = getCache(code);
     const tl = API_CODE[code] || code;
+    const myGen = runGen;
     keys.forEach(function (pair) {
       const k = pair[0];
       const applyFn = pair[1];
       const ck = "modal::" + k;
       if (cache[ck]) { applyFn(cache[ck]); return; }
-      fetchSingle("id", tl, k).then(function (out) {
+      fetchSingle("id", tl, k, myGen).then(function (out) {
         const v = String(out || "").trim();
         if (!v) return;
         cache[ck] = v;
@@ -1726,7 +1784,7 @@
       '<div class="gfxc-lang-search-wrap">' +
         '<input type="search" class="gfxc-lang-search" placeholder="' + escHtml(modalLabel(cur, "Cari bahasa...")) + '" autocomplete="off" spellcheck="false">' +
       '</div>' +
-      '<div class="gfxc-lang-list" role="radiogroup" aria-label="Daftar 64 bahasa"></div>';
+      '<div class="gfxc-lang-list" role="radiogroup" aria-label="' + escHtml(modalLabel(cur, "Bahasa Aplikasi")) + '"></div>';
     document.body.appendChild(m);
     modalEl = m;
     renderModalList("");
@@ -1810,8 +1868,9 @@
               if (an.nodeType === 1 && (an.id === "gfxc-lang-active-pill" || (an.querySelector && an.querySelector("#gfxc-lang-active-pill")))) {
                 syncPill(activeCode);
               }
-              if (an.nodeType === 1 && an.closest && an.closest(MUTATION_SKIP_SEL)) continue;
-              if (!isHiddenEl(an.nodeType === 1 ? an : an.parentElement)) {
+              const anEl = an.nodeType === 1 ? an : an.parentElement;
+              if (anEl && anEl.closest && anEl.closest(MUTATION_SKIP_SEL)) continue;
+              if (!isHiddenEl(anEl)) {
                 scanRoot(an, activeCode, true);
               }
             }
@@ -1856,7 +1915,7 @@
   }
 
   window.GFXCAppLang = {
-    version: "4.2.0",
+    version: "4.3.0",
     get: function () { return activeCode; },
     set: function (code) { if (LANG_MAP[code]) switchLang(code); },
     open: openModal,
