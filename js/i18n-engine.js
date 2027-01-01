@@ -1,9 +1,11 @@
-/* === GFXC_HYBRID_LANG_ENGINE_V4_4 ===
- * Universal Direct Translation Engine V4.4 (64 bahasa, 0 token AI)
+/* === GFXC_HYBRID_LANG_ENGINE_V4_5 ===
+ * Universal Direct Translation Engine V4.5 (64 bahasa, 0 token AI)
  * - Zero-nesting locker (PASS_B -> uRe -> PASS_A via replaceUnmasked)
- * - Generational AbortController + safe queue drain (tanpa race condition)
- * - Batched MutationObserver via requestAnimationFrame (lebih ringan di HP)
- * - Cache guard + purge v3_/v31_/v4_/v41_/v42_/v43_ -> v44_
+ * - Generational AbortController + safe queue drain + failSet
+ * - Full restoreAllOriginals() saat pindah bahasa / kembali ke Indonesia
+ * - Batched MutationObserver (tetap menormalisasi baris Bahasa di SPA)
+ * - Complete UI: Hub Row label "Bahasa" + click handler (capture) + Bottom Sheet 64 bahasa
+ * - Cache guard + purge v3_/v31_/v4_/v41_/v42_/v43_/v44_ -> v45_
  */
 (function () {
   if (typeof window === "undefined" || window.__gfxcLangV45Ready) return;
@@ -99,12 +101,47 @@
     "nb": "no"
   };
 
+  const HUB_TITLE = {
+    id: "Bahasa",
+    ms: "Bahasa",
+    en: "Language",
+    ar: "اللغة",
+    "zh-CN": "语言",
+    "zh-HK": "語言",
+    "zh-TW": "語言",
+    ja: "言語",
+    ko: "언어",
+    es: "Idioma",
+    "pt-BR": "Idioma",
+    "pt-PT": "Idioma",
+    fr: "Langue",
+    de: "Sprache",
+    it: "Lingua",
+    nl: "Taal",
+    ru: "Язык",
+    tr: "Dil",
+    vi: "Ngôn ngữ",
+    th: "ภาษา",
+    hi: "भाषा",
+    fil: "Wika"
+  };
+
+  const UI_STR = {
+    id: { title: "Pilih Bahasa", search: "Cari bahasa...", close: "Tutup", empty: "Tidak ada bahasa yang cocok" },
+    en: { title: "Select Language", search: "Search language...", close: "Close", empty: "No matching language" },
+    "zh-CN": { title: "选择语言", search: "搜索语言...", close: "关闭", empty: "未找到匹配的语言" },
+    "zh-HK": { title: "選擇語言", search: "搜尋語言...", close: "關閉", empty: "找不到相符的語言" },
+    "zh-TW": { title: "選擇語言", search: "搜尋語言...", close: "關閉", empty: "找不到相符的語言" },
+    ar: { title: "اختر اللغة", search: "ابحث عن لغة...", close: "إغلاق", empty: "لا توجد لغة مطابقة" }
+  };
+
   const DICT = {
     en: {
       "Beranda": "Home", "Chart": "Chart", "News": "News", "Calendar": "Calendar",
       "Paket": "Plans", "CS": "Support", "Profil": "Profile",
       "PENGATURAN & KEAMANAN": "SETTINGS & SECURITY", "Akun & Keamanan": "Account & Security",
-      "Bahasa": "Language", "Indonesia & 63 bahasa lain": "English & 63 other languages",
+      "Passkey, sandi, 2FA & keamanan": "Passkey, password, 2FA & security",
+      "Bahasa": "Language", "Bahasa Aplikasi": "Language",
       "Keluar dari Akun": "Log Out", "Pengembang": "Developer", "Edit Profil": "Edit Profile",
       "2FA Aktif": "2FA Active", "2FA Nonaktif": "2FA Off", "Aktif": "Active", "Nonaktif": "Off",
       "Standby": "Standby", "SIAGA": "STANDBY", "SIAGA (Event)": "STANDBY (Event)",
@@ -121,7 +158,8 @@
       "Beranda": "首页", "Chart": "图表", "News": "新闻", "Calendar": "日历",
       "Paket": "套餐", "CS": "客服", "Profil": "个人资料",
       "PENGATURAN & KEAMANAN": "设置与安全", "Akun & Keamanan": "账户与安全",
-      "Bahasa": "语言", "Indonesia & 63 bahasa lain": "简体中文及其他 63 种语言",
+      "Passkey, sandi, 2FA & keamanan": "通行密钥、密码、2FA 与安全",
+      "Bahasa": "语言", "Bahasa Aplikasi": "语言",
       "Keluar dari Akun": "退出登录", "Pengembang": "开发者", "Edit Profil": "编辑资料",
       "2FA Aktif": "2FA 已启用", "2FA Nonaktif": "2FA 未启用", "Aktif": "已启用", "Nonaktif": "未启用",
       "Standby": "待命", "SIAGA": "待命", "Pergerakan Market": "市场动向",
@@ -136,7 +174,8 @@
       "Beranda": "الرئيسية", "Chart": "الشارت", "News": "الأخبار", "Calendar": "التقويم",
       "Paket": "الباقات", "CS": "الدعم", "Profil": "الملف الشخصي",
       "PENGATURAN & KEAMANAN": "الإعدادات والأمان", "Akun & Keamanan": "الحساب والأمان",
-      "Bahasa": "اللغة", "Indonesia & 63 bahasa lain": "العربية و63 لغة أخرى",
+      "Passkey, sandi, 2FA & keamanan": "مفتاح المرور، كلمة المرور، \u20662FA\u2069 والأمان",
+      "Bahasa": "اللغة", "Bahasa Aplikasi": "اللغة",
       "Keluar dari Akun": "تسجيل الخروج", "Pengembang": "مطوّر",
       "2FA Aktif": "\u20662FA\u2069 مفعّل", "2FA Nonaktif": "\u20662FA\u2069 متوقف",
       "Standby": "في الانتظار", "SIAGA": "جاهز", "Baca sumber": "اقرأ المصدر",
@@ -168,7 +207,7 @@
   const PROTECT_SEL = [
     "canvas", "svg", ".gfxc-x8-name", ".gfxc-ms-sym", ".gfxc-ms-price",
     ".gfxc-ms-chg", ".gfxc-ms-num", ".gfxc-hd-lot-val",
-    "#gfxc-lang-active-pill", ".gfxc-lang-hub-sub", ".gfxc-lang-modal", "#gfxc-lang-status",
+    "#gfxc-lang-active-pill", ".gfxc-lang-hub-sub", "#gfxc-lang-modal", "#gfxc-lang-status",
     "[data-gfxc-notranslate]", "[data-gfxc-lang-skip]", ".notranslate"
   ].join(",");
 
@@ -238,9 +277,11 @@
   const waiters = new Map();
   const inFlightKeys = new Set();
   const queuedKeys = new Set();
+  const failSet = new Set();
   const genControllers = new Map();
   const queueP1 = [];
   const queueP2 = [];
+  const pendingRoots = new Set();
 
   let activeCode = "id";
   let runGen = 0;
@@ -248,11 +289,20 @@
   let activeInFlight = 0;
   let isWriting = false;
   let rafPending = false;
-  const pendingRoots = new Set();
+  let hubRafPending = false;
   let pumpTimer = null;
+  let toastTimer = null;
+  let modalEl = null;
+  let listEl = null;
+  let searchEl = null;
+  let modalTitleEl = null;
+  let modalCloseEl = null;
+  let emptyEl = null;
 
   function normWs(s) { return String(s || "").replace(/\s+/g, " ").trim(); }
   function escRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+  function getUiStr(code) { return UI_STR[code] || (code === "id" ? UI_STR.id : UI_STR.en); }
+  function getHubTitle(code) { return HUB_TITLE[code] || (code === "id" ? "Bahasa" : "Language"); }
 
   function getSavedLang() {
     try {
@@ -268,6 +318,16 @@
         for (let i = 0; i < OLD_CACHE_PREFIXES.length; i++) {
           if (k.indexOf(OLD_CACHE_PREFIXES[i]) === 0) { localStorage.removeItem(k); break; }
         }
+      });
+    } catch (_) {}
+  }
+
+  function clearCache() {
+    failSet.clear();
+    Object.keys(memCaches).forEach(function (k) { delete memCaches[k]; });
+    try {
+      Object.keys(localStorage).forEach(function (k) {
+        if (k.indexOf(CACHE_PREFIX) === 0) localStorage.removeItem(k);
       });
     } catch (_) {}
   }
@@ -408,11 +468,51 @@
 
   function writeAttr(el, attr, val) {
     if (!el || isAttrSkippedEl(el) || el.getAttribute(attr) === val) return;
-    let map = appliedAttrMap.get(el);
-    if (!map) { map = Object.create(null); appliedAttrMap.set(el, map); }
-    map[attr] = val;
-    el.setAttribute(attr, val);
-    el.setAttribute("data-gfxc-attr-tn", "1");
+    isWriting = true;
+    try {
+      let map = appliedAttrMap.get(el);
+      if (!map) { map = Object.create(null); appliedAttrMap.set(el, map); }
+      map[attr] = val;
+      el.setAttribute(attr, val);
+      el.setAttribute("data-gfxc-attr-tn", "1");
+    } finally {
+      isWriting = false;
+    }
+  }
+
+  function restoreAllOriginals() {
+    if (typeof document === "undefined" || !document.body) return;
+    isWriting = true;
+    try {
+      const tEls = document.querySelectorAll('[data-gfxc-tn="1"]');
+      for (let i = 0; i < tEls.length; i++) {
+        const el = tEls[i];
+        const children = el.childNodes;
+        for (let j = 0; j < children.length; j++) {
+          const n = children[j];
+          if (n.nodeType === 3 && origNodeMap.has(n)) {
+            const orig = origNodeMap.get(n);
+            if (n.nodeValue !== orig) n.nodeValue = orig;
+            appliedNodeMap.delete(n);
+          }
+        }
+        el.removeAttribute("data-gfxc-tn");
+      }
+      const aEls = document.querySelectorAll('[data-gfxc-attr-tn="1"]');
+      for (let i = 0; i < aEls.length; i++) {
+        const el = aEls[i];
+        const om = origAttrMap.get(el);
+        if (om) {
+          Object.keys(om).forEach(function (attr) {
+            if (el.getAttribute(attr) !== om[attr]) el.setAttribute(attr, om[attr]);
+          });
+        }
+        appliedAttrMap.delete(el);
+        el.removeAttribute("data-gfxc-attr-tn");
+      }
+    } finally {
+      isWriting = false;
+    }
   }
 
   function flushWaiters(qKey, translatedMasked, tokens, isRtl) {
@@ -461,6 +561,7 @@
       const item = queueP1.length ? queueP1.shift() : (queueP2.length ? queueP2.shift() : null);
       if (!item) break;
       queuedKeys.delete(item.qKey);
+      if (failSet.has(item.qKey)) continue;
       const myGen = runGen;
       globalInFlight++;
       activeInFlight++;
@@ -469,13 +570,20 @@
         .then(function (rawOut) {
           if (myGen !== runGen || item.code !== activeCode) return;
           const cleanOut = String(rawOut || "").trim();
-          if (!cleanOut || restoreTokens(cleanOut, item.tokens, item.isRtl) === null) return;
+          if (!cleanOut || restoreTokens(cleanOut, item.tokens, item.isRtl) === null) {
+            failSet.add(item.qKey);
+            return;
+          }
           const cache = getCache(item.code);
           cache[item.cKey] = cleanOut;
           saveCache(item.code);
           flushWaiters(item.qKey, cleanOut, item.tokens, item.isRtl);
         })
-        .catch(function () {})
+        .catch(function (err) {
+          if (myGen === runGen && (!err || err.name !== "AbortError")) {
+            failSet.add(item.qKey);
+          }
+        })
         .finally(function () {
           globalInFlight = Math.max(0, globalInFlight - 1);
           activeInFlight = Math.max(0, activeInFlight - 1);
@@ -502,6 +610,8 @@
     const maskedObj = maskTokens(trimmed);
     if (!hasTranslatableLeft(maskedObj.masked)) return;
     const cKey = "auto::" + maskedObj.masked;
+    const qKey = code + "|" + cKey;
+    if (failSet.has(qKey)) return;
     const cache = getCache(code);
     if (Object.prototype.hasOwnProperty.call(cache, cKey)) {
       const restored = restoreTokens(cache[cKey], maskedObj.tokens, Boolean(info.rtl));
@@ -512,7 +622,6 @@
         return;
       }
     }
-    const qKey = code + "|" + cKey;
     let arr = waiters.get(qKey);
     if (!arr) { arr = []; waiters.set(qKey, arr); }
     arr.push(waiterBase);
@@ -569,6 +678,350 @@
     while ((node = walker.nextNode())) handleTextNode(node, code, forceP1);
   }
 
+  /* === UI: CSS + HUB ROW NORMALIZER + BOTTOM SHEET 64 BAHASA === */
+  function ensureStyle() {
+    if (typeof document === "undefined" || !document.head) return;
+    if (document.getElementById("gfxc-lang-v45-style")) return;
+    const st = document.createElement("style");
+    st.id = "gfxc-lang-v45-style";
+    st.textContent = [
+      ".gfxc-lang-hub-row-fixed{display:flex !important;align-items:center !important;gap:12px !important;cursor:pointer !important;pointer-events:auto !important;user-select:none !important;-webkit-tap-highlight-color:transparent !important;touch-action:manipulation !important;position:relative !important;z-index:5 !important;}",
+      ".gfxc-lang-hub-row-fixed:active{transform:scale(0.99);opacity:0.92;}",
+      ".gfxc-lang-hub-row-fixed .gfxc-lang-hub-sub{display:none !important;}",
+      ".gfxc-lang-hub-row-fixed .gfxc-lang-hub-title,.gfxc-lang-hub-row-fixed [data-gfxc-lang-title=\"1\"]{display:block !important;flex:1 1 auto !important;min-width:0 !important;text-align:left !important;font-size:14.5px !important;font-weight:700 !important;line-height:1.25 !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;}",
+      "html.gfxc-lang-rtl .gfxc-lang-hub-row-fixed .gfxc-lang-hub-title,html.gfxc-lang-rtl .gfxc-lang-hub-row-fixed [data-gfxc-lang-title=\"1\"]{text-align:right !important;}",
+      ".gfxc-lang-hub-row-fixed #gfxc-lang-active-pill{flex-shrink:0 !important;}",
+      ".gfxc-lang-hub-row-fixed svg{flex-shrink:0 !important;}",
+      "body.gfxc-lang-modal-open{overflow:hidden !important;}",
+      "#gfxc-lang-modal{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;background:rgba(5,6,10,0.68);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity 0.2s ease;}",
+      "#gfxc-lang-modal.is-open{opacity:1;pointer-events:auto;}",
+      "#gfxc-lang-modal .gfxc-lm-sheet{width:100%;max-width:520px;max-height:82vh;max-height:82dvh;display:flex;flex-direction:column;background:#12151c;color:#f3f4f6;border:1px solid rgba(255,255,255,0.1);border-bottom:none;border-radius:20px 20px 0 0;box-shadow:0 -16px 48px rgba(0,0,0,0.6);transform:translateY(28px);transition:transform 0.24s cubic-bezier(0.22,1,0.36,1);overflow:hidden;padding-bottom:env(safe-area-inset-bottom,12px);}",
+      "#gfxc-lang-modal.is-open .gfxc-lm-sheet{transform:translateY(0);}",
+      "#gfxc-lang-modal .gfxc-lm-grip{width:38px;height:4px;border-radius:99px;background:rgba(255,255,255,0.18);margin:10px auto 4px;flex-shrink:0;}",
+      "#gfxc-lang-modal .gfxc-lm-head{display:flex;align-items:center;justify-content:space-between;padding:8px 18px 12px;border-bottom:1px solid rgba(255,255,255,0.08);flex-shrink:0;}",
+      "#gfxc-lang-modal .gfxc-lm-title{font-size:16px;font-weight:700;letter-spacing:-0.01em;color:#f9fafb;}",
+      "#gfxc-lang-modal .gfxc-lm-close{appearance:none;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.06);color:#e5e7eb;font-size:13px;font-weight:600;border-radius:10px;padding:6px 12px;cursor:pointer;min-height:34px;touch-action:manipulation;}",
+      "#gfxc-lang-modal .gfxc-lm-close:active{background:rgba(255,255,255,0.14);}",
+      "#gfxc-lang-modal .gfxc-lm-search-wrap{padding:12px 16px 8px;flex-shrink:0;}",
+      "#gfxc-lang-modal .gfxc-lm-search{width:100%;box-sizing:border-box;background:#0b0d12;color:#f3f4f6;border:1px solid rgba(255,255,255,0.14);border-radius:12px;padding:11px 14px;font-size:14px;outline:none;transition:border-color 0.15s ease;}",
+      "#gfxc-lang-modal .gfxc-lm-search:focus{border-color:#d4af37;}",
+      "#gfxc-lang-modal .gfxc-lm-search::placeholder{color:#6b7280;}",
+      "#gfxc-lang-modal .gfxc-lm-list{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 12px 14px;display:flex;flex-direction:column;gap:6px;}",
+      "#gfxc-lang-modal .gfxc-lm-item{width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.025);color:#f3f4f6;text-align:left;cursor:pointer;touch-action:manipulation;transition:background 0.14s ease,border-color 0.14s ease;}",
+      "#gfxc-lang-modal .gfxc-lm-item:active{background:rgba(255,255,255,0.09);}",
+      "#gfxc-lang-modal .gfxc-lm-item.is-active{background:rgba(212,175,55,0.12);border-color:rgba(212,175,55,0.55);}",
+      "#gfxc-lang-modal .gfxc-lm-item-txt{display:flex;flex-direction:column;min-width:0;gap:2px;}",
+      "#gfxc-lang-modal .gfxc-lm-native{font-size:14.5px;font-weight:600;color:#f9fafb;line-height:1.25;}",
+      "#gfxc-lang-modal .gfxc-lm-sub{font-size:12px;color:#9ca3af;line-height:1.2;}",
+      "#gfxc-lang-modal .gfxc-lm-check{width:22px;height:22px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;color:#111318;background:#d4af37;opacity:0;}",
+      "#gfxc-lang-modal .gfxc-lm-item.is-active .gfxc-lm-check{opacity:1;}",
+      "#gfxc-lang-modal .gfxc-lm-empty{padding:28px 16px;text-align:center;color:#9ca3af;font-size:13.5px;display:none;}",
+      "#gfxc-lang-modal.is-rtl .gfxc-lm-sheet{direction:rtl;text-align:right;}",
+      "#gfxc-lang-modal.is-rtl .gfxc-lm-item{text-align:right;}",
+      "#gfxc-lang-status{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(10px);z-index:2147483001;background:#161a23;color:#f3f4f6;border:1px solid rgba(212,175,55,0.45);border-radius:999px;padding:8px 16px;font-size:12.5px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,0.45);opacity:0;pointer-events:none;transition:opacity 0.18s ease,transform 0.18s ease;white-space:nowrap;}",
+      "#gfxc-lang-status.is-show{opacity:1;transform:translateX(-50%) translateY(0);}"
+    ].join("");
+    document.head.appendChild(st);
+  }
+
+  function findHubRow() {
+    if (typeof document === "undefined" || !document.body) return null;
+    const direct = document.getElementById("gfxc-lang-hub-row") ||
+      document.querySelector("[data-gfxc-lang-open], .gfxc-lang-hub-row, .gfxc-lang-hub-row-fixed");
+    if (direct) return direct;
+
+    const anchor = document.getElementById("gfxc-lang-active-pill") ||
+      document.querySelector(".gfxc-lang-hub-title, .gfxc-lang-hub-sub");
+    if (anchor) {
+      let cur = anchor.parentElement;
+      for (let depth = 0; depth < 6 && cur && cur !== document.body; depth++) {
+        const tag = cur.tagName;
+        if (tag === "BUTTON" || tag === "A" || cur.getAttribute("role") === "button") return cur;
+        const p = cur.parentElement;
+        if (p) {
+          const pTxt = String(p.textContent || "");
+          if (/akun\s*&\s*keamanan/i.test(pTxt) || /keluar\s+dari\s+akun/i.test(pTxt)) {
+            if (!/akun\s*&\s*keamanan/i.test(String(cur.textContent || ""))) return cur;
+          }
+        }
+        cur = p;
+      }
+      if (anchor.parentElement && anchor.parentElement.parentElement) return anchor.parentElement.parentElement;
+    }
+
+    const candidates = document.querySelectorAll("button, a, [role='button'], div");
+    for (let i = 0; i < candidates.length; i++) {
+      const el = candidates[i];
+      if (el.id === "gfxc-lang-modal" || el.closest("#gfxc-lang-modal")) continue;
+      const t = normWs(el.textContent);
+      if (!t || t.length > 90) continue;
+      if (/bahasa\s+aplikasi/i.test(t) && el.children.length >= 1) {
+        const p = el.parentElement;
+        if (p && !/bahasa\s+aplikasi/i.test(String(el.textContent || "").replace(/bahasa\s+aplikasi/i, "").replace(/63\s*bahasa\s*lain/i, ""))) {
+          return el;
+        }
+        if (/63\s*bahasa\s*lain/i.test(t) && !/akun\s*&\s*keamanan/i.test(t)) return el;
+      }
+    }
+    return null;
+  }
+
+  function updateHubUI() {
+    if (typeof document === "undefined" || !document.body) return;
+    ensureStyle();
+    const row = findHubRow();
+    if (!row) return;
+    const info = LANG_MAP[activeCode] || LANG_MAP.id;
+    const labelText = getHubTitle(activeCode);
+
+    isWriting = true;
+    try {
+      if (!row.classList.contains("gfxc-lang-hub-row-fixed")) row.classList.add("gfxc-lang-hub-row-fixed");
+      if (row.getAttribute("role") !== "button") row.setAttribute("role", "button");
+      if (row.getAttribute("tabindex") !== "0") row.setAttribute("tabindex", "0");
+      if (row.getAttribute("aria-haspopup") !== "dialog") row.setAttribute("aria-haspopup", "dialog");
+      if (row.getAttribute("aria-label") !== labelText) row.setAttribute("aria-label", labelText);
+      row.setAttribute("data-gfxc-lang-open", "1");
+
+      const subs = row.querySelectorAll(".gfxc-lang-hub-sub");
+      for (let i = 0; i < subs.length; i++) {
+        if (subs[i].textContent !== "") subs[i].textContent = "";
+        subs[i].style.display = "none";
+      }
+
+      const pill = row.querySelector("#gfxc-lang-active-pill") || document.getElementById("gfxc-lang-active-pill");
+      if (pill && pill.textContent !== info.short) {
+        pill.textContent = info.short;
+      }
+      if (pill) pill.setAttribute("data-gfxc-lang-skip", "1");
+
+      const titled = row.querySelector(".gfxc-lang-hub-title, [data-gfxc-lang-title='1']");
+      if (titled) {
+        if (titled.textContent !== labelText) titled.textContent = labelText;
+        titled.setAttribute("data-gfxc-lang-title", "1");
+        titled.setAttribute("data-gfxc-lang-skip", "1");
+      } else {
+        let labelAssigned = false;
+        const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT, null);
+        let n;
+        const toClean = [];
+        while ((n = walker.nextNode())) {
+          if (!n.parentElement) continue;
+          if (n.parentElement.closest("#gfxc-lang-active-pill, svg")) continue;
+          const v = normWs(n.nodeValue);
+          if (!v) continue;
+          toClean.push(n);
+        }
+        for (let i = 0; i < toClean.length; i++) {
+          const tn = toClean[i];
+          const v = normWs(tn.nodeValue);
+          if (/bahasa\s+aplikasi/i.test(v) || /63\s*bahasa\s*lain/i.test(v) || /^indonesia\s*&/i.test(v) || /^bahasa$/i.test(v) || v === getHubTitle("en") || v === labelText) {
+            if (!labelAssigned && (/bahasa\s+aplikasi/i.test(v) || /^bahasa$/i.test(v) || v === labelText || v === getHubTitle("en"))) {
+              tn.nodeValue = labelText;
+              tn.parentElement.setAttribute("data-gfxc-lang-title", "1");
+              tn.parentElement.setAttribute("data-gfxc-lang-skip", "1");
+              labelAssigned = true;
+            } else {
+              tn.nodeValue = "";
+              const pe = tn.parentElement;
+              if (pe && pe !== row && pe.children.length === 0 && !normWs(pe.textContent)) {
+                pe.style.display = "none";
+              }
+            }
+          }
+        }
+      }
+    } finally {
+      isWriting = false;
+    }
+  }
+
+  function scheduleHubCheck() {
+    if (hubRafPending || typeof document === "undefined") return;
+    hubRafPending = true;
+    const run = function () {
+      hubRafPending = false;
+      updateHubUI();
+    };
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(run);
+    else setTimeout(run, 16);
+  }
+
+  function showToast(text) {
+    if (typeof document === "undefined" || !document.body) return;
+    ensureStyle();
+    let el = document.getElementById("gfxc-lang-status");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "gfxc-lang-status";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
+      document.body.appendChild(el);
+    }
+    el.textContent = text;
+    el.classList.add("is-show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove("is-show"); }, 1650);
+  }
+
+  function renderLangList(query) {
+    if (!listEl) return;
+    const q = normWs(query).toLowerCase();
+    const frag = document.createDocumentFragment();
+    let shown = 0;
+    for (let i = 0; i < LANGS.length; i++) {
+      const l = LANGS[i];
+      if (q) {
+        const hay = (l.native + " " + l.idLabel + " " + l.short + " " + l.code).toLowerCase();
+        if (hay.indexOf(q) === -1) continue;
+      }
+      shown++;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "gfxc-lm-item" + (l.code === activeCode ? " is-active" : "");
+      btn.setAttribute("data-code", l.code);
+      btn.setAttribute("role", "option");
+      btn.setAttribute("aria-selected", l.code === activeCode ? "true" : "false");
+
+      const txt = document.createElement("span");
+      txt.className = "gfxc-lm-item-txt";
+      const nat = document.createElement("span");
+      nat.className = "gfxc-lm-native";
+      nat.textContent = l.native;
+      txt.appendChild(nat);
+      if (l.idLabel && l.idLabel !== l.native) {
+        const sub = document.createElement("span");
+        sub.className = "gfxc-lm-sub";
+        sub.textContent = l.idLabel;
+        txt.appendChild(sub);
+      }
+
+      const chk = document.createElement("span");
+      chk.className = "gfxc-lm-check";
+      chk.textContent = "✓";
+
+      btn.appendChild(txt);
+      btn.appendChild(chk);
+      frag.appendChild(btn);
+    }
+    listEl.innerHTML = "";
+    listEl.appendChild(frag);
+    if (emptyEl) emptyEl.style.display = shown === 0 ? "block" : "none";
+  }
+
+  function ensureModal() {
+    if (modalEl && modalEl.isConnected) return modalEl;
+    if (typeof document === "undefined" || !document.body) return null;
+    ensureStyle();
+    const wrap = document.createElement("div");
+    wrap.id = "gfxc-lang-modal";
+    wrap.setAttribute("role", "dialog");
+    wrap.setAttribute("aria-modal", "true");
+    wrap.setAttribute("aria-hidden", "true");
+
+    const sheet = document.createElement("div");
+    sheet.className = "gfxc-lm-sheet";
+
+    const grip = document.createElement("div");
+    grip.className = "gfxc-lm-grip";
+
+    const head = document.createElement("div");
+    head.className = "gfxc-lm-head";
+    modalTitleEl = document.createElement("div");
+    modalTitleEl.className = "gfxc-lm-title";
+    modalCloseEl = document.createElement("button");
+    modalCloseEl.type = "button";
+    modalCloseEl.className = "gfxc-lm-close";
+    modalCloseEl.addEventListener("click", function (e) { e.preventDefault(); closeModal(); });
+    head.appendChild(modalTitleEl);
+    head.appendChild(modalCloseEl);
+
+    const sw = document.createElement("div");
+    sw.className = "gfxc-lm-search-wrap";
+    searchEl = document.createElement("input");
+    searchEl.type = "search";
+    searchEl.className = "gfxc-lm-search";
+    searchEl.autocomplete = "off";
+    searchEl.spellcheck = false;
+    searchEl.addEventListener("input", function () { renderLangList(searchEl.value); });
+    sw.appendChild(searchEl);
+
+    listEl = document.createElement("div");
+    listEl.className = "gfxc-lm-list";
+    listEl.setAttribute("role", "listbox");
+    listEl.addEventListener("click", function (e) {
+      const target = e.target && e.target.nodeType === 1 ? e.target : (e.target && e.target.parentElement ? e.target.parentElement : null);
+      const item = target ? target.closest(".gfxc-lm-item") : null;
+      if (!item) return;
+      const code = item.getAttribute("data-code");
+      if (code && LANG_MAP[code]) {
+        switchLang(code);
+        closeModal();
+        showToast(LANG_MAP[code].native);
+      }
+    });
+
+    emptyEl = document.createElement("div");
+    emptyEl.className = "gfxc-lm-empty";
+
+    sheet.appendChild(grip);
+    sheet.appendChild(head);
+    sheet.appendChild(sw);
+    sheet.appendChild(listEl);
+    sheet.appendChild(emptyEl);
+    wrap.appendChild(sheet);
+
+    wrap.addEventListener("click", function (e) {
+      if (e.target === wrap) closeModal();
+    });
+
+    document.body.appendChild(wrap);
+    modalEl = wrap;
+    return modalEl;
+  }
+
+  function openModal() {
+    const m = ensureModal();
+    if (!m) return;
+    const ui = getUiStr(activeCode);
+    const info = LANG_MAP[activeCode] || LANG_MAP.id;
+    m.classList.toggle("is-rtl", Boolean(info.rtl));
+    if (modalTitleEl) modalTitleEl.textContent = ui.title;
+    if (modalCloseEl) modalCloseEl.textContent = ui.close;
+    if (searchEl) {
+      searchEl.placeholder = ui.search;
+      searchEl.value = "";
+    }
+    if (emptyEl) emptyEl.textContent = ui.empty;
+    renderLangList("");
+    m.classList.add("is-open");
+    m.setAttribute("aria-hidden", "false");
+    document.body.classList.add("gfxc-lang-modal-open");
+  }
+
+  function closeModal() {
+    if (!modalEl) return;
+    modalEl.classList.remove("is-open");
+    modalEl.setAttribute("aria-hidden", "true");
+    if (typeof document !== "undefined" && document.body) {
+      document.body.classList.remove("gfxc-lang-modal-open");
+    }
+  }
+
+  function toggleModal() {
+    if (modalEl && modalEl.classList.contains("is-open")) closeModal();
+    else openModal();
+  }
+
+  function isHubRowTarget(rawTarget) {
+    const el = rawTarget && rawTarget.nodeType === 1 ? rawTarget : (rawTarget && rawTarget.parentElement ? rawTarget.parentElement : null);
+    if (!el) return false;
+    if (el.closest("#gfxc-lang-modal")) return false;
+    if (el.closest("#gfxc-lang-hub-row, [data-gfxc-lang-open], .gfxc-lang-hub-row, .gfxc-lang-hub-row-fixed")) return true;
+    const row = findHubRow();
+    return Boolean(row && row.contains(el));
+  }
+
   function scheduleBatchScan(root) {
     if (!root || activeCode === "id") return;
     pendingRoots.add(root);
@@ -597,6 +1050,8 @@
       document.documentElement.lang = activeCode;
       document.documentElement.classList.toggle("gfxc-lang-rtl", Boolean(info.rtl));
     }
+    restoreAllOriginals();
+    updateHubUI();
     if (activeCode !== "id" && typeof document !== "undefined" && document.body) {
       scanRoot(document.body, activeCode, false);
     }
@@ -605,140 +1060,59 @@
   clearLegacyState();
   activeCode = getSavedLang();
 
-  if (typeof document !== "undefined" && document.body && typeof MutationObserver === "function") {
-    const mo = new MutationObserver(function (muts) {
-      if (isWriting || activeCode === "id") return;
-      for (let i = 0; i < muts.length; i++) {
-        const m = muts[i];
-        if (m.type === "childList" && m.addedNodes) {
-          for (let j = 0; j < m.addedNodes.length; j++) scheduleBatchScan(m.addedNodes[j]);
-        } else if (m.type === "characterData") {
-          scheduleBatchScan(m.target);
+  if (typeof document !== "undefined") {
+    const initUI = function () {
+      ensureStyle();
+      updateHubUI();
+      if (activeCode !== "id" && document.body) {
+        if (document.documentElement) {
+          document.documentElement.lang = activeCode;
+          document.documentElement.classList.toggle("gfxc-lang-rtl", Boolean((LANG_MAP[activeCode] || LANG_MAP.id).rtl));
         }
+        scanRoot(document.body, activeCode, false);
       }
-    });
-    mo.observe(document.body, { childList: true, subtree: true, characterData: true });
-    if (activeCode !== "id") scanRoot(document.body, activeCode, false);
-  }
-
-  
-  function injectLangUiStyles() {
-    if (typeof document === "undefined" || !document.head || document.getElementById("gfxc-lang-style")) return;
-    const st = document.createElement("style");
-    st.id = "gfxc-lang-style";
-    st.textContent = [
-      '[data-action="open-language"]{position:relative;z-index:2;pointer-events:auto !important;cursor:pointer;}',
-      '[data-action="open-language"] *{pointer-events:none;}',
-      '.gfxc-lang-modal{position:fixed;inset:0;z-index:2147483645;background:#0b1015;color:#f1f5f9;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);}',
-      '.gfxc-lang-top{display:flex;align-items:center;gap:12px;height:56px;padding:0 12px;border-bottom:1px solid rgba(255,255,255,.08);background:#0f161e;}',
-      '.gfxc-lang-close{width:40px;height:40px;border:0;border-radius:999px;background:transparent;color:#e2e8f0;font-size:26px;cursor:pointer;}',
-      '.gfxc-lang-heading{margin:0;font-size:18px;font-weight:700;color:#f8fafc;}',
-      '.gfxc-lang-search-wrap{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.06);}',
-      '.gfxc-lang-search{width:100%;box-sizing:border-box;height:40px;border-radius:12px;border:1px solid rgba(148,163,184,.25);background:rgba(255,255,255,.05);color:#f8fafc;padding:0 12px;font-size:14px;}',
-      '.gfxc-lang-list{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 0 28px;}',
-      '.gfxc-lang-item{width:100%;display:flex;align-items:center;gap:12px;min-height:54px;padding:10px 18px;border:0;background:transparent;color:#f8fafc;text-align:left;cursor:pointer;}',
-      '.gfxc-lang-item.is-active{background:rgba(16,185,129,.12);}',
-      '.gfxc-lang-native{font-size:15px;font-weight:600;display:block;}',
-      '.gfxc_lang-sub{font-size:12px;color:#94a3b8;display:block;}'
-    ].join("\n");
-    document.head.appendChild(st);
-  }
-
-  let langModalEl = null;
-  function syncLangRow() {
-    if (typeof document === "undefined" || !document.querySelectorAll) return;
-    const info = LANG_MAP[activeCode] || LANG_MAP.id;
-    document.querySelectorAll('[data-action="open-language"]').forEach(function (row) {
-      if (row.tagName === "BUTTON" && !row.getAttribute("type")) row.setAttribute("type", "button");
-      const titleEl = row.querySelector(".gfxc-lang-hub-title");
-      if (titleEl) {
-        const nextTitle = activeCode === "id" ? "Bahasa" : ((DICT_CI[activeCode] && DICT_CI[activeCode]["bahasa"]) || "Bahasa");
-        if (titleEl.textContent !== nextTitle) titleEl.textContent = nextTitle;
+      if (document.body && typeof MutationObserver === "function") {
+        const mo = new MutationObserver(function (muts) {
+          if (isWriting) return;
+          scheduleHubCheck();
+          if (activeCode === "id") return;
+          for (let i = 0; i < muts.length; i++) {
+            const m = muts[i];
+            if (m.type === "childList" && m.addedNodes) {
+              for (let j = 0; j < m.addedNodes.length; j++) scheduleBatchScan(m.addedNodes[j]);
+            } else if (m.type === "characterData") {
+              scheduleBatchScan(m.target);
+            }
+          }
+        });
+        mo.observe(document.body, { childList: true, subtree: true, characterData: true });
       }
-      const subEl = row.querySelector(".gfxc-lang-hub-sub");
-      if (subEl) {
-        const nextSub = activeCode === "id" ? "Indonesia & 63 bahasa lain" : (info.short + " • 64");
-        if (subEl.textContent !== nextSub) subEl.textContent = nextSub;
+    };
+
+    document.addEventListener("click", function (e) {
+      if (isHubRowTarget(e.target)) {
+        e.preventDefault();
+        e.stopPropagation();
+        openModal();
       }
-      const pill = row.querySelector("#gfxc-lang-active-pill");
-      if (pill && pill.textContent !== info.short) pill.textContent = info.short;
-    });
-  }
-
-  function closeLangModal() {
-    if (!langModalEl) return;
-    const ref = langModalEl;
-    langModalEl = null;
-    if (ref.parentNode) ref.parentNode.removeChild(ref);
-  }
-
-  function renderLangItems(listEl, query) {
-    const q = String(query || "").trim().toLowerCase();
-    const rows = LANGS.filter(function (l) {
-      if (!q) return true;
-      return l.native.toLowerCase().indexOf(q) !== -1 ||
-        l.idLabel.toLowerCase().indexOf(q) !== -1 ||
-        l.code.toLowerCase().indexOf(q) !== -1;
-    }).map(function (l) {
-      const act = l.code === activeCode ? " is-active" : "";
-      return '<button type="button" class="gfxc-lang-item' + act + '" data-lang-code="' + l.code + '">' +
-        '<span><span class="gfxc-lang-native">' + l.native + '</span>' +
-        '<span class="gfxc-lang-sub">' + l.idLabel + '</span></span></button>';
-    });
-    listEl.innerHTML = rows.join("") || '<div style="padding:24px;text-align:center;color:#94a3b8;">-</div>';
-  }
-
-  function openLangModal() {
-    if (typeof document === "undefined" || !document.body || langModalEl) return;
-    injectLangUiStyles();
-    const m = document.createElement("div");
-    m.className = "gfxc-lang-modal notranslate";
-    m.setAttribute("translate", "no");
-    m.innerHTML =
-      '<div class="gfxc-lang-top">' +
-        '<button type="button" class="gfxc-lang-close" data-lang-close="1">&times;</button>' +
-        '<h2 class="gfxc-lang-heading">Bahasa</h2>' +
-      '</div>' +
-      '<div class="gfxc-lang-search-wrap">' +
-        '<input type="search" class="gfxc-lang-search" placeholder="Cari bahasa..." autocomplete="off">' +
-      '</div>' +
-      '<div class="gfxc-lang-list"></div>';
-    document.body.appendChild(m);
-    langModalEl = m;
-    const listEl = m.querySelector(".gfxc-lang-list");
-    const inp = m.querySelector(".gfxc-lang-search");
-    renderLangItems(listEl, "");
-    if (inp) inp.addEventListener("input", function () { renderLangItems(listEl, inp.value); });
-    m.addEventListener("click", function (ev) {
-      if (ev.target && ev.target.closest && ev.target.closest("[data-lang-close]")) { closeLangModal(); return; }
-      const item = ev.target && ev.target.closest && ev.target.closest("[data-lang-code]");
-      if (item) {
-        const picked = item.getAttribute("data-lang-code");
-        closeLangModal();
-        if (picked && LANG_MAP[picked] && picked !== activeCode) {
-          switchLang(picked);
-          syncLangRow();
-        }
-      }
-    });
-  }
-
-  if (typeof document !== "undefined" && document.addEventListener) {
-    document.addEventListener("click", function (ev) {
-      const btn = ev.target && ev.target.closest && ev.target.closest('[data-action="open-language"]');
-      if (!btn) return;
-      ev.preventDefault();
-      ev.stopPropagation();
-      openLangModal();
     }, true);
-    document.addEventListener("keydown", function (ev) {
-      if (ev.key === "Escape" && langModalEl) closeLangModal();
-    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && modalEl && modalEl.classList.contains("is-open")) {
+        e.preventDefault();
+        closeModal();
+        return;
+      }
+      if ((e.key === "Enter" || e.key === " ") && isHubRowTarget(e.target)) {
+        e.preventDefault();
+        openModal();
+      }
+    }, true);
+
     if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", function () { injectLangUiStyles(); syncLangRow(); }, { once: true });
+      document.addEventListener("DOMContentLoaded", initUI, { once: true });
     } else {
-      injectLangUiStyles();
-      syncLangRow();
+      initUI();
     }
   }
 
@@ -747,8 +1121,13 @@
     get: function () { return activeCode; },
     set: function (code) { if (LANG_MAP[code]) switchLang(code); },
     list: function () { return LANGS.slice(); },
+    open: openModal,
+    close: closeModal,
+    toggle: toggleModal,
+    clearCache: clearCache,
+    refreshUI: updateHubUI,
     stats: function () {
-      return { lang: activeCode, p1: queueP1.length, p2: queueP2.length, inFlight: activeInFlight, globalInFlight: globalInFlight };
+      return { lang: activeCode, p1: queueP1.length, p2: queueP2.length, inFlight: activeInFlight, globalInFlight: globalInFlight, fails: failSet.size };
     },
     _diag: { maskTokens: maskTokens, restoreTokens: restoreTokens, splitHeroTitle: splitHeroTitle, hasTranslatableLeft: hasTranslatableLeft, isProtectedText: isProtectedText }
   };
