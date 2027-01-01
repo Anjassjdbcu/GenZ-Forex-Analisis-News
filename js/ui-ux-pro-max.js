@@ -541,10 +541,15 @@ if (!window.__gfxcSnrUiBound) {
     const berandaRoot = getBerandaRoot();
     if (berandaRoot && typeof MutationObserver !== "undefined") {
       let debounce = null;
-      const obs = new MutationObserver(() => {
+      const obs = new MutationObserver((mutations) => {
         if (terminalState.isMutatingDom) return;
+        const ignore = mutations.every((mt) => {
+          const t = mt.target && mt.target.nodeType === 1 ? mt.target : (mt.target && mt.target.parentElement);
+          return !!(t && t.closest && t.closest(".gfxc-pm-strip, [data-ms-sym], [class*=gfxc-ms-], #gfxcMarketSummary"));
+        });
+        if (ignore) return;
         clearTimeout(debounce);
-        debounce = setTimeout(syncAllBerandaState, 60);
+        debounce = setTimeout(syncAllBerandaState, 300);
       });
       obs.observe(berandaRoot, { childList: true, subtree: true });
     }
