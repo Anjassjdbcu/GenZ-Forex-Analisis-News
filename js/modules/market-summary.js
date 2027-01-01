@@ -202,6 +202,57 @@
     if (!silent) render();
   }
 
+  function _patchMsNode(live, next) {
+    if (!live || !next || live.nodeType !== next.nodeType) return false;
+    if (live.nodeType === 3) {
+      if (live.nodeValue !== next.nodeValue) live.nodeValue = next.nodeValue;
+      return true;
+    }
+    if (live.nodeType !== 1) return true;
+    if (live.tagName !== next.tagName) return false;
+    if (live.tagName.toLowerCase() === "svg") {
+      if (live.outerHTML !== next.outerHTML && live.parentNode) {
+        live.parentNode.replaceChild(next.cloneNode(true), live);
+      }
+      return true;
+    }
+    const la = live.attributes;
+    for (let i = la.length - 1; i >= 0; i--) {
+      const name = la[i].name;
+      if (!next.hasAttribute(name)) live.removeAttribute(name);
+    }
+    const na = next.attributes;
+    for (let i = 0; i < na.length; i++) {
+      const name = na[i].name;
+      const val = na[i].value;
+      if (live.getAttribute(name) !== val) live.setAttribute(name, val);
+    }
+    if (live.childNodes.length !== next.childNodes.length) return false;
+    for (let i = 0; i < live.childNodes.length; i++) {
+      if (!_patchMsNode(live.childNodes[i], next.childNodes[i])) return false;
+    }
+    return true;
+  }
+
+  function _patchMsHtml(el, html) {
+    if (!el.firstElementChild || !el.querySelector(".gfxc-ms-wrap")) {
+      el.innerHTML = html;
+      return;
+    }
+    const tmp = document.createElement("div");
+    tmp.innerHTML = html;
+    if (el.childNodes.length !== tmp.childNodes.length) {
+      el.innerHTML = html;
+      return;
+    }
+    for (let i = 0; i < el.childNodes.length; i++) {
+      if (!_patchMsNode(el.childNodes[i], tmp.childNodes[i])) {
+        el.innerHTML = html;
+        return;
+      }
+    }
+  }
+
   function render() {
     if (!state.el) return;
     const liveCount = state.order.filter((sym) => {
@@ -261,7 +312,7 @@
       );
     }).join("");
 
-    state.el.innerHTML =
+    const _nextMsHtml =
       '<div class="gfxc-ms-wrap" aria-label="Pergerakan Market">'
       + '<div class="gfxc-ms-head">'
       + '<h3 class="gfxc-ms-title">Pergerakan Market</h3>'
@@ -269,6 +320,7 @@
       + esc(pillTxt) + "</span></div>"
       + '<div class="gfxc-ms-grid">' + tilesHtml + "</div>"
       + "</div>";
+    _patchMsHtml(state.el, _nextMsHtml);
   }
 
   function selectPair(rawSym, emitEvent) {
@@ -311,8 +363,23 @@
       }
     });
 
+    let msLastRender = 0;
+    let msRenderTimer = null;
     global.addEventListener("gfxc:market-summary", (ev) => {
-      if (ev && ev.detail) ingestPayload(ev.detail, false);
+      if (!ev || !ev.detail) return;
+      ingestPayload(ev.detail, true);
+      const now = Date.now();
+      const wait = 1500 - (now - msLastRender);
+      if (wait <= 0) {
+        msLastRender = now;
+        render();
+      } else if (!msRenderTimer) {
+        msRenderTimer = setTimeout(() => {
+          msRenderTimer = null;
+          msLastRender = Date.now();
+          render();
+        }, wait);
+      }
     });
 
     global.addEventListener("gfxc:pair-select", (ev) => {
