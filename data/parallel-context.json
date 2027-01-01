@@ -1,5 +1,5 @@
 {
-  "updated_at": "2027-01-01T19:01:35.362243+00:00",
+  "updated_at": "2027-01-01T21:01:42.844804+00:00",
   "pipeline": "rust+python-parallel-v3",
   "news": {
     "count": 5,
@@ -7,8 +7,8 @@
       "data/latest_news.json"
     ],
     "bias": "BULLISH",
-    "strength": 1,
-    "bull_score": 3,
+    "strength": 2,
+    "bull_score": 4,
     "bear_score": 2,
     "slides": [
       {
@@ -19,26 +19,26 @@
       },
       {
         "slide": 2,
-        "title": "Reuters: Nvidia lifts Wall Street as inflation fuels rate-hike bets",
-        "impact": "Inflasi CPI, PCE & PPI",
-        "source": "data/latest_news.json"
-      },
-      {
-        "slide": 3,
         "title": "What Happens to Gold and Silver Between the Fed’s Last Hike and Its First Cut?",
         "impact": "Kebijakan Moneter FOMC & Minutes",
         "source": "data/latest_news.json"
       },
       {
+        "slide": 3,
+        "title": "WV Supreme Court sets 2027 judgment interest rate at 6.75%",
+        "impact": "Kebijakan Moneter FOMC & Minutes",
+        "source": "data/latest_news.json"
+      },
+      {
         "slide": 4,
-        "title": "USD/JPY Analysis: Fed and Inflation Data Keep Pressure on the Yen",
-        "impact": "Inflasi CPI, PCE & PPI",
+        "title": "Gold prices on January 1st: Global prices surge, domestic prices remain relatively stable in the first trading session of the new year.",
+        "impact": "Arah Emas XAU/USD & The Fed",
         "source": "data/latest_news.json"
       },
       {
         "slide": 5,
-        "title": "Forex Forecast 2027: DXY Eyes 110.15 as EUR/USD Breaks Trendline, USD/JPY Tests 164.12",
-        "impact": "Forex, Yield & Keputusan The Fed",
+        "title": "USD/JPY Analysis: Yen Struggles Despite BoJ Rate Hike",
+        "impact": "Kebijakan Moneter FOMC & Minutes",
         "source": "data/latest_news.json"
       }
     ]
@@ -46,22 +46,22 @@
   "pair_bias": {
     "XAU/USD": {
       "bias": "BULLISH",
-      "strength": 1,
-      "matched_slides": 8,
-      "bull_score": 3,
+      "strength": 2,
+      "matched_slides": 12,
+      "bull_score": 4,
       "bear_score": 2
     },
     "EUR/USD": {
       "bias": "BULLISH",
-      "strength": 1,
-      "matched_slides": 8,
-      "bull_score": 3,
+      "strength": 2,
+      "matched_slides": 12,
+      "bull_score": 4,
       "bear_score": 2
     },
     "BTC/USD": {
       "bias": "NEUTRAL",
       "strength": 0,
-      "matched_slides": 1,
+      "matched_slides": 0,
       "bull_score": 0,
       "bear_score": 0
     }
