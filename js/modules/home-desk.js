@@ -199,8 +199,16 @@
   }
 
   function renderSignals() {
+    if (!global.__gfxcHdSessBound && typeof global.addEventListener === "function") {
+      global.__gfxcHdSessBound = true;
+      global.addEventListener("gfxc:session-state", () => {
+        try { renderSignals(); } catch (_) {}
+      });
+    }
     if (!state.sigEl) return;
-    const activeCount = state.signals.filter((s) => s.isLive).length;
+    const _sessApi = global.GFXCAiSession;
+    const _sessOn = !_sessApi || typeof _sessApi.isActive !== "function" || _sessApi.isActive();
+    const activeCount = _sessOn ? state.signals.filter((s) => s.isLive).length : 0;
     const badgeCls = activeCount > 0
       ? "gfxc-hd-pill"
       : "gfxc-hd-pill gfxc-hd-pill--idle";

@@ -889,11 +889,9 @@
     state.progress = "";
     state.status = "expired";
     state.message = "Sesi 15 menit selesai — otomatis OFF. Tekan ON untuk sinyal baru.";
-    state.verdicts = {};
-    state.notes = {};
     saveSession();
-    pushSignalsToDesk(buildWaitList());
     updateSentimentUi(null);
+    emitSessionState();
     if (!silent) renderBar();
   }
 
@@ -981,6 +979,7 @@
       state.expiresAt = state.startedAt + DURATION_MS;
       state.active = true;
       state.status = "active";
+      emitSessionState();
       state.message = "No trade • " + holidayReason;
       saveSession();
       pushSignalsToDesk([closedSig]);
@@ -1012,6 +1011,7 @@
       state.expiresAt = state.startedAt + DURATION_MS;
       state.active = true;
       state.status = "active";
+      emitSessionState();
       if (instantSig.direction === "NO TRADE") {
         state.message = "No trade • " + instantSig.source;
       } else {
@@ -1279,9 +1279,8 @@
       note: barEl.querySelector(".gfxc-ai-note"),
     };
     ui.btn.addEventListener("click", () => {
-      if (state.scanning) return;
-      if (state.active) stopSession();
-      else startSession();
+      if (state.scanning || state.active) return;
+      startSession();
     });
     barEl.querySelectorAll(".gfxc-pair-tab").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1314,6 +1313,29 @@
     }
   }
 
+  function emitSessionState() {
+    try {
+      global.dispatchEvent(new CustomEvent("gfxc:session-state", {
+        detail: { active: state.active, status: state.status },
+      }));
+    } catch (_) {}
+  }
+
+  function setBtnLocked(btn, locked, tip) {
+    if (!btn) return;
+    if (btn.disabled !== locked) btn.disabled = locked;
+    if (locked) {
+      if (btn.getAttribute("aria-disabled") !== "true") btn.setAttribute("aria-disabled", "true");
+      if (btn.style.opacity !== "0.58") btn.style.opacity = "0.58";
+      if (btn.style.cursor !== "not-allowed") btn.style.cursor = "not-allowed";
+    } else {
+      if (btn.hasAttribute("aria-disabled")) btn.removeAttribute("aria-disabled");
+      if (btn.style.opacity !== "") btn.style.opacity = "";
+      if (btn.style.cursor !== "") btn.style.cursor = "";
+    }
+    if (btn.title !== tip) btn.title = tip;
+  }
+
   function renderBar() {
     if (!ensureBarMounted() || !ui) return;
     applyPairFilter();
@@ -1329,6 +1351,7 @@
       ui.btn.textContent = "...";
       ui.btn.setAttribute("aria-pressed", "true");
       ui.fill.style.width = "100%";
+      setBtnLocked(ui.btn, true, "Sedang menganalisis, tunggu selesai.");
     } else if (state.active) {
       const left = Math.max(0, state.expiresAt - Date.now());
       const pct = Math.max(0, Math.min(100, (left / DURATION_MS) * 100));
@@ -1338,6 +1361,7 @@
       ui.btn.textContent = "OFF";
       ui.btn.setAttribute("aria-pressed", "true");
       ui.fill.style.width = pct.toFixed(1) + "%";
+      setBtnLocked(ui.btn, true, "Terkunci hingga waktu jeda habis (otomatis OFF).");
     } else {
       if (state.status === "error") barEl.classList.add("is-err");
       ui.title.textContent = state.status === "expired"
@@ -1346,6 +1370,7 @@
       ui.btn.textContent = "ON";
       ui.btn.setAttribute("aria-pressed", "false");
       ui.fill.style.width = "0%";
+      setBtnLocked(ui.btn, false, "Aktifkan sesi analisis M15 baru.");
     }
 
     const _livePairs = getActiveLivePairs();
@@ -1373,6 +1398,7 @@
 
   function boot() {
     loadSession();
+    emitSessionState();
     const syncMount = () => {
       enhanceMarketSummary();
       updateLiveSignalKpi();
