@@ -713,6 +713,7 @@
     pushSignalsToDesk(list);
     enhanceRrButtons();
     syncActiveRowDom();
+    restoreM15IfNeeded();
   }
 
   function enhanceRrButtons() {
@@ -836,6 +837,24 @@
     });
     applyPairFilter();
     return true;
+  }
+
+
+  /* gfxc-m15-restore: jaga sinyal M15 tetap muncul saat balik dari Chart/TF lain */
+  function restoreM15IfNeeded() {
+    if (!state.active) return;
+    if (Date.now() >= state.expiresAt) return;
+    const active = state.selectedPair || PAIRS[0];
+    const sig = state.verdicts && state.verdicts[active];
+    if (!sig || !sig.isLive) return;
+    const row = Array.from(document.querySelectorAll(".gfxc-hd-row")).find((r) => {
+      const pEl = r.querySelector(".gfxc-hd-pair");
+      return pEl && pEl.textContent.trim().toUpperCase() === active;
+    });
+    if (row && /WAIT|Menunggu data real/i.test(row.textContent || "")) {
+      rehydrateSignalsFromState();
+      syncActiveRowDom();
+    }
   }
 
   function renderBar() {

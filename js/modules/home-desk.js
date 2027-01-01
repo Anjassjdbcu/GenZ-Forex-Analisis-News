@@ -155,8 +155,14 @@
   }
 
   function ingestVerdict(v, silent) {
+    /* GFXC_M15_LOCK_GUARD */
+    if (v && v.timeframe && String(v.timeframe).toUpperCase() !== "M15") return;
     const parsed = normSignal(v);
     if (!parsed) return;
+    if (global.GFXCAiSession && global.GFXCAiSession.isActive && global.GFXCAiSession.isActive() && !parsed.isLive) {
+      const prev = state.signals.find((x) => x.symbol === parsed.symbol);
+      if (prev && prev.isLive) return;
+    }
     const idx = state.signals.findIndex((x) => x.symbol === parsed.symbol);
     if (idx >= 0) state.signals[idx] = parsed;
     else state.signals.unshift(parsed);
