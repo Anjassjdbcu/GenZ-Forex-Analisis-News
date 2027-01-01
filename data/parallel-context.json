@@ -1,5 +1,5 @@
 {
-  "updated_at": "2027-01-01T04:11:06.898228+00:00",
+  "updated_at": "2027-01-01T07:58:29.343933+00:00",
   "pipeline": "rust+python-parallel-v3",
   "news": {
     "count": 5,
@@ -8,37 +8,37 @@
     ],
     "bias": "BEARISH",
     "strength": 9,
-    "bull_score": 1,
-    "bear_score": 10,
+    "bull_score": 0,
+    "bear_score": 9,
     "slides": [
       {
         "slide": 1,
-        "title": "US dollar forecast: Fed set to deliver a dovish rate hike?",
-        "impact": "Kebijakan Moneter FOMC & Minutes",
-        "source": "data/latest_news.json"
-      },
-      {
-        "slide": 2,
-        "title": "Traders expect three Fed rate hikes by June as inflation risks rise",
+        "title": "Fed rate hikes likely in early 2027 as oil surge fuels inflation concerns",
         "impact": "Inflasi CPI, PCE & PPI",
         "source": "data/latest_news.json"
       },
       {
-        "slide": 3,
+        "slide": 2,
         "title": "Federal Reserve Outlines Path for Additional Interest Rate Hikes by 2027",
         "impact": "Kebijakan Moneter FOMC & Minutes",
         "source": "data/latest_news.json"
       },
       {
-        "slide": 4,
+        "slide": 3,
         "title": "Gold News: Gold Rally Defies Stronger Dollar as 10-Year Yield Tops 5.2%",
         "impact": "Arah Emas XAU/USD & The Fed",
         "source": "data/latest_news.json"
       },
       {
-        "slide": 5,
-        "title": "Gold could return to record highs in 2027 once the Fed blinks – AuAg Funds’ Eric Strand",
+        "slide": 4,
+        "title": "Gold price steadies ahead of Fed minutes as annual losses mount",
         "impact": "Kebijakan Moneter FOMC & Minutes",
+        "source": "data/latest_news.json"
+      },
+      {
+        "slide": 5,
+        "title": "AUD/USD Outlook: Relative Rates, Risk Appetite Fuel Downside Risks",
+        "impact": "Inflasi CPI, PCE & PPI",
         "source": "data/latest_news.json"
       }
     ]
@@ -47,16 +47,16 @@
     "XAU/USD": {
       "bias": "BEARISH",
       "strength": 9,
-      "matched_slides": 12,
-      "bull_score": 1,
-      "bear_score": 10
+      "matched_slides": 11,
+      "bull_score": 0,
+      "bear_score": 9
     },
     "EUR/USD": {
       "bias": "BEARISH",
       "strength": 9,
       "matched_slides": 11,
-      "bull_score": 1,
-      "bear_score": 10
+      "bull_score": 0,
+      "bear_score": 9
     },
     "BTC/USD": {
       "bias": "NEUTRAL",
