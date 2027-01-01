@@ -312,9 +312,9 @@
     const snrPair = document.getElementById("gfSnrPairLabel");
 
     if (kpiPair) kpiPair.textContent = "(" + normalized + ")";
-    if (radarTitle) radarTitle.textContent = normalized;
+    if (radarTitle) setTextIfChanged(radarTitle, normalized);
     if (snrPair && !terminalState.activeSignal) {
-      snrPair.textContent = "SETUP AI CHART • " + normalized;
+      setTextIfChanged(snrPair, "SETUP AI CHART • " + normalized);
     }
   }
 
@@ -337,9 +337,9 @@
     const npEl = document.getElementById("gfKpiNetPips");
     const lsEl = document.getElementById("gfKpiLiveSignal");
 
-    if (wrEl) wrEl.textContent = winRate;
+    if (wrEl) setTextIfChanged(wrEl, winRate);
     if (npEl) {
-      npEl.textContent = netText;
+      setTextIfChanged(npEl, netText);
       npEl.className = "gf-kpi-val gf-num " + (terminalState.netPips > 0 ? "gf-pos" : terminalState.netPips < 0 ? "gf-neg" : "");
     }
     if (lsEl) {
