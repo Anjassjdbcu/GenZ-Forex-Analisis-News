@@ -1,42 +1,59 @@
 {
-  "updated_at": "2027-01-01T00:13:57.721353+00:00",
-  "pipeline": "rust+python-parallel-v1",
+  "updated_at": "2027-01-01T00:31:24.799001+00:00",
+  "pipeline": "rust+python-parallel-v2",
   "news": {
     "count": 5,
-    "bias": "NEUTRAL",
-    "strength": 0,
+    "sources": [
+      "data/latest_news.json"
+    ],
+    "bias": "BULLISH",
+    "strength": 14,
+    "bull_score": 16,
+    "bear_score": 2,
     "slides": [
       {
         "slide": 1,
         "title": "Gold price will rise to $4,500/oz in 2027, silver will reach $56/oz as inflation cools and the Fed pauses – J.P. Morgan",
-        "impact": "Inflasi CPI, PCE & PPI"
+        "impact": "Inflasi CPI, PCE & PPI",
+        "source": "data/latest_news.json"
       },
       {
         "slide": 2,
-        "title": "Fed rate hike fears drag gold towards worst annual loss since 2013",
-        "impact": "Kebijakan Moneter FOMC & Minutes"
+        "title": "Gold News: Gold Rally Defies Stronger Dollar as 10-Year Yield Tops 5.2%",
+        "impact": "Arah Emas XAU/USD & The Fed",
+        "source": "data/latest_news.json"
       },
       {
         "slide": 3,
-        "title": "Traders expect three Fed rate hikes by June as inflation risks rise",
-        "impact": "Inflasi CPI, PCE & PPI"
+        "title": "Fed Reserve signals gradual interest rate hikes in 2027",
+        "impact": "Kebijakan Moneter FOMC & Minutes",
+        "source": "data/latest_news.json"
       },
       {
         "slide": 4,
-        "title": "Gold News: Gold Rally Defies Stronger Dollar as 10-Year Yield Tops 5.2%",
-        "impact": "Arah Emas XAU/USD & The Fed"
+        "title": "Most Fed policymakers see progress on US inflation as 'stalled' | Gulf Times",
+        "impact": "Inflasi CPI, PCE & PPI",
+        "source": "data/latest_news.json"
       },
       {
         "slide": 5,
-        "title": "Fed Reserve signals gradual interest rate hikes in 2027",
-        "impact": "Kebijakan Moneter FOMC & Minutes"
+        "title": "S&P500 Forecast: SPX slips ahead of the FOMC rate decision & Nvidia filing deadline",
+        "impact": "Kebijakan Moneter FOMC & Minutes",
+        "source": "data/latest_news.json"
       }
     ]
   },
-  "chart": {
-    "bias": "NEUTRAL",
-    "pairs": {}
+  "ctrader_status": {
+    "available": true,
+    "raw": {
+      "broker": "Pepperstone",
+      "engine": "cTrader Open API",
+      "status": "STANDBY_APPROVAL",
+      "wsEndpoint": "wss://demo.ctraderapi.com:5036",
+      "hasClientId": true,
+      "hasAccessToken": false,
+      "checkedAtWIB": "2026-12-09 14:00:36 WIB"
+    }
   },
-  "aligned": false,
-  "recommended_bias": "NEUTRAL"
+  "recommended_bias": "BULLISH"
 }

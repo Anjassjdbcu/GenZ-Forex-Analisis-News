@@ -278,6 +278,98 @@
     }
   }
 
+
+  async function buildStructuralFallback(sym, bridge) {
+    try {
+      let bars = [];
+      const api = global.GFXC_PEPPERSTONE_CHART;
+      if (api && typeof api.getLatestCandles === "function") {
+        bars = extractCandles(api.getLatestCandles(sym, TIMEFRAME));
+      }
+      if (bars.length < 20 && typeof global.gfxcFetchOhlcCandles === "function") {
+        const fetched = await global.gfxcFetchOhlcCandles(sym, TIMEFRAME, 120);
+        if (Array.isArray(fetched)) bars = fetched;
+      }
+      if (bars.length < 20 || !global.GFXCChartLayers || typeof global.GFXCChartLayers.analyze !== "function") {
+        return null;
+      }
+
+      const norm = [];
+      for (let i = 0; i < bars.length - 1; i++) {
+        const b = bars[i];
+        if (!b || typeof b !== "object") continue;
+        const o = toNum(b.open ?? b.o);
+        const h = toNum(b.high ?? b.h);
+        const l = toNum(b.low ?? b.l);
+        const c = toNum(b.close ?? b.c ?? b.bid ?? b.price);
+        if (o === null || h === null || l === null || c === null) continue;
+        norm.push({ time: i, open: o, high: h, low: l, close: c });
+      }
+      if (norm.length < 20) return null;
+
+      const pivotLen = norm.length >= 90 ? 5 : 4;
+      const res = global.GFXCChartLayers.analyze(norm, {
+        pivotLeft: pivotLen,
+        pivotRight: pivotLen,
+        maxEvents: 5,
+        maxOb: 4,
+        maxFvg: 4,
+        maxSndEach: 2,
+        maxRbs: 2,
+        layers: { smc: true, fvg: true, snr: true, snd: true, rbs: true, sbr: false },
+      });
+      if (!res || !res.ok) return null;
+
+      const last = norm[norm.length - 1];
+      const prev = norm[Math.max(0, norm.length - 6)];
+      const entry = last.close;
+      const snr = res.snr || {};
+      const atr = toNum(res.atr) || Math.max(Math.abs(last.high - last.low), entry * 0.0015);
+      const dec = DECIMALS[sym] || 2;
+      const rrMul = Math.max(1, Math.min(5, Number(state.selectedRr) || 1));
+
+      let dir = null;
+      if (res.trend === "bull") dir = "BUY";
+      else if (res.trend === "bear") dir = "SELL";
+      else if (bridge && bridge.news && bridge.news.bias === "BULLISH") dir = "BUY";
+      else if (bridge && bridge.news && bridge.news.bias === "BEARISH") dir = "SELL";
+      else dir = last.close >= prev.close ? "BUY" : "SELL";
+
+      let slDist = Math.max(atr * 1.15, entry * 0.0008);
+      let sl = dir === "BUY" ? entry - slDist : entry + slDist;
+
+      // Sesuaikan SL dengan S1 / R1 terdekat jika jaraknya wajar
+      if (dir === "BUY" && toNum(snr.support1) !== null && snr.support1 < entry) {
+        const d = entry - snr.support1;
+        if (d >= atr * 0.4 && d <= atr * 3.0) sl = snr.support1;
+      } else if (dir === "SELL" && toNum(snr.resistance1) !== null && snr.resistance1 > entry) {
+        const d = snr.resistance1 - entry;
+        if (d >= atr * 0.4 && d <= atr * 3.0) sl = snr.resistance1;
+      }
+
+      const finalDist = Math.abs(entry - sl);
+      const tp = dir === "BUY" ? entry + finalDist * rrMul : entry - finalDist * rrMul;
+      const newsBias = (bridge && bridge.news && bridge.news.bias) || "NEUTRAL";
+
+      return {
+        symbol: sym,
+        timeframe: TIMEFRAME,
+        direction: dir,
+        direction_locked: dir,
+        entry: Number(entry.toFixed(dec)),
+        sl: Number(sl.toFixed(dec)),
+        tp: Number(tp.toFixed(dec)),
+        rr: rrMul,
+        isLive: true,
+        source: "STRUKTUR M15",
+        note: "STRUKTUR M15 (" + dir + " • RR 1:" + rrMul + ") | Trend: " + (res.trend || "neutral") + " | News: " + newsBias + " | Fallback saat konsensus AI NO_TRADE.",
+        updatedAt: Date.now(),
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
   function normalizeVerdict(raw, sym) {
     const v = raw && typeof raw === "object" ? raw : {};
     const dec = DECIMALS[sym] || 2;
@@ -501,7 +593,11 @@
       if (abortRun || myRun !== runToken) return;
 
       if (resp && resp.unified_verdict) {
-        const norm = normalizeVerdict(resp.unified_verdict, sym);
+        let norm = normalizeVerdict(resp.unified_verdict, sym);
+        if (!norm.isLive) {
+          const fb = await buildStructuralFallback(sym, bridge);
+          if (fb) norm = fb;
+        }
         state.verdicts[sym] = norm;
         if (norm.note) state.notes[sym] = norm.note;
         results.push(norm);
