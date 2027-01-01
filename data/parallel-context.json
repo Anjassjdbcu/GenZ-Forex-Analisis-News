@@ -1,5 +1,5 @@
 {
-  "updated_at": "2027-01-01T21:01:42.844804+00:00",
+  "updated_at": "2027-01-01T23:01:22.094606+00:00",
   "pipeline": "rust+python-parallel-v3",
   "news": {
     "count": 5,
@@ -7,9 +7,9 @@
       "data/latest_news.json"
     ],
     "bias": "BULLISH",
-    "strength": 2,
-    "bull_score": 4,
-    "bear_score": 2,
+    "strength": 3,
+    "bull_score": 3,
+    "bear_score": 0,
     "slides": [
       {
         "slide": 1,
@@ -25,19 +25,19 @@
       },
       {
         "slide": 3,
-        "title": "WV Supreme Court sets 2027 judgment interest rate at 6.75%",
-        "impact": "Kebijakan Moneter FOMC & Minutes",
-        "source": "data/latest_news.json"
-      },
-      {
-        "slide": 4,
-        "title": "Gold prices on January 1st: Global prices surge, domestic prices remain relatively stable in the first trading session of the new year.",
+        "title": "Gold Price Canada Today | Live Gold Price in CAD",
         "impact": "Arah Emas XAU/USD & The Fed",
         "source": "data/latest_news.json"
       },
       {
+        "slide": 4,
+        "title": "2027 CME Group Tour Championship Leaderboard",
+        "impact": "CME Group & FedWatch",
+        "source": "data/latest_news.json"
+      },
+      {
         "slide": 5,
-        "title": "USD/JPY Analysis: Yen Struggles Despite BoJ Rate Hike",
+        "title": "WV Supreme Court sets 2027 judgment interest rate at 6.75%",
         "impact": "Kebijakan Moneter FOMC & Minutes",
         "source": "data/latest_news.json"
       }
@@ -46,17 +46,17 @@
   "pair_bias": {
     "XAU/USD": {
       "bias": "BULLISH",
-      "strength": 2,
+      "strength": 3,
       "matched_slides": 12,
-      "bull_score": 4,
-      "bear_score": 2
+      "bull_score": 3,
+      "bear_score": 0
     },
     "EUR/USD": {
       "bias": "BULLISH",
-      "strength": 2,
+      "strength": 3,
       "matched_slides": 12,
-      "bull_score": 4,
-      "bear_score": 2
+      "bull_score": 3,
+      "bear_score": 0
     },
     "BTC/USD": {
       "bias": "NEUTRAL",
