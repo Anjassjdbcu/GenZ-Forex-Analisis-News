@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""GenZ Forex — Parallel Pipeline v2 (News Slide 1-5 + Latest News + cTrader Status)
-Menghasilkan data/parallel-context.json secara paralel & deterministik (0 token AI).
+"""GenZ Forex — Parallel Pipeline v3 (News Slide 1-5 + Per-Pair Bias + cTrader Status)
+Menghasilkan data/parallel-context.json dengan bias berita terpisah per pair (0 token AI).
 """
 import json
 import os
@@ -11,15 +11,24 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_PATH = os.path.join(ROOT, "data", "parallel-context.json")
 
 BULL_WORDS = (
-    "bull", "naik", "rally", "rise", "dovish", "cut", "pauses", "pause",
-    "turun suku bunga", "buy", "strong", "gain", "rebound", "melemahnya usd",
-    "gold up", "cooling", "cools", "soar", "surge", "record high", "breakout",
+    "bull", "naik", "rally", "rise", "dovish", "rate cut", "cut", "pauses", "pause",
+    "turun suku bunga", "buy", "strong rebound", "gain", "rebound", "melemahnya usd",
+    "weaker dollar", "gold up", "cooling", "cools", "soar", "surge", "record high",
+    "breakout", "inflow", "adoption", "etf approval",
 )
 BEAR_WORDS = (
-    "bear", "turun", "drop", "fall", "hawkish", "hike", "rate hike", "drag",
+    "bear", "turun", "drop", "fall", "hawkish", "rate hike", "hike", "drag",
     "naik suku bunga", "sell", "weak", "loss", "crash", "menguatnya usd",
-    "gold down", "plunge", "fears", "inflation risks", "higher yield",
+    "stronger dollar", "gold down", "plunge", "fears", "inflation risks",
+    "higher yield", "yield tops", "outflow", "crackdown", "ban",
 )
+
+PAIR_KEYWORDS = {
+    "XAU/USD": ("gold", "emas", "xau", "silver", "bullion", "safe haven", "fed", "fomc", "cpi", "pce", "nfp", "inflation", "yield", "dollar"),
+    "EUR/USD": ("eur", "euro", "ecb", "lagarde", "eurozone", "dxy", "dollar", "usd", "fed", "fomc", "cpi", "nfp", "rate"),
+    "BTC/USD": ("btc", "bitcoin", "crypto", "kripto", "etf", "sec", "binance", "coinbase", "blockchain", "altcoin", "halving", "digital asset"),
+}
+
 
 def score_bias(text):
     low = (text or "").lower()
@@ -31,6 +40,43 @@ def score_bias(text):
         return "BEARISH", s - b
     return "NEUTRAL", 0
 
+
+def compute_pair_bias(all_items):
+    result = {}
+    for pair, keywords in PAIR_KEYWORDS.items():
+        matched = []
+        for item in all_items:
+            txt = (item["title"] + " " + item["impact"]).lower()
+            if any(k in txt for k in keywords):
+                matched.append(item)
+        if not matched:
+            result[pair] = {"bias": "NEUTRAL", "strength": 0, "matched_slides": 0, "bull_score": 0, "bear_score": 0}
+            continue
+        bull_score = 0
+        bear_score = 0
+        for idx, x in enumerate(matched[:5], 1):
+            w = 3 if idx == 1 else (2 if idx == 2 else 1)
+            lbl, st = score_bias(x["title"] + " " + x["impact"])
+            if lbl == "BULLISH":
+                bull_score += w * max(1, st)
+            elif lbl == "BEARISH":
+                bear_score += w * max(1, st)
+        if bull_score > bear_score:
+            bias, strength = "BULLISH", bull_score - bear_score
+        elif bear_score > bull_score:
+            bias, strength = "BEARISH", bear_score - bull_score
+        else:
+            bias, strength = "NEUTRAL", 0
+        result[pair] = {
+            "bias": bias,
+            "strength": strength,
+            "matched_slides": len(matched),
+            "bull_score": bull_score,
+            "bear_score": bear_score,
+        }
+    return result
+
+
 def load_news_slides():
     candidates = [
         "data/latest_news.json",
@@ -38,7 +84,7 @@ def load_news_slides():
         "data/news-slides.json",
         "data/news_cache.json",
     ]
-    slides = []
+    all_items = []
     seen = set()
     used_sources = []
 
@@ -51,7 +97,7 @@ def load_news_slides():
                 raw = json.load(f)
             arr = raw if isinstance(raw, list) else raw.get("slides") or raw.get("items") or raw.get("articles") or []
             added = 0
-            for item in arr[:5]:
+            for item in arr[:12]:
                 if not isinstance(item, dict):
                     continue
                 title = str(item.get("title") or item.get("headline") or item.get("summary") or "").strip()
@@ -62,23 +108,19 @@ def load_news_slides():
                 if key in seen:
                     continue
                 seen.add(key)
-                slides.append({
-                    "slide": len(slides) + 1,
+                all_items.append({
+                    "slide": len(all_items) + 1,
                     "title": title[:180],
                     "impact": impact[:50],
                     "source": rel,
                 })
                 added += 1
-                if len(slides) >= 5:
-                    break
             if added > 0:
                 used_sources.append(rel)
-            if len(slides) >= 5:
-                break
         except Exception:
             continue
 
-    # Beri bobot lebih tinggi pada slide terbaru (slide 1=3x, slide 2=2x, sisanya=1x)
+    slides = all_items[:5]
     bull_score = 0
     bear_score = 0
     for x in slides:
@@ -96,7 +138,8 @@ def load_news_slides():
     else:
         bias, strength = "NEUTRAL", 0
 
-    return {
+    pair_bias = compute_pair_bias(all_items)
+    news = {
         "count": len(slides),
         "sources": used_sources,
         "bias": bias,
@@ -105,6 +148,8 @@ def load_news_slides():
         "bear_score": bear_score,
         "slides": slides,
     }
+    return news, pair_bias
+
 
 def load_ctrader_status():
     fp = os.path.join(ROOT, "data", "ctrader_status.json")
@@ -117,27 +162,31 @@ def load_ctrader_status():
     except Exception:
         return {"available": False, "raw": {}}
 
+
 def main():
     os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
     with ThreadPoolExecutor(max_workers=2) as pool:
         f_news = pool.submit(load_news_slides)
         f_ct = pool.submit(load_ctrader_status)
-        news = f_news.result()
+        news, pair_bias = f_news.result()
         ctrader = f_ct.result()
 
     out = {
         "updated_at": datetime.now(timezone.utc).isoformat(),
-        "pipeline": "rust+python-parallel-v2",
+        "pipeline": "rust+python-parallel-v3",
         "news": news,
+        "pair_bias": pair_bias,
         "ctrader_status": ctrader,
         "recommended_bias": news["bias"],
     }
     with open(OUT_PATH, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=2)
     print(
-        f"OK parallel-context.json | slides={news['count']} | sources={news['sources']} "
-        f"| bias={news['bias']} (bull={news['bull_score']}, bear={news['bear_score']})"
+        f"OK parallel-context.json v3 | slides={news['count']} | "
+        f"XAU={pair_bias['XAU/USD']['bias']} | EUR={pair_bias['EUR/USD']['bias']} | "
+        f"BTC={pair_bias['BTC/USD']['bias']}"
     )
+
 
 if __name__ == "__main__":
     main()

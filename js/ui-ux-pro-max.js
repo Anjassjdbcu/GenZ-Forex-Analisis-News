@@ -255,7 +255,7 @@
       );
 
       const welcomeCard = directChildren.find((el) => /Selamat datang|welcome/i.test(el.textContent || ""));
-      const ringkasanCard = directChildren.find((el) => /RINGKASAN MARKET/i.test(el.textContent || ""));
+      const ringkasanCard = directChildren.find((el) => /Pergerakan Market/i.test(el.textContent || ""));
       const sinyalCepatCard = directChildren.find((el) => /SINYAL CEPAT/i.test(el.textContent || ""));
 
       if (welcomeCard && welcomeCard.nextElementSibling !== heroEl) {

@@ -567,7 +567,7 @@ const _gfxcRenderRtCard = (opts) => {
           parent.querySelector("nav") !== null;
 
         const touchesOtherTabs =
-          /akun:\s*anjas|ringkasan market|kartu sinyal cepat/i.test(txt) ||
+          /akun:\s*anjas|Pergerakan Market|kartu sinyal cepat/i.test(txt) ||
           /ai chart pattern scanner/i.test(txt);
 
         if (touchesHeaderOrNav || touchesOtherTabs) break;

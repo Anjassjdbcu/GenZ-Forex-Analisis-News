@@ -1,15 +1,15 @@
 {
-  "updated_at": "2027-01-01T00:31:24.799001+00:00",
-  "pipeline": "rust+python-parallel-v2",
+  "updated_at": "2027-01-01T03:38:18.815735+00:00",
+  "pipeline": "rust+python-parallel-v3",
   "news": {
     "count": 5,
     "sources": [
       "data/latest_news.json"
     ],
     "bias": "BULLISH",
-    "strength": 14,
-    "bull_score": 16,
-    "bear_score": 2,
+    "strength": 8,
+    "bull_score": 12,
+    "bear_score": 4,
     "slides": [
       {
         "slide": 1,
@@ -42,6 +42,29 @@
         "source": "data/latest_news.json"
       }
     ]
+  },
+  "pair_bias": {
+    "XAU/USD": {
+      "bias": "BULLISH",
+      "strength": 8,
+      "matched_slides": 12,
+      "bull_score": 12,
+      "bear_score": 4
+    },
+    "EUR/USD": {
+      "bias": "BULLISH",
+      "strength": 8,
+      "matched_slides": 10,
+      "bull_score": 12,
+      "bear_score": 4
+    },
+    "BTC/USD": {
+      "bias": "NEUTRAL",
+      "strength": 0,
+      "matched_slides": 1,
+      "bull_score": 0,
+      "bear_score": 0
+    }
   },
   "ctrader_status": {
     "available": true,

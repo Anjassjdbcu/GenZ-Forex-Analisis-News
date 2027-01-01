@@ -1,4 +1,4 @@
-/* GenZ Forex — Ringkasan Market Module (Opsi A: Micro Wave & Sentiment) */
+/* GenZ Forex — Pergerakan Market Module (Opsi A: Micro Wave & Sentiment) */
 (function (global) {
   "use strict";
 
@@ -262,9 +262,9 @@
     }).join("");
 
     state.el.innerHTML =
-      '<div class="gfxc-ms-wrap" aria-label="Ringkasan Market">'
+      '<div class="gfxc-ms-wrap" aria-label="Pergerakan Market">'
       + '<div class="gfxc-ms-head">'
-      + '<h3 class="gfxc-ms-title">Ringkasan Market</h3>'
+      + '<h3 class="gfxc-ms-title">Pergerakan Market</h3>'
       + '<span class="' + pillCls + '"><span class="gfxc-ms-dot"></span>'
       + esc(pillTxt) + "</span></div>"
       + '<div class="gfxc-ms-grid">' + tilesHtml + "</div>"
