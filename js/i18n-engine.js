@@ -6,14 +6,14 @@
  * - Cache guard + purge v3_/v31_/v4_/v41_/v42_/v43_ -> v44_
  */
 (function () {
-  if (typeof window === "undefined" || window.__gfxcLangV44Ready) return;
-  window.__gfxcLangV44Ready = true;
+  if (typeof window === "undefined" || window.__gfxcLangV45Ready) return;
+  window.__gfxcLangV45Ready = true;
 
   const STORE_KEY = "gfxc_app_lang";
-  const CACHE_PREFIX = "gfxc_tr_v44_";
+  const CACHE_PREFIX = "gfxc_tr_v45_";
   const OLD_CACHE_PREFIXES = [
     "gfxc_tr_v3_", "gfxc_tr_v31_", "gfxc_tr_v4_",
-    "gfxc_tr_v41_", "gfxc_tr_v42_", "gfxc_tr_v43_"
+    "gfxc_tr_v41_", "gfxc_tr_v42_", "gfxc_tr_v43_", "gfxc_tr_v44_"
   ];
   const MAX_CACHE = 1500;
   const IS_ID_DEVICE = /^id\b/i.test(
@@ -104,7 +104,7 @@
       "Beranda": "Home", "Chart": "Chart", "News": "News", "Calendar": "Calendar",
       "Paket": "Plans", "CS": "Support", "Profil": "Profile",
       "PENGATURAN & KEAMANAN": "SETTINGS & SECURITY", "Akun & Keamanan": "Account & Security",
-      "Bahasa Aplikasi": "App Language", "Indonesia & 63 bahasa lain": "English & 63 other languages",
+      "Bahasa": "Language", "Indonesia & 63 bahasa lain": "English & 63 other languages",
       "Keluar dari Akun": "Log Out", "Pengembang": "Developer", "Edit Profil": "Edit Profile",
       "2FA Aktif": "2FA Active", "2FA Nonaktif": "2FA Off", "Aktif": "Active", "Nonaktif": "Off",
       "Standby": "Standby", "SIAGA": "STANDBY", "SIAGA (Event)": "STANDBY (Event)",
@@ -121,7 +121,7 @@
       "Beranda": "首页", "Chart": "图表", "News": "新闻", "Calendar": "日历",
       "Paket": "套餐", "CS": "客服", "Profil": "个人资料",
       "PENGATURAN & KEAMANAN": "设置与安全", "Akun & Keamanan": "账户与安全",
-      "Bahasa Aplikasi": "应用语言", "Indonesia & 63 bahasa lain": "简体中文及其他 63 种语言",
+      "Bahasa": "语言", "Indonesia & 63 bahasa lain": "简体中文及其他 63 种语言",
       "Keluar dari Akun": "退出登录", "Pengembang": "开发者", "Edit Profil": "编辑资料",
       "2FA Aktif": "2FA 已启用", "2FA Nonaktif": "2FA 未启用", "Aktif": "已启用", "Nonaktif": "未启用",
       "Standby": "待命", "SIAGA": "待命", "Pergerakan Market": "市场动向",
@@ -136,7 +136,7 @@
       "Beranda": "الرئيسية", "Chart": "الشارت", "News": "الأخبار", "Calendar": "التقويم",
       "Paket": "الباقات", "CS": "الدعم", "Profil": "الملف الشخصي",
       "PENGATURAN & KEAMANAN": "الإعدادات والأمان", "Akun & Keamanan": "الحساب والأمان",
-      "Bahasa Aplikasi": "لغة التطبيق", "Indonesia & 63 bahasa lain": "العربية و63 لغة أخرى",
+      "Bahasa": "اللغة", "Indonesia & 63 bahasa lain": "العربية و63 لغة أخرى",
       "Keluar dari Akun": "تسجيل الخروج", "Pengembang": "مطوّر",
       "2FA Aktif": "\u20662FA\u2069 مفعّل", "2FA Nonaktif": "\u20662FA\u2069 متوقف",
       "Standby": "في الانتظار", "SIAGA": "جاهز", "Baca sumber": "اقرأ المصدر",
@@ -621,8 +621,129 @@
     if (activeCode !== "id") scanRoot(document.body, activeCode, false);
   }
 
+  
+  function injectLangUiStyles() {
+    if (typeof document === "undefined" || !document.head || document.getElementById("gfxc-lang-style")) return;
+    const st = document.createElement("style");
+    st.id = "gfxc-lang-style";
+    st.textContent = [
+      '[data-action="open-language"]{position:relative;z-index:2;pointer-events:auto !important;cursor:pointer;}',
+      '[data-action="open-language"] *{pointer-events:none;}',
+      '.gfxc-lang-modal{position:fixed;inset:0;z-index:2147483645;background:#0b1015;color:#f1f5f9;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);}',
+      '.gfxc-lang-top{display:flex;align-items:center;gap:12px;height:56px;padding:0 12px;border-bottom:1px solid rgba(255,255,255,.08);background:#0f161e;}',
+      '.gfxc-lang-close{width:40px;height:40px;border:0;border-radius:999px;background:transparent;color:#e2e8f0;font-size:26px;cursor:pointer;}',
+      '.gfxc-lang-heading{margin:0;font-size:18px;font-weight:700;color:#f8fafc;}',
+      '.gfxc-lang-search-wrap{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.06);}',
+      '.gfxc-lang-search{width:100%;box-sizing:border-box;height:40px;border-radius:12px;border:1px solid rgba(148,163,184,.25);background:rgba(255,255,255,.05);color:#f8fafc;padding:0 12px;font-size:14px;}',
+      '.gfxc-lang-list{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 0 28px;}',
+      '.gfxc-lang-item{width:100%;display:flex;align-items:center;gap:12px;min-height:54px;padding:10px 18px;border:0;background:transparent;color:#f8fafc;text-align:left;cursor:pointer;}',
+      '.gfxc-lang-item.is-active{background:rgba(16,185,129,.12);}',
+      '.gfxc-lang-native{font-size:15px;font-weight:600;display:block;}',
+      '.gfxc_lang-sub{font-size:12px;color:#94a3b8;display:block;}'
+    ].join("\n");
+    document.head.appendChild(st);
+  }
+
+  let langModalEl = null;
+  function syncLangRow() {
+    if (typeof document === "undefined" || !document.querySelectorAll) return;
+    const info = LANG_MAP[activeCode] || LANG_MAP.id;
+    document.querySelectorAll('[data-action="open-language"]').forEach(function (row) {
+      if (row.tagName === "BUTTON" && !row.getAttribute("type")) row.setAttribute("type", "button");
+      const titleEl = row.querySelector(".gfxc-lang-hub-title");
+      if (titleEl) {
+        const nextTitle = activeCode === "id" ? "Bahasa" : ((DICT_CI[activeCode] && DICT_CI[activeCode]["bahasa"]) || "Bahasa");
+        if (titleEl.textContent !== nextTitle) titleEl.textContent = nextTitle;
+      }
+      const subEl = row.querySelector(".gfxc-lang-hub-sub");
+      if (subEl) {
+        const nextSub = activeCode === "id" ? "Indonesia & 63 bahasa lain" : (info.short + " • 64");
+        if (subEl.textContent !== nextSub) subEl.textContent = nextSub;
+      }
+      const pill = row.querySelector("#gfxc-lang-active-pill");
+      if (pill && pill.textContent !== info.short) pill.textContent = info.short;
+    });
+  }
+
+  function closeLangModal() {
+    if (!langModalEl) return;
+    const ref = langModalEl;
+    langModalEl = null;
+    if (ref.parentNode) ref.parentNode.removeChild(ref);
+  }
+
+  function renderLangItems(listEl, query) {
+    const q = String(query || "").trim().toLowerCase();
+    const rows = LANGS.filter(function (l) {
+      if (!q) return true;
+      return l.native.toLowerCase().indexOf(q) !== -1 ||
+        l.idLabel.toLowerCase().indexOf(q) !== -1 ||
+        l.code.toLowerCase().indexOf(q) !== -1;
+    }).map(function (l) {
+      const act = l.code === activeCode ? " is-active" : "";
+      return '<button type="button" class="gfxc-lang-item' + act + '" data-lang-code="' + l.code + '">' +
+        '<span><span class="gfxc-lang-native">' + l.native + '</span>' +
+        '<span class="gfxc-lang-sub">' + l.idLabel + '</span></span></button>';
+    });
+    listEl.innerHTML = rows.join("") || '<div style="padding:24px;text-align:center;color:#94a3b8;">-</div>';
+  }
+
+  function openLangModal() {
+    if (typeof document === "undefined" || !document.body || langModalEl) return;
+    injectLangUiStyles();
+    const m = document.createElement("div");
+    m.className = "gfxc-lang-modal notranslate";
+    m.setAttribute("translate", "no");
+    m.innerHTML =
+      '<div class="gfxc-lang-top">' +
+        '<button type="button" class="gfxc-lang-close" data-lang-close="1">&times;</button>' +
+        '<h2 class="gfxc-lang-heading">Bahasa</h2>' +
+      '</div>' +
+      '<div class="gfxc-lang-search-wrap">' +
+        '<input type="search" class="gfxc-lang-search" placeholder="Cari bahasa..." autocomplete="off">' +
+      '</div>' +
+      '<div class="gfxc-lang-list"></div>';
+    document.body.appendChild(m);
+    langModalEl = m;
+    const listEl = m.querySelector(".gfxc-lang-list");
+    const inp = m.querySelector(".gfxc-lang-search");
+    renderLangItems(listEl, "");
+    if (inp) inp.addEventListener("input", function () { renderLangItems(listEl, inp.value); });
+    m.addEventListener("click", function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest("[data-lang-close]")) { closeLangModal(); return; }
+      const item = ev.target && ev.target.closest && ev.target.closest("[data-lang-code]");
+      if (item) {
+        const picked = item.getAttribute("data-lang-code");
+        closeLangModal();
+        if (picked && LANG_MAP[picked] && picked !== activeCode) {
+          switchLang(picked);
+          syncLangRow();
+        }
+      }
+    });
+  }
+
+  if (typeof document !== "undefined" && document.addEventListener) {
+    document.addEventListener("click", function (ev) {
+      const btn = ev.target && ev.target.closest && ev.target.closest('[data-action="open-language"]');
+      if (!btn) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      openLangModal();
+    }, true);
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && langModalEl) closeLangModal();
+    });
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", function () { injectLangUiStyles(); syncLangRow(); }, { once: true });
+    } else {
+      injectLangUiStyles();
+      syncLangRow();
+    }
+  }
+
   window.GFXCAppLang = {
-    version: "4.4.0",
+    version: "4.5.0",
     get: function () { return activeCode; },
     set: function (code) { if (LANG_MAP[code]) switchLang(code); },
     list: function () { return LANGS.slice(); },
