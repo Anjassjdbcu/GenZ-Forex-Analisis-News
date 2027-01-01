@@ -24,6 +24,7 @@
   const state = {
     active: false,
     scanning: false,
+    reconciling: false,
     startedAt: 0,
     expiresAt: 0,
     status: "idle", // idle | scanning | active | expired | stopped | error
@@ -324,6 +325,50 @@
     return null;
   }
 
+  function calcAtrLocal(candles, len) {
+    const start = Math.max(1, candles.length - len);
+    let sum = 0;
+    let cnt = 0;
+    for (let i = start; i < candles.length; i++) {
+      const c = candles[i];
+      const p = candles[i - 1];
+      const tr = Math.max(c.high - c.low, Math.abs(c.high - p.close), Math.abs(c.low - p.close));
+      if (Number.isFinite(tr)) {
+        sum += tr;
+        cnt += 1;
+      }
+    }
+    return cnt > 0 ? sum / cnt : 0;
+  }
+
+  function withTimeout(promise, ms) {
+    return new Promise((resolve) => {
+      let done = false;
+      const timer = setTimeout(() => {
+        if (!done) {
+          done = true;
+          resolve({ ok: false, timeout: true, error: "Batas waktu AI habis" });
+        }
+      }, ms);
+      Promise.resolve(promise).then(
+        (val) => {
+          if (!done) {
+            done = true;
+            clearTimeout(timer);
+            resolve(val);
+          }
+        },
+        (err) => {
+          if (!done) {
+            done = true;
+            clearTimeout(timer);
+            resolve({ ok: false, error: (err && err.message) || "Koneksi AI gagal" });
+          }
+        }
+      );
+    });
+  }
+
   async function buildStructuralFallback(sym, bridge) {
     try {
       let bars = [];
@@ -366,36 +411,50 @@
       if (!res || !res.ok) return null;
 
       const last = norm[norm.length - 1];
-      const prev = norm[Math.max(0, norm.length - 6)];
+      const prev5 = norm[Math.max(0, norm.length - 6)];
       const entry = last.close;
       const snr = res.snr || {};
-      const atr = toNum(res.atr) || Math.max(Math.abs(last.high - last.low), entry * 0.0015);
+      const atr = toNum(res.atr) || calcAtrLocal(norm.slice(0, -1), 14) || Math.max(Math.abs(last.high - last.low), entry * 0.0015);
       const dec = DECIMALS[sym] || 2;
       const rrMul = Math.max(1, Math.min(5, Number(state.selectedRr) || 1));
 
-      // Ambil bias berita KHUSUS pair terkait (hindari berita emas masuk ke BTC/USD)
+      // --- Deteksi Sideways & Breakout Momentum pada 12 candle tertutup terakhir ---
+      const boxLen = Math.min(12, norm.length - 2);
+      const box = norm.slice(norm.length - 1 - boxLen, norm.length - 1);
+      let boxHigh = -Infinity;
+      let boxLow = Infinity;
+      for (let i = 0; i < box.length; i++) {
+        if (box[i].high > boxHigh) boxHigh = box[i].high;
+        if (box[i].low < boxLow) boxLow = box[i].low;
+      }
+      const boxRange = boxHigh - boxLow;
+      const netMove = Math.abs(box[box.length - 1].close - box[0].open);
+      const efficiency = boxRange > 0 ? netMove / boxRange : 0;
+      const isSidewaysBox = boxRange > 0 && ((efficiency < 0.38 && boxRange <= atr * 4.5) || boxRange <= atr * 2.4);
+
+      const lastBody = Math.abs(last.close - last.open);
+      const lastRange = Math.max(1e-9, last.high - last.low);
+      const bodyRatio = lastBody / lastRange;
+      const breakBuf = atr * 0.08;
+      const bullBreakout = last.close > boxHigh + breakBuf && last.close > last.open && bodyRatio >= 0.5 && lastBody >= atr * 0.65;
+      const bearBreakout = last.close < boxLow - breakBuf && last.close < last.open && bodyRatio >= 0.5 && lastBody >= atr * 0.65;
+
+      // --- Bias berita khusus per pair ---
       const pairNewsObj = bridge && bridge.pair_bias && bridge.pair_bias[sym] ? bridge.pair_bias[sym] : null;
       const newsBias = pairNewsObj
         ? (pairNewsObj.bias || "NEUTRAL")
         : ((sym === "XAU/USD" && bridge && bridge.news && bridge.news.bias) || "NEUTRAL");
 
-      // Skor konfluensi terukur (Struktur + Momentum + Event SMC + Berita Pair)
+      // --- Skor konfluensi lengkap: Trend + SMC + Momentum + OB + FVG + SND + RBS + News ---
       let score = 0;
       const reasons = [];
+
       if (res.trend === "bull") {
         score += 2;
-        reasons.push("struktur M15 membentuk tren naik (bullish)");
+        reasons.push("tren M15 bullish");
       } else if (res.trend === "bear") {
         score -= 2;
-        reasons.push("struktur M15 membentuk tren turun (bearish)");
-      }
-
-      if (last.close > prev.close) {
-        score += 1;
-        reasons.push("tekanan beli menguat di atas close " + prev.close.toFixed(dec));
-      } else if (last.close < prev.close) {
-        score -= 1;
-        reasons.push("tekanan jual menekan di bawah close " + prev.close.toFixed(dec));
+        reasons.push("tren M15 bearish");
       }
 
       const lastEv = Array.isArray(res.events) && res.events.length ? res.events[res.events.length - 1] : null;
@@ -403,17 +462,148 @@
         const evDirLow = String(lastEv.dir).toLowerCase();
         if (evDirLow.includes("bull")) {
           score += 1;
-          reasons.push("terkonfirmasi " + lastEv.type + " bullish");
+          reasons.push("konfirmasi " + lastEv.type + " bullish");
         } else if (evDirLow.includes("bear")) {
           score -= 1;
-          reasons.push("terkonfirmasi " + lastEv.type + " bearish");
+          reasons.push("konfirmasi " + lastEv.type + " bearish");
         }
+      }
+
+      if (last.close - prev5.close > atr * 0.5) {
+        score += 1;
+        reasons.push("momentum dorong naik di atas " + prev5.close.toFixed(dec));
+      } else if (prev5.close - last.close > atr * 0.5) {
+        score -= 1;
+        reasons.push("momentum dorong turun di bawah " + prev5.close.toFixed(dec));
+      }
+
+      const obs = Array.isArray(res.orderBlocks) ? res.orderBlocks : [];
+      for (let i = obs.length - 1; i >= 0; i--) {
+        const z = obs[i];
+        const top = toNum(z && z.top);
+        const bot = toNum(z && z.bottom);
+        const dLow = String((z && z.dir) || "").toLowerCase();
+        if (top === null || bot === null) continue;
+        if (dLow.includes("bull") && entry >= bot && entry - top <= atr * 2.5) {
+          score += 1;
+          reasons.push("reaksi Bullish OB " + bot.toFixed(dec) + "–" + top.toFixed(dec));
+          break;
+        }
+        if (dLow.includes("bear") && entry <= top && bot - entry <= atr * 2.5) {
+          score -= 1;
+          reasons.push("reaksi Bearish OB " + bot.toFixed(dec) + "–" + top.toFixed(dec));
+          break;
+        }
+      }
+
+      const fvgs = Array.isArray(res.fvg) ? res.fvg : [];
+      for (let i = fvgs.length - 1; i >= 0; i--) {
+        const z = fvgs[i];
+        const top = toNum(z && z.top);
+        const bot = toNum(z && z.bottom);
+        const dLow = String((z && z.dir) || "").toLowerCase();
+        if (top === null || bot === null) continue;
+        const mid = (top + bot) / 2;
+        if (Math.abs(entry - mid) <= atr * 2.5) {
+          if (dLow.includes("bull")) {
+            score += 1;
+            reasons.push("dukungan Bullish FVG");
+            break;
+          }
+          if (dLow.includes("bear")) {
+            score -= 1;
+            reasons.push("tekanan Bearish FVG");
+            break;
+          }
+        }
+      }
+
+      const dem0 = res.snd && Array.isArray(res.snd.demand) && res.snd.demand[0];
+      const sup0 = res.snd && Array.isArray(res.snd.supply) && res.snd.supply[0];
+      if (dem0 && toNum(dem0.top) !== null && entry >= toNum(dem0.bottom) && entry - toNum(dem0.top) <= atr * 1.2) {
+        score += 1;
+        reasons.push("harga dekat area Demand");
+      } else if (sup0 && toNum(sup0.bottom) !== null && entry <= toNum(sup0.top) && toNum(sup0.bottom) - entry <= atr * 1.2) {
+        score -= 1;
+        reasons.push("harga dekat area Supply");
+      }
+
+      const rbs0 = Array.isArray(res.rbs) && res.rbs[0];
+      if (rbs0 && toNum(rbs0.price) !== null && entry >= toNum(rbs0.price) && entry - toNum(rbs0.price) <= atr * 1.5) {
+        score += 1;
+        reasons.push("tertahan di RBS " + Number(rbs0.price).toFixed(dec));
       }
 
       if (newsBias === "BULLISH") score += 1;
       else if (newsBias === "BEARISH") score -= 1;
 
-      const dir = score > 0 ? "BUY" : (score < 0 ? "SELL" : (last.close >= prev.close ? "BUY" : "SELL"));
+      // --- Aturan Kejujuran: Sideways tanpa momentum = NO TRADE ---
+      if (isSidewaysBox && !bullBreakout && !bearBreakout) {
+        return {
+          symbol: sym,
+          timeframe: TIMEFRAME,
+          direction: "NO TRADE",
+          direction_locked: "NO_TRADE",
+          entry: null,
+          sl: null,
+          tp: null,
+          rr: rrMul,
+          isLive: false,
+          isSideways: true,
+          source: "Sideways • Tunggu Momentum",
+          note: "Reason: Market sedang sideways di rentang " + boxLow.toFixed(dec) + "–" + boxHigh.toFixed(dec) + " tanpa dorongan breakout valid • tunggu penembusan di atas " + boxHigh.toFixed(dec) + " atau di bawah " + boxLow.toFixed(dec) + ".",
+          updatedAt: Date.now(),
+        };
+      }
+
+      let dir = null;
+      let srcLabel = "Analisis M15";
+      if (isSidewaysBox && (bullBreakout || bearBreakout)) {
+        const brkDir = bullBreakout ? "BUY" : "SELL";
+        if ((brkDir === "BUY" && score <= -3) || (brkDir === "SELL" && score >= 3)) {
+          return {
+            symbol: sym,
+            timeframe: TIMEFRAME,
+            direction: "NO TRADE",
+            direction_locked: "NO_TRADE",
+            entry: null,
+            sl: null,
+            tp: null,
+            rr: rrMul,
+            isLive: false,
+            isSideways: true,
+            source: "Sideways • Konflik Arah",
+            note: "Reason: Breakout awal melawan tekanan indikator M15 yang masih kuat • menunggu konfirmasi lanjutan.",
+            updatedAt: Date.now(),
+          };
+        }
+        dir = brkDir;
+        srcLabel = "Breakout M15";
+        reasons.unshift(
+          brkDir === "BUY"
+            ? "momentum breakout menembus atas sideways " + boxHigh.toFixed(dec)
+            : "momentum breakout menembus bawah sideways " + boxLow.toFixed(dec)
+        );
+      } else {
+        if (Math.abs(score) < 2) {
+          return {
+            symbol: sym,
+            timeframe: TIMEFRAME,
+            direction: "NO TRADE",
+            direction_locked: "NO_TRADE",
+            entry: null,
+            sl: null,
+            tp: null,
+            rr: rrMul,
+            isLive: false,
+            isSideways: true,
+            source: "Konsolidasi • Sinyal Lemah",
+            note: "Reason: Sinyal indikator dan berita belum cukup searah • skor konfluensi " + score + " • menunggu momentum lebih jelas.",
+            updatedAt: Date.now(),
+          };
+        }
+        dir = score > 0 ? "BUY" : "SELL";
+      }
 
       let slDist = Math.max(atr * 1.15, entry * 0.0008);
       let sl = dir === "BUY" ? entry - slDist : entry + slDist;
@@ -436,13 +626,12 @@
       const finalDist = Math.abs(entry - sl);
       const tp = dir === "BUY" ? entry + finalDist * rrMul : entry - finalDist * rrMul;
 
-      let newsClause = "sentimen berita " + sym.split("/")[0] + " masih netral";
-      if (newsBias === "BULLISH" && dir === "BUY") newsClause = "sentimen berita mendukung arah naik";
-      else if (newsBias === "BEARISH" && dir === "SELL") newsClause = "sentimen berita mendukung tekanan turun";
-      else if (newsBias !== "NEUTRAL") newsClause = "struktur M15 lebih dominan dibanding berita yang berlawanan";
+      let newsClause = "sentimen berita " + sym.split("/")[0] + " netral";
+      if (newsBias === "BULLISH" && dir === "BUY") newsClause = "didukung sentimen berita naik";
+      else if (newsBias === "BEARISH" && dir === "SELL") newsClause = "didukung sentimen berita turun";
+      else if (newsBias !== "NEUTRAL") newsClause = "struktur M15 lebih dominan dibanding berita berlawanan";
 
-      const coreReason = reasons.length ? reasons.join(", ") : ("momentum M15 mengarah " + dir);
-      const reasonText = "Reason: Arah " + dir + " karena " + coreReason + "; SL dijaga " + slNote + ", " + newsClause + ".";
+      const reasonText = "Reason: Arah " + dir + " karena " + reasons.slice(0, 4).join(", ") + "; SL dijaga " + slNote + ", " + newsClause + ".";
 
       return {
         symbol: sym,
@@ -454,7 +643,8 @@
         tp: Number(tp.toFixed(dec)),
         rr: rrMul,
         isLive: true,
-        source: "Analisis M15",
+        isSideways: false,
+        source: srcLabel,
         note: reasonText,
         updatedAt: Date.now(),
       };
@@ -693,6 +883,7 @@
     runToken += 1;
     state.active = false;
     state.scanning = false;
+    state.reconciling = false;
     state.startedAt = 0;
     state.expiresAt = 0;
     state.progress = "";
@@ -712,6 +903,7 @@
     runToken += 1;
     state.active = false;
     state.scanning = false;
+    state.reconciling = false;
     state.startedAt = 0;
     state.expiresAt = 0;
     state.progress = "";
@@ -749,133 +941,150 @@
       renderBar();
       return;
     }
-    if (typeof global.runUnifiedAnalysis !== "function") {
-      state.status = "error";
-      state.message = "Engine analisis AI belum siap. Tunggu sebentar lalu tekan ON lagi.";
-      renderBar();
-      return;
-    }
 
     abortRun = false;
     const myRun = ++runToken;
+    const targetPair = state.selectedPair || PAIRS[0];
     state.active = false;
     state.scanning = true;
+    state.reconciling = false;
+    state.progress = targetPair;
     state.status = "scanning";
     state.notes = {};
     state.verdicts = {};
-    state.message = "Mengumpulkan berita Menu News & indikator M15...";
+    state.message = "Membaca " + targetPair + " M15, berita, dan status market...";
     renderBar();
 
-    const newsText = collectNewsSummary();
-    const results = [];
-    const errors = [];
-
-    const targetPairs = [state.selectedPair || PAIRS[0]];
-    for (let i = 0; i < targetPairs.length; i++) {
-      if (abortRun || myRun !== runToken) return;
-      const sym = targetPairs[i];
-      state.progress = targetPairs.length > 1 ? ((i + 1) + "/" + targetPairs.length) : sym;
-      state.message = "Menganalisis " + sym + " M15 (News + Chart + cTrader) " + state.progress + "...";
-      renderBar();
-
-      const holidayReason = await detectHolidayClose(sym);
-      if (abortRun || myRun !== runToken) return;
-      if (holidayReason) {
-        const closedSig = {
-          symbol: sym,
-          timeframe: TIMEFRAME,
-          direction: "NO TRADE",
-          direction_locked: "NO_TRADE",
-          entry: null,
-          sl: null,
-          tp: null,
-          rr: Math.max(1, Math.min(5, Number(state.selectedRr) || 1)),
-          isLive: false,
-          source: holidayReason,
-          note: "NO TRADE • " + holidayReason,
-          updatedAt: Date.now(),
-        };
-        state.verdicts[sym] = closedSig;
-        state.notes[sym] = closedSig.note;
-        results.push(closedSig);
-        continue;
-      }
-
-      const [bridge, chartCtx] = await Promise.all([
-        fetchParallelBridge(),
-        collectIndicatorContext(sym),
-      ]);
-      if (abortRun || myRun !== runToken) return;
-      const parallelNews = formatParallelNews(bridge);
-      const mergedNews = parallelNews ? (parallelNews + "\n\n" + newsText) : newsText;
-      const combinedCtx = (mergedNews + "\n\n" + chartCtx).slice(0, 3450);
-      let resp = null;
-      try {
-        resp = await global.runUnifiedAnalysis(sym, TIMEFRAME, combinedCtx);
-      } catch (err) {
-        resp = { ok: false, error: (err && err.message) || "Koneksi AI gagal." };
-      }
-      if (abortRun || myRun !== runToken) return;
-
-      if (resp && resp.unified_verdict) {
-        let norm = normalizeVerdict(resp.unified_verdict, sym);
-        if (!norm.isLive) {
-          const fb = await buildStructuralFallback(sym, bridge);
-          if (fb) norm = fb;
-        }
-        state.verdicts[sym] = norm;
-        if (norm.note) state.notes[sym] = norm.note;
-        results.push(norm);
-      } else {
-        const errMsg = (resp && (resp.error || resp.message)) ? String(resp.error || resp.message) : (resp === null ? "Sesi/Anon key tidak terbaca (return null)" : "Status " + (resp && resp.status || "?") + " — tidak ada unified_verdict");
-        errors.push(sym + ": " + errMsg.slice(0, 70));
-        results.push({
-          symbol: sym,
-          timeframe: TIMEFRAME,
-          direction: "WAIT",
-          direction_locked: "NO_TRADE",
-          entry: null,
-          sl: null,
-          tp: null,
-          rr: Math.max(1, Math.min(5, Number(state.selectedRr) || 1)),
-          isLive: false,
-        });
-      }
-    }
-
+    // 1. Cek libur / akhir pekan terlebih dahulu
+    const holidayReason = await detectHolidayClose(targetPair);
     if (abortRun || myRun !== runToken) return;
-    state.scanning = false;
-    state.progress = "";
-
-    const gotAny = Object.keys(state.verdicts).length > 0;
-    if (!gotAny) {
-      state.active = false;
-      state.status = "error";
-      state.message = errors.length ? errors[0] : "AI belum mengembalikan sinyal. Tetap OFF.";
+    if (holidayReason) {
+      const closedSig = {
+        symbol: targetPair,
+        timeframe: TIMEFRAME,
+        direction: "NO TRADE",
+        direction_locked: "NO_TRADE",
+        entry: null,
+        sl: null,
+        tp: null,
+        rr: Math.max(1, Math.min(5, Number(state.selectedRr) || 1)),
+        isLive: false,
+        source: holidayReason,
+        note: "NO TRADE • " + holidayReason,
+        updatedAt: Date.now(),
+      };
+      state.verdicts[targetPair] = closedSig;
+      state.notes[targetPair] = closedSig.note;
+      state.scanning = false;
+      state.progress = "";
+      state.startedAt = Date.now();
+      state.expiresAt = state.startedAt + DURATION_MS;
+      state.active = true;
+      state.status = "active";
+      state.message = "No trade • " + holidayReason;
       saveSession();
+      pushSignalsToDesk([closedSig]);
+      updateSentimentUi(closedSig);
+      startTicker();
       renderBar();
       return;
     }
 
-    state.startedAt = Date.now();
-    state.expiresAt = state.startedAt + DURATION_MS;
-    state.active = true;
-    state.status = "active";
+    // 2. Tahap 1 Cepat (< 300ms): ambil paralel parallel-context.json + indikator chart M15
+    const newsText = collectNewsSummary();
+    const [bridge, chartCtx] = await Promise.all([
+      fetchParallelBridge(),
+      collectIndicatorContext(targetPair),
+    ]);
+    if (abortRun || myRun !== runToken) return;
 
-    const holidaySig = results.find((r) => r.direction === "NO TRADE" && /Tutup mendadak|Market tutup/i.test(r.source || ""));
-    const liveCount = results.filter((r) => r.isLive).length;
-    const summaryPart = holidaySig
-      ? "No trade • " + holidaySig.source
-      : liveCount > 0
-      ? "Sinyal " + results.filter((r) => r.isLive).map((r) => r.symbol).join(", ") + " • aktif"
-      : "Hasil konsensus WAIT • belum ada setup valid — otomatis OFF saat timer habis.";
-    state.message = errors.length ? summaryPart + " (" + errors[0] + ")" : summaryPart;
+    const instantSig = await buildStructuralFallback(targetPair, bridge);
+    if (abortRun || myRun !== runToken) return;
 
-    saveSession();
-    pushSignalsToDesk(results);
-    updateSentimentUi(state.verdicts["XAU/USD"] || results[0] || null);
-    startTicker();
-    renderBar();
+    state.scanning = false;
+    state.progress = "";
+
+    const canCallAi = typeof global.runUnifiedAnalysis === "function";
+    if (instantSig) {
+      state.verdicts[targetPair] = instantSig;
+      if (instantSig.note) state.notes[targetPair] = instantSig.note;
+      state.startedAt = Date.now();
+      state.expiresAt = state.startedAt + DURATION_MS;
+      state.active = true;
+      state.status = "active";
+      if (instantSig.direction === "NO TRADE") {
+        state.message = "No trade • " + instantSig.source;
+      } else {
+        state.message = canCallAi
+          ? "Sinyal " + targetPair + " • konfirmasi AI..."
+          : "Sinyal " + targetPair + " • aktif";
+      }
+      saveSession();
+      pushSignalsToDesk([instantSig]);
+      updateSentimentUi(instantSig);
+      startTicker();
+      renderBar();
+    }
+
+    // 3. Tahap 2 Paralel di latar belakang: konfirmasi AI Proxy (timeout 10s)
+    if (!canCallAi) {
+      if (!instantSig) {
+        state.status = "error";
+        state.message = "Data M15 belum cukup untuk analisis.";
+        renderBar();
+      }
+      return;
+    }
+
+    if (instantSig && instantSig.isSideways) {
+      // Tetap jujur NO TRADE saat sideways tanpa breakout valid
+      return;
+    }
+
+    state.reconciling = true;
+    const parallelNews = formatParallelNews(bridge);
+    const mergedNews = parallelNews ? (parallelNews + "
+
+" + newsText) : newsText;
+    const combinedCtx = (mergedNews + "
+
+" + chartCtx).slice(0, 3450);
+
+    const resp = await withTimeout(
+      global.runUnifiedAnalysis(targetPair, TIMEFRAME, combinedCtx),
+      10000
+    );
+    if (abortRun || myRun !== runToken) return;
+    state.reconciling = false;
+
+    if (resp && resp.unified_verdict) {
+      const aiNorm = normalizeVerdict(resp.unified_verdict, targetPair);
+      if (aiNorm.isLive) {
+        aiNorm.source = "AI + M15";
+        state.verdicts[targetPair] = aiNorm;
+        if (aiNorm.note) state.notes[targetPair] = aiNorm.note;
+        state.message = "Sinyal " + targetPair + " • aktif";
+        saveSession();
+        pushSignalsToDesk([aiNorm]);
+        updateSentimentUi(aiNorm);
+        renderBar();
+        return;
+      }
+    }
+
+    if (instantSig) {
+      state.message = instantSig.direction === "NO TRADE"
+        ? "No trade • " + instantSig.source
+        : "Sinyal " + targetPair + " • aktif";
+      saveSession();
+      renderBar();
+    } else {
+      state.active = false;
+      state.status = "error";
+      state.message = (resp && resp.error) ? String(resp.error).slice(0, 90) : "Data M15 belum tersedia.";
+      saveSession();
+      renderBar();
+    }
   }
 
   function injectStyles() {
@@ -981,7 +1190,7 @@
     const active = state.selectedPair || PAIRS[0];
     const sig = state.verdicts && state.verdicts[active];
     if (!sig) return;
-    if (sig.direction === "NO TRADE" && /Tutup mendadak|Market tutup/i.test(sig.source || "")) {
+    if (sig.direction === "NO TRADE") {
       document.querySelectorAll(".gfxc-hd-row").forEach((row) => {
         const pairEl = row.querySelector(".gfxc-hd-pair");
         if (!pairEl || pairEl.textContent.trim().toUpperCase() !== active) return;
@@ -992,7 +1201,12 @@
           dirEl.classList.add("gfxc-hd-dir--wait");
         }
         const noteEl = row.querySelector(".gfxc-hd-note");
-        if (noteEl) noteEl.textContent = sig.source;
+        if (noteEl) noteEl.textContent = sig.source || "No trade";
+        const cleared = row.innerHTML
+          .replace(/E\s+[\d,.]+(?=<|\s|$)/g, "E —")
+          .replace(/SL\s+[\d,.]+(?=<|\s|$)/g, "SL —")
+          .replace(/TP\s+[\d,.]+(?=<|\s|$)/g, "TP —");
+        if (cleared !== row.innerHTML) row.innerHTML = cleared;
       });
       return;
     }
@@ -1139,7 +1353,7 @@
     }
 
     const _livePairs = getActiveLivePairs();
-    if (state.active && _livePairs.length > 0 && !/No trade/i.test(state.message || "")) {
+    if (state.active && _livePairs.length > 0 && !/No trade|konfirmasi AI/i.test(state.message || "")) {
       ui.msg.textContent = "Sinyal " + _livePairs.join(", ") + " • aktif";
     } else {
       ui.msg.textContent = state.message || "";

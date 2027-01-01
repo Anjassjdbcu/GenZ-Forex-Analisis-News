@@ -1656,7 +1656,7 @@ serve(async (req) => {
         temperature: 0.1,
         maxTokens: 200,
         isServiceCall,
-        totalBudgetMs: 18000,
+        totalBudgetMs: 9500,
         primaryExpectedFamily: "nvidia",
       });
 
