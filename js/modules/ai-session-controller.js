@@ -198,88 +198,290 @@
     return ("[RANGKUMAN BERITA MENU NEWS]\n- " + items.slice(0, 7).join("\n- ")).slice(0, 1650);
   }
 
-  function extractCandles(rawObj) {
-    if (Array.isArray(rawObj)) return rawObj;
-    if (rawObj && Array.isArray(rawObj.candles)) return rawObj.candles;
-    if (rawObj && Array.isArray(rawObj.data)) return rawObj.data;
-    if (rawObj && Array.isArray(rawObj.bars)) return rawObj.bars;
-    if (rawObj && rawObj.data && Array.isArray(rawObj.data.candles)) return rawObj.data.candles;
-    return [];
+  const CT_SNAP_TTL_MS = 15000;
+  const _ctSnapCache = new Map();
+
+  function getSbAuthToken() {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || "";
+        if (!/^sb-.*-auth-token$/i.test(k)) continue;
+        const parsed = JSON.parse(localStorage.getItem(k) || "null");
+        const tok = parsed && (parsed.access_token || (parsed.currentSession && parsed.currentSession.access_token));
+        if (tok) return String(tok);
+      }
+    } catch (_) {}
+    return "";
   }
 
-  async function collectIndicatorContext(sym) {
+  function getSbConfig() {
+    const cfg = global.APP_CONFIG && global.APP_CONFIG.supabase;
+    if (!cfg || !cfg.url || !cfg.anonKey) return null;
+    return { url: String(cfg.url).replace(/\/+$/, ""), anonKey: String(cfg.anonKey) };
+  }
+
+  async function fetchCtraderSnapshot(sym) {
+    const key = String(sym || "").trim().toUpperCase() + "__" + TIMEFRAME;
+    const hit = _ctSnapCache.get(key);
+    if (hit && Date.now() - hit.ts < hit.ttl) return hit.snap;
+    const cfg = getSbConfig();
+    const tok = getSbAuthToken();
+    if (!cfg || !tok) return null;
+    const url = cfg.url + "/functions/v1/ctrader-snapshot";
+    const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 3500) : null;
     try {
-      let bars = [];
-      const api = global.GFXC_PEPPERSTONE_CHART;
-      if (api && typeof api.getLatestCandles === "function") {
-        bars = extractCandles(api.getLatestCandles(sym, TIMEFRAME));
-      }
-      if (bars.length < 20 && typeof global.gfxcFetchOhlcCandles === "function") {
-        const fetched = await global.gfxcFetchOhlcCandles(sym, TIMEFRAME, 120);
-        if (Array.isArray(fetched)) bars = fetched;
-      }
-      if (bars.length < 20 || !global.GFXCChartLayers || typeof global.GFXCChartLayers.analyze !== "function") {
-        return "[INDIKATOR CHART M15]\nData candle M15 lokal belum cukup; rujuk snapshot cTrader server.";
-      }
-
-      const norm = [];
-      for (let i = 0; i < bars.length - 1; i++) {
-        const b = bars[i];
-        if (!b || typeof b !== "object") continue;
-        const o = toNum(b.open ?? b.o);
-        const h = toNum(b.high ?? b.h);
-        const l = toNum(b.low ?? b.l);
-        const c = toNum(b.close ?? b.c ?? b.bid ?? b.price);
-        if (o === null || h === null || l === null || c === null) continue;
-        norm.push({ time: i, open: o, high: h, low: l, close: c });
-      }
-      if (norm.length < 20) {
-        return "[INDIKATOR CHART M15]\nCandle valid belum cukup.";
-      }
-
-      const pivotLen = norm.length >= 90 ? 5 : 4;
-      const res = global.GFXCChartLayers.analyze(norm, {
-        pivotLeft: pivotLen,
-        pivotRight: pivotLen,
-        maxEvents: 5,
-        maxOb: 4,
-        maxFvg: 4,
-        maxSndEach: 2,
-        maxRbs: 2,
-        layers: { smc: true, fvg: true, snr: true, snd: true, rbs: true, sbr: false },
+      const req = fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: cfg.anonKey,
+          Authorization: "Bearer " + tok,
+        },
+        body: JSON.stringify({ symbol: sym, timeframe: TIMEFRAME }),
+        signal: ctrl ? ctrl.signal : undefined,
       });
-      if (!res || !res.ok) return "[INDIKATOR CHART M15]\nAnalisis struktur lokal belum tersedia.";
-
-      const dec = DECIMALS[sym] || 2;
-      const fmt = (v) => (v !== null && v !== undefined && Number.isFinite(Number(v)) ? Number(v).toFixed(dec) : "-");
-      const last = norm[norm.length - 1];
-      const evs = (res.events || []).slice(-3).map((e) => e.type + " " + e.dir + "@" + fmt(e.price)).join(", ") || "-";
-      const obs = (res.orderBlocks || []).slice(-2).map((z) => z.dir + " OB " + fmt(z.bottom) + "-" + fmt(z.top)).join(", ") || "-";
-      const fvgs = (res.fvg || []).slice(-2).map((z) => z.dir + " FVG " + fmt(z.bottom) + "-" + fmt(z.top)).join(", ") || "-";
-      const dem = res.snd && res.snd.demand && res.snd.demand[0]
-        ? res.snd.demand[0].pattern + " " + fmt(res.snd.demand[0].bottom) + "-" + fmt(res.snd.demand[0].top) : "-";
-      const sup = res.snd && res.snd.supply && res.snd.supply[0]
-        ? res.snd.supply[0].pattern + " " + fmt(res.snd.supply[0].bottom) + "-" + fmt(res.snd.supply[0].top) : "-";
-      const rbs = res.rbs && res.rbs[0] ? fmt(res.rbs[0].price) + " (" + res.rbs[0].status + ")" : "-";
-      const snr = res.snr || {};
-
-      return [
-        "[INDIKATOR CHART M15 — CLOSED CANDLES]",
-        "Pair: " + sym + " | Close M15: " + fmt(last.close) + " | Trend: " + res.trend,
-        "SNR: S1=" + fmt(snr.support1) + " | S2=" + fmt(snr.support2) + " | R1=" + fmt(snr.resistance1) + " | R2=" + fmt(snr.resistance2),
-        "Struktur: " + evs,
-        "OB Aktif: " + obs,
-        "FVG Aktif: " + fvgs,
-        "SND: Demand=" + dem + " | Supply=" + sup,
-        "RBS: " + rbs,
-        "Instruksi Sinyal: Tahan 15 menit pada M15, rasio RR 1:" + (state.selectedRr || 1) + ". Jika konfluensi berita + chart lemah, keluarkan NO_TRADE/WAIT.",
-      ].join("\n").slice(0, 1550);
+      const res = await Promise.race([
+        req,
+        new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 3600)),
+      ]);
+      if (timer) clearTimeout(timer);
+      if (!res || !res.ok) {
+        const denyTtl = res && (res.status === 400 || res.status === 403) ? 60000 : 12000;
+        _ctSnapCache.set(key, { ts: Date.now(), ttl: denyTtl, snap: null });
+        return null;
+      }
+      const json = await res.json().catch(() => null);
+      const snap = json && json.ok && json.snapshot ? json.snapshot : null;
+      _ctSnapCache.set(key, { ts: Date.now(), ttl: CT_SNAP_TTL_MS, snap });
+      return snap;
     } catch (_) {
-      return "[INDIKATOR CHART M15]\nGagal baca indikator lokal; gunakan data cTrader server.";
+      if (timer) clearTimeout(timer);
+      _ctSnapCache.set(key, { ts: Date.now(), ttl: 10000, snap: null });
+      return null;
     }
   }
 
+  function fmtSnapZone(z) {
+    if (z === null || z === undefined) return "";
+    if (typeof z === "number") return Number.isFinite(z) ? String(z) : "";
+    if (typeof z === "string") return z;
+    if (typeof z !== "object") return "";
+    const lo = toNum(z.bottom ?? z.low ?? z.min);
+    const hi = toNum(z.top ?? z.high ?? z.max);
+    const px = toNum(z.price ?? z.level ?? z.value);
+    const dir = String(z.dir || z.direction || z.type || z.pattern || "").trim();
+    if (lo !== null && hi !== null) return (dir ? dir + " " : "") + lo + "-" + hi;
+    if (px !== null) return (dir ? dir + " " : "") + px;
+    return dir;
+  }
 
+  function fmtSnapList(v) {
+    if (Array.isArray(v)) return v.slice(-2).map(fmtSnapZone).filter(Boolean).join(", ");
+    return fmtSnapZone(v);
+  }
+
+  function extractCandles(rawObj) {
+    if (Array.isArray(rawObj)) return rawObj;
+    if (!rawObj || typeof rawObj !== "object") return [];
+    if (Array.isArray(rawObj.candles)) return rawObj.candles;
+    if (Array.isArray(rawObj.bars)) return rawObj.bars;
+    if (Array.isArray(rawObj.data)) return rawObj.data;
+    if (rawObj.data && typeof rawObj.data === "object") {
+      if (Array.isArray(rawObj.data.candles)) return rawObj.data.candles;
+      if (Array.isArray(rawObj.data.bars)) return rawObj.data.bars;
+      if (Array.isArray(rawObj.data.data)) return rawObj.data.data;
+    }
+    return [];
+  }
+
+  async function getPepperstoneBars(sym) {
+    let bars = [];
+    let stale = false;
+    const api = global.GFXC_PEPPERSTONE_CHART;
+    if (api && typeof api.getLatestCandles === "function") {
+      const cands = [sym, String(sym || "").replace(/\//g, "")];
+      for (let i = 0; i < cands.length; i++) {
+        const raw = api.getLatestCandles(cands[i], TIMEFRAME);
+        const list = extractCandles(raw);
+        if (list.length >= 20) {
+          bars = list;
+          const fa = raw && typeof raw === "object" ? Number(raw.fetchedAt || 0) : 0;
+          if (fa > 0 && Date.now() - fa > 25000) stale = true;
+          break;
+        }
+      }
+    }
+    if ((bars.length < 20 || stale) && typeof global.gfxcFetchOhlcCandles === "function") {
+      try {
+        const fetched = await global.gfxcFetchOhlcCandles(sym, TIMEFRAME, 120);
+        const list = extractCandles(fetched);
+        if (list.length >= 20) bars = list;
+      } catch (_) {}
+    }
+    return bars;
+  }
+
+  function resolveLiveQuote(bars, ctSnap, lastClosed) {
+    const lastRaw = Array.isArray(bars) && bars.length ? bars[bars.length - 1] : null;
+    const psOpen = lastRaw ? toNum(lastRaw.open ?? lastRaw.o) : null;
+    const psHigh = lastRaw ? toNum(lastRaw.high ?? lastRaw.h) : null;
+    const psLow = lastRaw ? toNum(lastRaw.low ?? lastRaw.l) : null;
+    const psClose = lastRaw ? toNum(lastRaw.close ?? lastRaw.c ?? lastRaw.bid ?? lastRaw.price) : null;
+    const refPx = psClose ?? (lastClosed ? lastClosed.close : null);
+    const ctPx = ctSnap ? toNum(ctSnap.price) : null;
+    const ctFresh = Boolean(ctSnap && ctPx !== null && ctPx > 0 && ctSnap.fresh !== false);
+    const ctAligned = Boolean(ctFresh && refPx !== null && refPx > 0 && Math.abs(ctPx - refPx) / refPx <= 0.015);
+    const price = ctAligned ? ctPx : refPx;
+    const source = ctAligned && psClose !== null
+      ? "Pepperstone + cTrader LIVE"
+      : (ctFresh && !ctAligned && psClose !== null
+        ? "Pepperstone LIVE (selisih cTrader)"
+        : (psClose !== null ? "Pepperstone LIVE" : (ctFresh ? "cTrader LIVE" : "CLOSED")));
+    return {
+      price: price !== null && price > 0 ? price : (lastClosed ? lastClosed.close : 0),
+      open: psOpen !== null ? psOpen : (lastClosed ? lastClosed.close : 0),
+      high: psHigh !== null ? Math.max(psHigh, price || 0) : (price || 0),
+      low: psLow !== null ? Math.min(psLow, price || psLow) : (price || 0),
+      psClose,
+      ctPx: ctFresh ? ctPx : null,
+      ctAligned,
+      ctSpread: ctSnap ? toNum(ctSnap.spread_pips) : null,
+      ctAge: ctSnap ? toNum(ctSnap.age_sec) : null,
+      ctFresh,
+      source,
+    };
+  }
+
+  function filterReasonsByDir(list, dir) {
+    if (!Array.isArray(list) || !list.length) return list;
+    const d = String(dir || "").toUpperCase();
+    if (d !== "BUY" && d !== "SELL") return list;
+    const oppRe = d === "SELL"
+      ? /(bullish|dorong naik|dukungan bullish|reaksi bullish|breakout live di atas)/i
+      : /(bearish|dorong turun|tekanan bearish|reaksi bearish|breakdown live di bawah)/i;
+    const kept = list.filter((x) => !oppRe.test(String(x || "")));
+    return kept.length ? kept : list;
+  }
+
+  async function collectIndicatorContext(sym, ctSnap) {
+    try {
+      const bars = await getPepperstoneBars(sym);
+      const liveCt = ctSnap !== undefined ? ctSnap : await fetchCtraderSnapshot(sym);
+      const dec = DECIMALS[sym] || 2;
+      const fmt = (v) => (v !== null && v !== undefined && Number.isFinite(Number(v)) ? Number(v).toFixed(dec) : "-");
+      const lines = [];
+
+      if (bars.length >= 20 && global.GFXCChartLayers && typeof global.GFXCChartLayers.analyze === "function") {
+        const closedLen = bars.length > 21 ? bars.length - 1 : bars.length;
+        const norm = [];
+        for (let i = 0; i < closedLen; i++) {
+          const b = bars[i];
+          if (!b || typeof b !== "object") continue;
+          const o = toNum(b.open ?? b.o);
+          const h = toNum(b.high ?? b.h);
+          const l = toNum(b.low ?? b.l);
+          const c = toNum(b.close ?? b.c ?? b.bid ?? b.price);
+          if (o === null || h === null || l === null || c === null) continue;
+          norm.push({ time: i, open: o, high: h, low: l, close: c });
+        }
+        if (norm.length >= 20) {
+          const pivotLen = norm.length >= 90 ? 5 : 4;
+          const res = global.GFXCChartLayers.analyze(norm, {
+            pivotLeft: pivotLen,
+            pivotRight: pivotLen,
+            maxEvents: 10,
+            maxOb: 6,
+            maxFvg: 4,
+            maxSndEach: 2,
+            maxRbs: 2,
+            layers: { smc: true, fvg: true, snr: true, snd: true, rbs: true, sbr: false },
+          });
+          if (res && res.ok) {
+            const last = norm[norm.length - 1];
+            const lq = resolveLiveQuote(bars, liveCt, last);
+            const evs = (res.events || []).slice(-4).map((e) => e.type + " " + e.dir + "@" + fmt(e.price)).join(", ") || "-";
+            const obs = (res.orderBlocks || []).slice(-3).map((z) => z.dir + " OB " + fmt(z.bottom) + "-" + fmt(z.top)).join(", ") || "-";
+            const fvgs = (res.fvg || []).slice(-3).map((z) => z.dir + " FVG " + fmt(z.bottom) + "-" + fmt(z.top)).join(", ") || "-";
+            const dem = res.snd && res.snd.demand && res.snd.demand[0]
+              ? res.snd.demand[0].pattern + " " + fmt(res.snd.demand[0].bottom) + "-" + fmt(res.snd.demand[0].top) : "-";
+            const sup = res.snd && res.snd.supply && res.snd.supply[0]
+              ? res.snd.supply[0].pattern + " " + fmt(res.snd.supply[0].bottom) + "-" + fmt(res.snd.supply[0].top) : "-";
+            const rbs = res.rbs && res.rbs[0] ? fmt(res.rbs[0].price) + " (" + res.rbs[0].source + ")" : "-";
+            const snr = res.snr || {};
+            const boxLen = Math.min(12, norm.length - 2);
+            const box = norm.slice(norm.length - 1 - boxLen, norm.length - 1);
+            let bHi = -Infinity, bLo = Infinity;
+            for (let i = 0; i < box.length; i++) {
+              if (box[i].high > bHi) bHi = box[i].high;
+              if (box[i].low < bLo) bLo = box[i].low;
+            }
+            let brk = "dalam rentang";
+            if (isFinite(bHi) && lq.price > bHi) brk = "SUDAH TEMBUS ATAS rentang lama " + fmt(bHi);
+            else if (isFinite(bLo) && lq.price < bLo) brk = "SUDAH TEMBUS BAWAH rentang lama " + fmt(bLo);
+
+            lines.push("[MENU CHART PEPPERSTONE M15 - SYNC LIVE]");
+            lines.push("Pair: " + sym + " | Harga Live: " + fmt(lq.price) + " (" + lq.source + ") | Close M15 Terakhir: " + fmt(last.close) + " | Trend: " + res.trend);
+            lines.push("Candle Aktif M15: O=" + fmt(lq.open) + " H=" + fmt(lq.high) + " L=" + fmt(lq.low) + " C=" + fmt(lq.psClose ?? last.close));
+            lines.push("Rentang 12 Candle Sebelum: " + fmt(bLo) + "-" + fmt(bHi) + " | Status Live: " + brk);
+            lines.push("SNR: S1=" + fmt(snr.support1) + " | S2=" + fmt(snr.support2) + " | R1=" + fmt(snr.resistance1) + " | R2=" + fmt(snr.resistance2));
+            lines.push("Struktur: " + evs);
+            lines.push("OB Aktif: " + obs);
+            lines.push("FVG Aktif: " + fvgs);
+            lines.push("SND: Demand=" + dem + " | Supply=" + sup);
+            lines.push("RBS: " + rbs);
+          }
+        }
+      }
+
+      if (liveCt) {
+        const ind = liveCt.indicators || {};
+        const csum = liveCt.candles_summary || {};
+        const csSnr = ind.snr || {};
+        const csSnd = ind.snd || {};
+        lines.push("[CTRADER SNAPSHOT M15]");
+        lines.push(
+          "Price=" + fmt(liveCt.price) +
+          " Bid=" + fmt(liveCt.bid) +
+          " Ask=" + fmt(liveCt.ask) +
+          " SpreadPips=" + (liveCt.spread_pips ?? "-") +
+          " Age=" + (liveCt.age_sec ?? "-") + "s" +
+          " Fresh=" + (liveCt.fresh !== false ? "YA" : "STALE")
+        );
+        if (ind.structure_trend || ind.ema20 !== undefined || ind.atr14 !== undefined) {
+          lines.push(
+            "Trend=" + (ind.structure_trend || "-") +
+            " EMA20=" + fmt(ind.ema20) +
+            " EMA50=" + fmt(ind.ema50) +
+            " ATR14=" + fmt(ind.atr14) +
+            (csum.change_pct_12 !== undefined ? " Chg12=" + csum.change_pct_12 + "%" : "")
+          );
+          lines.push(
+            "SNR: S=" + (fmtSnapList(csSnr.support) || "-") +
+            " R=" + (fmtSnapList(csSnr.resistance) || "-") +
+            " | BOS=" + (fmtSnapList(ind.bos) || "-") +
+            " CHoCH=" + (fmtSnapList(ind.choch) || "-")
+          );
+          lines.push(
+            "OB=" + (fmtSnapList(ind.ob) || "-") +
+            " | FVG=" + (fmtSnapList(ind.fvg) || "-") +
+            " | Dem=" + (fmtSnapList(csSnd.demand) || "-") +
+            " Sup=" + (fmtSnapList(csSnd.supply) || "-")
+          );
+        }
+      } else {
+        lines.push("[CTRADER SNAPSHOT M15] Tidak tersedia untuk sesi/tier ini; gunakan Menu Chart Pepperstone LIVE.");
+      }
+
+      if (!lines.length) {
+        return "[INDIKATOR CHART M15]\nData candle M15 lokal belum cukup; rujuk snapshot cTrader bila ada.";
+      }
+      lines.push("Aturan Sinyal & Reason: Tahan 15 menit pada M15, rasio RR 1:" + (state.selectedRr || 1) + ". Rujuk Harga Live terbaru & level yang sesuai arah; jangan tulis rentang lama belum ditembus jika Harga Live sudah melewatinya, dan jangan campur alasan berlawanan arah.");
+      return lines.join("\n").slice(0, 2300);
+    } catch (_) {
+      return "[INDIKATOR CHART M15]\nGagal baca indikator lokal; gunakan data cTrader.";
+    }
+  }
 
   async function detectHolidayClose(sym) {
     // Crypto tetap buka 24/7 saat hari libur bank/Tahun Baru
@@ -369,23 +571,17 @@
     });
   }
 
-  async function buildStructuralFallback(sym, bridge) {
+  async function buildStructuralFallback(sym, bridge, ctSnap) {
     try {
       let bars = [];
-      const api = global.GFXC_PEPPERSTONE_CHART;
-      if (api && typeof api.getLatestCandles === "function") {
-        bars = extractCandles(api.getLatestCandles(sym, TIMEFRAME));
-      }
-      if (bars.length < 20 && typeof global.gfxcFetchOhlcCandles === "function") {
-        const fetched = await global.gfxcFetchOhlcCandles(sym, TIMEFRAME, 120);
-        if (Array.isArray(fetched)) bars = fetched;
-      }
+      bars = await getPepperstoneBars(sym);
       if (bars.length < 20 || !global.GFXCChartLayers || typeof global.GFXCChartLayers.analyze !== "function") {
         return null;
       }
 
       const norm = [];
-      for (let i = 0; i < bars.length - 1; i++) {
+      const _bsClosedLen = bars.length > 21 ? bars.length - 1 : bars.length;
+    for (let i = 0; i < _bsClosedLen; i++) {
         const b = bars[i];
         if (!b || typeof b !== "object") continue;
         const o = toNum(b.open ?? b.o);
@@ -396,13 +592,14 @@
         norm.push({ time: i, open: o, high: h, low: l, close: c });
       }
       if (norm.length < 20) return null;
+    const liveQuote = resolveLiveQuote(bars, ctSnap, norm[norm.length - 1]);
 
       const pivotLen = norm.length >= 90 ? 5 : 4;
       const res = global.GFXCChartLayers.analyze(norm, {
         pivotLeft: pivotLen,
         pivotRight: pivotLen,
-        maxEvents: 5,
-        maxOb: 4,
+        maxEvents: 10,
+        maxOb: 6,
         maxFvg: 4,
         maxSndEach: 2,
         maxRbs: 2,
@@ -412,7 +609,7 @@
 
       const last = norm[norm.length - 1];
       const prev5 = norm[Math.max(0, norm.length - 6)];
-      const entry = last.close;
+      const entry = (liveQuote && liveQuote.price > 0) ? liveQuote.price : last.close;
       const snr = res.snr || {};
       const atr = toNum(res.atr) || calcAtrLocal(norm.slice(0, -1), 14) || Math.max(Math.abs(last.high - last.low), entry * 0.0015);
       const dec = DECIMALS[sym] || 2;
@@ -446,8 +643,24 @@
         : ((sym === "XAU/USD" && bridge && bridge.news && bridge.news.bias) || "NEUTRAL");
 
       // --- Skor konfluensi lengkap: Trend + SMC + Momentum + OB + FVG + SND + RBS + News ---
+      const _livePx = (liveQuote && liveQuote.price > 0) ? liveQuote.price : last.close;
+      const _liveOp = (liveQuote && liveQuote.open > 0) ? liveQuote.open : last.close;
+      const liveBullBreak = isFinite(boxHigh) && _livePx > boxHigh + breakBuf && (_livePx > _liveOp || _livePx > last.close);
+      const liveBearBreak = isFinite(boxLow) && _livePx < boxLow - breakBuf && (_livePx < _liveOp || _livePx < last.close);
+      const liveBreakNote = liveBullBreak
+        ? "breakout live di atas " + boxHigh.toFixed(dec) + " (harga " + _livePx.toFixed(dec) + ")"
+        : (liveBearBreak
+          ? "breakdown live di bawah " + boxLow.toFixed(dec) + " (harga " + _livePx.toFixed(dec) + ")"
+          : "");
       let score = 0;
       const reasons = [];
+      if (liveBullBreak) {
+        score += 2;
+        reasons.push(liveBreakNote);
+      } else if (liveBearBreak) {
+        score -= 2;
+        reasons.push(liveBreakNote);
+      }
 
       if (res.trend === "bull") {
         score += 2;
@@ -538,7 +751,7 @@
       else if (newsBias === "BEARISH") score -= 1;
 
       // --- Aturan Kejujuran: Sideways tanpa momentum = NO TRADE ---
-      if (isSidewaysBox && !bullBreakout && !bearBreakout) {
+      if (isSidewaysBox && !bullBreakout && !bearBreakout && !liveBullBreak && !liveBearBreak) {
         return {
           symbol: sym,
           timeframe: TIMEFRAME,
@@ -631,7 +844,7 @@
       else if (newsBias === "BEARISH" && dir === "SELL") newsClause = "didukung sentimen berita turun";
       else if (newsBias !== "NEUTRAL") newsClause = "struktur M15 lebih dominan dibanding berita berlawanan";
 
-      const reasonText = "Reason: Arah " + dir + " karena " + reasons.slice(0, 4).join(", ") + "; SL dijaga " + slNote + ", " + newsClause + ".";
+      const reasonText = "Reason: Arah " + dir + " karena " + filterReasonsByDir(reasons.slice(0, 4), dir).join(", ") + "; SL dijaga " + slNote + ", " + newsClause + ".";
 
       return {
         symbol: sym,
@@ -991,13 +1204,14 @@
 
     // 2. Tahap 1 Cepat (< 300ms): ambil paralel parallel-context.json + indikator chart M15
     const newsText = collectNewsSummary();
-    const [bridge, chartCtx] = await Promise.all([
+    const [bridge, ctSnap] = await Promise.all([
       fetchParallelBridge(),
-      collectIndicatorContext(targetPair),
+      fetchCtraderSnapshot(targetPair),
     ]);
+    const chartCtx = await collectIndicatorContext(targetPair, ctSnap);
     if (abortRun || myRun !== runToken) return;
 
-    const instantSig = await buildStructuralFallback(targetPair, bridge);
+    const instantSig = await buildStructuralFallback(targetPair, bridge, ctSnap);
     if (abortRun || myRun !== runToken) return;
 
     state.scanning = false;
@@ -1006,7 +1220,8 @@
     const canCallAi = typeof global.runUnifiedAnalysis === "function";
     if (instantSig) {
       state.verdicts[targetPair] = instantSig;
-      if (instantSig.note) state.notes[targetPair] = instantSig.note;
+      const _dataTag = (ctSnap && ctSnap.fresh !== false) ? "Data: Pepperstone + cTrader LIVE" : "Data: Pepperstone LIVE";
+      if (instantSig.note) state.notes[targetPair] = /Data:\s*Pepperstone/i.test(instantSig.note) ? instantSig.note : instantSig.note + " [" + _dataTag + "]";
       state.startedAt = Date.now();
       state.expiresAt = state.startedAt + DURATION_MS;
       state.active = true;
@@ -1036,7 +1251,7 @@
       return;
     }
 
-    if (instantSig && instantSig.isSideways) {
+    if (instantSig && instantSig.isSideways && !instantSig.liveBreakout) {
       // Tetap jujur NO TRADE saat sideways tanpa breakout valid
       return;
     }
@@ -1044,7 +1259,7 @@
     state.reconciling = true;
     const parallelNews = formatParallelNews(bridge);
     const mergedNews = parallelNews ? (parallelNews + "\n\n" + newsText) : newsText;
-    const combinedCtx = (mergedNews + "\n\n" + chartCtx).slice(0, 3450);
+    const combinedCtx = (mergedNews + "\n\n" + chartCtx).slice(0, 4200);
 
     const resp = await withTimeout(
       global.runUnifiedAnalysis(targetPair, TIMEFRAME, combinedCtx),
@@ -1058,7 +1273,8 @@
       if (aiNorm.isLive) {
         aiNorm.source = "AI + M15";
         state.verdicts[targetPair] = aiNorm;
-        if (aiNorm.note) state.notes[targetPair] = aiNorm.note;
+        const _aiTag = (ctSnap && ctSnap.fresh !== false) ? "Data: Pepperstone + cTrader LIVE" : "Data: Pepperstone LIVE";
+        if (aiNorm.note) state.notes[targetPair] = /Data:\s*Pepperstone/i.test(aiNorm.note) ? aiNorm.note : aiNorm.note + " [" + _aiTag + "]";
         state.message = "Sinyal " + targetPair + " • aktif";
         saveSession();
         pushSignalsToDesk([aiNorm]);
