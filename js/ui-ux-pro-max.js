@@ -323,7 +323,15 @@
     const winRate = total > 0 ? ((terminalState.winCount / total) * 100).toFixed(1) + "%" : "0%";
     const netSign = terminalState.netPips > 0 ? "+" : "";
     const netText = netSign + Math.round(terminalState.netPips) + " Pips";
-    const activeCount = terminalState.activeSignal ? "1 Aktif" : "0 Aktif";
+    const _sessApi = (typeof window !== "undefined") ? window.GFXCAiSession : null;
+    const _sessPairs = (_sessApi && typeof _sessApi.getActivePairs === "function")
+      ? _sessApi.getActivePairs()
+      : null;
+    const activeCount = Array.isArray(_sessPairs)
+      ? (_sessPairs.length > 0
+        ? _sessPairs.map((p) => String(p).split("/")[0]).join(", ") + " Aktif"
+        : "0 Aktif")
+      : (terminalState.activeSignal ? "1 Aktif" : "0 Aktif");
 
     const wrEl = document.getElementById("gfKpiWinRate");
     const npEl = document.getElementById("gfKpiNetPips");
@@ -334,7 +342,11 @@
       npEl.textContent = netText;
       npEl.className = "gf-kpi-val gf-num " + (terminalState.netPips > 0 ? "gf-pos" : terminalState.netPips < 0 ? "gf-neg" : "");
     }
-    if (lsEl) lsEl.textContent = activeCount;
+    if (lsEl) {
+      setTextIfChanged(lsEl, activeCount);
+      const _hasLive = activeCount !== "0 Aktif";
+      if (lsEl.classList.contains("gf-pos") !== _hasLive) lsEl.classList.toggle("gf-pos", _hasLive);
+    }
 
     const sig = terminalState.activeSignal;
     const preset = PAIR_PRESETS[(sig && sig.pair) || terminalState.activePair] || { decimals: 2 };

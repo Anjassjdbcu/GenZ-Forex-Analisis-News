@@ -588,7 +588,8 @@
       if ((valEl.textContent || "").trim() !== nextText) {
         valEl.textContent = nextText;
       }
-      valEl.classList.toggle("gf-pos", shortNames.length > 0);
+      const _hasLive = shortNames.length > 0;
+      if (valEl.classList.contains("gf-pos") !== _hasLive) valEl.classList.toggle("gf-pos", _hasLive);
     } catch (_) {}
   }
 
@@ -626,7 +627,7 @@
     let txt = String(rawNote || "").trim();
     if (!txt) return "";
     // Konversi otomatis note lama dari localStorage agar kata Fallback langsung hilang
-    if (/Fallback saat konsensus|STRUKTUR M15/i.test(txt)) {
+    if (/Fallback saat konsensus|^STRUKTUR M15\b|:\s*STRUKTUR M15\b/i.test(txt)) {
       const v = verdict || {};
       const dir = (v.direction === "BUY" || v.direction === "SELL") ? v.direction : (/SELL/i.test(txt) ? "SELL" : "BUY");
       const dec = DECIMALS[sym] || 2;
@@ -773,7 +774,7 @@
     for (let i = 0; i < targetPairs.length; i++) {
       if (abortRun || myRun !== runToken) return;
       const sym = targetPairs[i];
-      state.progress = (i + 1) + "/" + PAIRS.length;
+      state.progress = targetPairs.length > 1 ? ((i + 1) + "/" + targetPairs.length) : sym;
       state.message = "Menganalisis " + sym + " M15 (News + Chart + cTrader) " + state.progress + "...";
       renderBar();
 
@@ -1187,6 +1188,7 @@
 
   global.GFXCAiSession = {
     isActive: () => state.active,
+    getActivePairs: () => getActiveLivePairs(),
     isScanning: () => state.scanning,
     getState: () => Object.assign({}, state),
     start: startSession,
