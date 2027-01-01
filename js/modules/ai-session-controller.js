@@ -285,6 +285,10 @@
     if (/^BTC\//i.test(String(sym || ""))) return null;
 
     const now = new Date();
+    const day = now.getDay(); // 0=Minggu, 6=Sabtu
+    if (day === 0 || day === 6) {
+      return "Market tutup akhir pekan";
+    }
     const mm = now.getMonth() + 1;
     const dd = now.getDate();
 
@@ -701,7 +705,7 @@
     state.active = true;
     state.status = "active";
 
-    const holidaySig = results.find((r) => r.direction === "NO TRADE" && /Tutup mendadak/i.test(r.source || ""));
+    const holidaySig = results.find((r) => r.direction === "NO TRADE" && /Tutup mendadak|Market tutup/i.test(r.source || ""));
     const liveCount = results.filter((r) => r.isLive).length;
     const summaryPart = holidaySig
       ? "No trade • " + holidaySig.source
@@ -817,7 +821,7 @@
     const active = state.selectedPair || PAIRS[0];
     const sig = state.verdicts && state.verdicts[active];
     if (!sig) return;
-    if (sig.direction === "NO TRADE" && /Tutup mendadak/i.test(sig.source || "")) {
+    if (sig.direction === "NO TRADE" && /Tutup mendadak|Market tutup/i.test(sig.source || "")) {
       document.querySelectorAll(".gfxc-hd-row").forEach((row) => {
         const pairEl = row.querySelector(".gfxc-hd-pair");
         if (!pairEl || pairEl.textContent.trim().toUpperCase() !== active) return;
