@@ -1,5 +1,5 @@
 {
-  "updated_at": "2027-01-01T17:03:10.175526+00:00",
+  "updated_at": "2027-01-01T17:15:11.405985+00:00",
   "pipeline": "rust+python-parallel-v3",
   "news": {
     "count": 5,
@@ -7,25 +7,25 @@
       "data/latest_news.json"
     ],
     "bias": "BEARISH",
-    "strength": 3,
+    "strength": 7,
     "bull_score": 0,
-    "bear_score": 3,
+    "bear_score": 7,
     "slides": [
       {
         "slide": 1,
+        "title": "Stocks slump, dollar jumps as inflation boosts US rate hike bets",
+        "impact": "Inflasi CPI, PCE & PPI",
+        "source": "data/latest_news.json"
+      },
+      {
+        "slide": 2,
         "title": "Interest Rates, the Dollar, and Fear Drive Gold Prices – Even Pros Can’t Forecast Them",
         "impact": "Arah Emas XAU/USD & The Fed",
         "source": "data/latest_news.json"
       },
       {
-        "slide": 2,
-        "title": "If the Fed Hikes Again in January, Here's What History Says Is Coming for the Stock Market",
-        "impact": "Kebijakan Moneter FOMC & Minutes",
-        "source": "data/latest_news.json"
-      },
-      {
         "slide": 3,
-        "title": "Fed Minutes Show Almost All Officials Expect More Rate Hikes in 2027",
+        "title": "If the Fed Hikes Again in January, Here's What History Says Is Coming for the Stock Market",
         "impact": "Kebijakan Moneter FOMC & Minutes",
         "source": "data/latest_news.json"
       },
@@ -46,17 +46,17 @@
   "pair_bias": {
     "XAU/USD": {
       "bias": "BEARISH",
-      "strength": 3,
+      "strength": 7,
       "matched_slides": 12,
       "bull_score": 0,
-      "bear_score": 3
+      "bear_score": 7
     },
     "EUR/USD": {
       "bias": "BEARISH",
-      "strength": 3,
+      "strength": 7,
       "matched_slides": 12,
       "bull_score": 0,
-      "bear_score": 3
+      "bear_score": 7
     },
     "BTC/USD": {
       "bias": "NEUTRAL",
