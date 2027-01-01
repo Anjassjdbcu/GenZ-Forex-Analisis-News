@@ -1198,7 +1198,7 @@
         parent.querySelector("nav") !== null;
 
       const touchesOtherTabs =
-        /akun:\s*anjas|ringkasan market|kartu sinyal cepat/i.test(txt) ||
+        /akun:\s*anjas|Pergerakan Market|kartu sinyal cepat/i.test(txt) ||
         /kalender ekonomi\s*&\s*news/i.test(txt);
 
       if (touchesHeaderOrNav || touchesOtherTabs) break;

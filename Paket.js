@@ -782,7 +782,7 @@
             </li>
             <li>
               <span class="gf-ico-check" aria-hidden="true">✓</span>
-              <span>Ringkasan Market stabil/sempurna</span>
+              <span>Pergerakan Market stabil/sempurna</span>
             </li>
           </ul>
 
