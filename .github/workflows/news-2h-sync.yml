@@ -40,11 +40,17 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python3 backend/news_pipeline.py
 
+      - name: Bangun & jalankan Rust+Python parallel context
+        run: |
+          rustc -O scripts/parallel_bridge.rs -o /tmp/parallel_bridge
+          /tmp/parallel_bridge
+          rm -f /tmp/parallel_bridge
+
       - name: Commit & push hasil data/
         run: |
           git config user.name "GenZ-Forex-Bot"
           git config user.email "bot@zainstore.my.id"
-          git add data/nemotron_family.json data/latest_news.json data/news.json
+          git add data/nemotron_family.json data/latest_news.json data/news.json data/parallel-context.json
           if git diff --cached --quiet; then
             echo "Tidak ada perubahan pada data berita."
           else
