@@ -503,6 +503,7 @@
       "|Rust\\s+(?:Engine|Router|Worker|Core|Backend)" +
       "|Python\\s+(?:Worker|Engine|Script|Core|Backend)" +
       "|Rp\\s*[\\d.,]+" +
+      "|\\d+(?:[.,]\\d+)?\\s*(?:[Ll][Oo][Tt]|[Pp][Ii][Pp][Ss]?|[Tt][Oo][Kk][Ee][Nn][Ss]?)" +
       "|" + TECH_WORDS_CS.join("|") +
       "|" + TICKERS.join("|") +
     ")\\b",
@@ -723,12 +724,15 @@
     return null;
   }
 
+  const EN_SHORT_RE = /\b(?:high impact|medium impact|low impact|risk reward|strong buy|strong sell|market movers?|live signal|quick signals?|ai sentiment|stop loss|take profit|break even|price action|order block|fair value|buy limit|sell limit|buy stop|sell stop|time frame|economic calendar|coming soon|no data|try again|view all|read more|load more|sign in|sign up|log out)\b/i;
+
   function detectBucket(trimmed, el) {
     if (el && el.closest && el.closest('[id*="news"], .gfxc-news-card, .gfxc-news-slide, [class*="news-"]')) {
       if (ID_HINT_RE.test(trimmed)) return "id";
       return "auto";
     }
     if (ID_HINT_RE.test(trimmed)) return "id";
+    if (EN_SHORT_RE.test(trimmed)) return "auto";
     const enHits = (trimmed.match(EN_HINT_RE) || []).length;
     if (enHits >= 2) return "auto";
     return "id";
@@ -1039,10 +1043,14 @@
       }).catch(function (err) {
         if (myGen !== runGen) return;
         if (err && err.isRateLimit) {
-          globalCooldownUntil = Date.now() + 8000;
-          if (!queuedKeys.has(item.qKey)) {
+          const rlCount = (item._rlCount || 0) + 1;
+          globalCooldownUntil = Date.now() + (rlCount === 1 ? 8000 : rlCount === 2 ? 16000 : 30000);
+          if (rlCount <= 3 && !queuedKeys.has(item.qKey)) {
+            item._rlCount = rlCount;
             queuedKeys.add(item.qKey);
             queueP2.unshift(item);
+          } else {
+            failMap.set(item.qKey, { count: 3, nextAt: Date.now() + 120000 });
           }
           return;
         }
@@ -1050,7 +1058,7 @@
         const nextCount = prev.count + 1;
         failMap.set(item.qKey, { count: nextCount, nextAt: Date.now() + (nextCount === 1 ? 15000 : 60000) });
       }).finally(function () {
-        inFlightKeys.delete(item.qKey);
+        if (myGen === runGen) inFlightKeys.delete(item.qKey);
         inFlightCount = Math.max(0, inFlightCount - 1);
         if (myGen !== runGen) return;
         if (queueP1.length === 0 && queueP2.length === 0 && inFlightCount === 0) {
@@ -1449,7 +1457,7 @@
   }
 
   window.GFXCAppLang = {
-    version: "3.1.0",
+    version: "3.1.1",
     get: function () { return activeCode; },
     set: function (code) { if (LANG_MAP[code]) switchLang(code); },
     open: openModal,
