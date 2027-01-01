@@ -1,23 +1,27 @@
-/* === GFXC_HYBRID_LANG_ENGINE_V4_5 ===
- * Universal Direct Translation Engine V4.5 (64 bahasa, 0 token AI)
+/* === GFXC_HYBRID_LANG_ENGINE_V4_6 ===
+ * Universal Direct Translation Engine V4.6 (64 bahasa, 0 token AI)
  * - Zero-nesting locker (PASS_B -> uRe -> PASS_A via replaceUnmasked)
- * - Generational AbortController + safe queue drain + failSet
- * - Full restoreAllOriginals() saat pindah bahasa / kembali ke Indonesia
- * - Batched MutationObserver (tetap menormalisasi baris Bahasa di SPA)
- * - Complete UI: Hub Row label "Bahasa" + click handler (capture) + Bottom Sheet 64 bahasa
- * - Cache guard + purge v3_/v31_/v4_/v41_/v42_/v43_/v44_ -> v45_
+ * - Generational AbortController + Map inFlightKeys (tanpa race condition / deadlock)
+ * - Retry backoff failMap + cleanup waiters (tanpa leak memori)
+ * - Debounced cache flush (800ms + pagehide/visibilitychange)
+ * - Safe restoreAllOriginals() (tidak menimpa teks live terbaru dari aplikasi)
+ * - Fast MutationObserver (tanpa querySelectorAll("div") di tiap mutasi)
+ * - Clean native hub row sync (selaras .gfxc-wa-hub-row, tanpa !important layout override)
+ * - Adaptive Light/Dark bottom sheet + Android Back (popstate) guard
+ * - Cache guard + purge v3_/.../v45_ -> v46_
  */
 (function () {
-  if (typeof window === "undefined" || window.__gfxcLangV45Ready) return;
-  window.__gfxcLangV45Ready = true;
+  if (typeof window === "undefined" || window.__gfxcLangV46Ready) return;
+  window.__gfxcLangV46Ready = true;
 
   const STORE_KEY = "gfxc_app_lang";
-  const CACHE_PREFIX = "gfxc_tr_v45_";
+  const CACHE_PREFIX = "gfxc_tr_v46_";
   const OLD_CACHE_PREFIXES = [
-    "gfxc_tr_v3_", "gfxc_tr_v31_", "gfxc_tr_v4_",
-    "gfxc_tr_v41_", "gfxc_tr_v42_", "gfxc_tr_v43_", "gfxc_tr_v44_"
+    "gfxc_tr_v3_", "gfxc_tr_v31_", "gfxc_tr_v4_", "gfxc_tr_v41_",
+    "gfxc_tr_v42_", "gfxc_tr_v43_", "gfxc_tr_v44_", "gfxc_tr_v45_"
   ];
   const MAX_CACHE = 1500;
+  const HUB_SEL = '.gfxc-lang-hub-row, [data-action="open-language"], #gfxc-lang-hub-row';
   const IS_ID_DEVICE = /^id\b/i.test(
     String((typeof navigator !== "undefined" && navigator && navigator.language) || "")
   );
@@ -102,37 +106,37 @@
   };
 
   const HUB_TITLE = {
-    id: "Bahasa",
-    ms: "Bahasa",
-    en: "Language",
-    ar: "اللغة",
-    "zh-CN": "语言",
-    "zh-HK": "語言",
-    "zh-TW": "語言",
-    ja: "言語",
-    ko: "언어",
-    es: "Idioma",
-    "pt-BR": "Idioma",
-    "pt-PT": "Idioma",
-    fr: "Langue",
-    de: "Sprache",
-    it: "Lingua",
-    nl: "Taal",
-    ru: "Язык",
-    tr: "Dil",
-    vi: "Ngôn ngữ",
-    th: "ภาษา",
-    hi: "भाषा",
-    fil: "Wika"
+    id: "Bahasa", ms: "Bahasa", en: "Language", ar: "اللغة", fa: "زبان", ur: "زبان", he: "שפה",
+    "zh-CN": "语言", "zh-HK": "語言", "zh-TW": "語言", ja: "言語", ko: "언어",
+    es: "Idioma", "pt-BR": "Idioma", "pt-PT": "Idioma", fr: "Langue", de: "Sprache",
+    it: "Lingua", nl: "Taal", pl: "Język", ru: "Язык", uk: "Мова", tr: "Dil",
+    vi: "Ngôn ngữ", th: "ภาษา", hi: "भाषा", bn: "ভাষা", ta: "மொழி", fil: "Wika",
+    sv: "Språk", nb: "Språk", da: "Sprog", fi: "Kieli", cs: "Jazyk", sk: "Jazyk",
+    ro: "Limbă", hu: "Nyelv", el: "Γλώσσα", sw: "Lugha"
   };
 
   const UI_STR = {
     id: { title: "Pilih Bahasa", search: "Cari bahasa...", close: "Tutup", empty: "Tidak ada bahasa yang cocok" },
+    ms: { title: "Pilih Bahasa", search: "Cari bahasa...", close: "Tutup", empty: "Tiada bahasa yang sepadan" },
     en: { title: "Select Language", search: "Search language...", close: "Close", empty: "No matching language" },
     "zh-CN": { title: "选择语言", search: "搜索语言...", close: "关闭", empty: "未找到匹配的语言" },
     "zh-HK": { title: "選擇語言", search: "搜尋語言...", close: "關閉", empty: "找不到相符的語言" },
     "zh-TW": { title: "選擇語言", search: "搜尋語言...", close: "關閉", empty: "找不到相符的語言" },
-    ar: { title: "اختر اللغة", search: "ابحث عن لغة...", close: "إغلاق", empty: "لا توجد لغة مطابقة" }
+    ja: { title: "言語を選択", search: "言語を検索...", close: "閉じる", empty: "一致する言語がありません" },
+    ko: { title: "언어 선택", search: "언어 검색...", close: "닫기", empty: "일치하는 언어가 없습니다" },
+    ar: { title: "اختر اللغة", search: "ابحث عن لغة...", close: "إغلاق", empty: "لا توجد لغة مطابقة" },
+    es: { title: "Seleccionar idioma", search: "Buscar idioma...", close: "Cerrar", empty: "No hay idiomas coincidentes" },
+    "pt-BR": { title: "Selecionar idioma", search: "Pesquisar idioma...", close: "Fechar", empty: "Nenhum idioma encontrado" },
+    "pt-PT": { title: "Selecionar idioma", search: "Pesquisar idioma...", close: "Fechar", empty: "Nenhum idioma encontrado" },
+    fr: { title: "Choisir la langue", search: "Rechercher une langue...", close: "Fermer", empty: "Aucune langue correspondante" },
+    de: { title: "Sprache wählen", search: "Sprache suchen...", close: "Schließen", empty: "Keine passende Sprache" },
+    it: { title: "Seleziona lingua", search: "Cerca lingua...", close: "Chiudi", empty: "Nessuna lingua corrispondente" },
+    nl: { title: "Taal kiezen", search: "Taal zoeken...", close: "Sluiten", empty: "Geen overeenkomende taal" },
+    ru: { title: "Выберите язык", search: "Поиск языка...", close: "Закрыть", empty: "Язык не найден" },
+    tr: { title: "Dil Seç", search: "Dil ara...", close: "Kapat", empty: "Eşleşen dil yok" },
+    vi: { title: "Chọn ngôn ngữ", search: "Tìm ngôn ngữ...", close: "Đóng", empty: "Không tìm thấy ngôn ngữ" },
+    th: { title: "เลือกภาษา", search: "ค้นหาภาษา...", close: "ปิด", empty: "ไม่พบภาษาที่ตรงกัน" },
+    hi: { title: "भाषा चुनें", search: "भाषा खोजें...", close: "बंद करें", empty: "कोई भाषा नहीं मिली" }
   };
 
   const DICT = {
@@ -141,7 +145,7 @@
       "Paket": "Plans", "CS": "Support", "Profil": "Profile",
       "PENGATURAN & KEAMANAN": "SETTINGS & SECURITY", "Akun & Keamanan": "Account & Security",
       "Passkey, sandi, 2FA & keamanan": "Passkey, password, 2FA & security",
-      "Bahasa": "Language", "Bahasa Aplikasi": "Language",
+      "Bahasa": "Language", "Bahasa Aplikasi": "Language", "Atur": "Set",
       "Keluar dari Akun": "Log Out", "Pengembang": "Developer", "Edit Profil": "Edit Profile",
       "2FA Aktif": "2FA Active", "2FA Nonaktif": "2FA Off", "Aktif": "Active", "Nonaktif": "Off",
       "Standby": "Standby", "SIAGA": "STANDBY", "SIAGA (Event)": "STANDBY (Event)",
@@ -150,40 +154,59 @@
       "Lot Optimal": "Optimal Lot", "Saldo": "Balance", "Risiko": "Risk", "Stop Loss": "Stop Loss",
       "Catatan:": "Note:", "Baca sumber": "Read source", "Stocks": "Stocks", "Natural Gas": "Natural Gas",
       "Detail Kendala": "Issue Details", "Kirim Laporan & Bangun AI": "Send Report & Wake AI",
-      "Kirim Laporan & Bangunkan AI": "Send Report & Wake AI", "/ bln": "/ mo",
-      "Cari bahasa...": "Search language...", "Tutup": "Close",
-      "Tidak ada bahasa yang cocok": "No matching language", "Menerapkan bahasa...": "Applying language..."
+      "Kirim Laporan & Bangunkan AI": "Send Report & Wake AI", "/ bln": "/ mo"
     },
     "zh-CN": {
       "Beranda": "首页", "Chart": "图表", "News": "新闻", "Calendar": "日历",
       "Paket": "套餐", "CS": "客服", "Profil": "个人资料",
       "PENGATURAN & KEAMANAN": "设置与安全", "Akun & Keamanan": "账户与安全",
       "Passkey, sandi, 2FA & keamanan": "通行密钥、密码、2FA 与安全",
-      "Bahasa": "语言", "Bahasa Aplikasi": "语言",
+      "Bahasa": "语言", "Bahasa Aplikasi": "语言", "Atur": "设置",
       "Keluar dari Akun": "退出登录", "Pengembang": "开发者", "Edit Profil": "编辑资料",
       "2FA Aktif": "2FA 已启用", "2FA Nonaktif": "2FA 未启用", "Aktif": "已启用", "Nonaktif": "未启用",
       "Standby": "待命", "SIAGA": "待命", "Pergerakan Market": "市场动向",
       "Kalkulator Lot & Risiko": "手数与风险计算器", "Lot Optimal": "最佳手数",
       "Baca sumber": "阅读原文", "Stocks": "股票", "Natural Gas": "天然气",
       "Detail Kendala": "问题详情", "Kirim Laporan & Bangun AI": "提交报告并唤醒 AI",
-      "Kirim Laporan & Bangunkan AI": "提交报告并唤醒 AI", "/ bln": "/ 月",
-      "Cari bahasa...": "搜索语言...", "Tutup": "关闭",
-      "Tidak ada bahasa yang cocok": "未找到匹配的语言", "Menerapkan bahasa...": "正在应用语言..."
+      "Kirim Laporan & Bangunkan AI": "提交报告并唤醒 AI", "/ bln": "/ 月"
     },
     ar: {
       "Beranda": "الرئيسية", "Chart": "الشارت", "News": "الأخبار", "Calendar": "التقويم",
       "Paket": "الباقات", "CS": "الدعم", "Profil": "الملف الشخصي",
       "PENGATURAN & KEAMANAN": "الإعدادات والأمان", "Akun & Keamanan": "الحساب والأمان",
       "Passkey, sandi, 2FA & keamanan": "مفتاح المرور، كلمة المرور، \u20662FA\u2069 والأمان",
-      "Bahasa": "اللغة", "Bahasa Aplikasi": "اللغة",
+      "Bahasa": "اللغة", "Bahasa Aplikasi": "اللغة", "Atur": "ضبط",
       "Keluar dari Akun": "تسجيل الخروج", "Pengembang": "مطوّر",
       "2FA Aktif": "\u20662FA\u2069 مفعّل", "2FA Nonaktif": "\u20662FA\u2069 متوقف",
       "Standby": "في الانتظار", "SIAGA": "جاهز", "Baca sumber": "اقرأ المصدر",
       "Stocks": "الأسهم", "Natural Gas": "الغاز الطبيعي",
       "Detail Kendala": "تفاصيل المشكلة", "Kirim Laporan & Bangun AI": "إرسال البلاغ وإيقاظ \u2066AI\u2069",
-      "Kirim Laporan & Bangunkan AI": "إرسال البلاغ وإيقاظ \u2066AI\u2069", "/ bln": "/ شهر",
-      "Cari bahasa...": "ابحث عن لغة...", "Tutup": "إغلاق",
-      "Tidak ada bahasa yang cocok": "لا توجد لغة مطابقة", "Menerapkan bahasa...": "جارٍ تطبيق اللغة..."
+      "Kirim Laporan & Bangunkan AI": "إرسال البلاغ وإيقاظ \u2066AI\u2069", "/ bln": "/ شهر"
+    },
+    ms: {
+      "Beranda": "Utama", "Chart": "Carta", "News": "Berita", "Calendar": "Kalendar",
+      "Paket": "Pelan", "CS": "Sokongan", "Profil": "Profil",
+      "PENGATURAN & KEAMANAN": "TETAPAN & KESELAMATAN", "Akun & Keamanan": "Akaun & Keselamatan",
+      "Bahasa": "Bahasa", "Keluar dari Akun": "Log Keluar", "Atur": "Tetapkan",
+      "Baca sumber": "Baca sumber", "/ bln": "/ bln"
+    },
+    ja: {
+      "Beranda": "ホーム", "Chart": "チャート", "News": "ニュース", "Calendar": "カレンダー",
+      "Paket": "プラン", "CS": "サポート", "Profil": "プロフィール",
+      "PENGATURAN & KEAMANAN": "設定とセキュリティ", "Akun & Keamanan": "アカウントとセキュリティ",
+      "Bahasa": "言語", "Keluar dari Akun": "ログアウト", "Atur": "設定", "/ bln": "/ 月"
+    },
+    ko: {
+      "Beranda": "홈", "Chart": "차트", "News": "뉴스", "Calendar": "캘린더",
+      "Paket": "요금제", "CS": "지원", "Profil": "프로필",
+      "PENGATURAN & KEAMANAN": "설정 및 보안", "Akun & Keamanan": "계정 및 보안",
+      "Bahasa": "언어", "Keluar dari Akun": "로그아웃", "Atur": "설정", "/ bln": "/ 월"
+    },
+    es: {
+      "Beranda": "Inicio", "Chart": "Gráfico", "News": "Noticias", "Calendar": "Calendario",
+      "Paket": "Planes", "CS": "Soporte", "Profil": "Perfil",
+      "PENGATURAN & KEAMANAN": "AJUSTES Y SEGURIDAD", "Akun & Keamanan": "Cuenta y Seguridad",
+      "Bahasa": "Idioma", "Keluar dari Akun": "Cerrar sesión", "Atur": "Configurar", "/ bln": "/ mes"
     }
   };
 
@@ -274,10 +297,11 @@
   const origAttrMap = new WeakMap();
   const appliedAttrMap = new WeakMap();
   const memCaches = Object.create(null);
+  const dirtyCaches = new Set();
   const waiters = new Map();
-  const inFlightKeys = new Set();
+  const inFlightKeys = new Map();
   const queuedKeys = new Set();
-  const failSet = new Set();
+  const failMap = new Map();
   const genControllers = new Map();
   const queueP1 = [];
   const queueP2 = [];
@@ -287,11 +311,15 @@
   let runGen = 0;
   let globalInFlight = 0;
   let activeInFlight = 0;
-  let isWriting = false;
   let rafPending = false;
   let hubRafPending = false;
   let pumpTimer = null;
+  let cacheTimer = null;
   let toastTimer = null;
+  let pushedHistory = false;
+  let ignoreNextPop = false;
+  let ignorePopTimer = null;
+  let lastFocusedEl = null;
   let modalEl = null;
   let listEl = null;
   let searchEl = null;
@@ -302,7 +330,6 @@
   function normWs(s) { return String(s || "").replace(/\s+/g, " ").trim(); }
   function escRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
   function getUiStr(code) { return UI_STR[code] || (code === "id" ? UI_STR.id : UI_STR.en); }
-  function getHubTitle(code) { return HUB_TITLE[code] || (code === "id" ? "Bahasa" : "Language"); }
 
   function getSavedLang() {
     try {
@@ -322,8 +349,17 @@
     } catch (_) {}
   }
 
+  function flushDirtyCaches() {
+    if (cacheTimer) { clearTimeout(cacheTimer); cacheTimer = null; }
+    if (dirtyCaches.size === 0) return;
+    dirtyCaches.forEach(function (code) { saveCacheNow(code); });
+    dirtyCaches.clear();
+  }
+
   function clearCache() {
-    failSet.clear();
+    failMap.clear();
+    dirtyCaches.clear();
+    if (cacheTimer) { clearTimeout(cacheTimer); cacheTimer = null; }
     Object.keys(memCaches).forEach(function (k) { delete memCaches[k]; });
     try {
       Object.keys(localStorage).forEach(function (k) {
@@ -350,7 +386,7 @@
     return obj;
   }
 
-  function saveCache(code) {
+  function saveCacheNow(code) {
     const obj = memCaches[code];
     if (!obj) return;
     const keys = Object.keys(obj);
@@ -358,6 +394,27 @@
       for (let i = 0; i < keys.length - MAX_CACHE; i++) delete obj[keys[i]];
     }
     try { localStorage.setItem(CACHE_PREFIX + code, JSON.stringify(obj)); } catch (_) {}
+  }
+
+  function scheduleSaveCache(code) {
+    dirtyCaches.add(code);
+    if (cacheTimer) return;
+    cacheTimer = setTimeout(function () {
+      cacheTimer = null;
+      flushDirtyCaches();
+    }, 800);
+  }
+
+  function markFail(qKey) {
+    const prev = failMap.get(qKey);
+    const count = prev ? prev.count + 1 : 1;
+    const delay = count === 1 ? 15000 : (count === 2 ? 45000 : 180000);
+    failMap.set(qKey, { count: count, until: Date.now() + delay });
+  }
+
+  function isInBackoff(qKey) {
+    const entry = failMap.get(qKey);
+    return Boolean(entry && Date.now() < entry.until);
   }
 
   function detectUserName() {
@@ -454,64 +511,58 @@
     return Boolean(el.closest && el.closest(PROTECT_SEL));
   }
 
-  function writeTextNode(node, val) {
-    if (!node || !node.parentElement || node.nodeValue === val) return;
-    isWriting = true;
-    try {
+  function writeTextNode(node, val, ariaEl) {
+    if (!node || !node.parentElement) return;
+    if (node.nodeValue !== val) {
       appliedNodeMap.set(node, val);
       node.nodeValue = val;
       node.parentElement.setAttribute("data-gfxc-tn", "1");
-    } finally {
-      isWriting = false;
     }
+    if (ariaEl && ariaEl.setAttribute) ariaEl.setAttribute("aria-label", val);
   }
 
   function writeAttr(el, attr, val) {
     if (!el || isAttrSkippedEl(el) || el.getAttribute(attr) === val) return;
-    isWriting = true;
-    try {
-      let map = appliedAttrMap.get(el);
-      if (!map) { map = Object.create(null); appliedAttrMap.set(el, map); }
-      map[attr] = val;
-      el.setAttribute(attr, val);
-      el.setAttribute("data-gfxc-attr-tn", "1");
-    } finally {
-      isWriting = false;
-    }
+    let map = appliedAttrMap.get(el);
+    if (!map) { map = Object.create(null); appliedAttrMap.set(el, map); }
+    map[attr] = val;
+    el.setAttribute(attr, val);
+    el.setAttribute("data-gfxc-attr-tn", "1");
   }
 
   function restoreAllOriginals() {
     if (typeof document === "undefined" || !document.body) return;
-    isWriting = true;
-    try {
-      const tEls = document.querySelectorAll('[data-gfxc-tn="1"]');
-      for (let i = 0; i < tEls.length; i++) {
-        const el = tEls[i];
-        const children = el.childNodes;
-        for (let j = 0; j < children.length; j++) {
-          const n = children[j];
-          if (n.nodeType === 3 && origNodeMap.has(n)) {
+    const tEls = document.querySelectorAll('[data-gfxc-tn="1"]');
+    for (let i = 0; i < tEls.length; i++) {
+      const el = tEls[i];
+      const children = el.childNodes;
+      for (let j = 0; j < children.length; j++) {
+        const n = children[j];
+        if (n.nodeType === 3 && origNodeMap.has(n) && appliedNodeMap.has(n)) {
+          // Hanya kembalikan jika teks belum ditimpa pembaruan live aplikasi
+          if (n.nodeValue === appliedNodeMap.get(n)) {
             const orig = origNodeMap.get(n);
             if (n.nodeValue !== orig) n.nodeValue = orig;
-            appliedNodeMap.delete(n);
           }
+          appliedNodeMap.delete(n);
         }
-        el.removeAttribute("data-gfxc-tn");
       }
-      const aEls = document.querySelectorAll('[data-gfxc-attr-tn="1"]');
-      for (let i = 0; i < aEls.length; i++) {
-        const el = aEls[i];
-        const om = origAttrMap.get(el);
-        if (om) {
-          Object.keys(om).forEach(function (attr) {
-            if (el.getAttribute(attr) !== om[attr]) el.setAttribute(attr, om[attr]);
-          });
-        }
-        appliedAttrMap.delete(el);
-        el.removeAttribute("data-gfxc-attr-tn");
+      el.removeAttribute("data-gfxc-tn");
+    }
+    const aEls = document.querySelectorAll('[data-gfxc-attr-tn="1"]');
+    for (let i = 0; i < aEls.length; i++) {
+      const el = aEls[i];
+      const om = origAttrMap.get(el);
+      const am = appliedAttrMap.get(el);
+      if (om && am) {
+        Object.keys(am).forEach(function (attr) {
+          if (el.getAttribute(attr) === am[attr] && om[attr] !== undefined) {
+            el.setAttribute(attr, om[attr]);
+          }
+        });
       }
-    } finally {
-      isWriting = false;
+      appliedAttrMap.delete(el);
+      el.removeAttribute("data-gfxc-attr-tn");
     }
   }
 
@@ -525,8 +576,8 @@
       const w = arr[i];
       if (!w.node || !w.node.isConnected) continue;
       if (w.type === "attr") writeAttr(w.node, w.attr, val);
-      else if (w.hero) writeTextNode(w.node, w.hero.lead + w.hero.name + w.hero.sep + val + w.hero.trail);
-      else writeTextNode(w.node, w.lead + val + w.trail);
+      else if (w.hero) writeTextNode(w.node, w.hero.lead + w.hero.name + w.hero.sep + val + w.hero.trail, w.ariaEl);
+      else writeTextNode(w.node, w.lead + val + w.trail, w.ariaEl);
     }
   }
 
@@ -561,35 +612,40 @@
       const item = queueP1.length ? queueP1.shift() : (queueP2.length ? queueP2.shift() : null);
       if (!item) break;
       queuedKeys.delete(item.qKey);
-      if (failSet.has(item.qKey)) continue;
+      if (isInBackoff(item.qKey)) { waiters.delete(item.qKey); continue; }
       const myGen = runGen;
       globalInFlight++;
       activeInFlight++;
-      inFlightKeys.add(item.qKey);
+      inFlightKeys.set(item.qKey, myGen);
       fetchSingle(item.sl, item.tl, item.masked, myGen)
         .then(function (rawOut) {
           if (myGen !== runGen || item.code !== activeCode) return;
           const cleanOut = String(rawOut || "").trim();
           if (!cleanOut || restoreTokens(cleanOut, item.tokens, item.isRtl) === null) {
-            failSet.add(item.qKey);
+            markFail(item.qKey);
+            waiters.delete(item.qKey);
             return;
           }
+          failMap.delete(item.qKey);
           const cache = getCache(item.code);
           cache[item.cKey] = cleanOut;
-          saveCache(item.code);
+          scheduleSaveCache(item.code);
           flushWaiters(item.qKey, cleanOut, item.tokens, item.isRtl);
         })
         .catch(function (err) {
-          if (myGen === runGen && (!err || err.name !== "AbortError")) {
-            failSet.add(item.qKey);
+          if (myGen === runGen) {
+            waiters.delete(item.qKey);
+            if (!err || err.name !== "AbortError") markFail(item.qKey);
           }
         })
         .finally(function () {
           globalInFlight = Math.max(0, globalInFlight - 1);
-          activeInFlight = Math.max(0, activeInFlight - 1);
-          inFlightKeys.delete(item.qKey);
-          if (myGen === runGen && (queueP1.length > 0 || queueP2.length > 0)) {
-            pumpTimer = setTimeout(pumpQueue, 30);
+          if (inFlightKeys.get(item.qKey) === myGen) inFlightKeys.delete(item.qKey);
+          if (myGen === runGen) {
+            activeInFlight = Math.max(0, activeInFlight - 1);
+            if (queueP1.length > 0 || queueP2.length > 0) {
+              pumpTimer = setTimeout(pumpQueue, 30);
+            }
           }
         });
     }
@@ -602,8 +658,8 @@
     const loc = lookupLocal(code, trimmed);
     if (loc !== null) {
       if (waiterBase.type === "attr") writeAttr(waiterBase.node, waiterBase.attr, loc);
-      else if (waiterBase.hero) writeTextNode(waiterBase.node, waiterBase.hero.lead + waiterBase.hero.name + waiterBase.hero.sep + loc + waiterBase.hero.trail);
-      else writeTextNode(waiterBase.node, waiterBase.lead + loc + waiterBase.trail);
+      else if (waiterBase.hero) writeTextNode(waiterBase.node, waiterBase.hero.lead + waiterBase.hero.name + waiterBase.hero.sep + loc + waiterBase.hero.trail, waiterBase.ariaEl);
+      else writeTextNode(waiterBase.node, waiterBase.lead + loc + waiterBase.trail, waiterBase.ariaEl);
       return;
     }
     if (isProtectedText(trimmed)) return;
@@ -611,21 +667,21 @@
     if (!hasTranslatableLeft(maskedObj.masked)) return;
     const cKey = "auto::" + maskedObj.masked;
     const qKey = code + "|" + cKey;
-    if (failSet.has(qKey)) return;
+    if (isInBackoff(qKey)) return;
     const cache = getCache(code);
     if (Object.prototype.hasOwnProperty.call(cache, cKey)) {
       const restored = restoreTokens(cache[cKey], maskedObj.tokens, Boolean(info.rtl));
       if (restored !== null) {
         if (waiterBase.type === "attr") writeAttr(waiterBase.node, waiterBase.attr, restored);
-        else if (waiterBase.hero) writeTextNode(waiterBase.node, waiterBase.hero.lead + waiterBase.hero.name + waiterBase.hero.sep + restored + waiterBase.hero.trail);
-        else writeTextNode(waiterBase.node, waiterBase.lead + restored + waiterBase.trail);
+        else if (waiterBase.hero) writeTextNode(waiterBase.node, waiterBase.hero.lead + waiterBase.hero.name + waiterBase.hero.sep + restored + waiterBase.hero.trail, waiterBase.ariaEl);
+        else writeTextNode(waiterBase.node, waiterBase.lead + restored + waiterBase.trail, waiterBase.ariaEl);
         return;
       }
     }
     let arr = waiters.get(qKey);
     if (!arr) { arr = []; waiters.set(qKey, arr); }
     arr.push(waiterBase);
-    if (!queuedKeys.has(qKey) && !inFlightKeys.has(qKey)) {
+    if (!queuedKeys.has(qKey) && inFlightKeys.get(qKey) !== runGen) {
       queuedKeys.add(qKey);
       const item = {
         code: code, sl: "auto", tl: API_CODE[code] || code, cKey: cKey, qKey: qKey,
@@ -678,161 +734,100 @@
     while ((node = walker.nextNode())) handleTextNode(node, code, forceP1);
   }
 
-  /* === UI: CSS + HUB ROW NORMALIZER + BOTTOM SHEET 64 BAHASA === */
+  /* === UI: CSS RINGAN & ADAPTIF + HUB ROW SYNC + BOTTOM SHEET 64 BAHASA === */
+  function isLightTheme() {
+    try {
+      const de = document.documentElement;
+      const b = document.body;
+      const dt = String((de && de.getAttribute("data-theme")) || (b && b.getAttribute("data-theme")) || "").toLowerCase();
+      if (dt === "light" || dt === "day" || dt === "white") return true;
+      if (dt === "dark" || dt === "night" || dt === "aurora" || dt === "cyber") return false;
+      if ((de && (de.classList.contains("light") || de.classList.contains("theme-light"))) ||
+          (b && (b.classList.contains("light") || b.classList.contains("theme-light")))) return true;
+      if (b && typeof window.getComputedStyle === "function") {
+        const bg = String(window.getComputedStyle(b).backgroundColor || "");
+        const m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([0-9.]+))?\)/);
+        if (m && (m[4] === undefined || parseFloat(m[4]) > 0.2)) {
+          return (0.299 * +m[1] + 0.587 * +m[2] + 0.114 * +m[3]) / 255 > 0.62;
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
   function ensureStyle() {
     if (typeof document === "undefined" || !document.head) return;
-    if (document.getElementById("gfxc-lang-v45-style")) return;
+    if (document.getElementById("gfxc-lang-v46-style")) return;
     const st = document.createElement("style");
-    st.id = "gfxc-lang-v45-style";
+    st.id = "gfxc-lang-v46-style";
     st.textContent = [
-      ".gfxc-lang-hub-row-fixed{display:flex !important;align-items:center !important;gap:12px !important;cursor:pointer !important;pointer-events:auto !important;user-select:none !important;-webkit-tap-highlight-color:transparent !important;touch-action:manipulation !important;position:relative !important;z-index:5 !important;}",
-      ".gfxc-lang-hub-row-fixed:active{transform:scale(0.99);opacity:0.92;}",
-      ".gfxc-lang-hub-row-fixed .gfxc-lang-hub-sub{display:none !important;}",
-      ".gfxc-lang-hub-row-fixed .gfxc-lang-hub-title,.gfxc-lang-hub-row-fixed [data-gfxc-lang-title=\"1\"]{display:block !important;flex:1 1 auto !important;min-width:0 !important;text-align:left !important;font-size:14.5px !important;font-weight:700 !important;line-height:1.25 !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;}",
-      "html.gfxc-lang-rtl .gfxc-lang-hub-row-fixed .gfxc-lang-hub-title,html.gfxc-lang-rtl .gfxc-lang-hub-row-fixed [data-gfxc-lang-title=\"1\"]{text-align:right !important;}",
-      ".gfxc-lang-hub-row-fixed #gfxc-lang-active-pill{flex-shrink:0 !important;}",
-      ".gfxc-lang-hub-row-fixed svg{flex-shrink:0 !important;}",
+      ".gfxc-lang-hub-row{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}",
+      ".gfxc-lang-hub-row .gfxc-lang-hub-title{display:block;}",
       "body.gfxc-lang-modal-open{overflow:hidden !important;}",
-      "#gfxc-lang-modal{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;background:rgba(5,6,10,0.68);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity 0.2s ease;}",
+      "#gfxc-lang-modal{--lm-bg:#12151c;--lm-surface:rgba(255,255,255,0.03);--lm-border:rgba(255,255,255,0.09);--lm-fg:#f3f4f6;--lm-muted:#9ca3af;--lm-input:#0b0d12;--lm-accent:#d4af37;--lm-accent-bg:rgba(212,175,55,0.13);--lm-accent-bd:rgba(212,175,55,0.55);--lm-check-fg:#111318;--lm-scrim:rgba(5,6,10,0.74);position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;background:var(--lm-scrim);opacity:0;pointer-events:none;transition:opacity 0.18s ease;}",
+      "#gfxc-lang-modal.is-light{--lm-bg:#ffffff;--lm-surface:rgba(15,23,42,0.03);--lm-border:rgba(15,23,42,0.1);--lm-fg:#0f172a;--lm-muted:#475569;--lm-input:#f1f5f9;--lm-accent:#b08a18;--lm-accent-bg:rgba(212,175,55,0.14);--lm-accent-bd:rgba(176,138,24,0.55);--lm-check-fg:#ffffff;--lm-scrim:rgba(15,23,42,0.44);}",
       "#gfxc-lang-modal.is-open{opacity:1;pointer-events:auto;}",
-      "#gfxc-lang-modal .gfxc-lm-sheet{width:100%;max-width:520px;max-height:82vh;max-height:82dvh;display:flex;flex-direction:column;background:#12151c;color:#f3f4f6;border:1px solid rgba(255,255,255,0.1);border-bottom:none;border-radius:20px 20px 0 0;box-shadow:0 -16px 48px rgba(0,0,0,0.6);transform:translateY(28px);transition:transform 0.24s cubic-bezier(0.22,1,0.36,1);overflow:hidden;padding-bottom:env(safe-area-inset-bottom,12px);}",
+      "#gfxc-lang-modal .gfxc-lm-sheet{width:100%;max-width:520px;max-height:82vh;max-height:82dvh;display:flex;flex-direction:column;background:var(--lm-bg);color:var(--lm-fg);border:1px solid var(--lm-border);border-bottom:none;border-radius:20px 20px 0 0;box-shadow:0 -14px 40px rgba(0,0,0,0.42);transform:translateY(24px);transition:transform 0.22s cubic-bezier(0.22,1,0.36,1);overflow:hidden;padding-bottom:env(safe-area-inset-bottom,12px);}",
       "#gfxc-lang-modal.is-open .gfxc-lm-sheet{transform:translateY(0);}",
-      "#gfxc-lang-modal .gfxc-lm-grip{width:38px;height:4px;border-radius:99px;background:rgba(255,255,255,0.18);margin:10px auto 4px;flex-shrink:0;}",
-      "#gfxc-lang-modal .gfxc-lm-head{display:flex;align-items:center;justify-content:space-between;padding:8px 18px 12px;border-bottom:1px solid rgba(255,255,255,0.08);flex-shrink:0;}",
-      "#gfxc-lang-modal .gfxc-lm-title{font-size:16px;font-weight:700;letter-spacing:-0.01em;color:#f9fafb;}",
-      "#gfxc-lang-modal .gfxc-lm-close{appearance:none;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.06);color:#e5e7eb;font-size:13px;font-weight:600;border-radius:10px;padding:6px 12px;cursor:pointer;min-height:34px;touch-action:manipulation;}",
-      "#gfxc-lang-modal .gfxc-lm-close:active{background:rgba(255,255,255,0.14);}",
+      "#gfxc-lang-modal .gfxc-lm-grip{width:38px;height:4px;border-radius:99px;background:var(--lm-border);margin:10px auto 4px;flex-shrink:0;}",
+      "#gfxc-lang-modal .gfxc-lm-head{display:flex;align-items:center;justify-content:space-between;padding:8px 18px 12px;border-bottom:1px solid var(--lm-border);flex-shrink:0;}",
+      "#gfxc-lang-modal .gfxc-lm-title{font-size:16px;font-weight:700;letter-spacing:-0.01em;color:var(--lm-fg);outline:none;}",
+      "#gfxc-lang-modal .gfxc-lm-close{appearance:none;border:1px solid var(--lm-border);background:var(--lm-surface);color:var(--lm-fg);font-size:13px;font-weight:600;border-radius:10px;padding:6px 12px;cursor:pointer;min-height:34px;touch-action:manipulation;}",
+      "#gfxc-lang-modal .gfxc-lm-close:active{opacity:0.75;}",
       "#gfxc-lang-modal .gfxc-lm-search-wrap{padding:12px 16px 8px;flex-shrink:0;}",
-      "#gfxc-lang-modal .gfxc-lm-search{width:100%;box-sizing:border-box;background:#0b0d12;color:#f3f4f6;border:1px solid rgba(255,255,255,0.14);border-radius:12px;padding:11px 14px;font-size:14px;outline:none;transition:border-color 0.15s ease;}",
-      "#gfxc-lang-modal .gfxc-lm-search:focus{border-color:#d4af37;}",
-      "#gfxc-lang-modal .gfxc-lm-search::placeholder{color:#6b7280;}",
+      "#gfxc-lang-modal .gfxc-lm-search{width:100%;box-sizing:border-box;background:var(--lm-input);color:var(--lm-fg);border:1px solid var(--lm-border);border-radius:12px;padding:11px 14px;font-size:14px;outline:none;transition:border-color 0.15s ease;}",
+      "#gfxc-lang-modal .gfxc-lm-search:focus{border-color:var(--lm-accent);}",
+      "#gfxc-lang-modal .gfxc-lm-search::placeholder{color:var(--lm-muted);}",
       "#gfxc-lang-modal .gfxc-lm-list{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 12px 14px;display:flex;flex-direction:column;gap:6px;}",
-      "#gfxc-lang-modal .gfxc-lm-item{width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.025);color:#f3f4f6;text-align:left;cursor:pointer;touch-action:manipulation;transition:background 0.14s ease,border-color 0.14s ease;}",
-      "#gfxc-lang-modal .gfxc-lm-item:active{background:rgba(255,255,255,0.09);}",
-      "#gfxc-lang-modal .gfxc-lm-item.is-active{background:rgba(212,175,55,0.12);border-color:rgba(212,175,55,0.55);}",
+      "#gfxc-lang-modal .gfxc-lm-item{width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:10px 14px;border-radius:12px;border:1px solid var(--lm-border);background:var(--lm-surface);color:var(--lm-fg);text-align:left;cursor:pointer;touch-action:manipulation;transition:background 0.12s ease,border-color 0.12s ease;}",
+      "#gfxc-lang-modal .gfxc-lm-item:active{opacity:0.82;}",
+      "#gfxc-lang-modal .gfxc-lm-item.is-active{background:var(--lm-accent-bg);border-color:var(--lm-accent-bd);}",
       "#gfxc-lang-modal .gfxc-lm-item-txt{display:flex;flex-direction:column;min-width:0;gap:2px;}",
-      "#gfxc-lang-modal .gfxc-lm-native{font-size:14.5px;font-weight:600;color:#f9fafb;line-height:1.25;}",
-      "#gfxc-lang-modal .gfxc-lm-sub{font-size:12px;color:#9ca3af;line-height:1.2;}",
-      "#gfxc-lang-modal .gfxc-lm-check{width:22px;height:22px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;color:#111318;background:#d4af37;opacity:0;}",
+      "#gfxc-lang-modal .gfxc-lm-native{font-size:14.5px;font-weight:600;color:var(--lm-fg);line-height:1.25;}",
+      "#gfxc-lang-modal .gfxc-lm-sub{font-size:12px;color:var(--lm-muted);line-height:1.2;}",
+      "#gfxc-lang-modal .gfxc-lm-check{width:22px;height:22px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;color:var(--lm-check-fg);background:var(--lm-accent);opacity:0;}",
       "#gfxc-lang-modal .gfxc-lm-item.is-active .gfxc-lm-check{opacity:1;}",
-      "#gfxc-lang-modal .gfxc-lm-empty{padding:28px 16px;text-align:center;color:#9ca3af;font-size:13.5px;display:none;}",
+      "#gfxc-lang-modal .gfxc-lm-empty{padding:28px 16px;text-align:center;color:var(--lm-muted);font-size:13.5px;display:none;}",
       "#gfxc-lang-modal.is-rtl .gfxc-lm-sheet{direction:rtl;text-align:right;}",
       "#gfxc-lang-modal.is-rtl .gfxc-lm-item{text-align:right;}",
-      "#gfxc-lang-status{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(10px);z-index:2147483001;background:#161a23;color:#f3f4f6;border:1px solid rgba(212,175,55,0.45);border-radius:999px;padding:8px 16px;font-size:12.5px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,0.45);opacity:0;pointer-events:none;transition:opacity 0.18s ease,transform 0.18s ease;white-space:nowrap;}",
+      "#gfxc-lang-status{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(10px);z-index:2147483001;background:#161a23;color:#f3f4f6;border:1px solid rgba(212,175,55,0.48);border-radius:999px;padding:8px 16px;font-size:12.5px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,0.42);opacity:0;pointer-events:none;transition:opacity 0.18s ease,transform 0.18s ease;white-space:nowrap;}",
       "#gfxc-lang-status.is-show{opacity:1;transform:translateX(-50%) translateY(0);}"
     ].join("");
     document.head.appendChild(st);
   }
 
-  function findHubRow() {
-    if (typeof document === "undefined" || !document.body) return null;
-    const direct = document.getElementById("gfxc-lang-hub-row") ||
-      document.querySelector("[data-gfxc-lang-open], .gfxc-lang-hub-row, .gfxc-lang-hub-row-fixed");
-    if (direct) return direct;
-
-    const anchor = document.getElementById("gfxc-lang-active-pill") ||
-      document.querySelector(".gfxc-lang-hub-title, .gfxc-lang-hub-sub");
-    if (anchor) {
-      let cur = anchor.parentElement;
-      for (let depth = 0; depth < 6 && cur && cur !== document.body; depth++) {
-        const tag = cur.tagName;
-        if (tag === "BUTTON" || tag === "A" || cur.getAttribute("role") === "button") return cur;
-        const p = cur.parentElement;
-        if (p) {
-          const pTxt = String(p.textContent || "");
-          if (/akun\s*&\s*keamanan/i.test(pTxt) || /keluar\s+dari\s+akun/i.test(pTxt)) {
-            if (!/akun\s*&\s*keamanan/i.test(String(cur.textContent || ""))) return cur;
-          }
-        }
-        cur = p;
-      }
-      if (anchor.parentElement && anchor.parentElement.parentElement) return anchor.parentElement.parentElement;
-    }
-
-    const candidates = document.querySelectorAll("button, a, [role='button'], div");
-    for (let i = 0; i < candidates.length; i++) {
-      const el = candidates[i];
-      if (el.id === "gfxc-lang-modal" || el.closest("#gfxc-lang-modal")) continue;
-      const t = normWs(el.textContent);
-      if (!t || t.length > 90) continue;
-      if (/bahasa\s+aplikasi/i.test(t) && el.children.length >= 1) {
-        const p = el.parentElement;
-        if (p && !/bahasa\s+aplikasi/i.test(String(el.textContent || "").replace(/bahasa\s+aplikasi/i, "").replace(/63\s*bahasa\s*lain/i, ""))) {
-          return el;
-        }
-        if (/63\s*bahasa\s*lain/i.test(t) && !/akun\s*&\s*keamanan/i.test(t)) return el;
-      }
-    }
-    return null;
-  }
-
   function updateHubUI() {
     if (typeof document === "undefined" || !document.body) return;
     ensureStyle();
-    const row = findHubRow();
+    const row = document.querySelector(HUB_SEL);
     if (!row) return;
     const info = LANG_MAP[activeCode] || LANG_MAP.id;
-    const labelText = getHubTitle(activeCode);
+    const pill = (row.querySelector && row.querySelector("#gfxc-lang-active-pill")) || document.getElementById("gfxc-lang-active-pill");
+    if (pill && pill.textContent !== info.short) pill.textContent = info.short;
+    if (pill) pill.setAttribute("data-gfxc-lang-skip", "1");
 
-    isWriting = true;
-    try {
-      if (!row.classList.contains("gfxc-lang-hub-row-fixed")) row.classList.add("gfxc-lang-hub-row-fixed");
+    if (row.tagName !== "BUTTON" && row.tagName !== "A") {
       if (row.getAttribute("role") !== "button") row.setAttribute("role", "button");
       if (row.getAttribute("tabindex") !== "0") row.setAttribute("tabindex", "0");
-      if (row.getAttribute("aria-haspopup") !== "dialog") row.setAttribute("aria-haspopup", "dialog");
-      if (row.getAttribute("aria-label") !== labelText) row.setAttribute("aria-label", labelText);
-      row.setAttribute("data-gfxc-lang-open", "1");
+    }
+    if (row.getAttribute("aria-haspopup") !== "dialog") row.setAttribute("aria-haspopup", "dialog");
 
-      const subs = row.querySelectorAll(".gfxc-lang-hub-sub");
-      for (let i = 0; i < subs.length; i++) {
-        if (subs[i].textContent !== "") subs[i].textContent = "";
-        subs[i].style.display = "none";
+    const titleEl = row.querySelector ? row.querySelector(".gfxc-lang-hub-title, [data-gfxc-lang-title='1']") : null;
+    if (!titleEl) return;
+    titleEl.setAttribute("data-gfxc-lang-skip", "1");
+    if (Object.prototype.hasOwnProperty.call(HUB_TITLE, activeCode)) {
+      const label = HUB_TITLE[activeCode];
+      if (titleEl.textContent !== label) titleEl.textContent = label;
+      titleEl.setAttribute("data-gfxc-lang-title-code", activeCode);
+      if (row.getAttribute("aria-label") !== label) row.setAttribute("aria-label", label);
+    } else if (titleEl.getAttribute("data-gfxc-lang-title-code") !== activeCode) {
+      titleEl.setAttribute("data-gfxc-lang-title-code", activeCode);
+      titleEl.textContent = "Bahasa";
+      if (row.getAttribute("aria-label") !== "Bahasa") row.setAttribute("aria-label", "Bahasa");
+      const tn = titleEl.firstChild;
+      if (tn && tn.nodeType === 3) {
+        applyOrQueue("Bahasa", titleEl, { type: "text", node: tn, lead: "", trail: "", ariaEl: row }, activeCode, 1);
       }
-
-      const pill = row.querySelector("#gfxc-lang-active-pill") || document.getElementById("gfxc-lang-active-pill");
-      if (pill && pill.textContent !== info.short) {
-        pill.textContent = info.short;
-      }
-      if (pill) pill.setAttribute("data-gfxc-lang-skip", "1");
-
-      const titled = row.querySelector(".gfxc-lang-hub-title, [data-gfxc-lang-title='1']");
-      if (titled) {
-        if (titled.textContent !== labelText) titled.textContent = labelText;
-        titled.setAttribute("data-gfxc-lang-title", "1");
-        titled.setAttribute("data-gfxc-lang-skip", "1");
-      } else {
-        let labelAssigned = false;
-        const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT, null);
-        let n;
-        const toClean = [];
-        while ((n = walker.nextNode())) {
-          if (!n.parentElement) continue;
-          if (n.parentElement.closest("#gfxc-lang-active-pill, svg")) continue;
-          const v = normWs(n.nodeValue);
-          if (!v) continue;
-          toClean.push(n);
-        }
-        for (let i = 0; i < toClean.length; i++) {
-          const tn = toClean[i];
-          const v = normWs(tn.nodeValue);
-          if (/bahasa\s+aplikasi/i.test(v) || /63\s*bahasa\s*lain/i.test(v) || /^indonesia\s*&/i.test(v) || /^bahasa$/i.test(v) || v === getHubTitle("en") || v === labelText) {
-            if (!labelAssigned && (/bahasa\s+aplikasi/i.test(v) || /^bahasa$/i.test(v) || v === labelText || v === getHubTitle("en"))) {
-              tn.nodeValue = labelText;
-              tn.parentElement.setAttribute("data-gfxc-lang-title", "1");
-              tn.parentElement.setAttribute("data-gfxc-lang-skip", "1");
-              labelAssigned = true;
-            } else {
-              tn.nodeValue = "";
-              const pe = tn.parentElement;
-              if (pe && pe !== row && pe.children.length === 0 && !normWs(pe.textContent)) {
-                pe.style.display = "none";
-              }
-            }
-          }
-        }
-      }
-    } finally {
-      isWriting = false;
     }
   }
 
@@ -929,10 +924,11 @@
     head.className = "gfxc-lm-head";
     modalTitleEl = document.createElement("div");
     modalTitleEl.className = "gfxc-lm-title";
+    modalTitleEl.setAttribute("tabindex", "-1");
     modalCloseEl = document.createElement("button");
     modalCloseEl.type = "button";
     modalCloseEl.className = "gfxc-lm-close";
-    modalCloseEl.addEventListener("click", function (e) { e.preventDefault(); closeModal(); });
+    modalCloseEl.addEventListener("click", function (e) { e.preventDefault(); closeModal(false); });
     head.appendChild(modalTitleEl);
     head.appendChild(modalCloseEl);
 
@@ -951,12 +947,12 @@
     listEl.setAttribute("role", "listbox");
     listEl.addEventListener("click", function (e) {
       const target = e.target && e.target.nodeType === 1 ? e.target : (e.target && e.target.parentElement ? e.target.parentElement : null);
-      const item = target ? target.closest(".gfxc-lm-item") : null;
+      const item = target && target.closest ? target.closest(".gfxc-lm-item") : null;
       if (!item) return;
       const code = item.getAttribute("data-code");
       if (code && LANG_MAP[code]) {
         switchLang(code);
-        closeModal();
+        closeModal(false);
         showToast(LANG_MAP[code].native);
       }
     });
@@ -972,7 +968,7 @@
     wrap.appendChild(sheet);
 
     wrap.addEventListener("click", function (e) {
-      if (e.target === wrap) closeModal();
+      if (e.target === wrap) closeModal(false);
     });
 
     document.body.appendChild(wrap);
@@ -983,9 +979,12 @@
   function openModal() {
     const m = ensureModal();
     if (!m) return;
+    const wasOpen = m.classList.contains("is-open");
+    if (!wasOpen) lastFocusedEl = document.activeElement || null;
     const ui = getUiStr(activeCode);
     const info = LANG_MAP[activeCode] || LANG_MAP.id;
     m.classList.toggle("is-rtl", Boolean(info.rtl));
+    m.classList.toggle("is-light", isLightTheme());
     if (modalTitleEl) modalTitleEl.textContent = ui.title;
     if (modalCloseEl) modalCloseEl.textContent = ui.close;
     if (searchEl) {
@@ -997,29 +996,43 @@
     m.classList.add("is-open");
     m.setAttribute("aria-hidden", "false");
     document.body.classList.add("gfxc-lang-modal-open");
+    if (!wasOpen && typeof history !== "undefined" && typeof history.pushState === "function") {
+      try {
+        history.pushState({ gfxcLangModal: 1 }, "");
+        pushedHistory = true;
+      } catch (_) {}
+    }
+    if (modalTitleEl && typeof modalTitleEl.focus === "function") {
+      try { modalTitleEl.focus(); } catch (_) {}
+    }
   }
 
-  function closeModal() {
+  function closeModal(fromPopstate) {
     if (!modalEl) return;
+    const wasOpen = modalEl.classList.contains("is-open");
     modalEl.classList.remove("is-open");
     modalEl.setAttribute("aria-hidden", "true");
     if (typeof document !== "undefined" && document.body) {
       document.body.classList.remove("gfxc-lang-modal-open");
     }
+    if (fromPopstate) {
+      pushedHistory = false;
+    } else if (wasOpen && pushedHistory && typeof history !== "undefined" && history.state && history.state.gfxcLangModal === 1) {
+      pushedHistory = false;
+      ignoreNextPop = true;
+      if (ignorePopTimer) clearTimeout(ignorePopTimer);
+      ignorePopTimer = setTimeout(function () { ignoreNextPop = false; ignorePopTimer = null; }, 500);
+      try { history.back(); } catch (_) { ignoreNextPop = false; }
+    }
+    if (wasOpen && lastFocusedEl && lastFocusedEl.isConnected && typeof lastFocusedEl.focus === "function") {
+      try { lastFocusedEl.focus(); } catch (_) {}
+    }
+    lastFocusedEl = null;
   }
 
   function toggleModal() {
-    if (modalEl && modalEl.classList.contains("is-open")) closeModal();
+    if (modalEl && modalEl.classList.contains("is-open")) closeModal(false);
     else openModal();
-  }
-
-  function isHubRowTarget(rawTarget) {
-    const el = rawTarget && rawTarget.nodeType === 1 ? rawTarget : (rawTarget && rawTarget.parentElement ? rawTarget.parentElement : null);
-    if (!el) return false;
-    if (el.closest("#gfxc-lang-modal")) return false;
-    if (el.closest("#gfxc-lang-hub-row, [data-gfxc-lang-open], .gfxc-lang-hub-row, .gfxc-lang-hub-row-fixed")) return true;
-    const row = findHubRow();
-    return Boolean(row && row.contains(el));
   }
 
   function scheduleBatchScan(root) {
@@ -1042,6 +1055,7 @@
     const set = genControllers.get(runGen);
     if (set) { set.forEach(function (ac) { try { ac.abort(); } catch (_) {} }); genControllers.delete(runGen); }
     runGen++;
+    activeInFlight = 0;
     if (pumpTimer) { clearTimeout(pumpTimer); pumpTimer = null; }
     queueP1.length = 0; queueP2.length = 0; queuedKeys.clear(); waiters.clear();
     activeCode = info.code;
@@ -1055,6 +1069,12 @@
     if (activeCode !== "id" && typeof document !== "undefined" && document.body) {
       scanRoot(document.body, activeCode, false);
     }
+  }
+
+  function nodeHasHubRow(node) {
+    if (!node || node.nodeType !== 1) return false;
+    if (node.matches && node.matches(HUB_SEL)) return true;
+    return Boolean(node.querySelector && node.querySelector(HUB_SEL));
   }
 
   clearLegacyState();
@@ -1073,26 +1093,31 @@
       }
       if (document.body && typeof MutationObserver === "function") {
         const mo = new MutationObserver(function (muts) {
-          if (isWriting) return;
-          scheduleHubCheck();
-          if (activeCode === "id") return;
+          let sawHub = false;
           for (let i = 0; i < muts.length; i++) {
             const m = muts[i];
             if (m.type === "childList" && m.addedNodes) {
-              for (let j = 0; j < m.addedNodes.length; j++) scheduleBatchScan(m.addedNodes[j]);
-            } else if (m.type === "characterData") {
+              for (let j = 0; j < m.addedNodes.length; j++) {
+                const an = m.addedNodes[j];
+                if (!sawHub && nodeHasHubRow(an)) sawHub = true;
+                if (activeCode !== "id") scheduleBatchScan(an);
+              }
+            } else if (m.type === "characterData" && activeCode !== "id") {
               scheduleBatchScan(m.target);
             }
           }
+          if (sawHub) scheduleHubCheck();
         });
         mo.observe(document.body, { childList: true, subtree: true, characterData: true });
       }
     };
 
     document.addEventListener("click", function (e) {
-      if (isHubRowTarget(e.target)) {
+      const el = e.target && e.target.nodeType === 1 ? e.target : (e.target && e.target.parentElement ? e.target.parentElement : null);
+      if (!el || (el.closest && el.closest("#gfxc-lang-modal"))) return;
+      const row = el.closest ? el.closest(HUB_SEL) : null;
+      if (row) {
         e.preventDefault();
-        e.stopPropagation();
         openModal();
       }
     }, true);
@@ -1100,14 +1125,36 @@
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && modalEl && modalEl.classList.contains("is-open")) {
         e.preventDefault();
-        closeModal();
+        closeModal(false);
         return;
       }
-      if ((e.key === "Enter" || e.key === " ") && isHubRowTarget(e.target)) {
-        e.preventDefault();
-        openModal();
+      if (e.key === "Enter" || e.key === " ") {
+        const el = e.target && e.target.nodeType === 1 ? e.target : null;
+        if (el && el.tagName !== "BUTTON" && el.tagName !== "A" && el.closest && el.closest(HUB_SEL)) {
+          e.preventDefault();
+          openModal();
+        }
       }
     }, true);
+
+    if (typeof window.addEventListener === "function") {
+      window.addEventListener("popstate", function (e) {
+        if (ignoreNextPop) {
+          ignoreNextPop = false;
+          if (ignorePopTimer) { clearTimeout(ignorePopTimer); ignorePopTimer = null; }
+          if (e && e.stopImmediatePropagation) e.stopImmediatePropagation();
+          return;
+        }
+        if (modalEl && modalEl.classList.contains("is-open")) {
+          if (e && e.stopImmediatePropagation) e.stopImmediatePropagation();
+          closeModal(true);
+        }
+      }, true);
+      window.addEventListener("pagehide", flushDirtyCaches);
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "hidden") flushDirtyCaches();
+      });
+    }
 
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", initUI, { once: true });
@@ -1117,18 +1164,23 @@
   }
 
   window.GFXCAppLang = {
-    version: "4.5.0",
+    version: "4.6.0",
     get: function () { return activeCode; },
     set: function (code) { if (LANG_MAP[code]) switchLang(code); },
     list: function () { return LANGS.slice(); },
     open: openModal,
-    close: closeModal,
+    close: function () { closeModal(false); },
     toggle: toggleModal,
     clearCache: clearCache,
+    flushCache: flushDirtyCaches,
     refreshUI: updateHubUI,
     stats: function () {
-      return { lang: activeCode, p1: queueP1.length, p2: queueP2.length, inFlight: activeInFlight, globalInFlight: globalInFlight, fails: failSet.size };
+      return { lang: activeCode, p1: queueP1.length, p2: queueP2.length, inFlight: activeInFlight, globalInFlight: globalInFlight, fails: failMap.size };
     },
-    _diag: { maskTokens: maskTokens, restoreTokens: restoreTokens, splitHeroTitle: splitHeroTitle, hasTranslatableLeft: hasTranslatableLeft, isProtectedText: isProtectedText }
+    _diag: {
+      maskTokens: maskTokens, restoreTokens: restoreTokens,
+      splitHeroTitle: splitHeroTitle, hasTranslatableLeft: hasTranslatableLeft,
+      isProtectedText: isProtectedText, isLightTheme: isLightTheme
+    }
   };
 })();
