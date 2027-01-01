@@ -545,7 +545,7 @@ if (!window.__gfxcSnrUiBound) {
         if (terminalState.isMutatingDom) return;
         const ignore = mutations.every((mt) => {
           const t = mt.target && mt.target.nodeType === 1 ? mt.target : (mt.target && mt.target.parentElement);
-          return !!(t && t.closest && t.closest(".gfxc-pm-strip, [data-ms-sym], [class*=gfxc-ms-], #gfxcMarketSummary"));
+          return !!(t && t.closest && t.closest("[data-gfxc-market-summary], .gfxc-pm-strip, [data-ms-sym], [class*=gfxc-ms-], #gfxcMarketSummary, #gfKpiLiveSignal"));
         });
         if (ignore) return;
         clearTimeout(debounce);

@@ -1383,13 +1383,32 @@
     };
     syncMount();
     if (typeof MutationObserver !== "undefined" && document.body) {
-      const obs = new MutationObserver(() => {
-        const hasRow = Boolean(document.querySelector(".gfxc-hd-row"));
-        if (hasRow && (!barEl || !barEl.isConnected)) {
-          syncMount();
-        } else if (hasRow) {
-          applyPairFilter();
-        }
+      let obsTimer = null;
+      let obsBusy = false;
+      const obs = new MutationObserver((mutations) => {
+        if (obsBusy) return;
+        const onlyNoise = mutations.every((mt) => {
+          const el = mt.target && mt.target.nodeType === 1 ? mt.target : (mt.target && mt.target.parentElement);
+          if (!el) return true;
+          if (barEl && barEl.contains(el)) return true;
+          return Boolean(el.closest && el.closest("[data-gfxc-market-summary], .gfxc-pm-strip, [data-ms-sym], [class*=gfxc-ms-], #gfxcMarketSummary, #gfKpiLiveSignal"));
+        });
+        if (onlyNoise) return;
+        clearTimeout(obsTimer);
+        obsTimer = setTimeout(() => {
+          const hasRow = Boolean(document.querySelector(".gfxc-hd-row"));
+          if (!hasRow) return;
+          obsBusy = true;
+          try {
+            if (!barEl || !barEl.isConnected) {
+              syncMount();
+            } else {
+              applyPairFilter();
+            }
+          } finally {
+            setTimeout(() => { obsBusy = false; }, 120);
+          }
+        }, 250);
       });
       obs.observe(document.body, { childList: true, subtree: true });
     }
