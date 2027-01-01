@@ -219,12 +219,33 @@
     const la = live.attributes;
     for (let i = la.length - 1; i >= 0; i--) {
       const name = la[i].name;
-      if (!next.hasAttribute(name)) live.removeAttribute(name);
+      if (next.hasAttribute(name)) continue;
+      if (name === "data-gfxc-pm-fixed") continue;
+      if (name === "class") {
+        const keep = Array.prototype.filter.call(live.classList, (c) => c.indexOf("gfxc-pm-") === 0).join(" ");
+        if (keep) {
+          if (live.getAttribute("class") !== keep) live.setAttribute("class", keep);
+        } else {
+          live.removeAttribute("class");
+        }
+        continue;
+      }
+      live.removeAttribute(name);
     }
     const na = next.attributes;
     for (let i = 0; i < na.length; i++) {
       const name = na[i].name;
-      const val = na[i].value;
+      let val = na[i].value;
+      if (name === "class") {
+        const extra = Array.prototype.filter.call(live.classList, (c) => c.indexOf("gfxc-pm-") === 0);
+        if (extra.length) {
+          const parts = val ? val.split(/\s+/) : [];
+          for (let k = 0; k < extra.length; k++) {
+            if (parts.indexOf(extra[k]) === -1) parts.push(extra[k]);
+          }
+          val = parts.join(" ");
+        }
+      }
       if (live.getAttribute(name) !== val) live.setAttribute(name, val);
     }
     if (live.childNodes.length !== next.childNodes.length) return false;
@@ -344,6 +365,28 @@
     }
   }
 
+  const MS_RENDER_INTERVAL_MS = 1500;
+  let msLastRender = 0;
+  let msRenderTimer = null;
+  function scheduleRender() {
+    const now = Date.now();
+    const wait = MS_RENDER_INTERVAL_MS - (now - msLastRender);
+    if (wait <= 0) {
+      if (msRenderTimer) {
+        clearTimeout(msRenderTimer);
+        msRenderTimer = null;
+      }
+      msLastRender = now;
+      render();
+    } else if (!msRenderTimer) {
+      msRenderTimer = setTimeout(() => {
+        msRenderTimer = null;
+        msLastRender = Date.now();
+        render();
+      }, wait);
+    }
+  }
+
   function bindEvents() {
     if (state.bound) return;
     state.bound = true;
@@ -363,23 +406,10 @@
       }
     });
 
-    let msLastRender = 0;
-    let msRenderTimer = null;
     global.addEventListener("gfxc:market-summary", (ev) => {
       if (!ev || !ev.detail) return;
       ingestPayload(ev.detail, true);
-      const now = Date.now();
-      const wait = 1500 - (now - msLastRender);
-      if (wait <= 0) {
-        msLastRender = now;
-        render();
-      } else if (!msRenderTimer) {
-        msRenderTimer = setTimeout(() => {
-          msRenderTimer = null;
-          msLastRender = Date.now();
-          render();
-        }, wait);
-      }
+      scheduleRender();
     });
 
     global.addEventListener("gfxc:pair-select", (ev) => {
@@ -396,7 +426,8 @@
   };
 
   global.gfxcUpdateMarketSummary = function (payload) {
-    ingestPayload(payload, false);
+    ingestPayload(payload, true);
+    scheduleRender();
   };
 
   global.gfxcMountMarketSummary = function (opts) {
