@@ -1,24 +1,26 @@
-/* === GFXC_HYBRID_LANG_ENGINE_V4_1 ===
- * Universal Direct Translation Engine V4.1 (64 bahasa, 0 token AI)
+/* === GFXC_HYBRID_LANG_ENGINE_V4_2 ===
+ * Universal Direct Translation Engine V4.2 (64 bahasa, 0 token AI)
  * - 1 string per request (0 cross-line reordering di Arab/CJK/Indic)
  * - Tab-scoped lazy scan + section[id^='view-'] observer (subtree:false, 0 lag HP)
  * - Split SKIP_TEXT_TAGS vs SKIP_ATTR_TAGS (placeholder INPUT/TEXTAREA jalan di 63 bahasa)
- * - Auto syncPill pada boot, switchLang, klik tab, tab-view observer & inject Profil.js
- * - Pure-Indonesian pre-API normalization (khusus bucket sl=id; tdk merusak berita Inggris!)
- * - Native Intl.DateTimeFormat(-u-nu-latn) untuk tanggal semua 64 bahasa
- * - Auto-localize 4 label modal untuk 45 bahasa di luar DICT (cached, 0 token AI)
- * - Unified locker: PEPPERSTONE, Nemotron Super/Ultra/Flash/Bolt/Nano, Rp 30K/30.000, 1:1/1:5, 1M-D1, LOT/PIPS/TOKEN
- * - Auto purge stale cache v3_, v31_, v4_ -> v41_
+ * - Auto syncPill pada boot, switchLang, klik tab, view observer & inject Profil.js (.gfxc-lang-hub-sub protected)
+ * - Akurat detectBucket (bebas salah deteksi status/mode/AS/US; mendukung judul berita Inggris penuh)
+ * - Pure-Indonesian pre-API normalization (khusus bucket sl=id; / bln inline; Buy norm)
+ * - Native Intl.DateTimeFormat(-u-nu-latn) untuk tanggal semua 64 bahasa (RTL Arab alami, dukung • ID: GZ-*)
+ * - Auto-localize 4 label modal untuk 45 bahasa di luar DICT dengan escHtml() aman
+ * - Unified locker: pair khusus TICKERS (+USDT/USDC/BUSD), Rp (+rb/jt), $1.2M/$50K, email/URL, 1:1/1:5, 1M-D1, Nemotron, username filter
+ * - Dual-cap queue (globalInFlight<=6, activeGen<=4/2) anti macet saat gonta-ganti bahasa cepat
+ * - Auto purge stale cache v3_, v31_, v4_, v41_ -> v42_
  */
 (function () {
-  if (typeof window === "undefined" || window.__gfxcLangV41Ready) return;
-  window.__gfxcLangV41Ready = true;
+  if (typeof window === "undefined" || window.__gfxcLangV42Ready) return;
+  window.__gfxcLangV42Ready = true;
 
   const STORE_KEY = "gfxc_app_lang";
-  const CACHE_PREFIX = "gfxc_tr_v41_";
-  const OLD_CACHE_PREFIXES = ["gfxc_tr_v3_", "gfxc_tr_v31_", "gfxc_tr_v4_"];
+  const CACHE_PREFIX = "gfxc_tr_v42_";
+  const OLD_CACHE_PREFIXES = ["gfxc_tr_v3_", "gfxc_tr_v31_", "gfxc_tr_v4_", "gfxc_tr_v41_"];
   const MAX_CACHE = 1500;
-  const IS_ID_DEVICE = /^id\b/i.test(String((typeof navigator !== "undefined" && navigator.language) || ""));
+  const IS_ID_DEVICE = /^id\b/i.test(String((typeof navigator !== "undefined" && navigator && navigator.language) || ""));
 
   // 64 bahasa (id + 63 target)
   const LANGS = [
@@ -417,7 +419,8 @@
       "Pergerakan Market": "Piyasa Hareketleri", "Sinyal Cepat": "Hızlı Sinyaller",
       "Kalkulator Lot & Risiko": "Lot ve Risk Hesaplayıcı", "Lot Optimal": "Optimal Lot",
       "Baca sumber": "Kaynağı oku", "Stocks": "Hisse Senetleri", "Natural Gas": "Doğal Gaz",
-      "Detail Kendala": "Sorun Detayları", "Kirim Laporan & Bangun AI": "Rapor Gönder ve AI'yı Uyandır",
+      "Detail Kendala": "Sorun Detayları",
+      "Kirim Laporan & Bangun AI": "Rapor Gönder ve AI'yı Uyandır", "Kirim Laporan & Bangunkan AI": "Rapor Gönder ve AI'yı Uyandır",
       "/ bln": "/ ay", "Cari bahasa...": "Dil ara...", "Tutup": "Kapat",
       "Tidak ada bahasa yang cocok": "Eşleşen dil yok", "Menerapkan bahasa...": "Dil uygulanıyor..."
     },
@@ -431,7 +434,8 @@
       "Pergerakan Market": "Biến động thị trường", "Sinyal Cepat": "Tín hiệu nhanh",
       "Kalkulator Lot & Risiko": "Tính lot & rủi ro", "Lot Optimal": "Lot tối ưu",
       "Baca sumber": "Đọc nguồn", "Stocks": "Cổ phiếu", "Natural Gas": "Khí tự nhiên",
-      "Detail Kendala": "Chi tiết sự cố", "Kirim Laporan & Bangun AI": "Gửi báo cáo & đánh thức AI",
+      "Detail Kendala": "Chi tiết sự cố",
+      "Kirim Laporan & Bangun AI": "Gửi báo cáo & đánh thức AI", "Kirim Laporan & Bangunkan AI": "Gửi báo cáo & đánh thức AI",
       "/ bln": "/ tháng", "Cari bahasa...": "Tìm ngôn ngữ...", "Tutup": "Đóng",
       "Tidak ada bahasa yang cocok": "Không tìm thấy ngôn ngữ", "Menerapkan bahasa...": "Đang áp dụng ngôn ngữ..."
     },
@@ -445,7 +449,8 @@
       "Pergerakan Market": "ความเคลื่อนไหวตลาด", "Sinyal Cepat": "สัญญาณด่วน",
       "Kalkulator Lot & Risiko": "คำนวณล็อตและความเสี่ยง", "Lot Optimal": "ล็อตที่เหมาะสม",
       "Baca sumber": "อ่านต้นฉบับ", "Stocks": "หุ้น", "Natural Gas": "ก๊าซธรรมชาติ",
-      "Detail Kendala": "รายละเอียดปัญหา", "Kirim Laporan & Bangun AI": "ส่งรายงานและปลุก AI",
+      "Detail Kendala": "รายละเอียดปัญหา",
+      "Kirim Laporan & Bangun AI": "ส่งรายงานและปลุก AI", "Kirim Laporan & Bangunkan AI": "ส่งรายงานและปลุก AI",
       "/ bln": "/ เดือน", "Cari bahasa...": "ค้นหาภาษา...", "Tutup": "ปิด",
       "Tidak ada bahasa yang cocok": "ไม่พบภาษาที่ตรงกัน", "Menerapkan bahasa...": "กำลังใช้ภาษา..."
     },
@@ -459,7 +464,8 @@
       "Pergerakan Market": "बाज़ार की चाल", "Sinyal Cepat": "त्वरित सिग्नल",
       "Kalkulator Lot & Risiko": "लॉट और जोखिम कैलकुलेटर", "Lot Optimal": "सर्वोत्तम लॉट",
       "Baca sumber": "स्रोत पढ़ें", "Stocks": "शेयर", "Natural Gas": "प्राकृतिक गैस",
-      "Detail Kendala": "समस्या का विवरण", "Kirim Laporan & Bangun AI": "रिपोर्ट भेजें और AI जगाएँ",
+      "Detail Kendala": "समस्या का विवरण",
+      "Kirim Laporan & Bangun AI": "रिपोर्ट भेजें और AI जगाएँ", "Kirim Laporan & Bangunkan AI": "रिपोर्ट भेजें और AI जगाएँ",
       "/ bln": "/ माह", "Cari bahasa...": "भाषा खोजें...", "Tutup": "बंद करें",
       "Tidak ada bahasa yang cocok": "कोई मेल खाती भाषा नहीं", "Menerapkan bahasa...": "भाषा लागू हो रही है..."
     },
@@ -473,7 +479,8 @@
       "Pergerakan Market": "Movimento do Mercado", "Sinyal Cepat": "Sinais Rápidos",
       "Kalkulator Lot & Risiko": "Calculadora de Lote e Risco", "Lot Optimal": "Lote Ideal",
       "Baca sumber": "Ler fonte", "Stocks": "Ações", "Natural Gas": "Gás natural",
-      "Detail Kendala": "Detalhes do problema", "Kirim Laporan & Bangun AI": "Enviar relatório e acordar AI",
+      "Detail Kendala": "Detalhes do problema",
+      "Kirim Laporan & Bangun AI": "Enviar relatório e acordar AI", "Kirim Laporan & Bangunkan AI": "Enviar relatório e acordar AI",
       "/ bln": "/ mês", "Cari bahasa...": "Buscar idioma...", "Tutup": "Fechar",
       "Tidak ada bahasa yang cocok": "Nenhum idioma encontrado", "Menerapkan bahasa...": "Aplicando idioma..."
     }
@@ -557,7 +564,7 @@
     "zh-CN": [
       [/^PEPPERSTONE\s*•\s*(.+)$/i, function (_, c) { const t = mapCat(c, "zh-CN"); return t ? "PEPPERSTONE • " + t : null; }],
       [/^Wadah Chart\s+(.+?)\s*\(Pepperstone Feed\)\s*-\s*Siap Dibangun$/i, function (_, c) { const t = mapCat(c, "zh-CN"); return t ? t + "图表区 (Pepperstone Feed) • 已就绪" : null; }],
-      [/^Bergabung:\s*(.+?)(\s*•\s*ID:)?$/i, function (_, d, tail) { return "加入时间：" + formatJoinedDate(d, "zh-CN") + (tail || ""); }],
+      [/^Bergabung:\s*(.+?)(\s*•.*)?$/i, function (_, d, tail) { return "加入时间：" + formatJoinedDate(d, "zh-CN") + (tail || ""); }],
       [/^Memuat chart\s+(.+?)\s*\(([^)]+)\)\.{0,3}$/i, "正在加载图表 $1 ($2)..."],
       [/^Menghubungkan\s+(.+)$/i, "正在连接 $1"],
       [/^(\d+)\s+Aktif$/i, "$1 个活跃"],
@@ -576,7 +583,7 @@
     "zh-TW": [
       [/^PEPPERSTONE\s*•\s*(.+)$/i, function (_, c) { const t = mapCat(c, "zh-TW"); return t ? "PEPPERSTONE • " + t : null; }],
       [/^Wadah Chart\s+(.+?)\s*\(Pepperstone Feed\)\s*-\s*Siap Dibangun$/i, function (_, c) { const t = mapCat(c, "zh-TW"); return t ? t + "圖表區 (Pepperstone Feed) • 已就緒" : null; }],
-      [/^Bergabung:\s*(.+?)(\s*•\s*ID:)?$/i, function (_, d, tail) { return "加入時間：" + formatJoinedDate(d, "zh-TW") + (tail || ""); }],
+      [/^Bergabung:\s*(.+?)(\s*•.*)?$/i, function (_, d, tail) { return "加入時間：" + formatJoinedDate(d, "zh-TW") + (tail || ""); }],
       [/^Memuat chart\s+(.+?)\s*\(([^)]+)\)\.{0,3}$/i, "正在載入圖表 $1 ($2)..."],
       [/^Menghubungkan\s+(.+)$/i, "正在連線 $1"],
       [/^(\d+)\s+Aktif$/i, "$1 個啟用"],
@@ -593,7 +600,7 @@
     en: [
       [/^PEPPERSTONE\s*•\s*(.+)$/i, function (_, c) { const t = mapCat(c, "en"); return t ? "PEPPERSTONE • " + t.toUpperCase() : null; }],
       [/^Wadah Chart\s+(.+?)\s*\(Pepperstone Feed\)\s*-\s*Siap Dibangun$/i, function (_, c) { const t = mapCat(c, "en"); return t ? t + " Chart Panel (Pepperstone Feed) • Ready" : null; }],
-      [/^Bergabung:\s*(.+?)(\s*•\s*ID:)?$/i, function (_, d, tail) { return "Joined: " + formatJoinedDate(d, "en") + (tail || ""); }],
+      [/^Bergabung:\s*(.+?)(\s*•.*)?$/i, function (_, d, tail) { return "Joined: " + formatJoinedDate(d, "en") + (tail || ""); }],
       [/^Memuat chart\s+(.+?)\s*\(([^)]+)\)\.{0,3}$/i, "Loading $1 ($2) chart..."],
       [/^Menghubungkan\s+(.+)$/i, "Connecting $1"],
       [/^(\d+)\s+Aktif$/i, "$1 Active"],
@@ -607,7 +614,7 @@
     ],
     ar: [
       [/^PEPPERSTONE\s*•\s*(.+)$/i, function (_, c) { const t = mapCat(c, "ar"); return t ? "\u2066PEPPERSTONE\u2069 • " + t : null; }],
-      [/^Bergabung:\s*(.+?)(\s*•\s*ID:)?$/i, function (_, d, tail) { return "تاريخ الانضمام: \u2066" + formatJoinedDate(d, "ar") + "\u2069" + (tail || ""); }],
+      [/^Bergabung:\s*(.+?)(\s*•.*)?$/i, function (_, d, tail) { return "تاريخ الانضمام: " + formatJoinedDate(d, "ar") + (tail || ""); }],
       [/^Memuat chart\s+(.+?)\s*\(([^)]+)\)\.{0,3}$/i, "جارٍ تحميل شارت \u2066$1 ($2)\u2069..."],
       [/^Menghubungkan\s+(.+)$/i, "جارٍ الاتصال بـ \u2066$1\u2069"],
       [/^(\d+)\s+Aktif$/i, "$1 نشط"],
@@ -619,7 +626,7 @@
     ],
     ja: [
       [/^PEPPERSTONE\s*•\s*(.+)$/i, function (_, c) { const t = mapCat(c, "ja"); return t ? "PEPPERSTONE • " + t : null; }],
-      [/^Bergabung:\s*(.+?)(\s*•\s*ID:)?$/i, function (_, d, tail) { return "登録日: " + formatJoinedDate(d, "ja") + (tail || ""); }],
+      [/^Bergabung:\s*(.+?)(\s*•.*)?$/i, function (_, d, tail) { return "登録日: " + formatJoinedDate(d, "ja") + (tail || ""); }],
       [/^Memuat chart\s+(.+?)\s*\(([^)]+)\)\.{0,3}$/i, "$1 ($2) チャートを読み込み中..."],
       [/^Menghubungkan\s+(.+)$/i, "$1 に接続中"],
       [/^(\d+)\s+Aktif$/i, "$1 件アクティブ"],
@@ -630,7 +637,7 @@
     ],
     ko: [
       [/^PEPPERSTONE\s*•\s*(.+)$/i, function (_, c) { const t = mapCat(c, "ko"); return t ? "PEPPERSTONE • " + t : null; }],
-      [/^Bergabung:\s*(.+?)(\s*•\s*ID:)?$/i, function (_, d, tail) { return "가입일: " + formatJoinedDate(d, "ko") + (tail || ""); }],
+      [/^Bergabung:\s*(.+?)(\s*•.*)?$/i, function (_, d, tail) { return "가입일: " + formatJoinedDate(d, "ko") + (tail || ""); }],
       [/^Memuat chart\s+(.+?)\s*\(([^)]+)\)\.{0,3}$/i, "$1 ($2) 차트 불러오는 중..."],
       [/^Menghubungkan\s+(.+)$/i, "$1 연결 중"],
       [/^(\d+)\s+Aktif$/i, "$1개 활성"],
@@ -640,42 +647,42 @@
       [/^Pepperstone\s+Live$/i, "Pepperstone LIVE"]
     ],
     ms: [
-      [/^Bergabung:\s*(.+?)(\s*•\s*ID:)?$/i, function (_, d, tail) { return "Menyertai: " + formatJoinedDate(d, "ms") + (tail || ""); }]
+      [/^Bergabung:\s*(.+?)(\s*•.*)?$/i, function (_, d, tail) { return "Menyertai: " + formatJoinedDate(d, "ms") + (tail || ""); }]
     ],
     es: [
       [/^Memuat chart\s+(.+?)\s*\(([^)]+)\)\.{0,3}$/i, "Cargando gráfico $1 ($2)..."],
-      [/^Bergabung:\s*(.+?)(\s*•\s*ID:)?$/i, function (_, d, tail) { return "Se unió: " + formatJoinedDate(d, "es") + (tail || ""); }],
+      [/^Bergabung:\s*(.+?)(\s*•.*)?$/i, function (_, d, tail) { return "Se unió: " + formatJoinedDate(d, "es") + (tail || ""); }],
       [/^(\d+)\s+Aktif$/i, "$1 Activo"]
     ],
     fr: [
       [/^Memuat chart\s+(.+?)\s*\(([^)]+)\)\.{0,3}$/i, "Chargement du graphique $1 ($2)..."],
-      [/^Bergabung:\s*(.+?)(\s*•\s*ID:)?$/i, function (_, d, tail) { return "Inscrit : " + formatJoinedDate(d, "fr") + (tail || ""); }],
+      [/^Bergabung:\s*(.+?)(\s*•.*)?$/i, function (_, d, tail) { return "Inscrit : " + formatJoinedDate(d, "fr") + (tail || ""); }],
       [/^(\d+)\s+Aktif$/i, "$1 Actif"]
     ],
     de: [
       [/^Memuat chart\s+(.+?)\s*\(([^)]+)\)\.{0,3}$/i, "Chart $1 ($2) wird geladen..."],
-      [/^Bergabung:\s*(.+?)(\s*•\s*ID:)?$/i, function (_, d, tail) { return "Beigetreten: " + formatJoinedDate(d, "de") + (tail || ""); }],
+      [/^Bergabung:\s*(.+?)(\s*•.*)?$/i, function (_, d, tail) { return "Beigetreten: " + formatJoinedDate(d, "de") + (tail || ""); }],
       [/^(\d+)\s+Aktif$/i, "$1 Aktiv"]
     ],
     ru: [
       [/^Memuat chart\s+(.+?)\s*\(([^)]+)\)\.{0,3}$/i, "Загрузка графика $1 ($2)..."],
-      [/^Bergabung:\s*(.+?)(\s*•\s*ID:)?$/i, function (_, d, tail) { return "В сервисе с: " + formatJoinedDate(d, "ru") + (tail || ""); }],
+      [/^Bergabung:\s*(.+?)(\s*•.*)?$/i, function (_, d, tail) { return "В сервисе с: " + formatJoinedDate(d, "ru") + (tail || ""); }],
       [/^(\d+)\s+Aktif$/i, "$1 Активно"]
     ],
     tr: [
-      [/^Bergabung:\s*(.+?)(\s*•\s*ID:)?$/i, function (_, d, tail) { return "Katıldı: " + formatJoinedDate(d, "tr") + (tail || ""); }]
+      [/^Bergabung:\s*(.+?)(\s*•.*)?$/i, function (_, d, tail) { return "Katıldı: " + formatJoinedDate(d, "tr") + (tail || ""); }]
     ],
     vi: [
-      [/^Bergabung:\s*(.+?)(\s*•\s*ID:)?$/i, function (_, d, tail) { return "Tham gia: " + formatJoinedDate(d, "vi") + (tail || ""); }]
+      [/^Bergabung:\s*(.+?)(\s*•.*)?$/i, function (_, d, tail) { return "Tham gia: " + formatJoinedDate(d, "vi") + (tail || ""); }]
     ],
     th: [
-      [/^Bergabung:\s*(.+?)(\s*•\s*ID:)?$/i, function (_, d, tail) { return "เข้าร่วม: " + formatJoinedDate(d, "th") + (tail || ""); }]
+      [/^Bergabung:\s*(.+?)(\s*•.*)?$/i, function (_, d, tail) { return "เข้าร่วม: " + formatJoinedDate(d, "th") + (tail || ""); }]
     ],
     hi: [
-      [/^Bergabung:\s*(.+?)(\s*•\s*ID:)?$/i, function (_, d, tail) { return "शामिल: " + formatJoinedDate(d, "hi") + (tail || ""); }]
+      [/^Bergabung:\s*(.+?)(\s*•.*)?$/i, function (_, d, tail) { return "शामिल: " + formatJoinedDate(d, "hi") + (tail || ""); }]
     ],
     "pt-BR": [
-      [/^Bergabung:\s*(.+?)(\s*•\s*ID:)?$/i, function (_, d, tail) { return "Entrou: " + formatJoinedDate(d, "pt-BR") + (tail || ""); }]
+      [/^Bergabung:\s*(.+?)(\s*•.*)?$/i, function (_, d, tail) { return "Entrou: " + formatJoinedDate(d, "pt-BR") + (tail || ""); }]
     ]
   };
   TPL_FN["zh-HK"] = TPL_FN["zh-TW"];
@@ -693,7 +700,7 @@
   const PROTECT_SEL = [
     "canvas", "svg", ".gfxc-x8-name", ".gfxc-ms-sym", ".gfxc-ms-price",
     ".gfxc-ms-chg", ".gfxc-ms-num", ".gfxc-hd-lot-val",
-    "#gfxc-lang-active-pill", ".gfxc-lang-modal", "#gfxc-lang-status",
+    "#gfxc-lang-active-pill", ".gfxc-lang-hub-sub", ".gfxc-lang-modal", "#gfxc-lang-status",
     "[data-gfxc-notranslate]", "[data-gfxc-lang-skip]", ".notranslate"
   ].join(",");
 
@@ -705,20 +712,23 @@
     "BRENT,WTI,COCOA,COFFEE,SUGAR,COTTON,CORN,WHEAT,NGAS,USDX,DXY,SPX,NDX,DJI,VIX," +
     "OB,FVG,BOS,CHoCH,RBS,SBR,DBR,RBD,DBD,SMC,SNR,SND,NFP,CPI,PPI,FOMC,ECB,ETF,ETFs,CFD,RSI,MACD,ATR,WIB,UTC,VIP,MT5,MQL5,TOTP,WASM,QRIS,DANA,BEP20,TRC20,ERC20,LIVE,BUY,SELL,HOLD,ON,OFF,SL,TP,RR,CS,LOT,MFA," +
     "USD,EUR,GBP,JPY,AUD,NZD,CAD,CHF,IDR,SGD,MXN,ZAR,TRY,CNH,CNY,HKD,NOK,SEK,PLN,CZK,HUF,THB,MYR,KRW,TWD,INR,BRL,RUB,XAU,XAG," +
-    "M1,M5,M15,M30,H1,H4,D1,W1,MN,2FA"
+    "USDT,USDC,BUSD,M1,M5,M15,M30,H1,H4,D1,W1,MN,2FA"
   ).split(",");
   const TICKER_SET = new Set(TICKERS);
+  const TICKERS_RE = TICKERS.slice().sort(function (a, b) { return b.length - a.length; }).join("|");
 
   const TECH_LOWER_SET = new Set([
     "rust", "python", "javascript", "tradingview", "pepperstone",
     "supabase", "firebase", "ctrader", "luxalgo", "passkey", "nvidia", "mfa"
   ]);
 
-  // FIX V4.1: rasio d+:d+ sebelum unit Pips; Rp tanpa greedy \s* dan tanpa memakan titik/koma akhir kalimat
+  const USER_STOP_RE = /^(?:user|admin|guest|pengguna|trader|developer|pengembang|akun|member|owner|staff|support|sistem|system|bot|pro|vip|max|min|one|two|dev|app|web|buy|sell|new|old|hot|top|all|pay|api|log|key|gas|oil|fee|win|now|day|end|set|tab|faq|ini|itu|dan|apa|ada|mau|cek|jam|tim|via|per|non|sub|demo|test|free|live|auto|gold|nama|name)$/i;
+
+  // V4.2: pair khusus TICKERS (+USDT/USDC/BUSD), rasio sebelum Pips, Rp (+rb/jt) tanpa greedy space/dot
   const TOKEN_PASS_A = new RegExp(
     "\\b(?:" +
       "GZ-[A-Z0-9-]+" +
-      "|[A-Z]{2,6}\\s*\\/\\s*[A-Z]{2,6}" +
+      "|(?:" + TICKERS_RE + ")\\s*\\/\\s*(?:" + TICKERS_RE + ")" +
       "|[A-Z0-9]{2,6}\\.[A-Z]{1,3}" +
       "|US(?:500|100|30)|NAS100|GER40|UK100|JPN225|HK50|SPX500" +
       "|EMA\\d+|SMA\\d+" +
@@ -726,14 +736,15 @@
       "|(?:E|SL|TP)\\s+\\d+(?:[.,]\\d+)*" +
       "|USDT\\s+BEP20" +
       "|\\d+:\\d+(?:\\.\\d+)?" +
-      "|[Rr][Pp]\\.?\\s*\\d+(?:[.,]\\d+)*(?:\\s*[KkMmBb](?![A-Za-z]))?" +
-      "|\\d+(?:[.,]\\d+)?\\s*(?:[Ll][Oo][Tt]|[Pp][Ii][Pp][Ss]?|[Tt][Oo][Kk][Ee][Nn][Ss]?)" +
-      "|" + TICKERS.join("|") +
+      "|[Rr][Pp]\\.?\\s*\\d+(?:[.,]\\d+)*(?:\\s*(?:[KkMmBb]|[Rr][Bb]|[Jj][Tt])(?![A-Za-z]))?" +
+      "|\\d+(?:[.,]\\d+)*\\s*(?:[Ll][Oo][Tt]|[Pp][Ii][Pp][Ss]?|[Tt][Oo][Kk][Ee][Nn][Ss]?)" +
+      "|" + TICKERS_RE +
     ")\\b",
     "g"
   );
 
-  const TOKEN_PASS_B_BASE = [
+  const TOKEN_PASS_B = new RegExp([
+    "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}",
     "(?:https?:\\/\\/)?(?:www\\.)?(?:officialzainstore|zainstore)\\.my\\.id\\b",
     "@[A-Za-z0-9_.-]+",
     "\\b(?:NVIDIA\\s+)?Nemotron(?:\\s*[\\d.]+)?(?:\\s+(?:Super|Ultra|Pro|Bolt|Nano|Flash|Turbo|Mini|Lite|\\d+B|\\d+M))*(?:\\s*&\\s*(?:Super|Ultra|Pro|Bolt|Nano|Flash|Turbo|Mini|Lite|\\d+B))?\\b",
@@ -741,15 +752,15 @@
     "\\bPython\\s+(?:Worker|Engine|Script|Core|Backend)\\b",
     "\\b(?:GenZ\\s+FOREX|GenZ|ZainStore|Pepperstone|TradingView|Supabase|Firebase|cTrader|LuxAlgo|Passkey|JavaScript|Python|Rust|NVIDIA)\\b",
     "\\b\\d+m\\b",
-    "[+-]?\\$\\d+(?:[.,]\\d+)*",
+    "[+-]?\\$\\d+(?:[.,]\\d+)*(?:\\s*[KkMmBb](?![A-Za-z]))?",
     "[+-]?\\d+(?:[.,]\\d+)?%",
     "\\b\\d{1,2}:\\d{2}\\b",
     "\\b\\d+:\\d+(?:\\.\\d+)?\\b"
-  ].join("|");
+  ].join("|"), "gi");
 
-  const EN_HINT_RE = /\b(?:the|and|for|with|from|that|this|have|has|will|are|was|were|into|after|over|amid|settle|lower|higher|surges?|falls?|rises?|stocks?|crude|oil|war|fears?|rates?|inflation|economy|market|rally|drops?|gains?|slumps?|beats?|misses?|outlook|forecast|update)\b/gi;
-  const EN_SHORT_RE = /\b(?:standby|high impact|medium impact|low impact|risk reward|strong buy|strong sell|market movers?|live signal|quick signals?|ai sentiment|stop loss|take profit|break even|price action|order block|fair value|buy limit|sell limit|buy stop|sell stop|time frame|economic calendar|coming soon|no data|try again|view all|read more|load more|sign in|sign up|log out)\b/i;
-  const ID_HINT_RE = /\b(?:yang|dan|dari|untuk|dengan|tidak|bisa|belum|selesai|terkunci|ringkasan|penjelasan|catatan|berlangganan|tekan|otomatis|berita|pasar|harga|analisis|sinyal|keamanan|akun|keluar|bergabung|pengaturan|dampak|saat|pada|akan|adalah|dalam|karena|namun|atau|jika|menit|hari|bulan|tahun|memuat|menghubungkan|sesi|baru|aktif|nonaktif|siaga|saldo|risiko|nilai|poin|pergerakan|cepat|paket|beranda|profil|ubah|ganti|kirim|tutup|cari|hanya|selalu|sistem|status|mode|tidur|peringatan|segera|simpan|hapus|buka|lihat|semua|lain|kendala|bangun|bangunkan|contoh|tulis)\b/i;
+  const EN_HINT_RE = /\b(?:the|and|for|with|from|that|this|these|those|have|has|had|will|would|could|should|are|is|was|were|been|being|into|onto|upon|after|before|over|under|amid|despite|during|since|while|until|through|between|against|toward|towards|about|above|below|across|around|within|without|of|to|by|not|than|then|when|where|why|how|what|who|which|whose|their|our|your|its|more|most|less|such|both|each|every|other|another|some|any|many|much|few|very|just|also|only|even|still|already|yet|here|there|again|never|always|often|ahead|early|late|steady|past|settle[sd]?|settling|lower|higher|surges?|surged|surging|falls?|fell|falling|rises?|rose|rising|stocks?|crude|oil|war|fears?|rates?|inflation|economy|economic|rally|rallies|rallied|drops?|dropped|dropping|gains?|gained|gaining|slumps?|slumped|beats?|misses?|missed|outlook|forecasts?|shifts?|shifted|moves?|moved|turns?|turned|leads?|led|holds?|held|breaks?|broke|hits?|reaches?|reached|pushes?|pushed|pulls?|pulled|sends?|sent|keeps?|kept|climbs?|climbed|tumbles?|tumbled|plunges?|plunged|soars?|soared|jumps?|jumped|slides?|slid|eases?|eased|extends?|extended|trims?|trimmed|cuts?|raises?|raised|hikes?|hiked|pauses?|paused|signals?|signaled|warns?|warned|eyes?|sees?|seen|says?|said|expects?|expected|reports?|reported|posts?|posted|adds?|added|loses?|lost|wins?|won|faces?|faced|seeks?|sought|backs?|backed|blocks?|blocked|weakens?|weakened|strengthens?|strengthened|yields?|bonds?|treasur(?:y|ies)|dollar|pounds?|yen|franc|equities|shares?|futures?|commodities|currencies|gold|silver|copper|wheat|corn|coffee|cocoa|sugar|energy|central|banks?|fed|powell|trump|biden|china|chinese|iran|iranian|israel|ukraine|russia|russian|europe|european|japan|japanese|british|german|germany|canada|canadian|indian?|brazil|geopolitical|tariffs?|sanctions?|tensions?|conflicts?|talks?|deals?|trade|gdp|payrolls?|jobs?|unemployment|spending|sales|earnings|revenue|debt|deficit|stimulus|hawkish|dovish|bullish|bearish|recession|recovery|slowdown|growth|demand|supply|output|prices?|pricing|costs?|markets?|investors?|traders?|analysts?|economists?|policymakers?|officials?|buyers?|sellers?|risk-off|risk-on|safe-haven|volatility|volatile|momentum|selloff|buyback|quarterly|annual|monthly|weekly|daily)\b/gi;
+  const EN_SHORT_RE = /\b(?:standby|high impact|medium impact|low impact|risk reward|strong buy|strong sell|market movers?|live signal|quick signals?|ai sentiment|stop loss|take profit|break even|price action|order block|fair value|buy limit|sell limit|buy stop|sell stop|time frame|economic calendar|coming soon|no data|try again|view all|read more|load more|sign in|sign up|sign out|log in|log out|elite pro terminal|risk-off|risk-on|safe-haven|trade status|market update|live market|auto off|auto on)\b/i;
+  const ID_HINT_RE = /\b(?:yang|dan|dari|untuk|dengan|tidak|bisa|belum|selesai|terkunci|ringkasan|penjelasan|catatan|berlangganan|langganan|tekan|otomatis|berita|pasar|harga|analisis|sinyal|keamanan|akun|keluar|masuk|daftar|bergabung|pengaturan|dampak|saat|pada|akan|adalah|dalam|karena|namun|tetapi|tapi|atau|jika|kalau|bila|menit|hari|minggu|bulan|tahun|kemarin|besok|sekarang|memuat|menghubungkan|sesi|baru|aktif|nonaktif|siaga|siap|saldo|risiko|nilai|poin|persen|pergerakan|cepat|lambat|paket|beranda|profil|ubah|ganti|kirim|tutup|cari|hanya|saja|tanpa|selalu|sistem|tidur|peringatan|notifikasi|segera|simpan|hapus|buka|lihat|baca|semua|lain|lainnya|kendala|bangun|bangunkan|contoh|tulis|perang|dagang|ekonomi|inflasi|melemah|menguat|anjlok|melonjak|naik|turun|mulai|berhasil|gagal|menunggu|kesalahan|silakan|coba|sudah|telah|sedang|dapat|ingin|gunakan|pakai|ambil|bagikan|salin|unduh|unggah|pasang|hubungkan|verifikasi|pembayaran|tagihan|riwayat|judul|pesan|masalah|solusi|fitur|layanan|produk|gratis|berbayar|diskon|hemat|jumlah|biaya|beli|jual|tahan|tinggi|rendah|atas|bawah|aman|bahaya|penting|utama|khusus|umum|resmi|asli|penuh|kosong|tersedia|habis|nyala|mati|hidup|sebagai|seperti|antara|melalui|selama|hingga|sampai|sejak|setelah|sebelum|ketika|sebab|melainkan|sedangkan|serta|juga|pula|masih|tetap|pernah|bukan|jangan|kurang|lebih|paling|sangat|cukup|terlalu|agak|hampir|seluruh|setiap|beberapa|banyak|sedikit|sendiri|anda|kamu|saya|aku|kami|kita|mereka|pengembang|indikator|kalkulator|grafik)\b/i;
 
   let LETTER_RE;
   let NON_LETTER_RE;
@@ -761,7 +772,7 @@
     NON_LETTER_RE = /[^A-Za-z\u00C0-\u024F\u0400-\u04FF\u0600-\u06FF\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u0E00-\u0E7F\u0900-\u097F]/g;
   }
 
-  // Normalisasi KHUSUS Bahasa Indonesia murni (hanya jalan bila bucket === "id"!)
+  // Normalisasi KHUSUS Bahasa Indonesia murni (hanya jalan bila bucket === "id")
   const ID_NORM_REPLACE = [
     [/\b(PEPPERSTONE\s*•\s*)INTL STOCK\b/gi, "$1Saham Internasional"],
     [/\b(PEPPERSTONE\s*•\s*)SOFT\b/gi, "$1Komoditas Lunak"],
@@ -785,7 +796,7 @@
     [/^Aktif\s*:/i, "Status aktif:"],
     [/\bSemua\s+Rilis\b/gi, "Semua Jadwal Rilis"],
     [/\b(\d+)\s+pair\b/gi, "$1 pasangan"],
-    [/^\/\s*bln$/i, "/ bulan"],
+    [/\/\s*bln\b/gi, "/ bulan"],
     [/\b(Jan|Feb|Mar|Apr|Mei|Jun|Jul|Agu|Agt|Sep|Okt|Nov|Des)\s+((?:19|20)\d{2})\b/g, function (_, mon, yr) {
       const idx = ID_MONTHS[String(mon).toLowerCase()];
       return idx ? (ID_MONTH_FULL[idx] + " " + yr) : (mon + " " + yr);
@@ -810,7 +821,8 @@
 
   let activeCode = "id";
   let runGen = 0;
-  let inFlightCount = 0;
+  let globalInFlight = 0;
+  let activeInFlight = 0;
   let globalCooldownUntil = 0;
   let cooldownTimer = null;
   let heroUserName = "";
@@ -820,8 +832,8 @@
   let statusMaxTimer = null;
   let isWriting = false;
   let prevDocOverflow = "";
-  let cachedPassB = null;
-  let cachedPassBName = "";
+  let cachedUserRe = null;
+  let cachedUserName = "";
   const saveTimers = Object.create(null);
 
   function normWs(s) {
@@ -830,6 +842,14 @@
 
   function hasLetters(s) {
     return LETTER_RE.test(s);
+  }
+
+  function escHtml(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function escRe(s) {
+    return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
 
   function getSavedLang() {
@@ -916,10 +936,6 @@
     }, 650);
   }
 
-  function escRe(s) {
-    return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  }
-
   function detectUserName() {
     let n = "";
     try {
@@ -931,34 +947,40 @@
       const el = document.querySelector(".gfxc-x8-name");
       if (el) n = String(el.textContent || "").trim();
     }
-    const low = n.toLowerCase();
-    if (n.length < 3 || /^(user|admin|guest|pengguna|trader|developer|pengembang|akun)$/.test(low)) {
-      return "";
-    }
+    if (n.length < 3 || USER_STOP_RE.test(n)) return "";
     return n;
   }
 
-  function getPassBRegex() {
-    const userName = detectUserName();
-    if (cachedPassB && cachedPassBName === userName) return cachedPassB;
-    cachedPassBName = userName;
-    const src = userName ? ("\\b" + escRe(userName) + "\\b|" + TOKEN_PASS_B_BASE) : TOKEN_PASS_B_BASE;
-    cachedPassB = new RegExp(src, "gi");
-    return cachedPassB;
+  function getUserRegex() {
+    const u = detectUserName();
+    if (!u) {
+      cachedUserName = "";
+      cachedUserRe = null;
+      return null;
+    }
+    if (cachedUserRe && cachedUserName === u) return cachedUserRe;
+    cachedUserName = u;
+    cachedUserRe = new RegExp("\\b" + escRe(u) + "\\b", u.length >= 4 ? "gi" : "g");
+    return cachedUserRe;
   }
 
   function isProtectedText(trimmed) {
     if (!trimmed || trimmed.length < 2) return true;
     if (!hasLetters(trimmed)) return true;
-    if (/^[A-Z]{2,6}\s*\/\s*[A-Z]{2,6}$/.test(trimmed)) return true;
+    if (/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(trimmed)) return true;
+    if (/^https?:\/\/\S+$/i.test(trimmed)) return true;
+    if (/^[A-Z]{2,6}\s*\/\s*[A-Z]{2,6}$/.test(trimmed)) {
+      const parts = trimmed.split("/");
+      if (TICKER_SET.has(parts[0].trim()) && TICKER_SET.has(parts[1].trim())) return true;
+    }
     if (/^[A-Z0-9._/-]{1,12}\s+(?:M1|M5|M15|M30|H1|H4|D1|W1|MN)$/.test(trimmed)) return true;
     if (/^(?=.*[0-9./-])[A-Z0-9._/-]{2,14}$/.test(trimmed)) return true;
     if (/^@[\w.-]+$/.test(trimmed)) return true;
-    if (/^\d+(?:[.,]\d+)?\s*(?:lot|pips?|tokens?|m|h|d)$/i.test(trimmed)) return true;
-    if (/^rp\.?\s*[\d.,]+\s*[kmb]?$/i.test(trimmed)) return true;
+    if (/^\d+(?:[.,]\d+)*\s*(?:lot|pips?|tokens?|m|h|d)$/i.test(trimmed)) return true;
+    if (/^rp\.?\s*\d+(?:[.,]\d+)*(?:\s*(?:[kmb]|rb|jt))?$/i.test(trimmed)) return true;
     if (TICKER_SET.has(trimmed) || TECH_LOWER_SET.has(trimmed.toLowerCase())) return true;
     const u = detectUserName();
-    if (u && trimmed.toLowerCase() === u.toLowerCase()) return true;
+    if (u && (u.length >= 4 ? trimmed.toLowerCase() === u.toLowerCase() : trimmed === u)) return true;
     return false;
   }
 
@@ -1000,7 +1022,7 @@
         const re = tpls[i][0];
         const rep = tpls[i][1];
         if (re.test(body)) {
-          const out = typeof rep === "function" ? body.replace(re, rep) : body.replace(re, rep);
+          const out = body.replace(re, rep);
           if (out && out !== "null" && out !== body) return lead + out;
         }
       }
@@ -1038,9 +1060,13 @@
     }
     TOKEN_PASS_A.lastIndex = 0;
     let masked = text.replace(TOKEN_PASS_A, hold);
-    const passB = getPassBRegex();
-    passB.lastIndex = 0;
-    masked = masked.replace(passB, hold);
+    const uRe = getUserRegex();
+    if (uRe) {
+      uRe.lastIndex = 0;
+      masked = masked.replace(uRe, hold);
+    }
+    TOKEN_PASS_B.lastIndex = 0;
+    masked = masked.replace(TOKEN_PASS_B, hold);
     return { masked: masked, tokens: tokens };
   }
 
@@ -1300,7 +1326,7 @@
       return;
     }
     const maxConc = queueP1.length > 0 ? 4 : 2;
-    while (inFlightCount < maxConc) {
+    while (activeInFlight < maxConc && globalInFlight < 6) {
       const item = queueP1.length ? queueP1.shift() : (queueP2.length ? queueP2.shift() : null);
       if (!item) break;
       queuedKeys.delete(item.qKey);
@@ -1311,7 +1337,8 @@
       if (skipExp && now < skipExp) continue;
 
       const myGen = runGen;
-      inFlightCount++;
+      globalInFlight++;
+      activeInFlight++;
       inFlightKeys.add(item.qKey);
       fetchSingle(item.sl, item.tl, item.masked).then(function (rawOut) {
         if (myGen !== runGen || item.code !== activeCode) return;
@@ -1350,17 +1377,21 @@
         const nextCount = prev.count + 1;
         failMap.set(item.qKey, { count: nextCount, nextAt: Date.now() + (nextCount === 1 ? 15000 : 60000) });
       }).finally(function () {
-        if (myGen === runGen) inFlightKeys.delete(item.qKey);
-        inFlightCount = Math.max(0, inFlightCount - 1);
-        if (myGen !== runGen) return;
-        if (queueP1.length === 0 && queueP2.length === 0 && inFlightCount === 0) {
-          hideStatusSoon(220);
-        } else {
-          setTimeout(pumpQueue, queueP1.length > 0 ? 20 : 75);
+        globalInFlight = Math.max(0, globalInFlight - 1);
+        if (myGen === runGen) {
+          inFlightKeys.delete(item.qKey);
+          activeInFlight = Math.max(0, activeInFlight - 1);
+          if (queueP1.length === 0 && queueP2.length === 0 && activeInFlight === 0) {
+            hideStatusSoon(220);
+          } else {
+            setTimeout(pumpQueue, queueP1.length > 0 ? 20 : 75);
+          }
+        } else if (queueP1.length > 0 || queueP2.length > 0) {
+          setTimeout(pumpQueue, 20);
         }
       });
     }
-    if (queueP1.length === 0 && queueP2.length === 0 && inFlightCount === 0) {
+    if (queueP1.length === 0 && queueP2.length === 0 && activeInFlight === 0) {
       hideStatusSoon(220);
     }
   }
@@ -1468,9 +1499,9 @@
     if (parent.id === "gfHeroTitle" || (parent.closest && parent.closest("#gfHeroTitle"))) {
       const hs = splitHeroTitle(orig);
       if (hs) {
-        if (!/^(user|admin|guest|pengguna|trader|developer|pengembang|akun)$/i.test(hs.name)) {
+        if (!USER_STOP_RE.test(hs.name)) {
           heroUserName = hs.name;
-          cachedPassB = null;
+          cachedUserRe = null;
         }
         applyOrQueue(hs.rest, parent, { type: "text", node: node, hero: hs, lead: "", trail: "" }, code, prio);
         return;
@@ -1559,6 +1590,7 @@
     const info = LANG_MAP[code] || LANG_MAP.id;
     const target = info.code;
     runGen++;
+    activeInFlight = 0;
     queueP1.length = 0;
     queueP2.length = 0;
     queuedKeys.clear();
@@ -1586,7 +1618,7 @@
     const msg = (DICT[target] && DICT[target]["Menerapkan bahasa..."]) || info.short;
     showStatus(msg);
     scanVisibleChromeAndTab(target);
-    if (queueP1.length === 0 && queueP2.length === 0 && inFlightCount === 0) hideStatusSoon(300);
+    if (queueP1.length === 0 && queueP2.length === 0 && activeInFlight === 0) hideStatusSoon(300);
   }
 
   function modalLabel(code, idKey) {
@@ -1648,18 +1680,18 @@
       if (q && l.native.toLowerCase().indexOf(q) === -1 && l.idLabel.toLowerCase().indexOf(q) === -1 && l.code.toLowerCase().indexOf(q) === -1) continue;
       const act = l.code === cur;
       rows.push(
-        '<button type="button" class="gfxc-lang-item' + (act ? " is-active" : "") + '" role="radio" aria-checked="' + (act ? "true" : "false") + '" data-lang-code="' + l.code + '">' +
+        '<button type="button" class="gfxc-lang-item' + (act ? " is-active" : "") + '" role="radio" aria-checked="' + (act ? "true" : "false") + '" data-lang-code="' + escHtml(l.code) + '">' +
           '<span class="gfxc-lang-radio" aria-hidden="true"></span>' +
           '<span class="gfxc-lang-item-meta">' +
-            '<span class="gfxc-lang-native">' + l.native + '</span>' +
-            '<span class="gfxc-lang-sub">' + l.idLabel + '</span>' +
+            '<span class="gfxc-lang-native">' + escHtml(l.native) + '</span>' +
+            '<span class="gfxc-lang-sub">' + escHtml(l.idLabel) + '</span>' +
           '</span>' +
         '</button>'
       );
     }
     listEl.innerHTML = rows.length
       ? rows.join("")
-      : '<div class="gfxc-lang-empty">' + modalLabel(cur, "Tidak ada bahasa yang cocok") + '</div>';
+      : '<div class="gfxc-lang-empty">' + escHtml(modalLabel(cur, "Tidak ada bahasa yang cocok")) + '</div>';
   }
 
   function closeModal() {
@@ -1688,11 +1720,11 @@
     m.setAttribute("aria-label", modalLabel(cur, "Bahasa Aplikasi"));
     m.innerHTML =
       '<div class="gfxc-lang-top">' +
-        '<button type="button" class="gfxc-lang-close" data-lang-close="1" aria-label="' + modalLabel(cur, "Tutup") + '">&times;</button>' +
-        '<h2 class="gfxc-lang-heading">' + modalLabel(cur, "Bahasa Aplikasi") + '</h2>' +
+        '<button type="button" class="gfxc-lang-close" data-lang-close="1" aria-label="' + escHtml(modalLabel(cur, "Tutup")) + '">&times;</button>' +
+        '<h2 class="gfxc-lang-heading">' + escHtml(modalLabel(cur, "Bahasa Aplikasi")) + '</h2>' +
       '</div>' +
       '<div class="gfxc-lang-search-wrap">' +
-        '<input type="search" class="gfxc-lang-search" placeholder="' + modalLabel(cur, "Cari bahasa...") + '" autocomplete="off" spellcheck="false">' +
+        '<input type="search" class="gfxc-lang-search" placeholder="' + escHtml(modalLabel(cur, "Cari bahasa...")) + '" autocomplete="off" spellcheck="false">' +
       '</div>' +
       '<div class="gfxc-lang-list" role="radiogroup" aria-label="Daftar 64 bahasa"></div>';
     document.body.appendChild(m);
@@ -1824,7 +1856,7 @@
   }
 
   window.GFXCAppLang = {
-    version: "4.1.0",
+    version: "4.2.0",
     get: function () { return activeCode; },
     set: function (code) { if (LANG_MAP[code]) switchLang(code); },
     open: openModal,
@@ -1848,7 +1880,8 @@
         lang: activeCode,
         p1: queueP1.length,
         p2: queueP2.length,
-        inFlight: inFlightCount,
+        inFlight: activeInFlight,
+        globalInFlight: globalInFlight,
         waiters: waiters.size,
         cached: Object.keys(getCache(activeCode)).length
       };
@@ -1863,6 +1896,8 @@
       lookupLocal: lookupLocal,
       isSkippedEl: isSkippedEl,
       isAttrSkippedEl: isAttrSkippedEl,
+      isProtectedText: isProtectedText,
+      escHtml: escHtml,
       formatJoinedDate: formatJoinedDate
     }
   };
