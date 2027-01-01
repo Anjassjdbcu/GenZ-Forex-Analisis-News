@@ -1,0 +1,42 @@
+{
+  "updated_at": "2027-01-01T00:13:57.721353+00:00",
+  "pipeline": "rust+python-parallel-v1",
+  "news": {
+    "count": 5,
+    "bias": "NEUTRAL",
+    "strength": 0,
+    "slides": [
+      {
+        "slide": 1,
+        "title": "Gold price will rise to $4,500/oz in 2027, silver will reach $56/oz as inflation cools and the Fed pauses – J.P. Morgan",
+        "impact": "Inflasi CPI, PCE & PPI"
+      },
+      {
+        "slide": 2,
+        "title": "Fed rate hike fears drag gold towards worst annual loss since 2013",
+        "impact": "Kebijakan Moneter FOMC & Minutes"
+      },
+      {
+        "slide": 3,
+        "title": "Traders expect three Fed rate hikes by June as inflation risks rise",
+        "impact": "Inflasi CPI, PCE & PPI"
+      },
+      {
+        "slide": 4,
+        "title": "Gold News: Gold Rally Defies Stronger Dollar as 10-Year Yield Tops 5.2%",
+        "impact": "Arah Emas XAU/USD & The Fed"
+      },
+      {
+        "slide": 5,
+        "title": "Fed Reserve signals gradual interest rate hikes in 2027",
+        "impact": "Kebijakan Moneter FOMC & Minutes"
+      }
+    ]
+  },
+  "chart": {
+    "bias": "NEUTRAL",
+    "pairs": {}
+  },
+  "aligned": false,
+  "recommended_bias": "NEUTRAL"
+}

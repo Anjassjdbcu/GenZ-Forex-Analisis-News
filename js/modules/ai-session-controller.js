@@ -107,6 +107,30 @@
       .trim();
   }
 
+
+  async function fetchParallelBridge() {
+    try {
+      const res = await fetch("data/parallel-context.json?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function formatParallelNews(bridge) {
+    if (!bridge || !bridge.news || !Array.isArray(bridge.news.slides) || !bridge.news.slides.length) {
+      return "";
+    }
+    const lines = bridge.news.slides.slice(0, 5).map(
+      (x) => "Slide " + x.slide + ": " + x.title + (x.impact ? " [" + x.impact + "]" : "")
+    );
+    return "[PIPELINE PARALEL RUST+PYTHON — NEWS SLIDE 1-5]\n"
+      + "Bias News: " + (bridge.news.bias || "NEUTRAL")
+      + " | Aligned: " + (bridge.aligned ? "YA" : "TIDAK") + "\n- "
+      + lines.join("\n- ");
+  }
+
   function collectNewsSummary() {
     const items = [];
     const seen = new Set();
@@ -460,10 +484,14 @@
       state.message = "Menganalisis " + sym + " M15 (News + Chart + cTrader) " + state.progress + "...";
       renderBar();
 
-      const chartCtx = await collectIndicatorContext(sym);
+      const [bridge, chartCtx] = await Promise.all([
+        fetchParallelBridge(),
+        collectIndicatorContext(sym),
+      ]);
       if (abortRun || myRun !== runToken) return;
-
-      const combinedCtx = (newsText + "\n\n" + chartCtx).slice(0, 3450);
+      const parallelNews = formatParallelNews(bridge);
+      const mergedNews = parallelNews ? (parallelNews + "\n\n" + newsText) : newsText;
+      const combinedCtx = (mergedNews + "\n\n" + chartCtx).slice(0, 3450);
       let resp = null;
       try {
         resp = await global.runUnifiedAnalysis(sym, TIMEFRAME, combinedCtx);
