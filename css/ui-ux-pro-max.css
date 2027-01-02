@@ -1561,7 +1561,7 @@ body.theme-glitch #view-profil {
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  z-index: 2147483650;
+  z-index: 2147483620;
   padding: 16px 22px;
   border-radius: 16px;
   background: rgba(24, 26, 34, 0.94);

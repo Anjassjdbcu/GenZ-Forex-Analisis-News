@@ -1137,7 +1137,7 @@
     st.textContent = [
       ".gfxc-lang-hub-row{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}",
       ".gfxc-lang-hub-row .gfxc-lang-hub-title{display:block;}",
-      "#gfxc-lang-modal{--lm-bg:#12151c;--lm-surface:rgba(255,255,255,0.03);--lm-border:rgba(255,255,255,0.09);--lm-fg:#f3f4f6;--lm-muted:#9ca3af;--lm-input:#0b0d12;--lm-accent:#d4af37;--lm-accent-bg:rgba(212,175,55,0.13);--lm-accent-bd:rgba(212,175,55,0.55);--lm-check-fg:#111318;--lm-scrim:rgba(5,6,10,0.74);position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;background:var(--lm-scrim);opacity:0;pointer-events:none;touch-action:none;overscroll-behavior:contain;transition:opacity 0.16s ease;}",
+      "#gfxc-lang-modal{--lm-bg:#12151c;--lm-surface:rgba(255,255,255,0.03);--lm-border:rgba(255,255,255,0.09);--lm-fg:#f3f4f6;--lm-muted:#9ca3af;--lm-input:#0b0d12;--lm-accent:#d4af37;--lm-accent-bg:rgba(212,175,55,0.13);--lm-accent-bd:rgba(212,175,55,0.55);--lm-check-fg:#111318;--lm-scrim:rgba(5,6,10,0.74);position:fixed;inset:0;z-index:2147483640 !important;display:flex;align-items:flex-end;justify-content:center;background:var(--lm-scrim);opacity:0;pointer-events:none;touch-action:none;overscroll-behavior:contain;transition:opacity 0.16s ease;}",
       "#gfxc-lang-modal.is-light{--lm-bg:#ffffff;--lm-surface:rgba(15,23,42,0.03);--lm-border:rgba(15,23,42,0.1);--lm-fg:#0f172a;--lm-muted:#475569;--lm-input:#f1f5f9;--lm-accent:#b08a18;--lm-accent-bg:rgba(212,175,55,0.14);--lm-accent-bd:rgba(176,138,24,0.55);--lm-check-fg:#ffffff;--lm-scrim:rgba(15,23,42,0.44);}",
       "#gfxc-lang-modal.is-open{opacity:1;pointer-events:auto;}",
       "#gfxc-lang-modal .gfxc-lm-sheet{width:100%;max-width:520px;max-height:82vh;max-height:82dvh;display:flex;flex-direction:column;background:var(--lm-bg);color:var(--lm-fg);border:1px solid var(--lm-border);border-bottom:none;border-radius:20px 20px 0 0;box-shadow:0 -14px 40px rgba(0,0,0,0.42);transform:translateY(20px);transition:transform 0.18s cubic-bezier(0.22,1,0.36,1);overflow:hidden;touch-action:auto;padding-bottom:env(safe-area-inset-bottom,12px);}",
@@ -1164,7 +1164,7 @@
       "#gfxc-lang-modal .gfxc-lm-empty{padding:28px 16px;text-align:center;color:var(--lm-muted);font-size:13.5px;display:none;}",
       "#gfxc-lang-modal.is-rtl .gfxc-lm-sheet{direction:rtl;text-align:right;}",
       "#gfxc-lang-modal.is-rtl .gfxc-lm-item{text-align:right;}",
-      "#gfxc-lang-status{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis;transform:translateX(-50%) translateY(10px);z-index:2147483001;background:#161a23;color:#f3f4f6;border:1px solid rgba(212,175,55,0.48);border-radius:999px;padding:8px 16px;font-size:12.5px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,0.42);opacity:0;pointer-events:none;transition:opacity 0.18s ease,transform 0.18s ease;white-space:nowrap;}",
+      "#gfxc-lang-status{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis;transform:translateX(-50%) translateY(10px);z-index:2147483645 !important;background:#161a23;color:#f3f4f6;border:1px solid rgba(212,175,55,0.48);border-radius:999px;padding:8px 16px;font-size:12.5px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,0.42);opacity:0;pointer-events:none;transition:opacity 0.18s ease,transform 0.18s ease;white-space:nowrap;}",
       "#gfxc-lang-status.is-light{background:#ffffff;color:#0f172a;border-color:rgba(176,138,24,0.55);box-shadow:0 8px 24px rgba(15,23,42,0.16);}",
       "#gfxc-lang-status.is-show{opacity:1;transform:translateX(-50%) translateY(0);}"
     ].join("");
@@ -1416,6 +1416,8 @@
     }
     if (emptyEl) emptyEl.textContent = ui.empty;
     renderLangList("");
+    /* gfxc-lang-top-layer-guard: pastikan modal selalu di top layer body & paksa reflow sebelum slide-up */
+    if (m && document.body && !m.classList.contains("is-open") && (m.parentNode !== document.body || document.body.lastElementChild !== m)) { document.body.appendChild(m); void m.offsetWidth; }
     m.classList.add("is-open");
     m.setAttribute("aria-hidden", "false");
     if (!wasOpen) syncModalHistoryOpen();
