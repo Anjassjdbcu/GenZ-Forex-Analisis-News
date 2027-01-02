@@ -1,67 +1,67 @@
 {
-  "updated_at": "2027-01-02T05:02:01.610812+00:00",
+  "updated_at": "2027-01-02T07:01:33.811510+00:00",
   "pipeline": "rust+python-parallel-v3",
   "news": {
     "count": 5,
     "sources": [
       "data/latest_news.json"
     ],
-    "bias": "NEUTRAL",
-    "strength": 0,
-    "bull_score": 1,
-    "bear_score": 1,
+    "bias": "BULLISH",
+    "strength": 1,
+    "bull_score": 3,
+    "bear_score": 2,
     "slides": [
       {
         "slide": 1,
+        "title": "Gold Price Weekly Review: Fed Outlook Weighs on Bullion",
+        "impact": "Kebijakan Moneter FOMC & Minutes",
+        "source": "data/latest_news.json"
+      },
+      {
+        "slide": 2,
+        "title": "Wall Street Stocks Fall as Oil and Treasury Yields Surge",
+        "impact": "Geopolitik & Safe-Haven XAU/USD",
+        "source": "data/latest_news.json"
+      },
+      {
+        "slide": 3,
+        "title": "ECB Hiked Rates. Why Did EURUSD Fall 10% in 2026? [TWC] for OANDA:EURUSD by ARGunaSundar",
+        "impact": "Kebijakan Moneter FOMC & Minutes",
+        "source": "data/latest_news.json"
+      },
+      {
+        "slide": 4,
         "title": "Gold and foreign currency prices 2.1: World gold prices slightly adjust, USD continues to increase",
         "impact": "Arah Emas XAU/USD & The Fed",
         "source": "data/latest_news.json"
       },
       {
-        "slide": 2,
-        "title": "AUD/USD Outlook: Relative Rates, Risk Appetite Fuel Downside Risks",
-        "impact": "Inflasi CPI, PCE & PPI",
-        "source": "data/latest_news.json"
-      },
-      {
-        "slide": 3,
-        "title": "US weekly jobless claims edge up | Gulf Today - newspaper",
-        "impact": "Tenaga Kerja (NFP/Claims/ADP)",
-        "source": "data/latest_news.json"
-      },
-      {
-        "slide": 4,
-        "title": "Fed Dot Plot & December 2026 Rate Decision: 25bp Hike",
-        "impact": "Kebijakan Moneter FOMC & Minutes",
-        "source": "data/latest_news.json"
-      },
-      {
         "slide": 5,
-        "title": "Gold rises Rs1,600/tola on the first day of 2027",
-        "impact": "Kebijakan Moneter FOMC & Minutes",
+        "title": "If oil markets are closed, how did US crude jump nearly 8% on Saturday after Iran strikes?",
+        "impact": "Geopolitik & Safe-Haven XAU/USD",
         "source": "data/latest_news.json"
       }
     ]
   },
   "pair_bias": {
     "XAU/USD": {
-      "bias": "NEUTRAL",
-      "strength": 0,
+      "bias": "BULLISH",
+      "strength": 1,
       "matched_slides": 12,
-      "bull_score": 1,
-      "bear_score": 1
+      "bull_score": 3,
+      "bear_score": 2
     },
     "EUR/USD": {
-      "bias": "NEUTRAL",
-      "strength": 0,
+      "bias": "BULLISH",
+      "strength": 1,
       "matched_slides": 12,
-      "bull_score": 1,
-      "bear_score": 1
+      "bull_score": 3,
+      "bear_score": 2
     },
     "BTC/USD": {
       "bias": "NEUTRAL",
       "strength": 0,
-      "matched_slides": 1,
+      "matched_slides": 2,
       "bull_score": 0,
       "bear_score": 0
     }
@@ -78,5 +78,5 @@
       "checkedAtWIB": "2026-12-09 14:00:36 WIB"
     }
   },
-  "recommended_bias": "NEUTRAL"
+  "recommended_bias": "BULLISH"
 }
