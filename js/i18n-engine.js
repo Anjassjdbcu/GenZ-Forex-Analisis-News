@@ -414,14 +414,46 @@
     return "id";
   }
 
-  function clearLegacyState() {
+  function getStorageRef() {
+    try { if (typeof localStorage !== "undefined" && localStorage) return localStorage; } catch (_) {}
+    try { if (typeof window !== "undefined" && window.localStorage) return window.localStorage; } catch (_) {}
+    return null;
+  }
+
+  function getStorageKeys(store) {
+    const out = [];
+    const seen = new Set();
+    if (!store) return out;
     try {
-      Object.keys(localStorage).forEach(function (k) {
-        for (let i = 0; i < OLD_CACHE_PREFIXES.length; i++) {
-          if (k.indexOf(OLD_CACHE_PREFIXES[i]) === 0) { localStorage.removeItem(k); break; }
+      if (typeof store.length === "number" && typeof store.key === "function") {
+        const len = store.length;
+        for (let i = 0; i < len; i++) {
+          const k = store.key(i);
+          if (typeof k === "string" && !seen.has(k)) { seen.add(k); out.push(k); }
         }
-      });
+      }
     } catch (_) {}
+    try {
+      const own = Object.keys(store);
+      for (let i = 0; i < own.length; i++) {
+        const k = own[i];
+        if (!seen.has(k)) { seen.add(k); out.push(k); }
+      }
+    } catch (_) {}
+    return out;
+  }
+
+  function clearLegacyState() {
+    const ls = getStorageRef();
+    if (!ls || typeof ls.removeItem !== "function") return;
+    getStorageKeys(ls).forEach(function (k) {
+      for (let i = 0; i < OLD_CACHE_PREFIXES.length; i++) {
+        if (k.indexOf(OLD_CACHE_PREFIXES[i]) === 0) {
+          try { ls.removeItem(k); } catch (_) {}
+          break;
+        }
+      }
+    });
   }
 
   function flushDirtyCaches() {
@@ -439,9 +471,14 @@
     if (cacheTimer) { clearTimeout(cacheTimer); cacheTimer = null; }
     Object.keys(memCaches).forEach(function (k) { delete memCaches[k]; });
     try {
-      Object.keys(localStorage).forEach(function (k) {
-        if (k.indexOf(CACHE_PREFIX) === 0) localStorage.removeItem(k);
-      });
+      const ls = getStorageRef();
+      if (ls && typeof ls.removeItem === "function") {
+        getStorageKeys(ls).forEach(function (k) {
+          if (k.indexOf(CACHE_PREFIX) === 0) {
+            try { ls.removeItem(k); } catch (_) {}
+          }
+        });
+      }
     } catch (_) {}
   }
 
