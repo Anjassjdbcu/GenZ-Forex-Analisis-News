@@ -302,6 +302,9 @@ function renderAuthenticatorMarkup(u) {
   }
 
 
+  function __gfRealPasskeys(list) {
+    return (Array.isArray(list) ? list : []).filter(p => p && p.isReal && p.credentialId);
+  }
   function isWebAuthnSupported() {
     return Boolean(window.isSecureContext && window.PublicKeyCredential && navigator.credentials && navigator.credentials.create && navigator.credentials.get);
   }
@@ -326,7 +329,7 @@ function renderAuthenticatorMarkup(u) {
     const challenge = crypto.getRandomValues(new Uint8Array(32));
     const userId = new Uint8Array(32);
     userId.set(new TextEncoder().encode((u.accountId || "GZ") + ":" + (u.email || "user")).slice(0, 32));
-    const excludeCredentials = (u.passkeys || []).filter(p => p && p.isReal && p.credentialId).map(p => ({ type: "public-key", id: b64uToBuf(p.credentialId) }));
+    const excludeCredentials = __gfRealPasskeys(u.passkeys).map(p => ({ type: "public-key", id: b64uToBuf(p.credentialId) }));
     const rpId = location.hostname || "localhost";
     const cred = await navigator.credentials.create({
       publicKey: {
@@ -341,13 +344,13 @@ function renderAuthenticatorMarkup(u) {
     const pub = cred.response && cred.response.getPublicKey && cred.response.getPublicKey() ? bufToB64u(cred.response.getPublicKey()) : "";
     const now = typeof formatTanggalIndo === "function" ? formatTanggalIndo(new Date()) : new Date().toLocaleString("id-ID");
     const rec = { id: "pk-" + Date.now(), credentialId: bufToB64u(cred.rawId), publicKey: pub, rpId, alg: "ES256", isReal: true, verifiedCount: 1, label: "Google Password Manager", createdAt: now, lastUsedAt: now };
-    const next = (u.passkeys || []).filter(p => p && p.isReal).concat([rec]);
+    const next = __gfRealPasskeys(u.passkeys).concat([rec]);
     saveLocalProfile({ passkeys: next });
     await syncPkSupabase(next);
     return rec;
   }
   async function verifyRealWebAuthnPasskey(u, targetId) {
-    const keys = (u.passkeys || []).filter(p => p && p.isReal && p.credentialId);
+    const keys = __gfRealPasskeys(u.passkeys);
     if (!keys.length) throw new Error("Belum ada Passkey terdaftar.");
     const list = (targetId ? keys.filter(p => p.credentialId === targetId) : keys).map(p => ({ type: "public-key", id: b64uToBuf(p.credentialId) }));
     const res = await navigator.credentials.get({
@@ -361,6 +364,15 @@ function renderAuthenticatorMarkup(u) {
     await syncPkSupabase(updated);
     const flags = new Uint8Array(res.response.authenticatorData)[32] || 0;
     return { ok: true, userVerified: (flags & 4) !== 0 };
+  }
+  async function removeRealWebAuthnPasskey(u, targetId) {
+    const id = String(targetId || "").trim();
+    const keys = __gfRealPasskeys(u && u.passkeys);
+    const next = keys.filter(p => p.id !== id && p.credentialId !== id);
+    if (next.length === keys.length) throw new Error("Passkey tidak ditemukan.");
+    saveLocalProfile({ passkeys: next });
+    await syncPkSupabase(next);
+    return { ok: true, removedId: id, passkeys: next };
   }
   function fmtPkErr(e) {
     if (e && e.name === "NotAllowedError") return "Verifikasi biometrik dibatalkan.";
@@ -635,12 +647,21 @@ function renderAuthenticatorMarkup(u) {
   }
 
   function isProtectedChrome(el) {
-    if (!el || el.nodeType !== 1) return true;
-    const id = (el.id || "").toLowerCase();
-    const tag = el.tagName;
-    if (id === "view-profil" || id === "liquiddock" || id === "gfxc-profil-modal" || id === "gfxc-profil-toast") return true;
-    if (tag === "HEADER" || tag === "NAV" || tag === "SCRIPT" || tag === "STYLE") return true;
-    if (el.closest("#liquidDock") || el.querySelector("#liquidDock")) return true;
+    if (!el || !el.tagName) return false;
+    const id = String(el.id || "").toLowerCase();
+    if (
+      id === "view-profil" ||
+      id === "liquiddock" ||
+      id === "gfxc-profil-modal" ||
+      id === "gfxc-profil-toast" ||
+      id === "gfxc-lang-modal" ||
+      id === "gfxc-lang-status" ||
+      id === "gfxc-lang-click-shield"
+    ) return true;
+    if (el.classList && (el.classList.contains("liquid-dock-wrap") || el.classList.contains("gfxc-lang-modal"))) return true;
+    if (el.closest && el.closest("#gfxc-lang-modal, #gfxc-lang-status, #liquidDock, .liquid-dock-wrap")) return true;
+    const role = el.getAttribute && el.getAttribute("role");
+    if (role === "dialog" || role === "alertdialog") return true;
     return false;
   }
 
@@ -662,63 +683,59 @@ function renderAuthenticatorMarkup(u) {
   }
 
   function setProfilActive(active) {
-    const sec = document.getElementById("view-profil");
-    if (!sec) return;
     isProfilTabActive = Boolean(active);
-    if (!isProfilTabActive) currentSubPage = "hub";
-    syncFullscreenFlags();
-    const parent = sec.parentElement;
-    if (parent && parent !== document.body && parent !== document.documentElement) {
-      parent.classList.toggle("gfxc-profil-parent-flush", isProfilTabActive);
+    const sec = document.getElementById("view-profil");
+    document.querySelectorAll("[data-gfxc-hidden-by-profil]").forEach(function (el) {
+      el.removeAttribute("data-gfxc-hidden-by-profil");
+      if (el.style && el.style.display === "none") el.style.removeProperty("display");
+    });
+    if (document.body) {
+      document.body.classList.toggle("gfxc-profil-active", isProfilTabActive);
+      if (isProfilTabActive && document.body.getAttribute("data-active-tab") !== "profil") {
+        document.body.setAttribute("data-active-tab", "profil");
+      }
     }
+    if (!sec) return;
     if (isProfilTabActive) {
-      sec.hidden = false;
       sec.classList.remove("hidden");
+      sec.hidden = false;
       sec.classList.add("is-profil-active");
-      sec.style.setProperty("display", "block", "important");
-      [parent, document.querySelector("main"), document.body].forEach(function (container) {
-        if (!container) return;
-        Array.from(container.children).forEach(function (child) {
-          if (child === sec || child.contains(sec) || isProtectedChrome(child)) return;
-          if (!child.hasAttribute("data-gfxc-hidden-by-profil")) {
-            child.setAttribute("data-gfxc-prev-display", child.style.display || "");
-            child.setAttribute("data-gfxc-hidden-by-profil", "1");
-          }
-          child.style.setProperty("display", "none", "important");
-        });
+      if (sec.style && sec.style.display === "none") sec.style.removeProperty("display");
+      sec.querySelectorAll("video").forEach(function (v) {
+        if (v.paused && v.readyState >= 2) v.play().catch(function () {});
       });
-      window.scrollTo(0, 0);
     } else {
-      sec.hidden = true;
       sec.classList.add("hidden");
+      sec.hidden = true;
       sec.classList.remove("is-profil-active");
-      sec.style.setProperty("display", "none", "important");
-      document.querySelectorAll("[data-gfxc-hidden-by-profil]").forEach(function (child) {
-        const prev = child.getAttribute("data-gfxc-prev-display");
-        child.removeAttribute("data-gfxc-hidden-by-profil");
-        child.removeAttribute("data-gfxc-prev-display");
-        if (prev) child.style.display = prev;
-        else child.style.removeProperty("display");
-      });
     }
   }
 
   function detectDockTabName(target) {
-    if (!target) return "";
-    const item = target.closest("#liquidDock [data-tab], #liquidDock [data-view], #liquidDock [data-target], #liquidDock button, #liquidDock a, nav [data-tab], nav [data-view]");
-    if (!item) return "";
-    const raw = item.getAttribute("data-tab") || item.getAttribute("data-view") || item.getAttribute("data-target") || item.id || item.textContent || "";
-    return String(raw).trim().toLowerCase();
+    if (!target || !target.closest) return "";
+    if (target.closest("#gfxc-lang-modal, #gfxc-lang-status, #gfxc-profil-modal")) return "";
+    const btn = target.closest("#liquidDock button, #liquidDock [role='tab'], #liquidDock [data-tab]");
+    if (!btn) return "";
+    const raw = (
+      btn.getAttribute("data-tab") ||
+      btn.getAttribute("data-view") ||
+      btn.getAttribute("data-target") ||
+      btn.id ||
+      ""
+    ).toLowerCase().trim();
+    return raw.replace(/^nav-|^view-/, "");
   }
 
   function syncWithDockState() {
-    const dock = document.getElementById("liquidDock") || document.querySelector("nav");
-    if (!dock) return;
-    const activeItem = dock.querySelector(".active, [aria-selected='true'], [aria-current='page'], .is-active");
-    if (!activeItem) return;
-    const label = detectDockTabName(activeItem);
-    if (!label) return;
-    const shouldBeProfil = label.includes("profil");
+    const bodyTab = (document.body && document.body.getAttribute("data-active-tab")) || "";
+    let shouldBeProfil = bodyTab === "profil";
+    if (!bodyTab) {
+      const act = document.querySelector("#liquidDock .is-active, #liquidDock .active, #liquidDock [aria-selected='true']");
+      if (act) {
+        const key = (act.getAttribute("data-tab") || act.getAttribute("data-view") || act.id || "").toLowerCase();
+        shouldBeProfil = key === "profil" || key === "nav-profil";
+      }
+    }
     if (shouldBeProfil !== isProfilTabActive) setProfilActive(shouldBeProfil);
   }
 
@@ -803,7 +820,7 @@ function renderAuthenticatorMarkup(u) {
       twoFactor: twoFactor, twoFactorPin: twoFactorPin, securityAlerts: securityAlerts,
       notifications: notifications, privateAccount: privateAccount,
       autoReportAccount: autoReportAccount, autoReportActivity: autoReportActivity,
-      passkeys: (passkeys || []).filter(p => p && p.isReal && p.credentialId), trustedDevices: trustedDevices
+      passkeys: __gfRealPasskeys(passkeys), trustedDevices: trustedDevices
     };
   }
 
@@ -1064,7 +1081,7 @@ function renderAuthenticatorMarkup(u) {
       jenisLaporan: kind === "activity" ? "Laporan Aktivitas & Keamanan" : "Laporan Informasi Akun",
       waktuDibuat: new Date().toISOString(),
       akun: { id: u.accountId, nama: u.name, username: u.username, email: u.email, telepon: u.phone, bergabung: u.joined },
-      keamanan: { verifikasiDuaLangkah2FA: u.twoFactor ? "Aktif" : "Nonaktif", jumlahPasskey: u.passkeys.length, notifikasiKeamanan: u.securityAlerts ? "Aktif" : "Nonaktif", perangkatTepercaya: u.trustedDevices }
+      keamanan: { verifikasiDuaLangkah2FA: u.twoFactor ? "Aktif" : "Nonaktif", jumlahPasskey: __gfRealPasskeys(u.passkeys).length, notifikasiKeamanan: u.securityAlerts ? "Aktif" : "Nonaktif", perangkatTepercaya: u.trustedDevices }
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -1137,7 +1154,7 @@ function renderAuthenticatorMarkup(u) {
       : '<div class="gfxc-x8-avatar-fallback" aria-hidden="true">' + escapeHtml(initials) + '</div>';
 
     return [
-      '<div class="gfxc-x8-shell gfxc-subview-enter">',
+      '<div class="gfxc-x8-shell gfxc-hub-instant">',
       '  <header class="gfxc-x8-header">',
       '    <div class="gfxc-x8-banner" data-action="open-banner-preview" data-gfxc-banner-stage data-scale="' + scale + '" data-pan-x="' + panX + '" data-pan-y="' + panY + '" role="button" tabindex="0" aria-label="Lihat atau ubah latar belakang profil">',
       renderBannerMediaInner(banner),
@@ -1157,7 +1174,7 @@ function renderAuthenticatorMarkup(u) {
       '      <div class="gfxc-x8-card-head"><span class="gfxc-x8-dot" aria-hidden="true"></span><span>PENGATURAN &amp; KEAMANAN</span></div>',
       '      <div class="gfxc-x8-list">',
       '        <button type="button" class="gfxc-wa-hub-row" data-action="open-security"><span class="gfxc-wa-hub-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg></span><span class="gfxc-wa-hub-text"><strong>Akun &amp; Keamanan</strong><small>Passkey, sandi, 2FA &amp; keamanan</small></span><span class="gfxc-x8-menu-right"><span class="gfxc-x8-pill-accent">' + (u.twoFactor ? "2FA Aktif" : "Atur") + '</span><svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></span></button>',
-      '<button type="button" class="gfxc-wa-hub-row gfxc-lang-hub-row" data-action="open-language" aria-label="Bahasa"><span class="gfxc-wa-hub-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20"></path><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg></span><span class="gfxc-wa-hub-text"><strong class="gfxc-lang-hub-title" data-gfxc-lang-title="1">Bahasa</strong></span><span class="gfxc-x8-menu-right"><span class="gfxc-x8-pill-accent gfxc-lang-pill notranslate" translate="no" id="gfxc-lang-active-pill" data-lang-pill="1">Indonesia</span><svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></span></button>',
+      '<button type="button" class="gfxc-wa-hub-row gfxc-lang-hub-row" data-action="open-language" aria-label="Bahasa"><span class="gfxc-wa-hub-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20"></path><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg></span><span class="gfxc-wa-hub-text"><strong class="gfxc-lang-hub-title" data-gfxc-lang-title="1">' + escapeHtml(((window.GFXCAppLang && window.GFXCAppLang.getHubMeta && window.GFXCAppLang.getHubMeta().title) || "Bahasa")) + '</strong></span><span class="gfxc-x8-menu-right"><span class="gfxc-x8-pill-accent gfxc-lang-pill notranslate" translate="no" id="gfxc-lang-active-pill" data-lang-pill="1">' + escapeHtml(((window.GFXCAppLang && window.GFXCAppLang.getHubMeta && window.GFXCAppLang.getHubMeta().nativeName) || "Indonesia")) + '</span><svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></span></button>',
       '      </div>',
       '    </article>',
       '    <button type="button" class="gfxc-x8-logout" data-action="logout"><span class="gfxc-x8-logout-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg><span>Keluar dari Akun</span></span><svg class="gfxc-x8-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></button>',
@@ -1168,6 +1185,10 @@ function renderAuthenticatorMarkup(u) {
 
   /* ===== SUBPAGE: AKUN & KEAMANAN (GAYA WHATSAPP) ===== */
   function renderAccountSecurityMarkup(u) {
+    const __gauthMeta = typeof getTotpMeta === "function" ? getTotpMeta() : null;
+    const __gauthOn = window.__GF_MFA_SERVER_CACHE__
+      ? Boolean(window.__GF_MFA_SERVER_CACHE__.enabled)
+      : Boolean(__gauthMeta && __gauthMeta.enabled);
     const dotsBtn = '<button type="button" class="gfxc-wa-top-icon" data-action="toggle-sec-more" aria-label="Opsi lainnya"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.9"></circle><circle cx="12" cy="12" r="1.9"></circle><circle cx="12" cy="19" r="1.9"></circle></svg></button>';
     return [
       '<div class="gfxc-wa-detail-view gfxc-subview-enter">',
@@ -1179,16 +1200,15 @@ function renderAuthenticatorMarkup(u) {
       '  <div class="gfxc-wa-scroll-body">',
       '    <div class="gfxc-wa-sec-group">',
       '      <div class="gfxc-wa-sec-label">Login dan keamanan</div>',
-      '      <button type="button" class="gfxc-wa-sec-row" data-nav-sec="sec-passkey"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><circle cx="19" cy="11" r="2.2"></circle><path d="M19 13.2V18h2"></path></svg></span><span class="gfxc-wa-sec-title">Passkey</span><span class="gfxc-wa-sec-meta">' + u.passkeys.length + ' aktif</span></button>',
+      '      <button type="button" class="gfxc-wa-sec-row" data-nav-sec="sec-passkey"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><circle cx="19" cy="11" r="2.2"></circle><path d="M19 13.2V18h2"></path></svg></span><span class="gfxc-wa-sec-title">Passkey</span><span class="gfxc-wa-sec-meta">' + __gfRealPasskeys(u.passkeys).length + ' aktif</span></button>',
       '      <button type="button" class="gfxc-wa-sec-row" data-nav-sec="sec-password"><span class="gfxc-wa-sec-ico"><span class="gfxc-wa-asterisks">***</span></span><span class="gfxc-wa-sec-title">Kata sandi</span><span class="gfxc-wa-sec-meta">' + (getStoredPasswordMeta().hasPassword ? "Aktif" : "Belum diatur") + '</span></button>',
       '      <button type="button" class="gfxc-wa-sec-row" data-nav-sec="sec-email"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="2"></rect><polyline points="22,6 12,13 2,6"></polyline></svg></span><span class="gfxc-wa-sec-title">Alamat email</span><span class="gfxc-wa-sec-meta">Terverifikasi</span></button>',
-      '      <button type="button" class="gfxc-wa-sec-row" data-nav-sec="sec-2fa"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path><circle cx="12" cy="16" r="1"></circle></svg></span><span class="gfxc-wa-sec-title">Verifikasi dua langkah (2FA)</span><span class="gfxc-x8-pill-accent">' + (u.twoFactor ? "Aktif" : "Nonaktif") + '</span></button>',
+      '      <button type="button" class="gfxc-wa-sec-row" data-nav-sec="sec-authenticator"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h3"></path></svg></span><span class="gfxc-wa-sec-title">Google Authenticator (2FA)</span><span class="' + (__gauthOn ? "gfxc-x8-pill-accent" : "gfxc-wa-sec-meta") + '" style="' + (__gauthOn ? "background:rgba(16,185,129,.16);color:#34d399;border:1px solid rgba(52,211,153,.32);padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;line-height:1.2" : "") + '">' + (__gauthOn ? "Aktif" : "Siapkan") + '</span></button>',
       '      <button type="button" class="gfxc-wa-sec-row" data-nav-sec="sec-notif"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg></span><span class="gfxc-wa-sec-title">Notifikasi keamanan</span></button>',
       '    </div>',
       '    <div class="gfxc-wa-sec-divider"></div>',
       '    <div class="gfxc-wa-sec-group">',
       '      <div class="gfxc-wa-sec-label">Akun Anda</div>',
-      '      <button type="button" class="gfxc-wa-sec-row" data-edit-field="username"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"></circle><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"></path></svg></span><span class="gfxc-wa-sec-title">Nama pengguna</span><span class="gfxc-wa-sec-meta">' + escapeHtml(u.username) + '</span></button>',
       '      <button type="button" class="gfxc-wa-sec-row" data-edit-field="phone"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></svg></span><span class="gfxc-wa-sec-title">Ganti nomor telepon</span><span class="gfxc-wa-sec-meta">' + escapeHtml(u.phone) + '</span></button>',
       '      <button type="button" class="gfxc-wa-sec-row" data-nav-sec="sec-report"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></span><span class="gfxc-wa-sec-title">Minta info akun</span></button>',
       '      <button type="button" class="gfxc-wa-sec-row is-danger" data-action="logout"><span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg></span><span class="gfxc-wa-sec-title">Logout</span></button>',
@@ -1200,7 +1220,7 @@ function renderAuthenticatorMarkup(u) {
 
   /* ===== SUBPAGE: PASSKEY ===== */
   function renderPasskeyMarkup(u) {
-  const keys = (u.passkeys || []).filter(p => p && p.isReal && p.credentialId);
+  const keys = __gfRealPasskeys(u.passkeys);
   const rows = !keys.length ? "" : '<div class="gfxc-wa-sec-divider"></div><div class="gfxc-wa-sec-label">Passkey Anda</div>' + keys.map(p => {
     const label = (!p.label || p.label.includes("Pengelola Sandi")) ? "Google Password Manager" : p.label;
     const rawDate = String(p.createdAt || "").split("•")[0].trim();
@@ -1362,7 +1382,6 @@ function renderAuthenticatorMarkup(u) {
       '    <div class="gfxc-wa-avatar-stage"><div class="gfxc-wa-avatar-wrap"><button type="button" class="gfxc-wa-avatar-tap" data-action="open-photo-viewer" aria-label="Lihat foto profil">' + avatarBigHtml + '</button><button type="button" class="gfxc-wa-cam-fab" data-action="photo-source-sheet" aria-label="Ubah foto profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg></button></div></div>',
       '    <div class="gfxc-wa-fields">',
       '      <button type="button" class="gfxc-wa-field-row" data-edit-field="name"><span class="gfxc-wa-field-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span><span class="gfxc-wa-field-body"><small>Nama</small><strong>' + escapeHtml(u.name) + '</strong></span><span class="gfxc-wa-field-edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></span></button>',
-      '      <button type="button" class="gfxc-wa-field-row" data-edit-field="username"><span class="gfxc-wa-field-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"></circle><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"></path></svg></span><span class="gfxc-wa-field-body"><small>Nama pengguna</small><strong>' + escapeHtml(u.username) + '</strong></span><span class="gfxc-wa-field-edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></span></button>',
       '      <button type="button" class="gfxc-wa-field-row" data-edit-field="subtitle"><span class="gfxc-wa-field-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></span><span class="gfxc-wa-field-body"><small>Bio</small><strong>' + escapeHtml(u.subtitle) + '</strong></span><span class="gfxc-wa-field-edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></span></button>',
       '      <div class="gfxc-wa-field-row is-readonly"><span class="gfxc-wa-field-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="2"></rect><polyline points="22,6 12,13 2,6"></polyline></svg></span><span class="gfxc-wa-field-body"><small>Email terdaftar</small><strong>' + escapeHtml(u.email) + '</strong></span><span class="gfxc-wa-id-chip">' + escapeHtml(u.accountId) + '</span></div>',
       '      <button type="button" class="gfxc-wa-field-row" data-action="open-banner-preview"><span class="gfxc-wa-field-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg></span><span class="gfxc-wa-field-body"><small>Sampul Banner (Foto / Video)</small><strong class="gfxc-wa-accent-val">' + escapeHtml(bannerDesc) + '</strong></span><span class="gfxc-wa-field-edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg></span></button>',
@@ -1484,22 +1503,55 @@ function renderAuthenticatorMarkup(u) {
     workspace.addEventListener("touchend", function () { isDragging = false; pinchStartDist = 0; });
   }
 
-  async function renderProfilView(activateAfterRender) {
-    let sec = document.getElementById("view-profil");
-    if (!sec) {
-      const targetParent = (document.getElementById("view-beranda") && document.getElementById("view-beranda").parentElement) || document.querySelector("main") || document.body;
-      sec = document.createElement("section");
-      sec.id = "view-profil";
-      sec.className = "hidden";
-      sec.hidden = true;
-      sec.style.setProperty("display", "none", "important");
-      targetParent.appendChild(sec);
-    }
-    const res = await Promise.all([resolveUserData(), ensureActiveBannerLoaded()]);
-    const u = res[0];
-    const banner = res[1];
-    const initials = u.name.split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0].toUpperCase(); }).join("") || "GZ";
-
+  let __gfxcRenderSeq = 0;
+  let __gfxcCachedUser = null;
+  let __gfxcCachedBanner = null;
+  let __gfxcLastBannerSig = "";
+  const __GFXC_SNAP_KEY = "gfxc_profil_snap_v1";
+  function __readSnapUser() {
+    if (__gfxcCachedUser) return __gfxcCachedUser;
+    try {
+      const raw = localStorage.getItem(__GFXC_SNAP_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.name) {
+          __gfxcCachedUser = parsed;
+          return parsed;
+        }
+      }
+    } catch (_) {}
+    return {
+      name: "Trader", username: "@User", subtitle: "Pengembang",
+      joined: "2026", accountId: "-", phone: "", twoFactor: false,
+      avatarUrl: "", passkeys: []
+    };
+  }
+  function __writeSnapUser(u) {
+    if (!u || typeof u !== "object") return;
+    __gfxcCachedUser = u;
+    try {
+      localStorage.setItem(__GFXC_SNAP_KEY, JSON.stringify({
+        name: u.name || "Trader",
+        username: u.username || "@User",
+        subtitle: u.subtitle || "",
+        joined: u.joined || "",
+        accountId: u.accountId || "-",
+        phone: u.phone || "",
+        twoFactor: Boolean(u.twoFactor),
+        avatarUrl: u.avatarUrl || "",
+        passkeys: Array.isArray(u.passkeys) ? u.passkeys : []
+      }));
+    } catch (_) {}
+  }
+  function __bannerSig(b) {
+    if (!b) return "none";
+    return [
+      b.id || "", b.key || "", b.type || b.mime || "", b.updatedAt || "",
+      b.objectUrl || b.blobUrl || b.url || b.src || b.dataUrl || "",
+      b.scale || 1, b.panX || 0, b.panY || 0
+    ].join("|");
+  }
+  function __buildProfilMarkup(u, initials, banner) {
     let viewHtml = "";
     if (currentSubPage === "detail") viewHtml = renderDetailMarkup(u, initials, banner);
     else if (currentSubPage === "photo") viewHtml = renderPhotoViewerMarkup(u, initials);
@@ -1511,28 +1563,118 @@ function renderAuthenticatorMarkup(u) {
     else if (currentSubPage === "sec-password-edit") viewHtml = renderPasswordEditMarkup();
     else if (currentSubPage === "sec-email") viewHtml = renderEmailInfoMarkup(u);
     else if (currentSubPage === "sec-email-edit") viewHtml = renderEmailEditMarkup(u);
-    else if (currentSubPage === "sec-2fa") viewHtml = render2FAMarkup(u);
+    else if (currentSubPage === "sec-2fa" || currentSubPage === "sec-authenticator") viewHtml = renderAccountSecurityMarkup(u);
     else if (currentSubPage === "sec-notif") viewHtml = renderSecurityNotifMarkup(u);
     else if (currentSubPage === "sec-report") viewHtml = renderAccountReportMarkup(u);
     else viewHtml = renderHubMarkup(u, initials, banner);
+    return viewHtml;
+  }
+  async function renderProfilView(activateAfterRender, opts) {
+    const seq = ++__gfxcRenderSeq;
+    const soft = Boolean(opts && opts.soft);
+    let sec = document.getElementById("view-profil");
+    if (!sec) {
+      const targetParent = (document.getElementById("view-beranda") && document.getElementById("view-beranda").parentElement) || document.querySelector("main") || document.body;
+      sec = document.createElement("section");
+      sec.id = "view-profil";
+      sec.className = "hidden";
+      sec.hidden = true;
+      targetParent.appendChild(sec);
+    }
 
-    sec.innerHTML = viewHtml + '<input type="file" id="gfxc-avatar-input" accept="image/*" hidden /><input type="file" id="gfxc-camera-input" accept="image/*" capture="user" hidden /><input type="file" id="gfxc-banner-media-input" accept="image/*,video/*" hidden />';
-
-    bindProfilEvents(sec, u, banner);
-    setProfilActive(activateAfterRender === true ? true : isProfilTabActive);
-
-    requestAnimationFrame(function () {
-      const bannerEl = sec.querySelector(".gfxc-x8-banner");
-      if (bannerEl && bannerEl.clientWidth > 0 && bannerEl.clientHeight > 0) {
-        bannerAspectRatio = Number((bannerEl.clientWidth / bannerEl.clientHeight).toFixed(3));
+    const paint = function (u, banner, keepShell) {
+      const initials = String(u.name || "GZ").split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0].toUpperCase(); }).join("") || "GZ";
+      const liveWantActive = activateAfterRender === true || (document.body && document.body.getAttribute("data-active-tab") === "profil");
+      if (!keepShell) {
+        const viewHtml = __buildProfilMarkup(u, initials, banner);
+        sec.innerHTML = viewHtml + '<input type="file" id="gfxc-avatar-input" accept="image/*" hidden /><input type="file" id="gfxc-camera-input" accept="image/*" capture="user" hidden /><input type="file" id="gfxc-banner-media-input" accept="image/*,video/*" hidden />';
+        bindProfilEvents(sec, u, banner);
+        __gfxcLastBannerSig = __bannerSig(banner);
+        if (window.GFXCAppLang && typeof window.GFXCAppLang.applyDictSync === "function") {
+          window.GFXCAppLang.applyDictSync(sec);
+        }
+        if (window.GFXCAppLang && typeof window.GFXCAppLang.refreshUI === "function") {
+          window.GFXCAppLang.refreshUI();
+        }
+      } else {
+        const nameEl = sec.querySelector(".gfxc-x8-name");
+        if (nameEl && u.name && nameEl.textContent !== u.name) nameEl.textContent = u.name;
+        const handleEl = sec.querySelector(".gfxc-x8-handle");
+        if (handleEl && u.username && handleEl.textContent !== u.username) handleEl.textContent = u.username;
+        const nextSig = __bannerSig(banner);
+        if (banner && nextSig !== __gfxcLastBannerSig) {
+          const bWrap = sec.querySelector(".gfxc-x8-banner");
+          if (bWrap) {
+            const hasMediaUrl = Boolean(banner.objectUrl || banner.blobUrl || banner.url || banner.src || banner.dataUrl);
+            const hasDomMedia = Boolean(bWrap.querySelector("video, img"));
+            if (hasMediaUrl || !hasDomMedia) {
+              bWrap.dataset.scale = String(banner.scale || 1);
+              bWrap.dataset.panX = String(banner.panX || 0);
+              bWrap.dataset.panY = String(banner.panY || 0);
+              bWrap.innerHTML = renderBannerMediaInner(banner);
+              __gfxcLastBannerSig = nextSig;
+              requestAnimationFrame(function () { hydrateBannerMediaElements(sec); });
+            }
+          }
+        }
+        if (window.GFXCAppLang && typeof window.GFXCAppLang.applyDictSync === "function") {
+          window.GFXCAppLang.applyDictSync(sec);
+        }
+        if (window.GFXCAppLang && typeof window.GFXCAppLang.refreshUI === "function") {
+          window.GFXCAppLang.refreshUI();
+        }
       }
-      hydrateBannerMediaElements(sec);
-      if (currentSubPage === "banner-crop") setupInteractiveCropper(sec);
-    });
+      setProfilActive(liveWantActive);
+      requestAnimationFrame(function () {
+        const bannerEl = sec.querySelector(".gfxc-x8-banner");
+        if (bannerEl && bannerEl.clientWidth > 0 && bannerEl.clientHeight > 0) {
+          bannerAspectRatio = Number((bannerEl.clientWidth / bannerEl.clientHeight).toFixed(3));
+        }
+        if (!keepShell) hydrateBannerMediaElements(sec);
+        if (currentSubPage === "banner-crop") setupInteractiveCropper(sec);
+        sec.querySelectorAll("video").forEach(function (v) {
+          if (v.paused && v.readyState >= 2) v.play().catch(function () {});
+        });
+      });
+    };
+
+    const hasHubShell = currentSubPage === "hub" && Boolean(sec.querySelector(".gfxc-x8-shell"));
+    const cachedU = __readSnapUser();
+    paint(cachedU, __gfxcCachedBanner, hasHubShell && (soft || currentSubPage === "hub"));
+
+    try {
+      const res = await Promise.all([resolveUserData(), ensureActiveBannerLoaded()]);
+      if (seq !== __gfxcRenderSeq) return sec;
+      const freshU = res[0] || cachedU;
+      const freshBanner = res[1];
+      const prevKey = JSON.stringify([cachedU.name, cachedU.username, cachedU.subtitle, cachedU.joined, cachedU.accountId, cachedU.avatarUrl, Boolean(cachedU.twoFactor), __gfRealPasskeys(cachedU.passkeys).length]);
+      const nextKey = JSON.stringify([freshU.name, freshU.username, freshU.subtitle, freshU.joined, freshU.accountId, freshU.avatarUrl, Boolean(freshU.twoFactor), __gfRealPasskeys(freshU.passkeys).length]);
+      __writeSnapUser(freshU);
+      const bannerChanged = Boolean(freshBanner) && (__bannerSig(freshBanner) !== __gfxcLastBannerSig);
+      if (freshBanner) __gfxcCachedBanner = freshBanner;
+      const stillHub = currentSubPage === "hub" && Boolean(sec.querySelector(".gfxc-x8-shell"));
+      if (stillHub) {
+        if (prevKey !== nextKey) paint(freshU, freshBanner || __gfxcCachedBanner, false);
+        else if (bannerChanged) paint(freshU, freshBanner || __gfxcCachedBanner, true);
+      } else if (prevKey !== nextKey || bannerChanged) {
+        paint(freshU, freshBanner || __gfxcCachedBanner, false);
+      }
+    } catch (_) {}
     return sec;
   }
 
   function bindProfilEvents(sec, u, banner) {
+    if (Array.isArray(sec._gfxcBoundListeners)) {
+      sec._gfxcBoundListeners.forEach(function (entry) {
+        try { sec.removeEventListener(entry.type, entry.fn, entry.opts); } catch (_) {}
+      });
+    }
+    sec._gfxcBoundListeners = [];
+    function __gfxcBindSec(type, fn, opts) {
+      const capture = typeof opts === "boolean" ? opts : Boolean(opts && opts.capture);
+      sec.addEventListener(type, fn, opts);
+      sec._gfxcBoundListeners.push({ type: type, fn: fn, opts: capture });
+    }
     const _hubSecPill = sec.querySelector('[data-action="open-security"] .gfxc-x8-pill-accent');
     if (_hubSecPill && window.GenzDB && typeof window.GenzDB.getMfaState === "function") {
       const _applyHubPill = function (st) {
@@ -1588,7 +1730,7 @@ function renderAuthenticatorMarkup(u) {
         e.stopPropagation();
         moreMenu.hidden = !moreMenu.hidden;
       });
-      sec.addEventListener("click", function (e) {
+      __gfxcBindSec("click", function (e) {
         if (!moreMenu.hidden && !e.target.closest("#gfxc-sec-more-menu") && !e.target.closest('[data-action="toggle-sec-more"]')) {
           moreMenu.hidden = true;
         }
@@ -1613,15 +1755,6 @@ function renderAuthenticatorMarkup(u) {
       });
     }
 
-    const addPkBtn = sec.querySelector('[data-action="add-passkey"]');
-    if (addPkBtn) {
-      addPkBtn.addEventListener("click", function () {
-        const nextList = u.passkeys.concat([{ id: "pk-" + Date.now(), label: "Kunci Perangkat (" + (u.passkeys.length + 1) + ")", createdAt: formatTanggalIndo(new Date()) }]);
-        saveLocalProfile({ passkeys: nextList });
-        showToast("Passkey baru berhasil ditambahkan");
-        renderProfilView(true);
-      });
-    }
 
     
   sec.querySelectorAll("[data-pk-menu]").forEach(btn => {
@@ -1632,32 +1765,68 @@ function renderAuthenticatorMarkup(u) {
       if (target) target.hidden = !target.hidden;
     };
   });
-  sec.addEventListener("click", (ev) => {
+  __gfxcBindSec("click", (ev) => {
     if (!ev.target.closest(".gfxc-wa-pk-morewrap")) sec.querySelectorAll(".gfxc-wa-pk-pop").forEach(p => p.hidden = true);
   });
 
-  sec.querySelectorAll("[data-del-passkey]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        const id = btn.getAttribute("data-del-passkey");
-        const nextList = u.passkeys.filter(function (item) { return item.id !== id; });
-        saveLocalProfile({ passkeys: nextList });
-        showToast("Passkey dihapus");
-        renderProfilView(true);
-      });
-    });
 
     
-  const oldAdd = sec.querySelector('[data-action="add-passkey"]');
-  if (oldAdd) {
-    const btn = oldAdd.cloneNode(true); oldAdd.replaceWith(btn);
-    btn.onclick = async () => { try { await registerRealWebAuthnPasskey(u); showToast("Passkey biometrik terdaftar!"); renderProfilView(true); } catch (err) { showToast(fmtPkErr(err)); } };
+  const addPkActionBtn = sec.querySelector('[data-action="add-passkey"]');
+  if (addPkActionBtn) {
+    addPkActionBtn.onclick = async () => {
+      if (addPkActionBtn.disabled) return;
+      addPkActionBtn.disabled = true;
+      try {
+        if (window.GenZPasskey && typeof window.GenZPasskey.register === "function") {
+          await window.GenZPasskey.register();
+        } else {
+          await registerRealWebAuthnPasskey(await resolveUserData());
+        }
+        showToast("Passkey biometrik terdaftar!");
+        renderProfilView(true);
+      } catch (err) {
+        showToast(fmtPkErr(err));
+      } finally {
+        addPkActionBtn.disabled = false;
+      }
+    };
   }
-  sec.querySelectorAll("[data-test-passkey]").forEach(b => {
-    b.onclick = async () => { try { const r = await verifyRealWebAuthnPasskey(u, b.dataset.testPasskey); showToast(r.userVerified ? "Biometrik terverifikasi!" : "Perangkat terverifikasi!"); renderProfilView(true); } catch (err) { showToast(fmtPkErr(err)); } };
+  sec.querySelectorAll("[data-test-passkey]").forEach((b) => {
+    b.onclick = async () => {
+      if (b.disabled) return;
+      b.disabled = true;
+      try {
+        const r = (window.GenZPasskey && typeof window.GenZPasskey.authenticate === "function")
+          ? await window.GenZPasskey.authenticate(b.dataset.testPasskey)
+          : await verifyRealWebAuthnPasskey(await resolveUserData(), b.dataset.testPasskey);
+        showToast(r && r.userVerified ? "Biometrik terverifikasi!" : "Perangkat terverifikasi!");
+        renderProfilView(true);
+      } catch (err) {
+        showToast(fmtPkErr(err));
+      } finally {
+        b.disabled = false;
+      }
+    };
   });
-  sec.querySelectorAll("[data-del-passkey]").forEach(ob => {
-    const b = ob.cloneNode(true); ob.replaceWith(b);
-    b.onclick = async () => { const next = (u.passkeys || []).filter(p => p.id !== b.dataset.delPasskey); saveLocalProfile({ passkeys: next }); await syncPkSupabase(next); showToast("Passkey dihapus"); renderProfilView(true); };
+  sec.querySelectorAll("[data-del-passkey]").forEach((b) => {
+    b.onclick = async () => {
+      if (b.disabled) return;
+      const pkId = b.dataset.delPasskey || b.getAttribute("data-del-passkey");
+      b.disabled = true;
+      try {
+        if (window.GenZPasskey && typeof window.GenZPasskey.remove === "function") {
+          await window.GenZPasskey.remove(pkId);
+        } else {
+          await removeRealWebAuthnPasskey(await resolveUserData(), pkId);
+        }
+        showToast("Passkey dihapus");
+        renderProfilView(true);
+      } catch (err) {
+        showToast(fmtPkErr(err));
+      } finally {
+        b.disabled = false;
+      }
+    };
   });
 
   const EYE_OFF_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
@@ -2076,8 +2245,8 @@ const bindGoogleAuthHandlers = (st, enrollData) => {
       await window.GenzDB.mfaVerifyTotp(enrollData.factorId, val);
       __gfPendingTotpEnroll = null;
       purgeLegacyTotpLocal();
-      if (window.GenzSecurityNotif && window.GenzSecurityNotif.notify) {
-        window.GenzSecurityNotif.notify("Google Authenticator (2FA) Diaktifkan", "Autentikator 6-digit sekarang aktif di server Supabase.", "gfxc-sec-totp");
+      if (window.GenZSecurityNotif && window.GenZSecurityNotif.notify) {
+        window.GenZSecurityNotif.notify("Google Authenticator (2FA) Diaktifkan", "Autentikator 6-digit sekarang aktif di server Supabase.", "gfxc-sec-totp");
       }
       showToast("Google Authenticator (2FA) aktif di server!");
       navigateSubPage("sec-security", false);
@@ -2111,8 +2280,8 @@ const bindGoogleAuthHandlers = (st, enrollData) => {
     try {
       await window.GenzDB.mfaUnenrollTotp(st.factorId);
       purgeLegacyTotpLocal();
-      if (window.GenzSecurityNotif && window.GenzSecurityNotif.notify) {
-        window.GenzSecurityNotif.notify("Google Authenticator (2FA) Dinonaktifkan", "Perlindungan 2FA server telah dimatikan.", "gfxc-sec-totp");
+      if (window.GenZSecurityNotif && window.GenZSecurityNotif.notify) {
+        window.GenZSecurityNotif.notify("Google Authenticator (2FA) Dinonaktifkan", "Perlindungan 2FA server telah dimatikan.", "gfxc-sec-totp");
       }
       showToast("Google Authenticator (2FA) dinonaktifkan di server");
       navigateSubPage("sec-security", false);
@@ -2152,84 +2321,22 @@ const openGoogleAuthScreen = async () => {
 };
 
     try {
-      const tfaRow = sec.querySelector('[data-nav-sec="sec-2fa"]');
-      const anchorRow = tfaRow || sec.querySelector('[data-nav-sec="sec-notif"]') || sec.querySelector('[data-nav-sec="sec-email"]');
-      if (anchorRow && !sec.querySelector('[data-nav-sec="sec-authenticator"]')) {
-        const gRow = document.createElement("button");
-        gRow.type = "button";
-        gRow.className = (tfaRow && tfaRow.className) || anchorRow.className || "gfxc-wa-sec-row";
-        gRow.setAttribute("data-nav-sec", "sec-authenticator");
-        const isOn = getTotpMeta().enabled;
-        const refPill = tfaRow ? tfaRow.querySelector(".gfxc-x8-pill-accent, span:last-child") : null;
-        const pillClass = isOn && refPill && refPill.className ? refPill.className : "gfxc-wa-sec-meta";
-        const pillStyle = isOn
-          ? "background:rgba(16,185,129,.16);color:#34d399;border:1px solid rgba(52,211,153,.32);padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;line-height:1.2"
-          : "";
-        gRow.innerHTML =
-          '<span class="gfxc-wa-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h3"></path></svg></span>' +
-          '<span class="gfxc-wa-sec-title">Google Authenticator (2FA)</span>' +
-          '<span class="' + escapeHtml(pillClass) + '" style="' + pillStyle + '">' + (isOn ? "Aktif" : "Siapkan") + '</span>';
+      const gRow = sec.querySelector('[data-nav-sec="sec-authenticator"]');
+      if (gRow && !gRow.dataset.gfxcGauthBound) {
+        gRow.dataset.gfxcGauthBound = "1";
         gRow.addEventListener("click", (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
           ev.stopImmediatePropagation();
           openGoogleAuthScreen();
         }, true);
-        if (tfaRow) {
-          tfaRow.insertAdjacentElement("beforebegin", gRow);
-        } else if (anchorRow.getAttribute("data-nav-sec") === "sec-email") {
-          anchorRow.insertAdjacentElement("afterend", gRow);
-        } else {
-          anchorRow.insertAdjacentElement("beforebegin", gRow);
-        }
       }
-      if (tfaRow) tfaRow.remove();
-      if (window.GenzDB && window.GenzDB.getMfaState) {
+      if (gRow && window.GenzDB && window.GenzDB.getMfaState) {
         window.GenzDB.getMfaState().then((st) => refreshSecAuthPill(st)).catch(() => {});
       }
 
-      // Hapus menu "Nama pengguna" dari halaman Akun & Keamanan
-      sec.querySelectorAll("button, .gfxc-wa-sec-row").forEach((row) => {
-        const nav = row.getAttribute("data-nav-sec") || "";
-        const titleEl = row.querySelector(".gfxc-wa-sec-title, strong");
-        const label = titleEl ? titleEl.textContent.trim() : "";
-        const editField = row.getAttribute("data-edit-field") || "";
-      if (nav === "sec-username" || editField === "username" || label === "Nama pengguna") {
-        row.remove();
-      }
-      });
-
-      if (subPage === "sec-authenticator") {
+      if (subPage === "sec-authenticator" || subPage === "sec-2fa") {
         openGoogleAuthScreen();
-      }
-
-      // Proteksi nyata: jika Google Authenticator Aktif, wajibkan kode TOTP saat mematikan 2FA
-      if (subPage === "sec-2fa" && getTotpMeta().enabled) {
-        let busyTfa = false;
-        sec.addEventListener("change", async (ev) => {
-          const cb = ev.target;
-          if (!cb || cb.type !== "checkbox" || cb.checked) return;
-          ev.preventDefault();
-          ev.stopImmediatePropagation();
-          cb.checked = true;
-          if (busyTfa) return;
-          busyTfa = true;
-          try {
-            const ok = await promptTotpChallenge("Verifikasi Google Authenticator", "Masukkan 6-digit kode unik dari aplikasi Google Authenticator untuk mematikan 2FA.");
-            if (!ok) return;
-            const __mfaC = window.GenzDB && window.GenzDB.getMfaState ? await window.GenzDB.getMfaState() : null;
-            if (__mfaC && __mfaC.enabled && __mfaC.factorId) {
-              try { await window.GenzDB.mfaUnenrollTotp(__mfaC.factorId); }
-              catch (e) { showToast((e && e.message) || "Gagal menonaktifkan 2FA di server"); return; }
-            }
-            cb.checked = false;
-            saveLocalProfile({ twoFactorEnabled: false });
-            showToast("Verifikasi dua langkah (2FA) dinonaktifkan");
-            renderProfilView(true);
-          } finally {
-            busyTfa = false;
-          }
-        }, true);
       }
     } catch (gAuthErr) {
       console.error("[GAuth]", gAuthErr);
@@ -2456,23 +2563,40 @@ const openGoogleAuthScreen = async () => {
   }
 
   function installNavigationBridge() {
+    if (window.__gfxcProfilBridgeInstalled) return;
+    window.__gfxcProfilBridgeInstalled = true;
+    const __v50DetectTab = function (target) {
+      if (!target || !target.closest) return "";
+      if (target.closest("#gfxc-lang-modal, #gfxc-lang-status, #gfxc-profil-modal")) return "";
+      const btn = target.closest("#liquidDock button, #liquidDock [role='tab'], #liquidDock [data-tab]");
+      if (!btn) return "";
+      return (btn.getAttribute("data-tab") || btn.getAttribute("data-view") || btn.getAttribute("data-target") || btn.id || "")
+        .toLowerCase().trim().replace(/^nav-|^view-/, "");
+    };
     document.addEventListener("click", function (e) {
-      const label = detectDockTabName(e.target);
+      const label = __v50DetectTab(e.target);
       if (!label) return;
-      if (label.includes("profil")) { currentSubPage = "hub"; renderProfilView(true); }
-      else setProfilActive(false);
+      if (label === "profil") {
+        const keepHub = currentSubPage === "hub";
+        currentSubPage = "hub";
+        renderProfilView(true, { soft: keepHub });
+      } else {
+        setProfilActive(false);
+      }
     }, true);
 
     window.addEventListener("popstate", function () {
+      if (window.__GFXC_LANG_POP_GUARD__ && Date.now() < window.__GFXC_LANG_POP_GUARD__) return;
+      if (document.querySelector("#gfxc-lang-modal.is-open")) return;
       if (!isProfilTabActive) return;
       if (currentSubPage === "sec-password-edit") { currentSubPage = "sec-password"; renderProfilView(true); }
       else if (currentSubPage === "sec-email-edit") { currentSubPage = "sec-email"; renderProfilView(true); }
       else if (currentSubPage.startsWith("sec-")) { currentSubPage = "security"; renderProfilView(true); }
-      else if (currentSubPage === "security") { currentSubPage = "hub"; renderProfilView(true); }
+      else if (currentSubPage === "security") { currentSubPage = "hub"; renderProfilView(true, { soft: false }); }
       else if (currentSubPage === "banner-crop") { currentSubPage = "banner-preview"; renderProfilView(true); }
-      else if (currentSubPage === "banner-preview") { currentSubPage = "hub"; renderProfilView(true); }
+      else if (currentSubPage === "banner-preview") { currentSubPage = "hub"; renderProfilView(true, { soft: false }); }
       else if (currentSubPage === "photo") { currentSubPage = "detail"; renderProfilView(true); }
-      else if (currentSubPage === "detail") { currentSubPage = "hub"; renderProfilView(true); }
+      else if (currentSubPage === "detail") { currentSubPage = "hub"; renderProfilView(true, { soft: false }); }
     });
 
     window.addEventListener("resize", function () {
@@ -2490,29 +2614,38 @@ const openGoogleAuthScreen = async () => {
   }
 
   function bootProfil() {
-    const startActive = window.location.hash.toLowerCase().includes("profil") || Boolean(document.querySelector("#liquidDock [data-tab='profil'].active, #liquidDock [data-view='profil'].active"));
-    renderProfilView(startActive).then(function () {
-      installNavigationBridge();
+    const startActive = window.location.hash.toLowerCase().includes("profil") || (document.body && document.body.getAttribute("data-active-tab") === "profil") || Boolean(document.querySelector("#liquidDock [data-tab='profil'].active, #liquidDock [data-tab='profil'].is-active"));
+    installNavigationBridge();
+    renderProfilView(startActive, { soft: true }).then(function () {
       syncWithDockState();
     });
     if (window.GenZHub && typeof window.GenZHub.register === "function") {
       window.GenZHub.register("profil", {
-        ensureView: function () { return renderProfilView(true); },
-        refresh: function () { return renderProfilView(isProfilTabActive); },
-        show: function () { currentSubPage = "hub"; renderProfilView(true); },
+        ensureView: function () { return renderProfilView(true, { soft: true }); },
+        refresh: function () {
+          const active = (document.body && document.body.getAttribute("data-active-tab") === "profil") || isProfilTabActive;
+          return renderProfilView(active, { soft: true });
+        },
+        show: function () { currentSubPage = "hub"; return renderProfilView(true, { soft: true }); },
         hide: function () { setProfilActive(false); }
       });
     }
   }
 
-  window.GenZPasskey = { isSupported: isWebAuthnSupported, hasPasskey: () => ((loadLocalProfile().passkeys || []).some(p => p && p.isReal)), register: async () => registerRealWebAuthnPasskey(await resolveUserData()), authenticate: async (id) => verifyRealWebAuthnPasskey(await resolveUserData(), id) };
+  window.GenZPasskey = {
+    isSupported: isWebAuthnSupported,
+    hasPasskey: () => __gfRealPasskeys(loadLocalProfile().passkeys).length > 0,
+    register: async () => registerRealWebAuthnPasskey(await resolveUserData()),
+    authenticate: async (id) => verifyRealWebAuthnPasskey(await resolveUserData(), id),
+    remove: async (id) => removeRealWebAuthnPasskey(await resolveUserData(), id)
+  };
   window.GenZPassword = { hasPassword: () => getStoredPasswordMeta().hasPassword, verify: verifyStoredPassword, promptVerify: promptPasswordVerifySheet };
   window.GenZProfil = {
     ready: true,
     version: "x9-wa-account-security-2fa",
-    ensureView: function () { return renderProfilView(true); },
-    refresh: function () { return renderProfilView(isProfilTabActive); },
-    show: function () { currentSubPage = "hub"; renderProfilView(true); },
+    ensureView: function () { return renderProfilView(true, { soft: true }); },
+    refresh: function () { const a = (document.body && document.body.getAttribute("data-active-tab") === "profil") || isProfilTabActive; return renderProfilView(a, { soft: true }); },
+    show: function () { currentSubPage = "hub"; return renderProfilView(true, { soft: true }); },
     hide: function () { setProfilActive(false); }
   };
 
@@ -2766,34 +2899,4 @@ const openGoogleAuthScreen = async () => {
       requestAnimationFrame(syncBannerVideo);
     }
   }, { passive: true });
-})();
-
-;(function enforceCleanSecurityRows() {
-  const cleanRows = () => {
-    const sec = document.getElementById("view-profil");
-    if (!sec) return;
-    sec.querySelectorAll("button, .gfxc-wa-sec-row, .gfxc-wa-field-row").forEach((el) => {
-      const nav = el.getAttribute("data-nav-sec") || "";
-      const field = el.getAttribute("data-edit-field") || "";
-      const txt = (el.textContent || "").trim();
-      if (
-        nav === "sec-username" ||
-        field === "username" ||
-        /^Nama pengguna\b/i.test(txt) ||
-        (nav === "sec-2fa" && !/Google Authenticator/i.test(txt))
-      ) {
-        el.remove();
-      }
-    });
-  };
-  const mo = new MutationObserver(cleanRows);
-  if (document.body) {
-    mo.observe(document.body, { childList: true, subtree: true });
-    cleanRows();
-  } else {
-    document.addEventListener("DOMContentLoaded", () => {
-      mo.observe(document.body, { childList: true, subtree: true });
-      cleanRows();
-    }, { once: true });
-  }
 })();

@@ -542,22 +542,27 @@ function __applyGzTopBarState(tabName) {
 // [/GZ-TOPNAV]
 window.switchTab = function(selectedTab, animateCards = true, playSound = true) {
   __applyGzTopBarState(selectedTab);
-/* CLEAN_PROFIL_SWITCH */
-    if (typeof arguments[0] === "string") {
-      const __t = arguments[0];
-      const __pv = document.getElementById("view-profil");
-      if (__t === "profil") {
-        document.querySelectorAll("section[id^='view-']").forEach((__s) => {
-          if (__s.id !== "view-profil") __s.classList.add("hidden");
-        });
-        if (__pv) __pv.classList.remove("hidden");
-        if (window.GenZProfil && typeof window.GenZProfil.refresh === "function") {
-          window.GenZProfil.refresh();
-        }
-      } else if (__pv) {
-        __pv.classList.add("hidden");
-      }
+/* CLEAN_PROFIL_SWITCH_V50 */
+  const __v50Tab = String(selectedTab || 'beranda').replace(/^nav-|^view-/, '').toLowerCase();
+  if (TABS.indexOf(__v50Tab) !== -1) {
+    if (document.body) {
+      document.body.setAttribute('data-active-tab', __v50Tab);
+      document.body.classList.toggle('gfxc-profil-active', __v50Tab === 'profil');
     }
+    document.querySelectorAll("section[id^='view-']").forEach((__s) => {
+      const __match = __s.id === ('view-' + __v50Tab);
+      __s.classList.toggle('hidden', !__match);
+      __s.hidden = !__match;
+      if (__s.style && __s.style.display === 'none') __s.style.removeProperty('display');
+      __s.removeAttribute('data-gfxc-hidden-by-profil');
+    });
+    if (__v50Tab === 'profil') {
+      if (window.GenZProfil && typeof window.GenZProfil.show === 'function') window.GenZProfil.show();
+      if (window.GFXCAppLang && typeof window.GFXCAppLang.refreshUI === 'function') window.GFXCAppLang.refreshUI();
+    } else if (window.GenZProfil && typeof window.GenZProfil.hide === 'function') {
+      window.GenZProfil.hide();
+    }
+  }
   const cleanTab = String(selectedTab || 'beranda').replace(/^nav-|^view-/, '').toLowerCase();
   selectedTab = cleanTab;
   const idx = TABS.indexOf(selectedTab);

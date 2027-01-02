@@ -1017,6 +1017,9 @@
     if (activeTab === MODULE_NAME) {
       section.classList.remove("hidden");
       section.hidden = false;
+    } else {
+      section.classList.add("hidden");
+      section.hidden = true;
     }
     return section;
   }

@@ -296,6 +296,91 @@
     }
   };
 
+  /* [GFXC-I18N-V50-PACK-MERGE] */
+  const __V50_PACK = (typeof window !== "undefined" && window.__GFXC_I18N_PACK__) || null;
+  function __v50CapFirst(str) {
+    const s = String(str || "").trim();
+    if (!s) return s;
+    if (activeCode === "ka") return s;
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  function __v50ApplyDictSync(root) {
+    if (!root || activeCode === "id") return;
+    const dict = DICT[activeCode];
+    const pref = (__V50_PACK && __V50_PACK.prefixRules && __V50_PACK.prefixRules[activeCode]) || [];
+    if (!dict && !pref.length) return;
+    try {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+      let node;
+      while ((node = walker.nextNode())) {
+        const p = node.parentElement;
+        if (!p) continue;
+        const tag = p.tagName;
+        if (tag === "SCRIPT" || tag === "STYLE" || tag === "TEXTAREA" || tag === "INPUT") continue;
+        if (p.closest && p.closest(".notranslate, [translate='no'], #gfxc-lang-modal")) continue;
+        const raw = node.nodeValue || "";
+        const tr = raw.trim();
+        if (!tr) continue;
+        if (dict && Object.prototype.hasOwnProperty.call(dict, tr)) {
+          node.nodeValue = raw.replace(tr, dict[tr]);
+          continue;
+        }
+        let next = raw;
+        for (let i = 0; i < pref.length; i++) {
+          if (next.indexOf(pref[i][0]) !== -1) next = next.split(pref[i][0]).join(pref[i][1]);
+        }
+        if (next !== raw) node.nodeValue = next;
+      }
+    } catch (_) {}
+  }
+  if (__V50_PACK) {
+    if (__V50_PACK.hubTitle) {
+      for (const k of Object.keys(__V50_PACK.hubTitle)) HUB_TITLE[k] = __V50_PACK.hubTitle[k];
+    }
+    if (__V50_PACK.uiStr) {
+      for (const k of Object.keys(__V50_PACK.uiStr)) UI_STR[k] = Object.assign({}, UI_STR[k] || {}, __V50_PACK.uiStr[k]);
+    }
+    if (__V50_PACK.dict) {
+      for (const lang of Object.keys(__V50_PACK.dict)) {
+        DICT[lang] = Object.assign({}, DICT[lang] || {}, __V50_PACK.dict[lang]);
+      }
+    }
+    try {
+      const pKey = "gfxc_i18n_pack_ver";
+      if (__V50_PACK.version && localStorage.getItem(pKey) !== __V50_PACK.version) {
+        const rm = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const lk = localStorage.key(i) || "";
+          if (/^gfxc_(lang_cache|tr_cache|i18n_cache)/i.test(lk)) rm.push(lk);
+          else if (/lang/i.test(lk) && lk !== "gfxc_app_lang" && lk !== "gfxc_lang" && lk !== pKey) {
+            const lv = localStorage.getItem(lk) || "";
+            if (lv.indexOf("семки") !== -1 || lv.indexOf('"език"') !== -1) rm.push(lk);
+          }
+        }
+        rm.forEach((rk) => localStorage.removeItem(rk));
+        localStorage.setItem(pKey, __V50_PACK.version);
+      }
+    } catch (_) {}
+  }
+  function __v50ActivateShield() {
+    if (!document.body) return;
+    document.body.classList.add("gfxc-lang-shield");
+    clearTimeout(window.__gfxcLangShieldTimer);
+    window.__gfxcLangShieldTimer = setTimeout(() => {
+      if (document.body) document.body.classList.remove("gfxc-lang-shield");
+    }, 360);
+  }
+  function __v50FixHubCap() {
+    document.querySelectorAll("[data-gfxc-lang-title], .gfxc-lang-hub-title").forEach((el) => {
+      const raw = (HUB_TITLE[activeCode] || el.textContent || "Language").trim();
+      const fixed = __v50CapFirst(raw);
+      if (fixed && el.textContent !== fixed) el.textContent = fixed;
+    });
+  }
+  /* [/GFXC-I18N-V50-PACK-MERGE] */
+
+
+
   const DICT_CI = Object.create(null);
   Object.keys(DICT).forEach(function (lc) {
     const ci = Object.create(null);
@@ -1571,6 +1656,8 @@
     if (typeof window.addEventListener === "function") {
       window.addEventListener("popstate", function (e) {
         if (modalEl && modalEl.classList.contains("is-open")) {
+          window.__GFXC_LANG_POP_GUARD__ = Date.now() + 500;
+          __v50ActivateShield();
           if (e && e.stopImmediatePropagation) e.stopImmediatePropagation();
           closeModal(true);
         } else {
@@ -1600,7 +1687,10 @@
     toggle: toggleModal,
     clearCache: clearCache,
     flushCache: flushDirtyCaches,
-    refreshUI: updateHubUI,
+    refreshUI: function () { updateHubUI(); __v50FixHubCap(); },
+    getHubMeta: function () { const lm = LANG_MAP[activeCode] || LANG_MAP.id || { native: "Bahasa Indonesia" }; return { code: activeCode, title: __v50CapFirst(HUB_TITLE[activeCode] || "Language"), nativeName: lm.native || "Bahasa Indonesia" }; },
+    applyDictSync: __v50ApplyDictSync,
+    applyNow: function (root) { __v50ApplyDictSync(root); if (activeCode !== "id" && root) scanRoot(root, activeCode, true); updateHubUI(); __v50FixHubCap(); },
     stats: function () {
       return {
         lang: activeCode,
@@ -1627,3 +1717,87 @@
     }
   };
 })();
+
+/* [GFXC-I18N-V50-RUNTIME-HOOK] */
+;(function () {
+  if (typeof document === "undefined" || window.__gfxcI18nV50Hooked) return;
+  window.__gfxcI18nV50Hooked = true;
+  const runSync = () => {
+    try {
+      const code = (window.GFXCAppLang && window.GFXCAppLang.get && window.GFXCAppLang.get()) || "id";
+      const pack = window.__GFXC_I18N_PACK__;
+      if (pack && pack.hubTitle && pack.hubTitle[code]) {
+        const cap = code === "ka" ? pack.hubTitle[code] : (pack.hubTitle[code].charAt(0).toUpperCase() + pack.hubTitle[code].slice(1));
+        document.querySelectorAll("[data-gfxc-lang-title], .gfxc-lang-hub-title").forEach((el) => {
+          if (el.textContent !== cap) el.textContent = cap;
+        });
+      }
+      const modal = document.getElementById("gfxc-lang-modal");
+      if (modal && !modal._v50Obs) {
+        let wasOpen = modal.classList.contains("is-open");
+        const syncModal = () => {
+          const c = (window.GFXCAppLang && window.GFXCAppLang.get && window.GFXCAppLang.get()) || "id";
+          if (pack && pack.uiStr) {
+            const ui = pack.uiStr[c] || pack.uiStr.en;
+            if (ui) {
+              const tEl = modal.querySelector(".gfxc-lang-title, #gfxc-lang-title, h2, h3");
+              if (tEl && ui.title) tEl.textContent = ui.title;
+              const cEl = modal.querySelector(".gfxc-lang-close, [data-close]");
+              if (cEl && ui.close) cEl.textContent = ui.close;
+              const sEl = modal.querySelector("input[type='search'], input[type='text']");
+              if (sEl && ui.search) sEl.placeholder = ui.search;
+            }
+          }
+          if (c !== "id" && pack) {
+            const devL = (pack.deviceLabel && (pack.deviceLabel[c] || pack.deviceLabel.en)) || "(device language)";
+            const enS = pack.enSublabels || {};
+            const list = (window.GFXCAppLang && window.GFXCAppLang.list && window.GFXCAppLang.list()) || [];
+            const nativeToCode = Object.create(null);
+            for (let i = 0; i < list.length; i++) nativeToCode[list[i].native] = list[i].code;
+            modal.querySelectorAll("button, [role='option'], li").forEach((row) => {
+              let rc = row.getAttribute("data-code") || row.getAttribute("data-lang-code") || "";
+              const sub = row.querySelector(".gfxc-lang-sub, small, .sub");
+              if (!sub) return;
+              if (!rc) {
+                const strong = row.querySelector("strong, .gfxc-lang-native");
+                const nat = strong ? (strong.textContent || "").trim() : "";
+                if (nat && nativeToCode[nat]) rc = nativeToCode[nat];
+              }
+              if (rc === "id" || /\(bahasa perangkat\)/i.test(sub.textContent || "")) {
+                sub.textContent = devL;
+              } else if (rc && enS[rc]) {
+                sub.textContent = enS[rc];
+              }
+            });
+          }
+        };
+        const mo = new MutationObserver(() => {
+          const isOpen = modal.classList.contains("is-open");
+          if (isOpen) {
+            syncModal();
+          } else if (wasOpen) {
+            document.body && document.body.classList.add("gfxc-lang-shield");
+            clearTimeout(window.__gfxcLangShieldTimer);
+            window.__gfxcLangShieldTimer = setTimeout(() => {
+              document.body && document.body.classList.remove("gfxc-lang-shield");
+            }, 360);
+          }
+          wasOpen = isOpen;
+        });
+        mo.observe(modal, { attributes: true, attributeFilter: ["class"] });
+        modal._v50Obs = mo;
+        if (wasOpen) syncModal();
+      }
+    } catch (_) {}
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", runSync, { once: true });
+  else runSync();
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (t && t.closest && t.closest("[data-action='open-language'], .gfxc-lang-hub-row, #gfxc-lang-modal")) {
+      setTimeout(runSync, 20);
+      setTimeout(runSync, 120);
+    }
+  }, true);
+})();
+/* [/GFXC-I18N-V50-RUNTIME-HOOK] */

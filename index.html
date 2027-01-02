@@ -5,7 +5,8 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <script src="js/news-2h-lock.js?v=1798461675"></script>
-<script src="js/i18n-engine.js?v=20270102v49.4"></script>
+<script src="js/i18n-pack.generated.js?v=20270102v50"></script>
+  <script src="js/i18n-engine.js?v=20270102v50"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GenZ Forex — Liquid Lens UI</title>
@@ -14,7 +15,7 @@
   <meta name="theme-color" content="#090A0D" />
   <meta name="mobile-web-app-capable" content="yes" />
   <link rel="stylesheet" href="css/style.css?v=1797174028957" />
-  <link rel="stylesheet" href="css/ui-ux-pro-max.css?v=20261224b.1" />
+  <link rel="stylesheet" href="css/ui-ux-pro-max.css?v=20270102v50" />
   <link rel="stylesheet" href="css/market-summary.css?v=20270101w" />
   <link rel="stylesheet" href="css/home-desk.css?v=20261231e" />
   <link rel="stylesheet" href="css/splash.css?v=1798073414429" />
@@ -71,6 +72,22 @@
     visibility: hidden !important;
     pointer-events: none !important;
   }
+
+/* [V50-STRICT-ALL-VIEWS] */
+body[data-active-tab="beranda"] section[id^="view-"]:not(#view-beranda),
+body[data-active-tab="chart"] section[id^="view-"]:not(#view-chart),
+body[data-active-tab="news"] section[id^="view-"]:not(#view-news),
+body[data-active-tab="calendar"] section[id^="view-"]:not(#view-calendar),
+body[data-active-tab="paket"] section[id^="view-"]:not(#view-paket),
+body[data-active-tab="cs"] section[id^="view-"]:not(#view-cs),
+body[data-active-tab="profil"] section[id^="view-"]:not(#view-profil) {
+  display: none !important;
+}
+body[data-active-tab="profil"] #view-profil,
+body[data-active-tab="cs"] #view-cs {
+  display: block !important;
+}
+/* [/V50-STRICT-ALL-VIEWS] */
 </style>
   <link id="gfxc-news-carousel-style" rel="stylesheet" href="css/news-carousel.css?v=1798303845">
 <style id="gfxc-hotfix-css">
@@ -239,27 +256,27 @@
   <div class="liquid-dock-wrap">
     <nav id="liquidDock" class="liquid-dock" aria-label="Navigasi Utama">
       <div id="liquidPill" class="liquid-pill"></div>
-      <button type="button" id="nav-beranda" class="liquid-tab is-active">
+      <button type="button" id="nav-beranda" data-tab="beranda" class="liquid-tab is-active">
       <i data-lucide="home"></i>
         <span class="text-[10px]">Beranda</span>
       </button>
-      <button type="button" id="nav-chart" class="liquid-tab">
+      <button type="button" id="nav-chart" data-tab="chart" class="liquid-tab">
       <i data-lucide="trending-up"></i>
         <span class="text-[10px]">Chart</span>
       </button>
-      <button type="button" id="nav-news" class="liquid-tab">
+      <button type="button" id="nav-news" data-tab="news" class="liquid-tab">
       <i data-lucide="newspaper"></i>
         <span class="text-[10px]">News</span>
       </button>
-        <button type="button" id="nav-calendar" class="liquid-tab">
+        <button type="button" id="nav-calendar" data-tab="calendar" class="liquid-tab">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"></path></svg>
         <span class="text-[10px]">Calendar</span>
       </button>
-      <button type="button" id="nav-paket" class="liquid-tab">
+      <button type="button" id="nav-paket" data-tab="paket" class="liquid-tab">
       <i data-lucide="star"></i>
         <span class="text-[10px]">Paket</span>
       </button>
-      <button type="button" id="nav-cs" class="liquid-tab">
+      <button type="button" id="nav-cs" data-tab="cs" class="liquid-tab">
       <i data-lucide="headphones"></i>
         <span class="text-[10px]">CS</span>
       </button>
@@ -277,7 +294,7 @@
   <script src="js/splash.js?v=1798073414429"></script>
   <script src="https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/motion.js?v=1797174028957"></script>
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js?v=1797174028957"></script>
-  <script src="js/main.js?v=20261224a"></script>
+  <script src="js/main.js?v=20270102v50"></script>
   <script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{const u=(r.active&&r.active.scriptURL)||'';if(!u.includes('sw-notif.js'))r.unregister();})).catch(()=>{});}if('caches' in window){caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))).catch(()=>{});}</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2?v=1797174028957"></script>
   <script src="js/config.js?v=1797740326"></script>
@@ -373,7 +390,7 @@
 
   window.addEventListener("error", (ev) => {
     const src = (ev.filename || "").split("/").pop().split(/[?#]/)[0];
-    if (["Chart.js", "News.js", "Calendar.js", "Paket.js", "Cs.js", "Profil.js"].includes(src)) {
+    if (["Chart.js", "News.js", "Calendar.js", "Paket.js", "Cs.js?v=20270102v50", "Profil.js?v=20270102v50"].includes(src)) {
       console.warn(`[GenZHub Isolated Error] ${src}: ${ev.message}`);
       errors.push({ module: src, message: ev.message, ts: Date.now() });
     }
@@ -422,7 +439,7 @@
   <script src="js/modules/news-carousel.js?v=1798461675" defer></script>
   <script src="./Chart.js?v=20270101m" defer></script>
   <script src="./News.js?v=1797174028957" defer></script>
-  <script src="./Cs.js?v=1797174028959" defer></script>
+  <script src="./Cs.js?v=20270102v50" defer></script>
   <script src="./Paket.js?v=20270101m" defer></script>
     <script src="js/modules/market-summary.js?v=20270101v2" defer></script>
   <script src="js/modules/home-desk.js?v=20270101v2.2" defer></script>
@@ -442,7 +459,7 @@
   <script src="js/emil-motion.js?v=1797174028957" defer></script>
   <script src="js/impeccable-polish.js?v=1797174028957" defer></script>
   <script src="js/welcome-banner-3d.js?v=1797174028960" defer></script>
-  <script src="Profil.js?v=20270101v48" defer></script>
+  <script src="Profil.js?v=20270102v53" defer></script>
   <script src="js/paket-checkout.js?v=1797906833" defer></script>
   <script src="js/chart-tier-guard.js?v=1797930621"></script>
   <script src="js/liquid-glass-real.js?v=1797681606" defer></script>
