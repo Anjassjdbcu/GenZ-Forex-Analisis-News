@@ -320,10 +320,19 @@
 
   function refreshKpiAndSnrDisplay() {
     const total = terminalState.winCount + terminalState.lossCount;
-    const winRate = total > 0 ? ((terminalState.winCount / total) * 100).toFixed(1) + "%" : "0%";
-    const netSign = terminalState.netPips > 0 ? "+" : "";
-    const netText = netSign + Math.round(terminalState.netPips) + " Pips";
     const _sessApi = (typeof window !== "undefined") ? window.GFXCAiSession : null;
+    const _qs = (_sessApi && typeof _sessApi.getQuickSignalSummary === "function")
+      ? _sessApi.getQuickSignalSummary()
+      : null;
+    const _hasQsAcc = Boolean(_qs && _qs.accuracy != null && Number.isFinite(Number(_qs.accuracy)) && Number(_qs.accuracy) > 0);
+    const _hasQsTp = Boolean(_qs && _qs.tpPips != null && Number.isFinite(Number(_qs.tpPips)) && Number(_qs.tpPips) > 0);
+    const winRate = _hasQsAcc
+      ? Math.round(Number(_qs.accuracy)) + "%"
+      : (total > 0 ? ((terminalState.winCount / total) * 100).toFixed(1) + "%" : "0%");
+    const netSign = terminalState.netPips > 0 ? "+" : "";
+    const netText = _hasQsTp
+      ? "TP " + Math.round(Number(_qs.tpPips)).toLocaleString("en-US") + " Pips"
+      : (netSign + Math.round(terminalState.netPips) + " Pips");
     const _sessPairs = (_sessApi && typeof _sessApi.getActivePairs === "function")
       ? _sessApi.getActivePairs()
       : null;
@@ -337,10 +346,19 @@
     const npEl = document.getElementById("gfKpiNetPips");
     const lsEl = document.getElementById("gfKpiLiveSignal");
 
-    if (wrEl) setTextIfChanged(wrEl, winRate);
+    if (wrEl) {
+      setTextIfChanged(wrEl, winRate);
+      const _wrCls = "gf-kpi-val gf-num" + (_hasQsAcc ? (Number(_qs.accuracy) >= 70 ? " gf-pos" : Number(_qs.accuracy) >= 55 ? " gf-accent" : "") : (total > 0 && (terminalState.winCount / total) >= 0.5 ? " gf-pos" : ""));
+      setClassIfChanged(wrEl, _wrCls);
+      const _wrTip = _hasQsAcc ? ("Akurasi " + _qs.symbol + " " + _qs.direction + " (konfluensi M15/AI)") : "Akurasi transaksi selesai";
+      if (wrEl.title !== _wrTip) wrEl.title = _wrTip;
+    }
     if (npEl) {
       setTextIfChanged(npEl, netText);
-      npEl.className = "gf-kpi-val gf-num " + (terminalState.netPips > 0 ? "gf-pos" : terminalState.netPips < 0 ? "gf-neg" : "");
+      const _npCls = "gf-kpi-val gf-num " + (_hasQsTp ? "gf-pos" : (terminalState.netPips > 0 ? "gf-pos" : terminalState.netPips < 0 ? "gf-neg" : ""));
+      setClassIfChanged(npEl, _npCls);
+      const _npTip = _hasQsTp ? ("Target TP " + _qs.symbol + " " + _qs.direction + " (1:" + (_qs.rr || 1) + ")") : "Akumulasi pips selesai";
+      if (npEl.title !== _npTip) npEl.title = _npTip;
     }
     if (lsEl) {
       setTextIfChanged(lsEl, activeCount);
@@ -406,6 +424,8 @@ if (!window.__gfxcSnrUiBound) {
   window.__gfxcSnrUiBound = true;
   window.addEventListener("gfxc:snr-update", () => { try { refreshKpiAndSnrDisplay(); } catch (_) {} });
   window.addEventListener("gfxc:timeframe-select", () => { try { refreshKpiAndSnrDisplay(); } catch (_) {} });
+  window.addEventListener("gfxc:quick-signals", () => { try { refreshKpiAndSnrDisplay(); } catch (_) {} });
+  window.addEventListener("gfxc:session-state", () => { try { refreshKpiAndSnrDisplay(); } catch (_) {} });
 }
 
 

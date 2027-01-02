@@ -13,6 +13,122 @@
   const DURATION_MS = 15 * 60 * 1000;
   const PAIRS = ["XAU/USD", "EUR/USD", "BTC/USD"];
   const DECIMALS = { "XAU/USD": 2, "EUR/USD": 4, "BTC/USD": 2 };
+  const PIP_SIZE = { "XAU/USD": 0.1, "EUR/USD": 0.0001, "GBP/USD": 0.0001, "USD/JPY": 0.01, "XAG/USD": 0.01, "BTC/USD": 1 };
+
+  function calcPips(sym, a, b) {
+    const nA = toNum(a);
+    const nB = toNum(b);
+    const s = String(sym || "").toUpperCase();
+    const ps = PIP_SIZE[s] || (s.includes("JPY") ? 0.01 : s.includes("BTC") ? 1 : s.includes("XAU") ? 0.1 : 0.0001);
+    if (nA === null || nB === null || nA <= 0 || nB <= 0 || !ps) return null;
+    const dist = Math.abs(nA - nB) / ps;
+    return Number.isFinite(dist) && dist > 0 ? Math.round(dist) : null;
+  }
+
+  function parseAccuracyVal(val) {
+    const n = toNum(val);
+    if (n === null || n <= 0) return null;
+    const pct = n <= 1 ? n * 100 : n;
+    if (!Number.isFinite(pct) || pct <= 0) return null;
+    return Math.max(35, Math.min(95, Math.round(pct)));
+  }
+
+  function calcAccuracyFromScore(score, opts) {
+    const o = opts || {};
+    const abs = Math.abs(Number(score) || 0);
+    if (abs < 2) return null;
+    let pct = 40 + abs * 6;
+    if (o.newsAligned) pct += 3;
+    if (o.newsConflict) pct -= 5;
+    if (o.isBreakout) pct += 2;
+    return Math.max(45, Math.min(89, Math.round(pct)));
+  }
+
+  function estimateAccuracyFromNote(note) {
+    const txt = String(note || "").toLowerCase();
+    if (!txt) return null;
+    let hits = 0;
+    if (/breakout|breakdown|menembus/.test(txt)) hits += 2;
+    if (/tren\s*m15\s*(bullish|bearish|naik|turun)|struktur\s*m15\s*(bullish|bearish|naik|turun)/.test(txt)) hits += 2;
+    if (/konfirmasi\s*(bos|choch|mss|smc|bull|bear)/.test(txt)) hits += 1;
+    if (/momentum\s*dorong/.test(txt)) hits += 1;
+    if (/\bob\b|order\s*block/.test(txt)) hits += 1;
+    if (/\bfvg\b|fair\s*value/.test(txt)) hits += 1;
+    if (/demand|supply/.test(txt)) hits += 1;
+    if (/\brbs\b|\bsbr\b|support|resistance/.test(txt)) hits += 1;
+    if (/didukung\s*sentimen\s*berita/.test(txt)) hits += 1;
+    const conflict = /berita\s*berlawanan|dibanding\s*sentimen\s*berita/.test(txt);
+    if (hits < 2) return null;
+    return calcAccuracyFromScore(hits, { newsConflict: conflict });
+  }
+
+  function hydrateMissingSignalMetrics() {
+    let changed = false;
+    PAIRS.forEach((sym) => {
+      const v = state.verdicts && state.verdicts[sym];
+      if (!v || !v.isLive || (v.direction !== "BUY" && v.direction !== "SELL")) return;
+      if (v.entry != null && v.tp != null && (v.tpPips == null || v.tpPips <= 0)) {
+        const tpP = calcPips(sym, v.entry, v.tp);
+        if (tpP !== null) { v.tpPips = tpP; changed = true; }
+      }
+      if (v.entry != null && v.sl != null && (v.slPips == null || v.slPips <= 0)) {
+        const slP = calcPips(sym, v.entry, v.sl);
+        if (slP !== null) { v.slPips = slP; changed = true; }
+      }
+      if (v.accuracy == null || v.accuracy <= 0) {
+        const est = estimateAccuracyFromNote(state.notes[sym] || v.note || "");
+        if (est !== null) { v.accuracy = est; changed = true; }
+      }
+    });
+    if (changed && (state.active || state.status === "expired")) {
+      saveSession();
+    }
+    return changed;
+  }
+
+  function mergeStoredSignalsWithVerdicts() {
+    let base = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORE_SIG) || "null");
+      if (Array.isArray(saved)) base = saved.slice();
+    } catch (_) {}
+    const bySym = new Map();
+    base.forEach((x) => {
+      if (x && typeof x === "object" && x.symbol) bySym.set(String(x.symbol).toUpperCase(), Object.assign({}, x));
+    });
+    let touched = false;
+    PAIRS.forEach((sym) => {
+      const v = state.verdicts && state.verdicts[sym];
+      if (!v || !v.isLive) return;
+      const prev = bySym.get(sym) || {};
+      const merged = Object.assign({}, prev, v, {
+        note: state.notes[sym] || v.note || prev.note || "",
+      });
+      if (merged.entry != null && merged.tp != null && (merged.tpPips == null || merged.tpPips <= 0)) {
+        merged.tpPips = calcPips(sym, merged.entry, merged.tp);
+      }
+      if (merged.entry != null && merged.sl != null && (merged.slPips == null || merged.slPips <= 0)) {
+        merged.slPips = calcPips(sym, merged.entry, merged.sl);
+      }
+      if (merged.accuracy == null || merged.accuracy <= 0) {
+        const est = estimateAccuracyFromNote(merged.note);
+        if (est !== null) merged.accuracy = est;
+      }
+      bySym.set(sym, merged);
+      touched = true;
+    });
+    if (!touched) return;
+    const outList = [];
+    base.forEach((x) => {
+      const key = x && x.symbol ? String(x.symbol).toUpperCase() : "";
+      if (key && bySym.has(key)) {
+        outList.push(bySym.get(key));
+        bySym.delete(key);
+      }
+    });
+    bySym.forEach((val) => outList.push(val));
+    pushSignalsToDesk(outList.slice(0, 4));
+  }
   const TIMEFRAME = "M15";
 
   let tickTimer = null;
@@ -76,13 +192,17 @@
       state.notes = raw.notes && typeof raw.notes === "object" ? raw.notes : {};
       state.verdicts = raw.verdicts && typeof raw.verdicts === "object" ? raw.verdicts : {};
 
+      hydrateMissingSignalMetrics();
       if (state.active) {
         if (Date.now() >= state.expiresAt) {
           expireSession(true);
+          mergeStoredSignalsWithVerdicts();
         } else {
           startTicker();
           rehydrateSignalsFromState();
         }
+      } else if (state.status === "expired") {
+        mergeStoredSignalsWithVerdicts();
       }
     } catch (_) {}
   }
@@ -846,15 +966,26 @@
 
       const reasonText = "Reason: Arah " + dir + " karena " + filterReasonsByDir(reasons.slice(0, 4), dir).join(", ") + "; SL dijaga " + slNote + ", " + newsClause + ".";
 
+      const _entryFixed = Number(entry.toFixed(dec));
+      const _slFixed = Number(sl.toFixed(dec));
+      const _tpFixed = Number(tp.toFixed(dec));
+      const _acc = calcAccuracyFromScore(score, {
+        newsAligned: (newsBias === "BULLISH" && dir === "BUY") || (newsBias === "BEARISH" && dir === "SELL"),
+        newsConflict: newsBias !== "NEUTRAL" && ((newsBias === "BULLISH" && dir === "SELL") || (newsBias === "BEARISH" && dir === "BUY")),
+        isBreakout: Boolean(liveBullBreak || liveBearBreak || (isSidewaysBox && (bullBreakout || bearBreakout))),
+      });
       return {
         symbol: sym,
         timeframe: TIMEFRAME,
         direction: dir,
         direction_locked: dir,
-        entry: Number(entry.toFixed(dec)),
-        sl: Number(sl.toFixed(dec)),
-        tp: Number(tp.toFixed(dec)),
+        entry: _entryFixed,
+        sl: _slFixed,
+        tp: _tpFixed,
         rr: rrMul,
+        accuracy: _acc,
+        tpPips: calcPips(sym, _entryFixed, _tpFixed),
+        slPips: calcPips(sym, _entryFixed, _slFixed),
         isLive: true,
         isSideways: false,
         source: srcLabel,
@@ -907,6 +1038,16 @@
       .trim();
     if (note) note = "Reason: " + note;
 
+    const _aiAccRaw = parseAccuracyVal(
+      v.accuracy ?? v.confidence ?? v.probability ?? v.win_prob ?? v.score_pct ?? v.confluence_pct
+    );
+    const _modelAgree = toNum(v.models_agree ?? v.consensus_count);
+    const _modelTotal = toNum(v.models_total);
+    const _agreeAcc = (_modelAgree !== null && _modelTotal !== null && _modelTotal > 0)
+      ? Math.max(45, Math.min(88, Math.round(45 + (_modelAgree / _modelTotal) * 35)))
+      : null;
+    const _normAcc = isLive ? (_aiAccRaw ?? _agreeAcc ?? estimateAccuracyFromNote(note)) : null;
+
     return {
       symbol: sym,
       timeframe: TIMEFRAME,
@@ -916,6 +1057,9 @@
       sl,
       tp,
       rr: Math.max(1, Math.min(5, Number(state.selectedRr) || 1)),
+      accuracy: _normAcc,
+      tpPips: isLive ? calcPips(sym, entry, tp) : null,
+      slPips: isLive ? calcPips(sym, entry, sl) : null,
       isLive,
       note,
       updatedAt: Date.now(),
@@ -981,18 +1125,104 @@
     return null;
   }
 
+  function getQuickSignalSummary() {
+    try {
+      const canShow = state.active || state.status === "expired";
+      if (!canShow) return null;
+      const pref = state.selectedPair || PAIRS[0];
+      let sym = null;
+      let sig = state.verdicts && state.verdicts[pref];
+      if (sig && sig.isLive && (sig.direction === "BUY" || sig.direction === "SELL")) {
+        sym = pref;
+      } else if (sig && sig.direction === "NO TRADE") {
+        return null;
+      } else {
+        for (let i = 0; i < PAIRS.length; i++) {
+          const p = PAIRS[i];
+          const v = state.verdicts && state.verdicts[p];
+          if (v && v.isLive && (v.direction === "BUY" || v.direction === "SELL")) {
+            sym = p;
+            sig = v;
+            break;
+          }
+        }
+      }
+      // Fallback aman ke STORE_SIG jika state.verdicts belum terisi saat sesi expired
+      if (!sig) {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORE_SIG) || "null");
+          if (Array.isArray(saved)) {
+            const match = saved.find((x) => x && x.symbol === pref && (x.direction === "BUY" || x.direction === "SELL"))
+              || saved.find((x) => x && (x.direction === "BUY" || x.direction === "SELL"));
+            if (match) {
+              sym = match.symbol;
+              sig = match;
+            }
+          }
+        } catch (_) {}
+      }
+      if (!sig || !sym) return null;
+      const tpPips = (sig.tpPips != null && sig.tpPips > 0) ? Math.round(Number(sig.tpPips)) : calcPips(sym, sig.entry, sig.tp);
+      const slPips = (sig.slPips != null && sig.slPips > 0) ? Math.round(Number(sig.slPips)) : calcPips(sym, sig.entry, sig.sl);
+      const noteTxt = state.notes[sym] || sig.note || "";
+      const accRaw = parseAccuracyVal(sig.accuracy ?? sig.confidence);
+      const accuracy = accRaw !== null ? accRaw : estimateAccuracyFromNote(noteTxt);
+      return {
+        symbol: sym,
+        direction: sig.direction,
+        entry: sig.entry,
+        sl: sig.sl,
+        tp: sig.tp,
+        rr: Number(sig.rr) || state.selectedRr || 1,
+        accuracy,
+        tpPips,
+        slPips,
+        isLive: Boolean(sig.isLive || sig.direction === "BUY" || sig.direction === "SELL"),
+        isPreserved: !state.active && state.status === "expired",
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function updateAccuracyAndPipsKpi() {
+    try {
+      const qs = getQuickSignalSummary();
+      const wrEl = document.getElementById("gfKpiWinRate");
+      const npEl = document.getElementById("gfKpiNetPips");
+      if (wrEl && qs && qs.accuracy != null && qs.accuracy > 0) {
+        const nextWr = Math.round(qs.accuracy) + "%";
+        if ((wrEl.textContent || "").trim() !== nextWr) wrEl.textContent = nextWr;
+        const wrCls = "gf-kpi-val gf-num" + (qs.accuracy >= 70 ? " gf-pos" : qs.accuracy >= 55 ? " gf-accent" : "");
+        if (wrEl.className !== wrCls) wrEl.className = wrCls;
+        const wrTip = "Akurasi " + qs.symbol + " " + qs.direction + " (konfluensi M15/AI)";
+        if (wrEl.title !== wrTip) wrEl.title = wrTip;
+      }
+      if (npEl && qs && qs.tpPips != null && qs.tpPips > 0) {
+        const nextNp = "TP " + Math.round(qs.tpPips).toLocaleString("en-US") + " Pips";
+        if ((npEl.textContent || "").trim() !== nextNp) npEl.textContent = nextNp;
+        const npCls = "gf-kpi-val gf-num gf-pos";
+        if (npEl.className !== npCls) npEl.className = npCls;
+        const npTip = "Target TP " + qs.symbol + " " + qs.direction + " (1:" + (qs.rr || 1) + ")";
+        if (npEl.title !== npTip) npEl.title = npTip;
+      }
+    } catch (_) {}
+  }
+
   function updateLiveSignalKpi() {
     try {
       const valEl = findLiveSignalValueEl();
-      if (!valEl) return;
-      const livePairs = getActiveLivePairs();
-      const shortNames = livePairs.map((p) => p.split("/")[0]);
-      const nextText = shortNames.length > 0 ? shortNames.join(", ") + " Aktif" : "0 Aktif";
-      if ((valEl.textContent || "").trim() !== nextText) {
-        valEl.textContent = nextText;
+      if (valEl) {
+        const livePairs = getActiveLivePairs();
+        const shortNames = livePairs.map((p) => p.split("/")[0]);
+        const nextText = shortNames.length > 0 ? shortNames.join(", ") + " Aktif" : "0 Aktif";
+        if ((valEl.textContent || "").trim() !== nextText) {
+          valEl.textContent = nextText;
+        }
+        const _hasLive = shortNames.length > 0;
+        if (valEl.classList.contains("gf-pos") !== _hasLive) valEl.classList.toggle("gf-pos", _hasLive);
       }
-      const _hasLive = shortNames.length > 0;
-      if (valEl.classList.contains("gf-pos") !== _hasLive) valEl.classList.toggle("gf-pos", _hasLive);
+      updateAccuracyAndPipsKpi();
     } catch (_) {}
   }
 
@@ -1272,9 +1502,18 @@
       const aiNorm = normalizeVerdict(resp.unified_verdict, targetPair);
       if (aiNorm.isLive) {
         aiNorm.source = "AI + M15";
+        if ((aiNorm.accuracy == null || aiNorm.accuracy <= 0) && instantSig && instantSig.accuracy > 0 && instantSig.direction === aiNorm.direction) {
+          aiNorm.accuracy = instantSig.accuracy;
+        } else if (aiNorm.accuracy == null || aiNorm.accuracy <= 0) {
+          aiNorm.accuracy = estimateAccuracyFromNote(aiNorm.note) || 64;
+        }
+        aiNorm.tpPips = calcPips(targetPair, aiNorm.entry, aiNorm.tp);
+        aiNorm.slPips = calcPips(targetPair, aiNorm.entry, aiNorm.sl);
         state.verdicts[targetPair] = aiNorm;
         const _aiTag = (ctSnap && ctSnap.fresh !== false) ? "Data: Pepperstone + cTrader LIVE" : "Data: Pepperstone LIVE";
         if (aiNorm.note) state.notes[targetPair] = /Data:\s*Pepperstone/i.test(aiNorm.note) ? aiNorm.note : aiNorm.note + " [" + _aiTag + "]";
+        else if (instantSig && instantSig.note && !state.notes[targetPair]) state.notes[targetPair] = instantSig.note;
+        if (!aiNorm.note && state.notes[targetPair]) aiNorm.note = state.notes[targetPair];
         state.message = "Sinyal " + targetPair + " • aktif";
         saveSession();
         pushSignalsToDesk([aiNorm]);
@@ -1347,7 +1586,12 @@
         const dec = DECIMALS[sym] || 2;
         const dist = Math.abs(cur.entry - cur.sl);
         const newTp = Number((cur.direction === "BUY" ? cur.entry + dist * cleanRr : cur.entry - dist * cleanRr).toFixed(dec));
-        const updated = Object.assign({}, cur, { tp: newTp, rr: cleanRr });
+        const updated = Object.assign({}, cur, {
+          tp: newTp,
+          rr: cleanRr,
+          tpPips: calcPips(sym, cur.entry, newTp),
+          slPips: calcPips(sym, cur.entry, cur.sl),
+        });
         state.verdicts[sym] = updated;
         return updated;
       }
@@ -1361,8 +1605,9 @@
         timeframe: TIMEFRAME, entry: null, sl: null, tp: null, rr: cleanRr, isLive: false,
       };
     });
-    if (state.active) saveSession();
+    if (state.active || state.status === "expired") saveSession();
     pushSignalsToDesk(list);
+    updateLiveSignalKpi();
     enhanceRrButtons();
     syncActiveRowDom();
     restoreM15IfNeeded();
@@ -1599,16 +1844,22 @@
     enhanceMarketSummary();
 
     const _activeSym = state.selectedPair || PAIRS[0];
-    const _noteSyms = state.notes[_activeSym] ? [_activeSym] : PAIRS.filter((p) => state.notes[p]);
+    const _getRawNote = (p) => state.notes[p] || (state.verdicts[p] && state.verdicts[p].note) || "";
+    const _noteSyms = _getRawNote(_activeSym) ? [_activeSym] : PAIRS.filter((p) => Boolean(_getRawNote(p)));
     const noteParts = _noteSyms
-      .map((p) => formatCleanReason(p, state.notes[p], state.verdicts[p]))
+      .map((p) => formatCleanReason(p, _getRawNote(p), state.verdicts[p]))
       .filter(Boolean);
-    if (state.active && noteParts.length) {
-      ui.note.style.display = "block";
-      ui.note.textContent = noteParts.join(" | ").slice(0, 480);
+    const _showReason = (state.active || state.status === "expired") && noteParts.length > 0;
+    if (_showReason) {
+      if (ui.note.style.display !== "block") ui.note.style.display = "block";
+      const _nextNoteTxt = noteParts.join(" | ").slice(0, 480);
+      if (ui.note.textContent !== _nextNoteTxt) ui.note.textContent = _nextNoteTxt;
+      const _nextOp = state.active ? "" : "0.88";
+      if (ui.note.style.opacity !== _nextOp) ui.note.style.opacity = _nextOp;
     } else {
-      ui.note.style.display = "none";
-      ui.note.textContent = "";
+      if (ui.note.style.display !== "none") ui.note.style.display = "none";
+      if (ui.note.textContent !== "") ui.note.textContent = "";
+      if (ui.note.style.opacity !== "") ui.note.style.opacity = "";
     }
   }
 
@@ -1633,7 +1884,7 @@
           const el = mt.target && mt.target.nodeType === 1 ? mt.target : (mt.target && mt.target.parentElement);
           if (!el) return true;
           if (barEl && barEl.contains(el)) return true;
-          return Boolean(el.closest && el.closest("[data-gfxc-market-summary], .gfxc-pm-strip, [data-ms-sym], [class*=gfxc-ms-], #gfxcMarketSummary, #gfKpiLiveSignal"));
+          return Boolean(el.closest && el.closest("[data-gfxc-market-summary], .gfxc-pm-strip, [data-ms-sym], [class*=gfxc-ms-], #gfxcMarketSummary, #gfKpiLiveSignal, #gfKpiWinRate, #gfKpiNetPips"));
         });
         if (onlyNoise) return;
         clearTimeout(obsTimer);
@@ -1660,6 +1911,7 @@
   global.GFXCAiSession = {
     isActive: () => state.active,
     getActivePairs: () => getActiveLivePairs(),
+    getQuickSignalSummary: () => getQuickSignalSummary(),
     isScanning: () => state.scanning,
     getState: () => Object.assign({}, state),
     start: startSession,

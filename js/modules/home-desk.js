@@ -99,6 +99,7 @@
     else if (dirRaw.includes("SELL") || dirRaw.includes("BEAR")) {
       direction = "SELL";
     }
+    const cfg = PAIRS[symbol] || PAIRS["XAU/USD"];
     const entry = num(item.entry, 0);
     const sl = num(item.sl || item.stopLoss, 0);
     const tp = num(item.tp || item.takeProfit, 0);
@@ -106,6 +107,18 @@
     if (!rr && entry > 0 && sl > 0 && tp > 0 && entry !== sl) {
       rr = Math.abs(tp - entry) / Math.abs(entry - sl);
     }
+    const isLive = direction === "BUY" || direction === "SELL";
+    let tpPips = num(item.tpPips ?? item.tp_pips, 0);
+    if ((!tpPips || tpPips <= 0) && isLive && entry > 0 && tp > 0 && cfg.pipSize > 0) {
+      tpPips = Math.round(Math.abs(tp - entry) / cfg.pipSize);
+    }
+    let slPips = num(item.slPips ?? item.sl_pips, 0);
+    if ((!slPips || slPips <= 0) && isLive && entry > 0 && sl > 0 && cfg.pipSize > 0) {
+      slPips = Math.round(Math.abs(entry - sl) / cfg.pipSize);
+    }
+    const rawAcc = num(item.accuracy ?? item.confidence ?? item.win_prob, 0);
+    const accNorm = rawAcc > 0 && rawAcc <= 1 ? Math.round(rawAcc * 100) : Math.round(rawAcc);
+    const accuracy = (isLive && accNorm > 0 && accNorm <= 100) ? Math.max(1, Math.min(95, accNorm)) : 0;
     return {
       symbol,
       direction,
@@ -113,8 +126,12 @@
       sl,
       tp,
       rr: rr > 0 ? rr : 2,
+      tpPips: isLive && tpPips > 0 ? Math.round(tpPips) : 0,
+      slPips: isLive && slPips > 0 ? Math.round(slPips) : 0,
+      accuracy,
+      note: typeof item.note === "string" ? item.note : "",
       timeframe: String(item.timeframe || item.tf || "M15").toUpperCase(),
-      isLive: direction === "BUY" || direction === "SELL",
+      isLive,
     };
   }
 
@@ -224,8 +241,15 @@
         : sig.direction === "SELL"
           ? "gfxc-hd-dir--sell"
           : "gfxc-hd-dir--wait";
-      const note = sig.isLive
-        ? ""
+      const calcTpPips = sig.tpPips > 0
+        ? sig.tpPips
+        : (sig.isLive && sig.entry > 0 && sig.tp > 0 && cfg.pipSize > 0
+          ? Math.round(Math.abs(sig.tp - sig.entry) / cfg.pipSize)
+          : 0);
+      const accCls = sig.accuracy >= 70 ? "gfxc-hd-acc gfxc-hd-acc--hi" : "gfxc-hd-acc";
+      const metaChips = sig.isLive
+        ? ((sig.accuracy > 0 ? '<span class="' + accCls + '">Akurasi ' + esc(sig.accuracy) + "%</span>" : "")
+          + (calcTpPips > 0 ? '<span class="gfxc-hd-tp-pips">TP ' + esc(calcTpPips.toLocaleString("en-US")) + " Pips</span>" : ""))
         : '<span class="gfxc-hd-note">Menunggu data real</span>';
       const eStr = fmtPrice(sig.entry, cfg.dec);
       const slStr = fmtPrice(sig.sl, cfg.dec);
@@ -236,7 +260,7 @@
         + '<span class="gfxc-hd-pair">' + esc(sig.symbol) + "</span>"
         + '<span class="gfxc-hd-dir ' + dirCls + '">'
         + esc(sig.direction) + "</span>"
-        + note
+        + metaChips
         + "</div>"
         + '<div class="gfxc-hd-metrics">'
         + '<span class="gfxc-hd-m"><span class="gfxc-hd-m-lbl">E</span>'
@@ -497,6 +521,17 @@
     state.calcEl = o.calcEl
       || document.querySelector("[data-gfxc-lot-calc]");
     if (!state.sigEl && !state.calcEl) return false;
+    if (typeof document !== "undefined" && !document.getElementById("gfxcHdMetaStyles")) {
+      const st = document.createElement("style");
+      st.id = "gfxcHdMetaStyles";
+      st.textContent = [
+        ".gfxc-hd-row-top{flex-wrap:wrap;row-gap:4px;}",
+        ".gfxc-hd-acc{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap;border:1px solid rgba(234,179,8,.32);background:rgba(234,179,8,.10);color:#fde047;}",
+        ".gfxc-hd-acc--hi{border-color:rgba(16,185,129,.34);background:rgba(16,185,129,.12);color:#6ee7b7;}",
+        ".gfxc-hd-tp-pips{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap;border:1px solid rgba(56,189,248,.28);background:rgba(56,189,248,.10);color:#bae6fd;}",
+      ].join("");
+      document.head.appendChild(st);
+    }
     loadStored();
     renderSignals();
     renderCalc();
