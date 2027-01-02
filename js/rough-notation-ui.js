@@ -73,7 +73,7 @@
       }
     });
 
-    document.querySelectorAll(".news-title, .gfxc-ai-title, .ui-card-title").forEach((el) => {
+    document.querySelectorAll(".news-title, .ui-card-title").forEach((el) => {
       if (targets.length < 10) add(el, "highlight");
     });
 
