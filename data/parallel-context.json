@@ -1,25 +1,43 @@
 {
-  "updated_at": "2027-01-02T13:02:49.793935+00:00",
+  "updated_at": "2027-01-02T13:38:02.452576+00:00",
   "pipeline": "rust+python-parallel-v3",
   "news": {
-    "count": 2,
+    "count": 5,
     "sources": [
       "data/latest_news.json"
     ],
     "bias": "NEUTRAL",
     "strength": 0,
-    "bull_score": 0,
-    "bear_score": 0,
+    "bull_score": 3,
+    "bear_score": 3,
     "slides": [
       {
         "slide": 1,
-        "title": "Oil jumps in offshore trading, bitcoin slides as U.S. and Israel launch new strikes on Iran",
-        "impact": "Geopolitik & Safe-Haven XAU/USD",
+        "title": "Gold Price Weekly Review: Fed Outlook Weighs on Bullion",
+        "impact": "Kebijakan Moneter FOMC & Minutes",
         "source": "data/latest_news.json"
       },
       {
         "slide": 2,
-        "title": "Manufacturing PMI and Fed’s Barr among economic events due Monday",
+        "title": "Ed Yardeni Sees Too Many Red Flags For Wall Street In 2027 — Strategist Warns Inflation Is Still An Issue, Resulting In A ‘Fed Problem’",
+        "impact": "Inflasi CPI, PCE & PPI",
+        "source": "data/latest_news.json"
+      },
+      {
+        "slide": 3,
+        "title": "Federal Reserve raises interest rates for the 1st time since 2023 - ABC News - Breaking News, Latest News and Videos",
+        "impact": "Kebijakan Moneter FOMC & Minutes",
+        "source": "data/latest_news.json"
+      },
+      {
+        "slide": 4,
+        "title": "Will the Fed raise interest rates this year? Divided economists weigh in - ABC News - Breaking News, Latest News and Videos",
+        "impact": "Kebijakan Moneter FOMC & Minutes",
+        "source": "data/latest_news.json"
+      },
+      {
+        "slide": 5,
+        "title": "A 6,000-job drop caught markets off guard in November. Now jobs data and Fed rate hikes could test stocks in 2027",
         "impact": "Kebijakan Moneter FOMC & Minutes",
         "source": "data/latest_news.json"
       }
@@ -29,23 +47,23 @@
     "XAU/USD": {
       "bias": "NEUTRAL",
       "strength": 0,
-      "matched_slides": 2,
-      "bull_score": 0,
-      "bear_score": 0
+      "matched_slides": 12,
+      "bull_score": 3,
+      "bear_score": 3
     },
     "EUR/USD": {
       "bias": "NEUTRAL",
       "strength": 0,
-      "matched_slides": 2,
-      "bull_score": 0,
-      "bear_score": 0
+      "matched_slides": 12,
+      "bull_score": 3,
+      "bear_score": 3
     },
     "BTC/USD": {
-      "bias": "NEUTRAL",
-      "strength": 0,
-      "matched_slides": 1,
+      "bias": "BEARISH",
+      "strength": 2,
+      "matched_slides": 2,
       "bull_score": 0,
-      "bear_score": 0
+      "bear_score": 2
     }
   },
   "ctrader_status": {
