@@ -1,5 +1,5 @@
 {
-  "updated_at": "2027-01-02T03:01:53.296973+00:00",
+  "updated_at": "2027-01-02T05:02:01.610812+00:00",
   "pipeline": "rust+python-parallel-v3",
   "news": {
     "count": 5,
@@ -8,8 +8,8 @@
     ],
     "bias": "NEUTRAL",
     "strength": 0,
-    "bull_score": 0,
-    "bear_score": 0,
+    "bull_score": 1,
+    "bear_score": 1,
     "slides": [
       {
         "slide": 1,
@@ -31,13 +31,13 @@
       },
       {
         "slide": 4,
-        "title": "WV Supreme Court sets 2027 judgment interest rate at 6.75%",
+        "title": "Fed Dot Plot & December 2026 Rate Decision: 25bp Hike",
         "impact": "Kebijakan Moneter FOMC & Minutes",
         "source": "data/latest_news.json"
       },
       {
         "slide": 5,
-        "title": "3 Stocks That Could Benefit from Rising Interest Rates in 2027",
+        "title": "Gold rises Rs1,600/tola on the first day of 2027",
         "impact": "Kebijakan Moneter FOMC & Minutes",
         "source": "data/latest_news.json"
       }
@@ -48,15 +48,15 @@
       "bias": "NEUTRAL",
       "strength": 0,
       "matched_slides": 12,
-      "bull_score": 0,
-      "bear_score": 0
+      "bull_score": 1,
+      "bear_score": 1
     },
     "EUR/USD": {
       "bias": "NEUTRAL",
       "strength": 0,
       "matched_slides": 12,
-      "bull_score": 0,
-      "bear_score": 0
+      "bull_score": 1,
+      "bear_score": 1
     },
     "BTC/USD": {
       "bias": "NEUTRAL",
