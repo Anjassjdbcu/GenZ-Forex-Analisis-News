@@ -1,26 +1,25 @@
 /*!
- * uiMotion.js — Lazy-loaded Anime.js v5 motion layer untuk UI dalam aplikasi GenZ FOREX
- * (Beranda, News/Calendar.js, Chart drawer, CS, Paket, Profil)
- * - Engine depan (Lenis / ScrollTrigger) dijeda otomatis saat masuk app & aktif lagi saat logout
- * - Hanya menganimasikan transform & opacity (aman untuk Liquid Glass di Android)
- * - Tidak menyentuh kanvas chart TradingView / @luxalgo/vela & tick harga live
+ * uiMotion.js v2 — Lazy-loaded Anime.js v5 motion layer khusus GenZ FOREX
+ * Terkalibrasi ke selector aktual index.html (.gf-card, .gf-kpi-box, .anim-card,
+ * .wireframe-box, .wireframe-slot, .gf-radar-svg, .theme-pill-btn, #view-*)
  */
 (function () {
   "use strict";
-  if (window.__GFXC_MOTION_LOADED__) return;
+  if (window.__GFXC_MOTION_VERSION__ === "2.0.0-anime5") return;
   window.__GFXC_MOTION_LOADED__ = true;
+  window.__GFXC_MOTION_VERSION__ = "2.0.0-anime5";
 
   const ANIME_ESM_URL = "https://cdn.jsdelivr.net/npm/animejs/+esm";
   const LOGIN_SELECTOR =
     '[id*="login" i], [id*="auth-screen" i], [id*="auth-overlay" i], [class*="login-screen" i], [class*="login-overlay" i], [class*="auth-screen" i], [class*="landing" i]';
   const PANEL_SELECTOR = [
+    '[id^="view-"]',
     '[role="tabpanel"]',
     "[data-tab-panel]",
     "[data-panel]",
     '[class*="tab-pane"]',
     '[class*="tab-content"]',
     '[id^="tab-"]',
-    '[id^="view-"]',
     '[id^="page-"]',
     '[id^="section-"]',
     '[id$="-tab"]',
@@ -36,6 +35,7 @@
     '[role="tab"]',
     "[data-tab]",
     "[data-tab-target]",
+    "[data-nav-sec]",
     "[data-page]",
     "[data-view]",
     '[class*="bottom-nav"] button',
@@ -48,6 +48,12 @@
     '.gfxc-cal-root button, .gfxc-cal-root [role="button"], [class*="gfxc-cal-pill"], [class*="filter"] button';
   const CARD_CANDIDATE_SELECTOR = [
     ".gfxc-anim-item",
+    ".gf-card",
+    ".gf-hero-card",
+    ".gf-radar-card",
+    ".gf-beranda-slot",
+    ".anim-card",
+    ".wireframe-box",
     ".gfxc-cal-card",
     ".gfxc-cal-row",
     ".gfxc-cal-banner",
@@ -61,6 +67,14 @@
     '[class*="cs-"]',
     "article",
   ].join(",");
+  const SUB_GRID_SELECTOR =
+    ".gf-kpi-grid > .gf-kpi-box, [data-gfxc-market-summary] .wireframe-slot, .gf-snr-strip";
+  const RADAR_ARC_SELECTOR =
+    ".gf-radar-svg .gf-arc-london, .gf-radar-svg .gf-arc-ny, .gf-radar-svg .gf-arc-sydney";
+  const RADAR_NODE_SELECTOR =
+    ".gf-radar-svg .gf-node-cyan, .gf-radar-svg .gf-node-gold";
+  const SCRAMBLE_IDS = ["gfSnrPairLabel", "gfKpiPair", "gfSessionBadge"];
+
   const EXCLUDE_SELECTOR = [
     "canvas",
     "script",
@@ -70,6 +84,11 @@
     "select",
     "video",
     "iframe",
+    ".aurora-layer",
+    ".aurora-orb",
+    ".gf-radar-sweep",
+    ".app-header",
+    "[data-g2-full-topbar]",
     ".tradingview-widget-container",
     '[class*="vela"]',
     '[class*="chart-canvas"]',
@@ -78,8 +97,9 @@
     "[data-no-motion]",
   ].join(",");
 
-  const LIVE_PRICE_RE = /(price|tick|countdown|timer|clock|live-num|quote-val)/i;
-  const MAX_STAGGER_ITEMS = 10;
+  const LIVE_PRICE_RE =
+    /(price|tick|countdown|timer|clock|live-num|quote-val|gf-num|gfVal[SR]\d|gfSnrStatus|gfKpiWinRate|gfKpiNetPips|gfKpiLiveSignal)/i;
+  const MAX_STAGGER_ITEMS = 12;
 
   let libPromise = null;
   let libModule = null;
@@ -89,6 +109,8 @@
   const lastPanelAnim = new WeakMap();
   const panelVisibility = new WeakMap();
   const panelSignature = new WeakMap();
+  const scramblingEls = new WeakSet();
+  const lastFinalText = new WeakMap();
 
   function prefersReduced() {
     try {
@@ -200,7 +222,7 @@
     return { duration: ms, ease: opts.ease || "outQuint" };
   }
 
-  function collectCards(root, customSelector) {
+  function collectCards(root, customSelector, allowNested) {
     if (!root || !root.querySelectorAll) return [];
     const selector = customSelector || CARD_CANDIDATE_SELECTOR;
     let raw = [];
@@ -216,17 +238,20 @@
       const el = raw[i];
       if (isExcluded(el) || isLiveElement(el)) continue;
       const r = el.getBoundingClientRect();
-      if (r.width < 40 || r.height < 24) continue;
-      if (r.top > window.innerHeight * 1.25 || r.bottom < -40) continue;
+      if (r.width < 36 || r.height < 22) continue;
+      if (r.top > window.innerHeight * 1.35 || r.bottom < -40) continue;
 
-      let nested = false;
-      for (let j = 0; j < chosen.length; j++) {
-        if (chosen[j].contains(el)) {
-          nested = true;
-          break;
+      if (!allowNested) {
+        let nested = false;
+        for (let j = 0; j < chosen.length; j++) {
+          if (chosen[j].contains(el)) {
+            nested = true;
+            break;
+          }
         }
+        if (nested) continue;
       }
-      if (!nested) chosen.push(el);
+      chosen.push(el);
     }
     return chosen;
   }
@@ -235,7 +260,13 @@
     try {
       const child = el.firstElementChild;
       const txtLen = el.textContent ? el.textContent.length : 0;
-      return (child ? child.tagName + ":" + child.className : "empty") + "|" + el.children.length + "|" + txtLen;
+      return (
+        (child ? child.tagName + ":" + (child.className || "") : "empty") +
+        "|" +
+        el.children.length +
+        "|" +
+        txtLen
+      );
     } catch (_) {
       return "";
     }
@@ -284,6 +315,60 @@
     } catch (_) {}
   }
 
+  function animateRadarEnter(panelEl, mod) {
+    if (!panelEl || !mod || prefersReduced()) return;
+    let arcs = [];
+    let nodes = [];
+    try {
+      arcs = Array.from(panelEl.querySelectorAll(RADAR_ARC_SELECTOR));
+      nodes = Array.from(panelEl.querySelectorAll(RADAR_NODE_SELECTOR));
+    } catch (_) {
+      return;
+    }
+
+    arcs.forEach((path, idx) => {
+      if (isExcluded(path)) return;
+      try {
+        if (typeof path.getTotalLength !== "function") return;
+        const len = path.getTotalLength();
+        if (!len || !isFinite(len)) return;
+        path.style.strokeDasharray = String(len);
+        path.style.strokeDashoffset = String(len);
+        mod.animate(path, {
+          strokeDashoffset: [len, 0],
+          opacity: [0.25, 1],
+          duration: 520,
+          delay: 120 + idx * 75,
+          ease: "outQuint",
+          onComplete: () => {
+            path.style.strokeDasharray = "";
+            path.style.strokeDashoffset = "";
+            path.style.opacity = "";
+          },
+        });
+      } catch (_) {}
+    });
+
+    const safeNodes = nodes.filter((n) => !isExcluded(n));
+    if (safeNodes.length) {
+      try {
+        const delayFn =
+          typeof mod.stagger === "function"
+            ? mod.stagger(65, { start: 180 })
+            : (_, i) => 180 + i * 65;
+        mod.animate(safeNodes, {
+          opacity: [0, 1],
+          duration: 280,
+          delay: delayFn,
+          ease: "outQuint",
+          onComplete: () => clearInlineStyles(safeNodes),
+        });
+      } catch (_) {
+        clearInlineStyles(safeNodes);
+      }
+    }
+  }
+
   async function animateTabEnter(panelEl, customSelector) {
     if (!panelEl || prefersReduced() || isExcluded(panelEl)) return;
     const now = Date.now();
@@ -300,8 +385,8 @@
       panelEl.querySelector('canvas, .tradingview-widget-container, [class*="vela"]')
     );
     const panelProps = hasChart
-      ? { opacity: [0.65, 1] }
-      : { opacity: [0.45, 1], y: [10, 0] };
+      ? { opacity: [0.7, 1] }
+      : { opacity: [0.5, 1], y: [10, 0] };
     const timing = buildTimingOpts(mod, { duration: 240, ease: "outQuint" });
     try {
       mod.animate(panelEl, {
@@ -313,15 +398,15 @@
       clearInlineStyles(panelEl);
     }
 
-    const items = collectCards(panelEl, customSelector);
+    const items = collectCards(panelEl, customSelector, false);
     if (items.length) {
       const delayFn =
-        typeof mod.stagger === "function" ? mod.stagger(30) : (_, i) => i * 30;
+        typeof mod.stagger === "function" ? mod.stagger(38) : (_, i) => i * 38;
       try {
         mod.animate(items, {
           opacity: [0, 1],
           y: [14, 0],
-          duration: 280,
+          duration: 300,
           delay: delayFn,
           ease: "outQuint",
           onComplete: () => clearInlineStyles(items),
@@ -330,16 +415,38 @@
         clearInlineStyles(items);
       }
     }
+
+    const subItems = collectCards(panelEl, SUB_GRID_SELECTOR, true);
+    if (subItems.length) {
+      const delayFn =
+        typeof mod.stagger === "function"
+          ? mod.stagger(32, { start: 60 })
+          : (_, i) => 60 + i * 32;
+      try {
+        mod.animate(subItems, {
+          opacity: [0, 1],
+          y: [8, 0],
+          duration: 260,
+          delay: delayFn,
+          ease: "outQuint",
+          onComplete: () => clearInlineStyles(subItems),
+        });
+      } catch (_) {
+        clearInlineStyles(subItems);
+      }
+    }
+
+    animateRadarEnter(panelEl, mod);
   }
 
   async function animateStagger(containerEl, selector) {
     if (!containerEl || prefersReduced() || isExcluded(containerEl)) return;
     const mod = await getAnime();
     if (!mod) return;
-    const items = collectCards(containerEl, selector);
+    const items = collectCards(containerEl, selector, false);
     if (!items.length) return;
     const delayFn =
-      typeof mod.stagger === "function" ? mod.stagger(26) : (_, i) => i * 26;
+      typeof mod.stagger === "function" ? mod.stagger(28) : (_, i) => i * 28;
     try {
       mod.animate(items, {
         opacity: [0.25, 1],
@@ -392,23 +499,82 @@
     } catch (_) {}
   }
 
-  async function scrambleText(el, finalText, durationMs) {
-    if (!el || isExcluded(el) || isLiveElement(el)) return;
-    const target = String(finalText != null ? finalText : el.textContent || "");
-    if (prefersReduced() || !target) {
+  function scrambleText(el, finalText, durationMs) {
+    if (!el || el.nodeType !== 1 || isExcluded(el) || isLiveElement(el)) return;
+    if (el.children && el.children.length > 0) return;
+    const target = String(finalText != null ? finalText : el.textContent || "").trim();
+    if (!target || target.length > 32 || prefersReduced()) {
       el.textContent = target;
+      lastFinalText.set(el, target);
       return;
     }
-    const mod = await getAnime();
-    if (mod && typeof mod.scrambleText === "function") {
-      try {
-        mod.animate(el, {
-          textContent: mod.scrambleText(target, { duration: durationMs || 380 }),
-        });
+    const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/+-";
+    const dur = durationMs || 280;
+    const start = performance.now();
+    scramblingEls.add(el);
+    lastFinalText.set(el, target);
+
+    function step(now) {
+      const p = Math.min(1, (now - start) / dur);
+      if (p >= 1) {
+        el.textContent = target;
+        scramblingEls.delete(el);
         return;
-      } catch (_) {}
+      }
+      const locked = Math.floor(p * target.length);
+      let out = "";
+      for (let i = 0; i < target.length; i++) {
+        const ch = target[i];
+        if (i < locked || ch === " " || ch === "•" || ch === "/" || ch === "(" || ch === ")") {
+          out += ch;
+        } else {
+          out += GLYPHS[(Math.random() * GLYPHS.length) | 0];
+        }
+      }
+      el.textContent = out;
+      requestAnimationFrame(step);
     }
-    el.textContent = target;
+    requestAnimationFrame(step);
+  }
+
+  function observeScrambleBadges() {
+    if (typeof MutationObserver === "undefined") return;
+    SCRAMBLE_IDS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el || el.dataset.gfxcScrambleHooked === "1") return;
+      el.dataset.gfxcScrambleHooked = "1";
+      lastFinalText.set(el, (el.textContent || "").trim());
+      const obs = new MutationObserver(() => {
+        if (scramblingEls.has(el) || !isVisible(el)) return;
+        const txt = (el.textContent || "").trim();
+        if (!txt || txt === lastFinalText.get(el)) return;
+        if (txt.includes("...") || txt.includes("--")) {
+          lastFinalText.set(el, txt);
+          return;
+        }
+        scrambleText(el, txt, 260);
+      });
+      obs.observe(el, { childList: true, characterData: true, subtree: true });
+    });
+  }
+
+  function animateThemePillPop(btn) {
+    if (!btn || prefersReduced()) return;
+    getAnime().then((mod) => {
+      if (!mod) return;
+      const timing = buildTimingOpts(mod, { spring: true, bounce: 0.28, duration: 280 });
+      try {
+        mod.animate(btn, {
+          scale: [0.88, 1],
+          ...timing,
+          onComplete: () => {
+            btn.style.transform = "";
+          },
+        });
+      } catch (_) {
+        btn.style.transform = "";
+      }
+    });
   }
 
   function handlePointerPress(ev) {
@@ -423,11 +589,11 @@
 
     const r = btn.getBoundingClientRect();
     if (r.height > 120) return;
-    const downScale = r.width > 200 ? 0.985 : 0.95;
+    const downScale = r.width > 200 ? 0.985 : 0.94;
     try {
       libModule.animate(btn, {
         scale: downScale,
-        duration: 90,
+        duration: 85,
         ease: "outQuad",
       });
     } catch (_) {
@@ -507,6 +673,8 @@
   }
 
   function initAutoMotion() {
+    observeScrambleBadges();
+
     try {
       const panels = document.querySelectorAll(PANEL_SELECTOR);
       for (let i = 0; i < panels.length; i++) {
@@ -537,6 +705,11 @@
         const t = ev.target;
         if (!t || !t.closest) return;
 
+        const themeBtn = t.closest(".theme-pill-btn, [data-theme-btn]");
+        if (themeBtn) {
+          animateThemePillPop(themeBtn);
+          return;
+        }
         const navBtn = t.closest(NAV_SELECTOR);
         if (navBtn) {
           getAnime();
@@ -589,7 +762,7 @@
   }
 
   window.GFXC_MOTION = {
-    version: "1.0.0-anime5",
+    version: "2.0.0-anime5",
     getAnime,
     animateTabEnter,
     animateStagger,
