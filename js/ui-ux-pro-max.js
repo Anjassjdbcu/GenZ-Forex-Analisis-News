@@ -333,9 +333,11 @@
     const netText = _hasQsTp
       ? "TP " + Math.round(Number(_qs.tpPips)).toLocaleString("en-US") + " Pips"
       : (netSign + Math.round(terminalState.netPips) + " Pips");
-    const _sessPairs = (_sessApi && typeof _sessApi.getActivePairs === "function")
-      ? _sessApi.getActivePairs()
-      : null;
+    const _sessPairs = (_sessApi && typeof _sessApi.getDisplayLivePairs === "function")
+      ? _sessApi.getDisplayLivePairs()
+      : ((_sessApi && typeof _sessApi.getActivePairs === "function")
+        ? _sessApi.getActivePairs()
+        : null);
     const activeCount = Array.isArray(_sessPairs)
       ? (_sessPairs.length > 0
         ? _sessPairs.map((p) => String(p).split("/")[0]).join(", ") + " Aktif"
@@ -364,6 +366,15 @@
       setTextIfChanged(lsEl, activeCount);
       const _hasLive = activeCount !== "0 Aktif";
       if (lsEl.classList.contains("gf-pos") !== _hasLive) lsEl.classList.toggle("gf-pos", _hasLive);
+    }
+    const sentEl = document.getElementById("gfKpiSentiment");
+    const sentPairEl = document.getElementById("gfKpiPair");
+    if (sentEl && _qs && (_qs.direction === "BUY" || _qs.direction === "SELL")) {
+      setTextIfChanged(sentEl, _qs.direction);
+      setClassIfChanged(sentEl, "gf-kpi-val gf-num " + (_qs.direction === "BUY" ? "gf-pos" : "gf-neg"));
+      if (sentPairEl && _qs.symbol) {
+        setTextIfChanged(sentPairEl, "(" + _qs.symbol + ")");
+      }
     }
 
     const sig = terminalState.activeSignal;

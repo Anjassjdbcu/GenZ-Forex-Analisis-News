@@ -1100,6 +1100,26 @@
     return PAIRS.filter((p) => state.verdicts[p] && state.verdicts[p].isLive);
   }
 
+  function getVisibleLivePairs() {
+    if (!state.active && state.status !== "expired") return [];
+    const fromState = PAIRS.filter((p) => {
+      const v = state.verdicts && state.verdicts[p];
+      return v && (v.direction === "BUY" || v.direction === "SELL");
+    });
+    if (fromState.length > 0) return fromState;
+    if (state.status === "expired") {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORE_SIG) || "null");
+        if (Array.isArray(saved)) {
+          return PAIRS.filter((p) =>
+            saved.some((x) => x && String(x.symbol || "").toUpperCase() === p && (x.direction === "BUY" || x.direction === "SELL"))
+          );
+        }
+      } catch (_) {}
+    }
+    return [];
+  }
+
   function findLiveSignalValueEl() {
     const ids = ["gfKpiLiveSignal", "gfKpiLive", "gfKpiSignals", "gfKpiActive"];
     for (let i = 0; i < ids.length; i++) {
@@ -1209,11 +1229,11 @@
     } catch (_) {}
   }
 
-  function updateLiveSignalKpi() {
+  function updateLiveSignalKpi(skipSentiment) {
     try {
       const valEl = findLiveSignalValueEl();
       if (valEl) {
-        const livePairs = getActiveLivePairs();
+        const livePairs = getVisibleLivePairs();
         const shortNames = livePairs.map((p) => p.split("/")[0]);
         const nextText = shortNames.length > 0 ? shortNames.join(", ") + " Aktif" : "0 Aktif";
         if ((valEl.textContent || "").trim() !== nextText) {
@@ -1223,6 +1243,9 @@
         if (valEl.classList.contains("gf-pos") !== _hasLive) valEl.classList.toggle("gf-pos", _hasLive);
       }
       updateAccuracyAndPipsKpi();
+      if (!skipSentiment && typeof applySentimentDom === "function") {
+        applySentimentDom(getQuickSignalSummary());
+      }
     } catch (_) {}
   }
 
@@ -1281,20 +1304,38 @@
     return txt ? "Reason: " + txt : "";
   }
 
+  function applySentimentDom(target) {
+    try {
+      const el = document.getElementById("gfKpiSentiment");
+      if (!el) return;
+      const pairEl = document.getElementById("gfKpiPair");
+      const canShow = state.active || state.status === "expired";
+      if (!target || !canShow || target.direction === "NO TRADE") {
+        if ((el.textContent || "").trim() !== "Standby") el.textContent = "Standby";
+        if (el.className !== "gf-kpi-val gf-num gf-accent") el.className = "gf-kpi-val gf-num gf-accent";
+        return;
+      }
+      const dir = (target.direction === "BUY" || target.direction === "SELL") ? target.direction : "WAIT";
+      const nextTxt = dir === "WAIT" ? "Netral" : dir;
+      const nextCls = "gf-kpi-val gf-num " + (
+        dir === "BUY" ? "gf-pos" : dir === "SELL" ? "gf-neg" : "gf-accent"
+      );
+      if ((el.textContent || "").trim() !== nextTxt) el.textContent = nextTxt;
+      if (el.className !== nextCls) el.className = nextCls;
+      if (pairEl && target.symbol && (dir === "BUY" || dir === "SELL")) {
+        const nextPair = "(" + target.symbol + ")";
+        if ((pairEl.textContent || "").trim() !== nextPair) pairEl.textContent = nextPair;
+      }
+    } catch (_) {}
+  }
+
   function updateSentimentUi(verdict) {
-    updateLiveSignalKpi();
-    const el = document.getElementById("gfKpiSentiment");
-    if (!el) return;
-    if (!state.active || !verdict) {
-      el.textContent = "Standby";
-      el.className = "gf-kpi-val gf-num gf-accent";
-      return;
-    }
-    const dir = verdict.direction || "WAIT";
-    el.textContent = dir === "WAIT" ? "Netral" : dir;
-    el.className = "gf-kpi-val gf-num " + (
-      dir === "BUY" ? "gf-pos" : dir === "SELL" ? "gf-neg" : "gf-accent"
-    );
+    updateLiveSignalKpi(true);
+    const canShow = state.active || state.status === "expired";
+    const target = (verdict && verdict.direction)
+      ? verdict
+      : (canShow ? getQuickSignalSummary() : null);
+    applySentimentDom(target);
   }
 
   function rehydrateSignalsFromState() {
@@ -1310,7 +1351,7 @@
       isLive: false,
     });
     pushSignalsToDesk(list);
-    updateSentimentUi(state.verdicts["XAU/USD"] || null);
+    updateSentimentUi();
   }
 
   function stopTicker() {
@@ -1333,7 +1374,7 @@
     state.status = "expired";
     state.message = "Sesi 15 menit selesai — otomatis OFF. Tekan ON untuk sinyal baru.";
     saveSession();
-    updateSentimentUi(null);
+    updateSentimentUi();
     emitSessionState();
     if (!silent) renderBar();
   }
@@ -1845,10 +1886,10 @@
 
     const _activeSym = state.selectedPair || PAIRS[0];
     const _getRawNote = (p) => state.notes[p] || (state.verdicts[p] && state.verdicts[p].note) || "";
-    const _noteSyms = _getRawNote(_activeSym) ? [_activeSym] : PAIRS.filter((p) => Boolean(_getRawNote(p)));
-    const noteParts = _noteSyms
-      .map((p) => formatCleanReason(p, _getRawNote(p), state.verdicts[p]))
-      .filter(Boolean);
+    const _rawActiveNote = _getRawNote(_activeSym);
+    const noteParts = _rawActiveNote
+      ? [formatCleanReason(_activeSym, _rawActiveNote, state.verdicts[_activeSym])].filter(Boolean)
+      : [];
     const _showReason = (state.active || state.status === "expired") && noteParts.length > 0;
     if (_showReason) {
       if (ui.note.style.display !== "block") ui.note.style.display = "block";
@@ -1875,6 +1916,17 @@
       }
     };
     syncMount();
+    if (typeof document !== "undefined" && !global.__gfxcPairReasonClickBound) {
+      global.__gfxcPairReasonClickBound = true;
+      document.addEventListener("click", (ev) => {
+        if (!barEl || !barEl.contains(ev.target)) return;
+        const btn = ev.target && ev.target.closest ? ev.target.closest("button") : ev.target;
+        const txt = ((btn && btn.textContent) || "").trim().toUpperCase();
+        if (PAIRS.indexOf(txt) !== -1) {
+          setTimeout(() => { if (barEl && ui) renderBar(); }, 0);
+        }
+      }, false);
+    }
     if (typeof MutationObserver !== "undefined" && document.body) {
       let obsTimer = null;
       let obsBusy = false;
@@ -1884,7 +1936,7 @@
           const el = mt.target && mt.target.nodeType === 1 ? mt.target : (mt.target && mt.target.parentElement);
           if (!el) return true;
           if (barEl && barEl.contains(el)) return true;
-          return Boolean(el.closest && el.closest("[data-gfxc-market-summary], .gfxc-pm-strip, [data-ms-sym], [class*=gfxc-ms-], #gfxcMarketSummary, #gfKpiLiveSignal, #gfKpiWinRate, #gfKpiNetPips"));
+          return Boolean(el.closest && el.closest("[data-gfxc-market-summary], .gfxc-pm-strip, [data-ms-sym], [class*=gfxc-ms-], #gfxcMarketSummary, #gfKpiLiveSignal, #gfKpiWinRate, #gfKpiNetPips, #gfKpiSentiment, #gfKpiPair"));
         });
         if (onlyNoise) return;
         clearTimeout(obsTimer);
@@ -1911,6 +1963,7 @@
   global.GFXCAiSession = {
     isActive: () => state.active,
     getActivePairs: () => getActiveLivePairs(),
+    getDisplayLivePairs: () => getVisibleLivePairs(),
     getQuickSignalSummary: () => getQuickSignalSummary(),
     isScanning: () => state.scanning,
     getState: () => Object.assign({}, state),
