@@ -10,9 +10,9 @@
  */
 (function () {
   "use strict";
-  if (window.__GFXC_MOTION_VERSION__ === "3.0.0-anime5") return;
+  if (window.__GFXC_MOTION_VERSION__ === "3.1.0-anime5") return;
   window.__GFXC_MOTION_LOADED__ = true;
-  window.__GFXC_MOTION_VERSION__ = "3.0.0-anime5";
+  window.__GFXC_MOTION_VERSION__ = "3.1.0-anime5";
 
   const ANIME_ESM_URL = "https://cdn.jsdelivr.net/npm/animejs/+esm";
   const LOGIN_SELECTOR =
@@ -108,6 +108,8 @@
     ".aurora-layer",
     ".aurora-orb",
     ".gf-radar-sweep",
+    "#gfxc-news-swiper-root",
+    "[data-gfxc-news-host] .gfxc-news-track",
     ".gfcs-zzz",
     ".gfcs-token-pill",
     ".gf-banner-video",
@@ -417,6 +419,8 @@
     const mod = await getAnime();
     if (!mod || !isVisible(panelEl)) return;
 
+    const isNewsHost = panelEl.id === 'view-news' || !!(panelEl.querySelector && panelEl.querySelector('#gfxc-news-swiper-root, [data-gfxc-news-host]'));
+    if (isNewsHost) return;
     const hasChart = !!(
       panelEl.querySelector &&
       panelEl.querySelector(
@@ -760,7 +764,7 @@
         animateSubviewEnter(sub);
         return;
       }
-      if (node.parentElement && /^view-(news|profil)$/i.test(node.parentElement.id || "")) {
+      if (node.parentElement && /^view-profil$/i.test(node.parentElement.id || "")) {
         if (isVisible(node.parentElement)) {
           animateTabEnter(node.parentElement);
         }
@@ -897,7 +901,7 @@
   }
 
   window.GFXC_MOTION = {
-    version: "3.0.0-anime5",
+    version: "3.1.0-anime5",
     getAnime,
     animateTabEnter,
     animateStagger,
