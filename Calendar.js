@@ -455,6 +455,10 @@
         state.generatedAtWIB = snap.generatedAtWIB || "";
         state.syncStatus = String(snap.syncStatus || "");
         state.engine = String(snap.engine || "");
+        state.displayIsoDate = String(snap.displayIsoDate || "");
+        state.displayDayKey = String(snap.displayDayKey || "");
+        state.isFallbackLatestDay = Boolean(snap.isFallbackLatestDay);
+        state.rapidApiCooldownUntilWIB = String(snap.rapidApiCooldownUntilWIB || "");
         state.lastUpdatedTs = Date.now();
         saveCache();
       }
@@ -532,8 +536,13 @@
       )
       .join("");
 
-    const headerDayLabel = state.targetDayKey || (state.events[0] && state.events[0].dayKey) || "Jadwal Trading";
-    const weekendBanner = state.isWeekendPreview
+    const targetDayLabel = state.targetDayKey || "Jadwal Trading";
+    const headerDayLabel = (state.isFallbackLatestDay && state.displayDayKey)
+      ? state.displayDayKey
+      : (state.targetDayKey || (state.events[0] && state.events[0].dayKey) || "Jadwal Trading");
+    const weekendBanner = state.isFallbackLatestDay
+      ? `<div class="gfxc-cal-banner">Jadwal pembukaan <strong>${escapeHtml(targetDayLabel)}</strong> belum tersedia di feed gratis — menampilkan rilis trading terakhir <strong>${escapeHtml(headerDayLabel)}</strong>.</div>`
+      : state.isWeekendPreview
       ? `<div class="gfxc-cal-banner">Pasar akhir pekan libur — menampilkan seluruh jadwal pembukaan hari <strong>${escapeHtml(headerDayLabel)}</strong> (hemat 1 request/hari).</div>`
       : "";
 
@@ -615,7 +624,7 @@
     const subInfo = state.generatedAtWIB
       ? `${escapeHtml(state.sourceLabel)} • Update ${escapeHtml(state.generatedAtWIB)}`
       : `${escapeHtml(state.sourceLabel)} • Zona Waktu WIB`;
-    const badgeText = state.loading ? "MEMUAT..." : "1-Day Mode";
+    const badgeText = state.loading ? "MEMUAT..." : state.isFallbackLatestDay ? "Rilis Terakhir" : "1-Day Mode";
 
     target.innerHTML = `
       <div class="gfxc-cal-wrap">
