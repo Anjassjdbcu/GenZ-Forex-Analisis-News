@@ -89,7 +89,7 @@
   const HERO_TEMPLATE = `<div class="gf-card gf-hero-card gf-beranda-slot" id="gfBerandaHeroCard">
   <div class="gf-hero-top">
     <div class="gf-hero-id-wrap">
-      <h2 class="gf-hero-title" id="gfHeroTitle">TRADER &bull; ELITE PRO TERMINAL</h2>
+      <h2 class="gf-hero-title" id="gfHeroTitle">TRADER &bull; TERMINAL</h2>
       <p class="gf-hero-sub" id="gfHeroSub">ID: - &bull; Active: Free Access &bull; Memeriksa Feed Pepperstone</p>
     </div>
     <span class="gf-badge-vip" id="gfHeroBadge">FREE ACCESS</span>
@@ -97,11 +97,11 @@
 
   <div class="gf-kpi-grid">
     <div class="gf-kpi-box">
-      <span class="gf-kpi-label">WIN RATE</span>
+      <span class="gf-kpi-label">AKURASI</span>
       <strong class="gf-kpi-val gf-num" id="gfKpiWinRate">0%</strong>
     </div>
     <div class="gf-kpi-box">
-      <span class="gf-kpi-label">NET PIPS</span>
+      <span class="gf-kpi-label">PIPS POSITION</span>
       <strong class="gf-kpi-val gf-num" id="gfKpiNetPips">0 Pips</strong>
     </div>
     <div class="gf-kpi-box">
@@ -485,11 +485,11 @@ if (!window.__gfxcSnrUiBound) {
       const isPlanExpired = !isDev && !isAdmin && Number.isFinite(planExpMs) && planExpMs <= Date.now();
 
       if (isDev) {
-        tierBadge = "DEVELOPER VIP";
-        accessText = "Active: VIP Access • " + feedSubLabel;
+        tierBadge = "DEVELOPER UNLIMITED";
+        accessText = "Active: Unlimited Access • " + feedSubLabel;
       } else if (isAdmin) {
       tierBadge = "ADMIN UNLIMITED";
-      accessText = "Active: Admin Review • " + feedSubLabel;
+      accessText = "Active: Unlimited Access • " + feedSubLabel;
     } else if (isPlanExpired) {
         tierBadge = "EXPIRED";
         accessText = "Paket Berakhir • Perpanjang Akses";
@@ -508,7 +508,7 @@ if (!window.__gfxcSnrUiBound) {
       const subEl = document.getElementById("gfHeroSub");
       const badgeEl = document.getElementById("gfHeroBadge");
 
-      if (titleEl) setTextIfChanged(titleEl, displayName + " • ELITE PRO TERMINAL");
+      if (titleEl) setTextIfChanged(titleEl, displayName + " • TERMINAL");
       setTextIfChanged(subEl, "ID: " + shortId + " • " + accessText);
       setTextIfChanged(badgeEl, tierBadge);
     } catch (_) {}
