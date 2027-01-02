@@ -89,19 +89,19 @@
   const HERO_TEMPLATE = `<div class="gf-card gf-hero-card gf-beranda-slot" id="gfBerandaHeroCard">
   <div class="gf-hero-top">
     <div class="gf-hero-id-wrap">
-      <h2 class="gf-hero-title" id="gfHeroTitle">TRADER &bull; TERMINAL</h2>
+      <h2 class="gf-hero-title" id="gfHeroTitle">Trader &bull; Terminal</h2>
       <p class="gf-hero-sub" id="gfHeroSub">ID: - &bull; Active: Free Access &bull; Memeriksa Feed Pepperstone</p>
     </div>
-    <span class="gf-badge-vip" id="gfHeroBadge">FREE ACCESS</span>
+    <span class="gf-badge-vip" id="gfHeroBadge">Free Access</span>
   </div>
 
   <div class="gf-kpi-grid">
     <div class="gf-kpi-box">
-      <span class="gf-kpi-label">AKURASI</span>
+      <span class="gf-kpi-label">Akurasi</span>
       <strong class="gf-kpi-val gf-num" id="gfKpiWinRate">0%</strong>
     </div>
     <div class="gf-kpi-box">
-      <span class="gf-kpi-label">PIPS POSITION</span>
+      <span class="gf-kpi-label">Pips Position</span>
       <strong class="gf-kpi-val gf-num" id="gfKpiNetPips">0 Pips</strong>
     </div>
     <div class="gf-kpi-box">
@@ -474,33 +474,33 @@ if (!window.__gfxcSnrUiBound) {
       const isDev = rawRole === "developer" || rawRole === "dev";
     const isAdmin = rawRole === "admin";
       const cleanRawName = (!isDev && /^@?developer$/i.test(rawName)) ? "" : rawName;
-      const displayName = (cleanRawName || (isDev ? "Developer" : isAdmin ? "Admin" : "Trader")).toUpperCase();
+      const displayName = String(cleanRawName || (isDev ? "Developer" : isAdmin ? "Admin" : "Trader")).trim().replace(/[^\s\-_.]+/g, w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
       const shortId = userId ? "GZ-" + userId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 5).toUpperCase() : "-";
 
       const feedSubLabel = getFeedUiMeta().subLabel;
-      let tierBadge = "FREE ACCESS";
+      let tierBadge = "Free Access";
       let accessText = "Active: Free Access • " + feedSubLabel;
 
       const planExpMs = cached.plan_expires_at ? Date.parse(String(cached.plan_expires_at)) : NaN;
       const isPlanExpired = !isDev && !isAdmin && Number.isFinite(planExpMs) && planExpMs <= Date.now();
 
       if (isDev) {
-        tierBadge = "DEVELOPER UNLIMITED";
+        tierBadge = "Developer Unlimited";
         accessText = "Active: Unlimited Access • " + feedSubLabel;
       } else if (isAdmin) {
-      tierBadge = "ADMIN UNLIMITED";
+      tierBadge = "Admin Unlimited";
       accessText = "Active: Unlimited Access • " + feedSubLabel;
     } else if (isPlanExpired) {
-        tierBadge = "EXPIRED";
+        tierBadge = "Expired";
         accessText = "Paket Berakhir • Perpanjang Akses";
       } else if (/vip|ultimate|elite/i.test(rawPlan) || cached.is_vip) {
-        tierBadge = "VIP ACCESS";
+        tierBadge = "VIP Access";
         accessText = "Active: VIP Access • " + feedSubLabel;
       } else if (/pro|premium/i.test(rawPlan) || cached.is_pro) {
-        tierBadge = "PRO ACCESS";
+        tierBadge = "Pro Access";
         accessText = "Active: Pro Access • " + feedSubLabel;
       } else if (/basic|starter/i.test(rawPlan)) {
-        tierBadge = "BASIC ACCESS";
+        tierBadge = "Basic Access";
         accessText = "Active: Basic Access • " + feedSubLabel;
       }
 
@@ -508,7 +508,7 @@ if (!window.__gfxcSnrUiBound) {
       const subEl = document.getElementById("gfHeroSub");
       const badgeEl = document.getElementById("gfHeroBadge");
 
-      if (titleEl) setTextIfChanged(titleEl, displayName + " • TERMINAL");
+      if (titleEl) setTextIfChanged(titleEl, displayName + " • Terminal");
       setTextIfChanged(subEl, "ID: " + shortId + " • " + accessText);
       setTextIfChanged(badgeEl, tierBadge);
     } catch (_) {}

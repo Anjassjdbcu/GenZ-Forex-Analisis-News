@@ -144,7 +144,8 @@
 
   const DICT = {
     en: {
-      "AKURASI": "ACCURACY", "PIPS POSITION": "PIPS POSITION", "DEVELOPER UNLIMITED": "DEVELOPER UNLIMITED", "ADMIN UNLIMITED": "ADMIN UNLIMITED", "Active: Unlimited Access": "Active: Unlimited Access", "Unlimited Access": "Unlimited Access", "TERMINAL": "TERMINAL",
+      "Akurasi": "Accuracy", "Pips Position": "Pips Position", "Developer Unlimited": "Developer Unlimited", "Admin Unlimited": "Admin Unlimited", "Terminal": "Terminal", "Free Access": "Free Access", "VIP Access": "VIP Access", "Pro Access": "Pro Access", "Basic Access": "Basic Access", "Expired": "Expired",
+      "AKURASI": "Accuracy", "PIPS POSITION": "Pips Position", "DEVELOPER UNLIMITED": "Developer Unlimited", "ADMIN UNLIMITED": "Admin Unlimited", "Active: Unlimited Access": "Active: Unlimited Access", "Unlimited Access": "Unlimited Access", "TERMINAL": "Terminal",
       "Beranda": "Home", "Chart": "Chart", "News": "News", "Calendar": "Calendar",
       "Paket": "Plans", "CS": "Support", "Profil": "Profile",
       "PENGATURAN & KEAMANAN": "SETTINGS & SECURITY", "Akun & Keamanan": "Account & Security",
@@ -175,6 +176,7 @@
       "Kirim Laporan & Bangunkan AI": "Send Report & Wake AI", "/ bln": "/ mo"
     },
     ko: {
+      "Akurasi": "정확도", "Pips Position": "핍 포지션", "Developer Unlimited": "개발자 무제한", "Admin Unlimited": "관리자 무제한", "Terminal": "터미널", "Free Access": "무료 액세스", "VIP Access": "VIP 액세스", "Pro Access": "Pro 액세스", "Basic Access": "Basic 액세스", "Expired": "만료됨",
       "AKURASI": "정확도", "PIPS POSITION": "핍 포지션", "DEVELOPER UNLIMITED": "개발자 무제한", "ADMIN UNLIMITED": "관리자 무제한", "Active: Unlimited Access": "활성: 무제한 액세스", "Unlimited Access": "무제한 액세스", "TERMINAL": "터미널",
       "Beranda": "홈", "Chart": "차트", "News": "뉴스", "Calendar": "캘린더",
       "Paket": "요금제", "CS": "지원", "Profil": "프로필",
@@ -207,7 +209,8 @@
       "Ambil Eksklusif": "익스클루시브 선택", "/ bln": "/ 월"
     },
     el: {
-      "AKURASI": "ΑΚΡΙΒΕΙΑ", "PIPS POSITION": "ΘΕΣΗ PIPS", "DEVELOPER UNLIMITED": "ΠΡΟΓΡΑΜΜΑΤΙΣΤΗΣ ΑΠΕΡΙΟΡΙΣΤΟ", "ADMIN UNLIMITED": "ΔΙΑΧΕΙΡΙΣΤΗΣ ΑΠΕΡΙΟΡΙΣΤΟ", "Active: Unlimited Access": "Ενεργό: Απεριόριστη Πρόσβαση", "Unlimited Access": "Απεριόριστη Πρόσβαση", "TERMINAL": "ΤΕΡΜΑΤΙΚΟ",
+      "Akurasi": "Ακρίβεια", "Pips Position": "Θέση Pips", "Developer Unlimited": "Προγραμματιστής Απεριόριστο", "Admin Unlimited": "Διαχειριστής Απεριόριστο", "Terminal": "Τερματικό", "Free Access": "Δωρεάν Πρόσβαση", "VIP Access": "Πρόσβαση VIP", "Pro Access": "Πρόσβαση Pro", "Basic Access": "Βασική Πρόσβαση", "Expired": "Έληξε",
+      "AKURASI": "Ακρίβεια", "PIPS POSITION": "Θέση Pips", "DEVELOPER UNLIMITED": "Προγραμματιστής Απεριόριστο", "ADMIN UNLIMITED": "Διαχειριστής Απεριόριστο", "Active: Unlimited Access": "Ενεργό: Απεριόριστη Πρόσβαση", "Unlimited Access": "Απεριόριστη Πρόσβαση", "TERMINAL": "Τερματικό",
       "Beranda": "Αρχική", "Chart": "Γράφημα", "News": "Νέα", "Calendar": "Ημερολόγιο",
       "Paket": "Πακέτα", "CS": "Υποστήριξη", "Profil": "Προφίλ",
       "PENGATURAN & KEAMANAN": "ΡΥΘΜΙΣΕΙΣ & ΑΣΦΑΛΕΙΑ", "Akun & Keamanan": "Λογαριασμός & Ασφάλεια",
@@ -225,6 +228,7 @@
       "/ bln": "/ μήνα"
     },
     "zh-CN": {
+      "Akurasi": "准确率", "Pips Position": "点数仓位", "Developer Unlimited": "开发者无限版", "Admin Unlimited": "管理员无限版", "Terminal": "终端", "Free Access": "免费访问", "VIP Access": "VIP 访问", "Pro Access": "Pro 访问", "Basic Access": "基础访问", "Expired": "已过期",
       "AKURASI": "准确率", "PIPS POSITION": "点数仓位", "DEVELOPER UNLIMITED": "开发者无限版", "ADMIN UNLIMITED": "管理员无限版", "Active: Unlimited Access": "已激活：无限访问", "Unlimited Access": "无限访问", "TERMINAL": "终端",
       "Beranda": "首页", "Chart": "图表", "News": "新闻", "Calendar": "日历",
       "Paket": "套餐", "CS": "客服", "Profil": "个人资料",
@@ -244,6 +248,7 @@
       "Kirim Laporan & Bangunkan AI": "提交报告并唤醒 AI", "/ bln": "/ 月"
     },
     ar: {
+      "Akurasi": "الدقة", "Pips Position": "موضع النقاط", "Developer Unlimited": "مطور غير محدود", "Admin Unlimited": "مشرف غير محدود", "Terminal": "المنصة", "Free Access": "وصول مجاني", "VIP Access": "وصول VIP", "Pro Access": "وصول Pro", "Basic Access": "وصول أساسي", "Expired": "منتهي الصلاحية",
       "AKURASI": "الدقة", "PIPS POSITION": "موضع النقاط", "DEVELOPER UNLIMITED": "مطور غير محدود", "ADMIN UNLIMITED": "مشرف غير محدود", "Active: Unlimited Access": "نشط: وصول غير محدود", "Unlimited Access": "وصول غير محدود", "TERMINAL": "المنصة",
       "Beranda": "الرئيسية", "Chart": "الشارت", "News": "الأخبار", "Calendar": "التقويم",
       "Paket": "الباقات", "CS": "الدعم", "Profil": "الملف الشخصي",
@@ -259,7 +264,8 @@
       "Kirim Laporan & Bangunkan AI": "إرسال البلاغ وإيقاظ \u2066AI\u2069", "/ bln": "/ شهر"
     },
     ms: {
-      "AKURASI": "KETEPATAN", "PIPS POSITION": "POSISI PIPS", "DEVELOPER UNLIMITED": "PEMBANGUN TANPA HAD", "ADMIN UNLIMITED": "PENTADBIR TANPA HAD", "Active: Unlimited Access": "Aktif: Akses Tanpa Had", "Unlimited Access": "Akses Tanpa Had", "TERMINAL": "TERMINAL",
+      "Akurasi": "Ketepatan", "Pips Position": "Posisi Pips", "Developer Unlimited": "Pembangun Tanpa Had", "Admin Unlimited": "Pentadbir Tanpa Had", "Terminal": "Terminal", "Free Access": "Akses Percuma", "VIP Access": "Akses VIP", "Pro Access": "Akses Pro", "Basic Access": "Akses Asas", "Expired": "Tamat Tempoh",
+      "AKURASI": "Ketepatan", "PIPS POSITION": "Posisi Pips", "DEVELOPER UNLIMITED": "Pembangun Tanpa Had", "ADMIN UNLIMITED": "Pentadbir Tanpa Had", "Active: Unlimited Access": "Aktif: Akses Tanpa Had", "Unlimited Access": "Akses Tanpa Had", "TERMINAL": "Terminal",
       "Beranda": "Utama", "Chart": "Carta", "News": "Berita", "Calendar": "Kalendar",
       "Paket": "Pelan", "CS": "Sokongan", "Profil": "Profil",
       "PENGATURAN & KEAMANAN": "TETAPAN & KESELAMATAN", "Akun & Keamanan": "Akaun & Keselamatan",
@@ -267,6 +273,7 @@
       "Baca sumber": "Baca sumber", "/ bln": "/ bln"
     },
     ja: {
+      "Akurasi": "精度", "Pips Position": "Pipsポジション", "Developer Unlimited": "開発者アンリミテッド", "Admin Unlimited": "管理者アンリミテッド", "Terminal": "ターミナル", "Free Access": "無料アクセス", "VIP Access": "VIPアクセス", "Pro Access": "Proアクセス", "Basic Access": "ベーシックアクセス", "Expired": "期限切れ",
       "AKURASI": "精度", "PIPS POSITION": "Pipsポジション", "DEVELOPER UNLIMITED": "開発者アンリミテッド", "ADMIN UNLIMITED": "管理者アンリミテッド", "Active: Unlimited Access": "有効: 無制限アクセス", "Unlimited Access": "無制限アクセス", "TERMINAL": "ターミナル",
       "Beranda": "ホーム", "Chart": "チャート", "News": "ニュース", "Calendar": "カレンダー",
       "Paket": "プラン", "CS": "サポート", "Profil": "プロフィール",
@@ -279,7 +286,8 @@
       "Saldo": "残高", "Risiko": "リスク", "Stop Loss": "ストップロス", "/ bln": "/ 月"
     },
     es: {
-      "AKURASI": "PRECISIÓN", "PIPS POSITION": "POSICIÓN PIPS", "DEVELOPER UNLIMITED": "DESARROLLADOR ILIMITADO", "ADMIN UNLIMITED": "ADMIN ILIMITADO", "Active: Unlimited Access": "Activo: Acceso ilimitado", "Unlimited Access": "Acceso ilimitado", "TERMINAL": "TERMINAL",
+      "Akurasi": "Precisión", "Pips Position": "Posición Pips", "Developer Unlimited": "Desarrollador Ilimitado", "Admin Unlimited": "Admin Ilimitado", "Terminal": "Terminal", "Free Access": "Acceso gratuito", "VIP Access": "Acceso VIP", "Pro Access": "Acceso Pro", "Basic Access": "Acceso básico", "Expired": "Expirado",
+      "AKURASI": "Precisión", "PIPS POSITION": "Posición Pips", "DEVELOPER UNLIMITED": "Desarrollador Ilimitado", "ADMIN UNLIMITED": "Admin Ilimitado", "Active: Unlimited Access": "Activo: Acceso ilimitado", "Unlimited Access": "Acceso ilimitado", "TERMINAL": "Terminal",
       "Beranda": "Inicio", "Chart": "Gráfico", "News": "Noticias", "Calendar": "Calendario",
       "Paket": "Planes", "CS": "Soporte", "Profil": "Perfil",
       "PENGATURAN & KEAMANAN": "AJUSTES Y SEGURIDAD", "Akun & Keamanan": "Cuenta y Seguridad",
