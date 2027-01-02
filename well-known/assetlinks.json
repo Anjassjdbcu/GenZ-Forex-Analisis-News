@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "id.my.officialzainstore.www.twa",
+        "sha256_cert_fingerprints": ["18:F5:90:E5:89:51:60:C9:5B:D3:F5:F0:F3:D3:AD:07:8C:0B:67:DB:67:0E:30:6C:36:63:37:16:05:5A:05:79"]
+      }
+    }]
