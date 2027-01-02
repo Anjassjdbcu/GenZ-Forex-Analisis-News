@@ -74,7 +74,7 @@
           "impact": "Kebijakan Moneter FOMC & Minutes",
           "currency": "NETRAL USD • NETRAL GOLD",
           "title": "Manufacturing PMI and Fed’s Barr among economic events due Monday",
-          "summary": "Menteri Fed Barr dan data PMI manufaktur dijadwalkan menjadi fokus utama pada Senin. Keduanya akan memberikan gambaran kebijakan moneter dan kesehatan sektor industri AS. Hasil ini menentukan arah suku bunga dan kuatnya dolar di pasar forex.",
+          "summary": "Gubernur The Fed Barr dan data PMI manufaktur dijadwalkan menjadi fokus utama pada Senin. Keduanya akan memberikan gambaran kebijakan moneter dan kesehatan sektor industri AS. Hasil ini menentukan arah suku bunga dan kuatnya dolar di pasar forex.",
           "source": "FreshRSS · Investing Forex",
           "url": "https://www.investing.com/news/stock-market-news/manufacturing-pmi-and-feds-barr-among-economic-events-due-monday-93CH-5109714",
           "published_at": "2027-01-02T02:00:49+07:00",
@@ -91,7 +91,7 @@
           "excerpt_status": "headline_only"
         }
       ],
-      "aboutNews": "• Harga minyak lonjak akibat serangan AS-Israel di Iran menciptakan ketidakpastian geopolitik yang mendorong permintaan safe-haven, namun libur AS memaksa volatilitas yang tidak biasa di pasar komoditas.\n• Menteri Fed Barr dan data PMI menandai momen krusial untuk menilai kebijakan moneter AS depan, di mana hasil yang kuat bisa memperkuat dolar sementara mengejutkan pasar jika lemah.\n• Kombinasi lonjakan harga minyak akibat konflik dan kejualan data makro AS akan menciptakan dinamika bervariasi bagi XAU/USD, di mana keamanan modal bertahan namun tekanan inflasi tetap menjadi faktor utama."
+      "aboutNews": "• Harga minyak lonjak akibat serangan AS-Israel di Iran menciptakan ketidakpastian geopolitik yang mendorong permintaan safe-haven, namun libur AS memaksa volatilitas yang tidak biasa di pasar komoditas.\n• Gubernur The Fed Barr dan data PMI menandai momen krusial untuk menilai kebijakan moneter AS depan, di mana hasil yang kuat bisa memperkuat dolar sementara mengejutkan pasar jika lemah.\n• Kombinasi lonjakan harga minyak akibat konflik dan kejualan data makro AS akan menciptakan dinamika bervariasi bagi XAU/USD, di mana keamanan modal bertahan namun tekanan inflasi tetap menjadi faktor utama."
     },
     "nemotron_3_super": {
       "title": "Nemotron Super",
@@ -101,7 +101,7 @@
       "aboutNews": ""
     },
     "nemotron_4_bolt_nano": {
-      "title": "Nvidia Nemotron Bolt & Nano",
+      "title": "NVIDIA Nemotron Bolt & Nano",
       "subtitle": "Sintesis Terpadu · Makro, Forex, Crypto, Oil, Geopolitik & Emas",
       "repo": "12 Sumber + 4 Repo Tersaring",
       "items": [
@@ -116,7 +116,7 @@
           "currency": "USD / XAU",
           "title": "Hasil Rangkuman • Makro, FedWatch & Emas",
           "summary": "• PMI kuat dan data Fed Barr menandai momen krusial untuk menilai kebijakan moneter AS depan yang memperkuat dolar,",
-          "source": "Nvidia Nemotron Bolt & Nano",
+          "source": "NVIDIA Nemotron Bolt & Nano",
           "url": "",
           "published_at": "2027-01-02 20:00:45 WIB",
           "published_wib": "",
@@ -134,7 +134,7 @@
           "currency": "USD / XAU",
           "title": "Hasil Rangkuman • FXStreet, Forex & Crypto",
           "summary": "• Harga minyak lonjak akibat konflik AS-Israel menciptakan ketidakpastian geopolitik yang mendorong permintaan safe-haven, namun libur AS memaksa volatilitas yang tidak biasa di pasar komoditas,",
-          "source": "Nvidia Nemotron Bolt & Nano",
+          "source": "NVIDIA Nemotron Bolt & Nano",
           "url": "",
           "published_at": "2027-01-02 20:00:45 WIB",
           "published_wib": "",
@@ -152,7 +152,7 @@
           "currency": "USD / XAU",
           "title": "Hasil Rangkuman • Geopolitik, Oil & Global",
           "summary": "• Kombilasi lonjakan harga minyak akibat konflik dan kejualan data makro AS akan menciptakan dinamika bervariasi bagi XAU/USD, di mana keamanan modal bertahan namun tekanan inflasi tetap menjadi faktor utama,",
-          "source": "Nvidia Nemotron Bolt & Nano",
+          "source": "NVIDIA Nemotron Bolt & Nano",
           "url": "",
           "published_at": "2027-01-02 20:00:45 WIB",
           "published_wib": "",
@@ -160,7 +160,7 @@
           "engine": "rust+nvidia/nemotron-3.5-lightning-30b-a3b"
         }
       ],
-      "aboutNews": "• PMI kuat dan data Fed Barr menandai momen krusial untuk kebijakan moneter AS depan,.\n• Konflik AS-Israel menciptakan lonjakan harga minyak dan ketidakpastian geopolitik yang mendorong permintaan safe-haven,.\n• Dinamika bervariasi bagi XAU/USD di mana keamanan modal bertahan namun tekanan inflasi utama."
+      "aboutNews": "• PMI kuat dan data Fed Barr menandai momen krusial untuk kebijakan moneter AS depan.\n• Konflik AS-Israel menciptakan lonjakan harga minyak dan ketidakpastian geopolitik yang mendorong permintaan safe-haven.\n• Dinamika bervariasi bagi XAU/USD di mana keamanan modal bertahan namun tekanan inflasi utama."
     },
     "nemotron_5_consensus": {
       "updated_at_wib": "2027-01-02 20:00:45 WIB",
@@ -213,7 +213,7 @@
   },
   "majorEvents": [
     {
-      "event": "Laporannya PMI AS kuat mendekati level ekspansi.",
+      "event": "Laporan PMI AS kuat mendekati level ekspansi.",
       "usdImpact": "GOOD FOR USD",
       "goldImpact": "NETRAL",
       "note": "PMI kuat memperkuat narasi ekonomi solid AS, mendukung posisi dolar di pasar forex."
@@ -225,7 +225,7 @@
       "note": "Lonjakan harga minyak mendorong inflasiasi, yang secara teoritis bisa melemahkan dolar namun memicu permintaan safe-haven untuk emas."
     },
     {
-      "event": "Libur musim panas AS (Independence Day) memaksa volatilitas pasar.",
+      "event": "Libur Tahun Baru AS (New Year's Day) memaksa volatilitas pasar.",
       "usdImpact": "NETRAL",
       "goldImpact": "NETRAL",
       "note": "Likuiditas menurun menyebabkan gerakan harga yang tidak biasa dan volatilitas tinggi di sesi minggu ini."
@@ -249,7 +249,7 @@
       "note": "Lonjakan harga minyak menciptakan cost-push inflation yang mempengaruhi biaya produksi global dan sentimen pasar komoditas."
     }
   ],
-  "correlationMap": "1. Analisis makro dunia, kebijakan Fed, dan dinamika harga emas.\n• PMI kuat AS menstabilkan outlook ekonomi dan nilai dolar.\n• Konflik geopolitik AS-Israel mendorong permintaan safe-haven minyak dan emas.\n• Liquidity berkurang saat libur AS menciptakan volatilitas tak terduga di pasar komoditas.\n2. Dinamika FXStreet, Forex, yield obligasi, dan global crypto.\n• Harga minyak lonjak akibat konflik menciptakan inflasiasi cost-push di pasar global.\n• Yield obligasi AS menjadi patokan utama untuk arah kebijakan The Fed depan.\n• Volatilitas pasar komoditas ditingkatkan oleh libur musim panas AS.\n3. Geopolitik, oil dunia, ekonomi global, dan dinamika Rupiah.\n• Ketidakpastian geopolitik AS-Israel menjadi driver utama gerakan pasar minggu ini.\n• Lonjakan harga minyak menambah tekanan inflasi di berbagai ekonomi regional.\n• Dinamika Rupiah dipengaruhi oleh aliran modal asing dan harga komoditas ekspor.",
+  "correlationMap": "1. Analisis makro dunia, kebijakan Fed, dan dinamika harga emas.\n• PMI kuat AS menstabilkan outlook ekonomi dan nilai dolar.\n• Konflik geopolitik AS-Israel mendorong permintaan safe-haven minyak dan emas.\n• Liquidity berkurang saat libur AS menciptakan volatilitas tak terduga di pasar komoditas.\n2. Dinamika FXStreet, Forex, yield obligasi, dan global crypto.\n• Harga minyak lonjak akibat konflik menciptakan inflasiasi cost-push di pasar global.\n• Yield obligasi AS menjadi patokan utama untuk arah kebijakan The Fed depan.\n• Volatilitas pasar komoditas ditingkatkan oleh Libur Tahun Baru AS.\n3. Geopolitik, oil dunia, ekonomi global, dan dinamika Rupiah.\n• Ketidakpastian geopolitik AS-Israel menjadi driver utama gerakan pasar minggu ini.\n• Lonjakan harga minyak menambah tekanan inflasi di berbagai ekonomi regional.\n• Dinamika Rupiah dipengaruhi oleh aliran modal asing dan harga komoditas ekspor.",
   "unifiedSummary": "• Pasar saat ini berada dalam fase sideways menunggu katalis dari data makro dan geopolitik. Dolar AS menunjukkan ketahanan meski dihadapkan pada ketidakpastian, sementara emas konsolidasi antara tekanan inflasi dan permintaan safe-haven. Fokus investor akan tetap pada lanjutan data ekonomi AS dan perkembangan konflik regional.",
   "rawMacroNews": [],
   "rawGlobalNews": [
@@ -289,7 +289,7 @@
       "impact": "Kebijakan Moneter FOMC & Minutes",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Manufacturing PMI and Fed’s Barr among economic events due Monday",
-      "summary": "Menteri Fed Barr dan data PMI manufaktur dijadwalkan menjadi fokus utama pada Senin. Keduanya akan memberikan gambaran kebijakan moneter dan kesehatan sektor industri AS. Hasil ini menentukan arah suku bunga dan kuatnya dolar di pasar forex.",
+      "summary": "Gubernur The Fed Barr dan data PMI manufaktur dijadwalkan menjadi fokus utama pada Senin. Keduanya akan memberikan gambaran kebijakan moneter dan kesehatan sektor industri AS. Hasil ini menentukan arah suku bunga dan kuatnya dolar di pasar forex.",
       "source": "FreshRSS · Investing Forex",
       "url": "https://www.investing.com/news/stock-market-news/manufacturing-pmi-and-feds-barr-among-economic-events-due-monday-93CH-5109714",
       "published_at": "2027-01-02T02:00:49+07:00",
@@ -344,7 +344,7 @@
       "impact": "Kebijakan Moneter FOMC & Minutes",
       "currency": "NETRAL USD • NETRAL GOLD",
       "title": "Manufacturing PMI and Fed’s Barr among economic events due Monday",
-      "summary": "Menteri Fed Barr dan data PMI manufaktur dijadwalkan menjadi fokus utama pada Senin. Keduanya akan memberikan gambaran kebijakan moneter dan kesehatan sektor industri AS. Hasil ini menentukan arah suku bunga dan kuatnya dolar di pasar forex.",
+      "summary": "Gubernur The Fed Barr dan data PMI manufaktur dijadwalkan menjadi fokus utama pada Senin. Keduanya akan memberikan gambaran kebijakan moneter dan kesehatan sektor industri AS. Hasil ini menentukan arah suku bunga dan kuatnya dolar di pasar forex.",
       "source": "FreshRSS · Investing Forex",
       "url": "https://www.investing.com/news/stock-market-news/manufacturing-pmi-and-feds-barr-among-economic-events-due-monday-93CH-5109714",
       "published_at": "2027-01-02T02:00:49+07:00",
