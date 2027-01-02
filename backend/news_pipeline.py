@@ -417,7 +417,7 @@ def fallback_python_engine(raw_articles: list[dict], slot_key: str, slot_label: 
         "ultra_550b": "Nemotron Ultra 550B",
         "lightning": "Nemotron Lightning",
         "super": "Nemotron Super",
-        "bolt_nano": "Nemotron Bolt & Nano",
+        "bolt_nano": "NVIDIA Nemotron Bolt & Nano",
     }
     stop_words = {
         "the", "and", "for", "with", "from", "that", "this", "are", "was", "were",
@@ -1895,15 +1895,15 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
     )
     s4_prompt = (
         "Berikut adalah hasil ringkasan dari Slide 1, Slide 2, dan Slide 3.\n"
-        "Tugas Anda menyusun SLIDE 4 Nvidia Nemotron Bolt & Nano dalam BAHASA INDONESIA bebas typo (terjemahkan minutes = Risalah The Fed, down drone = menembak jatuh drone, trade truce = gencatan dagang, Nataiu = Nataru, kura = kurs):\n"
+        "Tugas Anda menyusun SLIDE 4 NVIDIA Nemotron Bolt & Nano (Dilarang menulis Menteri Fed, gunakan Gubernur/Pejabat The Fed; dilarang mengarang hari libur seperti Independence Day di luar Juli; dilarang tanda baca rusak atau judul Hasil Rangkuman) dalam BAHASA INDONESIA bebas typo (terjemahkan minutes = Risalah The Fed, down drone = menembak jatuh drone, trade truce = gencatan dagang, Nataiu = Nataru, kura = kurs):\n"
         "- `overview`: 2-3 kalimat tajam menyatukan keputusan The Fed, emas, oil, geopolitik, forex, crypto global, ekonomi global, makro, FedWatch, FXStreet & data repo 4 tersaring menjadi inti presisi pergerakan real-time mata uang global, forex & emas.\n"
         "- `cards`: tepat 3 objek merangkum masing-masing Slide 1, 2, dan 3 beserta poin-poin paling penting (`points` array isi 2-3 kalimat/poin padat).\n"
         "- `key_takeaways`: 1-3 poin paling presisi lintas Slide 1-3 + konteks repo 4 untuk dioper bersih ke Ringkasan All-Nvidia Slide 5.\n"
         "Format JSON wajib:\n"
         '{"overview":"...","cards":['
-        '{"title":"Hasil Rangkuman • Makro, FedWatch & Emas","tag":"MAKRO & EMAS","points":["poin 1","poin 2"]},'
-        '{"title":"Hasil Rangkuman • FXStreet, Forex & Crypto","tag":"FOREX & CRYPTO","points":["poin 1","poin 2"]},'
-        '{"title":"Hasil Rangkuman • Geopolitik, Oil & Global","tag":"GEOPOLITIK & OIL","points":["poin 1","poin 2"]}'
+        '{"title":"Ringkasan Makro, FedWatch & Emas","tag":"MAKRO & EMAS","points":["poin 1","poin 2"]},'
+        '{"title":"Ringkasan FXStreet, Forex & Crypto","tag":"FOREX & CRYPTO","points":["poin 1","poin 2"]},'
+        '{"title":"Ringkasan Geopolitik, Oil & Global","tag":"GEOPOLITIK & OIL","points":["poin 1","poin 2"]}'
         '],"key_takeaways":["poin lintas 1","poin lintas 2","poin lintas 3"]}\n\n'
         + s123_digest
     )
@@ -1928,7 +1928,7 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
         for ci, card in enumerate((s4_parsed.get("cards") or [])[:3], 1):
             if not isinstance(card, dict):
                 continue
-            ctitle = re.sub(r"^Intisari\s+Slide\s*\d+\s*[•·\-:]?\s*", "Hasil Rangkuman • ", str(card.get("title") or "Hasil Rangkuman").strip(), flags=re.I)
+            ctitle = re.sub(r"^Intisari\s+Slide\s*\d+\s*[•·\-:]?\s*", "Ringkasan ", str(card.get("title") or "Hasil Rangkuman").strip(), flags=re.I)
             ctag = str(card.get("tag") or "POIN PENTING").strip().upper()
             cpts = _format_slide_bullets(card.get("points") or card.get("summary") or [])
             if cpts:
@@ -1953,9 +1953,9 @@ def enrich_with_nvidia_nim(result: dict) -> dict:
 
     if not b4_cards:
         for ci, (skey, stitle, stag) in enumerate([
-            ("ultra_550b", "Hasil Rangkuman • Makro, FedWatch & Emas", "MAKRO & EMAS"),
-            ("lightning", "Hasil Rangkuman • FXStreet, Forex & Crypto", "FOREX & CRYPTO"),
-            ("super", "Hasil Rangkuman • Geopolitik, Oil & Global", "GEOPOLITIK & OIL"),
+            ("ultra_550b", "Ringkasan Makro, FedWatch & Emas", "MAKRO & EMAS"),
+            ("lightning", "Ringkasan FXStreet, Forex & Crypto", "FOREX & CRYPTO"),
+            ("super", "Ringkasan Geopolitik, Oil & Global", "GEOPOLITIK & OIL"),
         ], 1):
             b4_cards.append({
                 "id": f"s4_digest_{ci}",
@@ -2358,6 +2358,16 @@ def run_pipeline() -> None:
     (DATA_DIR / "nemotron_family.json").write_text(
         json.dumps(_ensure_family_payload_clean(nemotron_payload), ensure_ascii=False, indent=2), encoding="utf-8"
     )
+    try:
+        import importlib.util as _gfxc_iu
+        _gfxc_sp = Path(__file__).with_name('sanitize_news_outputs.py')
+        if _gfxc_sp.exists():
+            _gfxc_spec = _gfxc_iu.spec_from_file_location('_gfxc_san', str(_gfxc_sp))
+            _gfxc_mod = _gfxc_iu.module_from_spec(_gfxc_spec)
+            _gfxc_spec.loader.exec_module(_gfxc_mod)
+            _gfxc_mod.sanitize_all(DATA_DIR)
+    except Exception as _gfxc_e:
+        print('[WARN] sanitize_news_outputs:', _gfxc_e)
     (DATA_DIR / "latest_news.json").write_text(
         json.dumps(latest_news_payload, ensure_ascii=False, indent=2), encoding="utf-8"
     )

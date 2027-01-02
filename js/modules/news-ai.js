@@ -646,9 +646,9 @@ function _gfxCleanConsText(raw) {
           state.aiSlides[1].items = [...indoGlobal.slice(0, 2), ...indoMacro.slice(1, 3)].slice(0, 4);
           state.aiSlides[2].items = [...indoGlobal.slice(2, 4), ...indoMacro.slice(0, 2)].slice(0, 4);
           state.aiSlides[3].items = [
-            { title: "Hasil Rangkuman • Makro AS & The Fed", impact: "MAKRO & FED", source: "Nvidia Nemotron Bolt & Nano", published_wib: "", summary: state.aiSlides[0].aboutNews, is_digest: true },
-            { title: "Hasil Rangkuman • Geopolitik & Emas", impact: "GEOPOLITIK & XAU", source: "Nvidia Nemotron Bolt & Nano", published_wib: "", summary: state.aiSlides[1].aboutNews, is_digest: true },
-            { title: "Hasil Rangkuman • Yield, FX & Komoditas", impact: "YIELD & FX", source: "Nvidia Nemotron Bolt & Nano", published_wib: "", summary: state.aiSlides[2].aboutNews, is_digest: true },
+            { title: "Ringkasan Makro AS & The Fed", impact: "MAKRO & FED", source: "Nvidia Nemotron Bolt & Nano", published_wib: "", summary: state.aiSlides[0].aboutNews, is_digest: true },
+            { title: "Ringkasan Geopolitik & Emas", impact: "GEOPOLITIK & XAU", source: "Nvidia Nemotron Bolt & Nano", published_wib: "", summary: state.aiSlides[1].aboutNews, is_digest: true },
+            { title: "Ringkasan Yield, FX & Komoditas", impact: "YIELD & FX", source: "Nvidia Nemotron Bolt & Nano", published_wib: "", summary: state.aiSlides[2].aboutNews, is_digest: true },
           ];
 
           const fourReports = state.aiSlides
