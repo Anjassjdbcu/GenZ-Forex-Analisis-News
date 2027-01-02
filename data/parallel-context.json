@@ -1,5 +1,5 @@
 {
-  "updated_at": "2027-01-02T07:38:04.856422+00:00",
+  "updated_at": "2027-01-02T09:01:48.619805+00:00",
   "pipeline": "rust+python-parallel-v3",
   "news": {
     "count": 5,
@@ -7,9 +7,9 @@
       "data/latest_news.json"
     ],
     "bias": "BEARISH",
-    "strength": 1,
+    "strength": 5,
     "bull_score": 3,
-    "bear_score": 4,
+    "bear_score": 8,
     "slides": [
       {
         "slide": 1,
@@ -19,26 +19,26 @@
       },
       {
         "slide": 2,
-        "title": "ECB Hiked Rates. Why Did EURUSD Fall 10% in 2026? [TWC] for OANDA:EURUSD by ARGunaSundar",
+        "title": "Gold Heads For Worst Annual Loss Since 2013 As Rate Hike Fears Weigh On Prices",
         "impact": "Kebijakan Moneter FOMC & Minutes",
         "source": "data/latest_news.json"
       },
       {
         "slide": 3,
+        "title": "Ed Yardeni Sees Too Many Red Flags For Wall Street In 2027 — Strategist Warns Inflation Is Still An Issue, Resulting In A ‘Fed Problem’",
+        "impact": "Inflasi CPI, PCE & PPI",
+        "source": "data/latest_news.json"
+      },
+      {
+        "slide": 4,
         "title": "Gold and foreign currency prices 2.1: World gold prices slightly adjust, USD continues to increase",
         "impact": "Arah Emas XAU/USD & The Fed",
         "source": "data/latest_news.json"
       },
       {
-        "slide": 4,
+        "slide": 5,
         "title": "S&P500 Forecast: SPX slips ahead of the FOMC rate decision & Nvidia filing deadline",
         "impact": "Kebijakan Moneter FOMC & Minutes",
-        "source": "data/latest_news.json"
-      },
-      {
-        "slide": 5,
-        "title": "If oil markets are closed, how did US crude jump nearly 8% on Saturday after Iran strikes?",
-        "impact": "Geopolitik & Safe-Haven XAU/USD",
         "source": "data/latest_news.json"
       }
     ]
@@ -46,22 +46,22 @@
   "pair_bias": {
     "XAU/USD": {
       "bias": "BEARISH",
-      "strength": 1,
+      "strength": 5,
       "matched_slides": 12,
       "bull_score": 3,
-      "bear_score": 4
+      "bear_score": 8
     },
     "EUR/USD": {
       "bias": "BEARISH",
-      "strength": 1,
+      "strength": 5,
       "matched_slides": 12,
       "bull_score": 3,
-      "bear_score": 4
+      "bear_score": 8
     },
     "BTC/USD": {
       "bias": "NEUTRAL",
       "strength": 0,
-      "matched_slides": 2,
+      "matched_slides": 1,
       "bull_score": 0,
       "bear_score": 0
     }
