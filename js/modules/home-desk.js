@@ -171,19 +171,75 @@
     } catch (_) {}
   }
 
+  function hasSigLevels(s) {
+    return Boolean(s && num(s.entry, 0) > 0 && num(s.sl, 0) > 0 && num(s.tp, 0) > 0);
+  }
+
+  function isSessionProtected() {
+    try {
+      const api = global.GFXCAiSession;
+      if (api) {
+        if (typeof api.isActive === "function" && api.isActive()) return true;
+        if (typeof api.getState === "function") {
+          const st = api.getState();
+          if (st && (st.active || st.status === "expired")) return true;
+        }
+      }
+    } catch (_) {}
+    try {
+      const raw = JSON.parse(global.localStorage.getItem("gfxc_ai_session_v1") || "null");
+      if (raw && (raw.active || raw.status === "expired")) return true;
+    } catch (_) {}
+    return false;
+  }
+
+  function mergeOneSignal(prev, parsed, opts) {
+    const o = opts || {};
+    if (prev && prev.isLive && hasSigLevels(prev)) {
+      if (!parsed.isLive) {
+        if (!o.allowClear && isSessionProtected()) return prev;
+        if (!o.allowClear) return prev;
+      } else if (!hasSigLevels(parsed)) {
+        if (parsed.direction === prev.direction) {
+          return Object.assign({}, parsed, {
+            entry: prev.entry,
+            sl: prev.sl,
+            tp: prev.tp,
+            rr: parsed.rr || prev.rr,
+            tpPips: parsed.tpPips || prev.tpPips,
+            slPips: parsed.slPips || prev.slPips,
+            accuracy: parsed.accuracy || prev.accuracy,
+            note: parsed.note || prev.note,
+            timeframe: "M15",
+          });
+        }
+        return prev;
+      }
+    }
+    return Object.assign({}, parsed, { timeframe: "M15" });
+  }
+
   function ingestVerdict(v, silent) {
     /* GFXC_M15_LOCK_GUARD */
-    if (v && v.timeframe && String(v.timeframe).toUpperCase() !== "M15") return;
-    const parsed = normSignal(v);
-    if (!parsed) return;
-    if (global.GFXCAiSession && global.GFXCAiSession.isActive && global.GFXCAiSession.isActive() && !parsed.isLive) {
-      const prev = state.signals.find((x) => x.symbol === parsed.symbol);
-      if (prev && prev.isLive) return;
+    if (!v || typeof v !== "object") return;
+    const rawTf = String(v.timeframe || v.tf || "").trim().toUpperCase();
+    if (rawTf && rawTf !== "M15") return;
+    if (!rawTf) {
+      const activeChartTf = String(global.__GFXC_ACTIVE_TF__ || "").trim().toUpperCase();
+      if (isSessionProtected() || (activeChartTf && activeChartTf !== "M15")) return;
     }
-    const idx = state.signals.findIndex((x) => x.symbol === parsed.symbol);
-    if (idx >= 0) state.signals[idx] = parsed;
-    else state.signals.unshift(parsed);
-    state.signals = state.signals.slice(0, 4);
+    const parsed = normSignal(Object.assign({}, v, { timeframe: "M15" }));
+    if (!parsed) return;
+    const prevIdx = state.signals.findIndex((x) => x.symbol === parsed.symbol);
+    const prev = prevIdx >= 0 ? state.signals[prevIdx] : null;
+    const merged = mergeOneSignal(prev, parsed, { allowClear: false });
+    if (merged === prev && prev) return;
+    if (prevIdx >= 0) state.signals[prevIdx] = merged;
+    else if (state.signals.length < 4) state.signals.push(merged);
+    else return;
+    try {
+      global.localStorage.setItem(STORE_SIG, JSON.stringify(state.signals));
+    } catch (_) {}
     if (!silent) renderSignals();
   }
 
@@ -500,18 +556,61 @@
     });
   }
 
-  global.gfxcSetQuickSignals = function (list) {
+  global.gfxcSetQuickSignals = function (list, opts) {
     if (!Array.isArray(list)) return;
-    const cleaned = list.map(normSignal).filter(Boolean).slice(0, 4);
-    state.signals = cleaned.length ? cleaned : DEFAULT_SIGNALS.slice();
+    const o = opts || {};
+    const prevJson = JSON.stringify(state.signals);
+    let next;
+    if (o.replace) {
+      const cleaned = list
+        .map((item) => normSignal(item && typeof item === "object" ? Object.assign({}, item, { timeframe: "M15" }) : item))
+        .filter(Boolean)
+        .slice(0, 4);
+      next = cleaned.length ? cleaned : DEFAULT_SIGNALS.slice();
+    } else {
+      const order = [];
+      const map = {};
+      const seed = (Array.isArray(state.signals) && state.signals.length ? state.signals : DEFAULT_SIGNALS);
+      seed.forEach((s) => {
+        if (!s || !s.symbol) return;
+        const sym = normSym(s.symbol);
+        if (!map[sym]) order.push(sym);
+        map[sym] = s;
+      });
+      DEFAULT_SIGNALS.forEach((d) => {
+        if (!map[d.symbol]) {
+          order.push(d.symbol);
+          map[d.symbol] = Object.assign({}, d);
+        }
+      });
+      list.forEach((raw) => {
+        if (!raw || typeof raw !== "object") return;
+        const rawTf = String(raw.timeframe || raw.tf || "").trim().toUpperCase();
+        if (rawTf && rawTf !== "M15") return;
+        const parsed = normSignal(Object.assign({}, raw, { timeframe: "M15" }));
+        if (!parsed) return;
+        const prev = map[parsed.symbol] || null;
+        if (!prev && order.length < 4) order.push(parsed.symbol);
+        if (map[parsed.symbol] !== undefined || order.indexOf(parsed.symbol) !== -1) {
+          map[parsed.symbol] = mergeOneSignal(prev, parsed, { allowClear: Boolean(o.allowClear) });
+        }
+      });
+      next = order.slice(0, 4).map((sym) => map[sym]).filter(Boolean);
+      if (!next.length) next = DEFAULT_SIGNALS.slice();
+    }
+    state.signals = next;
     try {
-      if (cleaned.length) {
-        global.localStorage.setItem(STORE_SIG, JSON.stringify(cleaned));
-      } else {
-        global.localStorage.removeItem(STORE_SIG);
-      }
+      global.localStorage.setItem(STORE_SIG, JSON.stringify(next));
     } catch (_) {}
-    renderSignals();
+    const nextJson = JSON.stringify(next);
+    const domCorrupt = Boolean(
+      state.sigEl
+      && next.some((s) => s.isLive && hasSigLevels(s))
+      && /Menunggu data real/i.test(state.sigEl.textContent || "")
+    );
+    if (o.replace || o.allowClear || prevJson !== nextJson || domCorrupt || !state.sigEl || !state.sigEl.querySelector(".gfxc-hd-row")) {
+      renderSignals();
+    }
   };
 
   global.gfxcMountHomeDesk = function (opts) {

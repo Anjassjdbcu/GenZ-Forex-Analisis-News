@@ -1080,18 +1080,107 @@
     }));
   }
 
-  function pushSignalsToDesk(list) {
+  function _sigPos(v) {
+    const n = parseFloat(String(v == null ? "" : v).replace(/,/g, ""));
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+
+  function _sigHasLevels(s) {
+    return Boolean(s && _sigPos(s.entry) > 0 && _sigPos(s.sl) > 0 && _sigPos(s.tp) > 0);
+  }
+
+  function _sigIsDir(s) {
+    const d = String((s && s.direction) || "").toUpperCase();
+    return d === "BUY" || d === "SELL";
+  }
+
+  function _readStoredSignals() {
     try {
-      localStorage.setItem(STORE_SIG, JSON.stringify(list));
-    } catch (_) {}
+      const arr = JSON.parse(localStorage.getItem(STORE_SIG) || "null");
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function pushSignalsToDesk(list, opts) {
+    const o = opts || {};
+    const incoming = Array.isArray(list) ? list.filter((x) => x && typeof x === "object") : [];
+    let outList;
+    if (o.replace) {
+      outList = incoming.map((s) => Object.assign({}, s, { timeframe: TIMEFRAME }));
+    } else {
+      const map = {};
+      const put = (item, allowOverwriteLive) => {
+        if (!item || typeof item !== "object") return;
+        const sym = String(item.symbol || item.pair || "").trim().toUpperCase();
+        if (!sym) return;
+        const next = Object.assign({}, item, { symbol: sym, timeframe: TIMEFRAME });
+        const prev = map[sym];
+        if (prev && _sigIsDir(prev) && _sigHasLevels(prev)) {
+          if (!_sigIsDir(next)) {
+            if (!allowOverwriteLive) return;
+          } else if (!_sigHasLevels(next)) {
+            if (String(next.direction).toUpperCase() === String(prev.direction).toUpperCase()) {
+              next.entry = prev.entry;
+              next.sl = prev.sl;
+              next.tp = prev.tp;
+              if (!next.rr && prev.rr) next.rr = prev.rr;
+              if (!next.tpPips && prev.tpPips) next.tpPips = prev.tpPips;
+              if (!next.slPips && prev.slPips) next.slPips = prev.slPips;
+              if (!next.accuracy && prev.accuracy) next.accuracy = prev.accuracy;
+              if (!next.note && prev.note) next.note = prev.note;
+            } else {
+              return;
+            }
+          }
+        }
+        map[sym] = next;
+      };
+      _readStoredSignals().forEach((s) => put(s, false));
+      PAIRS.forEach((sym) => {
+        if (state.verdicts && state.verdicts[sym]) put(state.verdicts[sym], false);
+      });
+      incoming.forEach((s) => put(s, Boolean(o.allowClear)));
+      outList = PAIRS.map((sym) => map[sym] || {
+        symbol: sym,
+        direction: "WAIT",
+        direction_locked: "NO_TRADE",
+        timeframe: TIMEFRAME,
+        entry: null,
+        sl: null,
+        tp: null,
+        rr: Math.max(1, Math.min(5, Number(state.selectedRr) || 1)),
+        isLive: false,
+      });
+      Object.keys(map).forEach((sym) => {
+        if (PAIRS.indexOf(sym) === -1 && outList.length < 4) outList.push(map[sym]);
+      });
+    }
     try {
-      global.dispatchEvent(new CustomEvent("gfxc:quick-signals", { detail: list }));
+      localStorage.setItem(STORE_SIG, JSON.stringify(outList));
     } catch (_) {}
-    list.forEach((sig) => {
+    if (typeof global.gfxcSetQuickSignals === "function") {
       try {
-        global.dispatchEvent(new CustomEvent("gfxc:unified-verdict", { detail: sig }));
+        global.gfxcSetQuickSignals(outList, {
+          replace: Boolean(o.replace),
+          allowClear: Boolean(o.allowClear),
+        });
       } catch (_) {}
-    });
+    }
+    try {
+      global.dispatchEvent(new CustomEvent("gfxc:quick-signals", { detail: outList }));
+    } catch (_) {}
+    if (!o.replace) {
+      incoming.forEach((sig) => {
+        if (!sig || typeof sig !== "object") return;
+        const tagged = Object.assign({}, sig, { timeframe: TIMEFRAME });
+        if (!_sigIsDir(tagged) && !o.allowClear) return;
+        try {
+          global.dispatchEvent(new CustomEvent("gfxc:unified-verdict", { detail: tagged }));
+        } catch (_) {}
+      });
+    }
   }
 
 
@@ -1394,7 +1483,7 @@
     state.verdicts = {};
     state.notes = {};
     saveSession();
-    pushSignalsToDesk(buildWaitList());
+    pushSignalsToDesk(buildWaitList(), { replace: true });
     updateSentimentUi(null);
     renderBar();
   }
@@ -1466,7 +1555,7 @@
       emitSessionState();
       state.message = "No trade • " + holidayReason;
       saveSession();
-      pushSignalsToDesk([closedSig]);
+      pushSignalsToDesk([closedSig], { allowClear: true });
       updateSentimentUi(closedSig);
       startTicker();
       renderBar();
@@ -1684,49 +1773,77 @@
   }
 
 
+  function _buildSignalLookup() {
+    const map = {};
+    _readStoredSignals().forEach((s) => {
+      if (!s || typeof s !== "object") return;
+      const sym = String(s.symbol || s.pair || "").trim().toUpperCase();
+      if (sym && _sigIsDir(s) && _sigHasLevels(s)) map[sym] = s;
+    });
+    PAIRS.forEach((sym) => {
+      const v = state.verdicts && state.verdicts[sym];
+      if (!v || typeof v !== "object") return;
+      if (_sigIsDir(v) && _sigHasLevels(v)) {
+        map[sym] = v;
+      } else if (!map[sym] && String(v.direction || "").toUpperCase() === "NO TRADE") {
+        map[sym] = v;
+      }
+    });
+    return map;
+  }
+
+  function _fmtRowPrice(v, dec) {
+    const n = _sigPos(v);
+    if (!n) return "—";
+    return n.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  }
+
+  function _setMetricCell(row, sel, lbl, valStr) {
+    const el = row.querySelector(sel);
+    if (!el) return;
+    const nextHtml = '<span class="gfxc-hd-m-lbl">' + lbl + "</span>" + valStr;
+    if (el.innerHTML !== nextHtml) el.innerHTML = nextHtml;
+  }
+
   function syncActiveRowDom() {
-    const active = state.selectedPair || PAIRS[0];
-    const sig = state.verdicts && state.verdicts[active];
-    if (!sig) return;
-    if (sig.direction === "NO TRADE") {
-      document.querySelectorAll(".gfxc-hd-row").forEach((row) => {
-        const pairEl = row.querySelector(".gfxc-hd-pair");
-        if (!pairEl || pairEl.textContent.trim().toUpperCase() !== active) return;
-        const dirEl = row.querySelector(".gfxc-hd-dir");
+    const map = _buildSignalLookup();
+    document.querySelectorAll(".gfxc-hd-row").forEach((row) => {
+      const pairEl = row.querySelector(".gfxc-hd-pair");
+      const sym = pairEl ? pairEl.textContent.trim().toUpperCase() : "";
+      if (!sym) return;
+      const sig = map[sym];
+      if (!sig) return;
+      const dirUp = String(sig.direction || "").toUpperCase();
+      const dirEl = row.querySelector(".gfxc-hd-dir");
+      if (dirUp === "NO TRADE") {
+        if (dirEl && dirEl.textContent !== "NO TRADE") dirEl.textContent = "NO TRADE";
         if (dirEl) {
-          dirEl.textContent = "NO TRADE";
           dirEl.classList.remove("gfxc-hd-dir--buy", "gfxc-hd-dir--sell");
           dirEl.classList.add("gfxc-hd-dir--wait");
         }
         const noteEl = row.querySelector(".gfxc-hd-note");
         if (noteEl) noteEl.textContent = sig.source || "No trade";
-        const cleared = row.innerHTML
-          .replace(/E\s+[\d,.]+(?=<|\s|$)/g, "E —")
-          .replace(/SL\s+[\d,.]+(?=<|\s|$)/g, "SL —")
-          .replace(/TP\s+[\d,.]+(?=<|\s|$)/g, "TP —");
-        if (cleared !== row.innerHTML) row.innerHTML = cleared;
-      });
-      return;
-    }
-    if (!sig.isLive || sig.entry == null || sig.sl == null || sig.tp == null) return;
-    const dec = DECIMALS[active] || 2;
-    const fmt = (v) => (v != null && Number.isFinite(Number(v)) ? Number(v).toFixed(dec) : "—");
-    document.querySelectorAll(".gfxc-hd-row").forEach((row) => {
-      const pairEl = row.querySelector(".gfxc-hd-pair");
-      if (!pairEl || pairEl.textContent.trim().toUpperCase() !== active) return;
-      const dirEl = row.querySelector(".gfxc-hd-dir");
-      if (dirEl) {
-        dirEl.textContent = sig.direction;
-        dirEl.classList.remove("gfxc-hd-dir--wait", "gfxc-hd-dir--buy", "gfxc-hd-dir--sell");
-        dirEl.classList.add(sig.direction === "BUY" ? "gfxc-hd-dir--buy" : "gfxc-hd-dir--sell");
+        _setMetricCell(row, ".gfxc-hd-m:not(.gfxc-hd-sl):not(.gfxc-hd-tp)", "E", "—");
+        _setMetricCell(row, ".gfxc-hd-sl", "SL", "—");
+        _setMetricCell(row, ".gfxc-hd-tp", "TP", "—");
+        return;
       }
-      const noteEl = row.querySelector(".gfxc-hd-note");
-      if (noteEl) noteEl.textContent = sig.source || "STRUKTUR M15";
-      const html = row.innerHTML
-        .replace(/E\s*[-—–]\s*(?=<|\s|$)/g, "E " + fmt(sig.entry) + " ")
-        .replace(/SL\s*[-—–]\s*(?=<|\s|$)/g, "SL " + fmt(sig.sl) + " ")
-        .replace(/TP\s*[-—–]\s*(?=<|\s|$)/g, "TP " + fmt(sig.tp) + " ");
-      if (html !== row.innerHTML) row.innerHTML = html;
+      if (!_sigIsDir(sig) || !_sigHasLevels(sig)) return;
+      const dec = DECIMALS[sym] || 2;
+      if (dirEl) {
+        if (dirEl.textContent !== dirUp) dirEl.textContent = dirUp;
+        dirEl.classList.remove("gfxc-hd-dir--wait", "gfxc-hd-dir--buy", "gfxc-hd-dir--sell");
+        dirEl.classList.add(dirUp === "BUY" ? "gfxc-hd-dir--buy" : "gfxc-hd-dir--sell");
+      }
+      _setMetricCell(row, ".gfxc-hd-m:not(.gfxc-hd-sl):not(.gfxc-hd-tp)", "E", _fmtRowPrice(sig.entry, dec));
+      _setMetricCell(row, ".gfxc-hd-sl", "SL", _fmtRowPrice(sig.sl, dec));
+      _setMetricCell(row, ".gfxc-hd-tp", "TP", _fmtRowPrice(sig.tp, dec));
+      const rrEl = row.querySelector(".gfxc-hd-rr");
+      if (rrEl) {
+        const rrNum = Number(sig.rr) || Number(state.selectedRr) || 1;
+        const rrTxt = "1:" + (Number.isInteger(rrNum) ? String(rrNum) : rrNum.toFixed(1));
+        if (rrEl.textContent !== rrTxt) rrEl.textContent = rrTxt;
+      }
     });
   }
 
@@ -1799,19 +1916,71 @@
 
 
   /* gfxc-m15-restore: jaga sinyal M15 tetap muncul saat balik dari Chart/TF lain */
-  function restoreM15IfNeeded() {
-    if (!state.active) return;
-    if (Date.now() >= state.expiresAt) return;
-    const active = state.selectedPair || PAIRS[0];
-    const sig = state.verdicts && state.verdicts[active];
-    if (!sig || !sig.isLive) return;
-    const row = Array.from(document.querySelectorAll(".gfxc-hd-row")).find((r) => {
-      const pEl = r.querySelector(".gfxc-hd-pair");
-      return pEl && pEl.textContent.trim().toUpperCase() === active;
+  let _lastRestorePersistTs = 0;
+
+  function _rowMissingLevels(row) {
+    if (!row) return false;
+    if (/WAIT|Menunggu data real/i.test(row.textContent || "")) return true;
+    const cells = [
+      row.querySelector(".gfxc-hd-m:not(.gfxc-hd-sl):not(.gfxc-hd-tp)"),
+      row.querySelector(".gfxc-hd-sl"),
+      row.querySelector(".gfxc-hd-tp"),
+    ];
+    return cells.some((el) => {
+      if (!el) return true;
+      const clone = el.cloneNode(true);
+      const lbl = clone.querySelector(".gfxc-hd-m-lbl");
+      if (lbl) lbl.remove();
+      const txt = String(clone.textContent || "").trim();
+      return !txt || !/d/.test(txt);
     });
-    if (row && /WAIT|Menunggu data real/i.test(row.textContent || "")) {
-      rehydrateSignalsFromState();
+  }
+
+  function restoreM15IfNeeded() {
+    const isProtected = (state.active && Date.now() < state.expiresAt) || state.status === "expired";
+    if (!isProtected) return;
+    const map = _buildSignalLookup();
+    const liveSyms = PAIRS.filter((sym) => map[sym] && _sigIsDir(map[sym]) && _sigHasLevels(map[sym]));
+    if (!liveSyms.length) return;
+
+    liveSyms.forEach((sym) => {
+      if (!state.verdicts[sym] || !_sigIsDir(state.verdicts[sym]) || !_sigHasLevels(state.verdicts[sym])) {
+        state.verdicts[sym] = Object.assign({}, map[sym], { timeframe: TIMEFRAME });
+      }
+    });
+
+    let needHeal = false;
+    document.querySelectorAll(".gfxc-hd-row").forEach((row) => {
+      const pEl = row.querySelector(".gfxc-hd-pair");
+      const sym = pEl ? pEl.textContent.trim().toUpperCase() : "";
+      if (!sym || !map[sym] || !_sigIsDir(map[sym]) || !_sigHasLevels(map[sym])) return;
+      if (_rowMissingLevels(row)) needHeal = true;
+    });
+
+    if (needHeal) {
       syncActiveRowDom();
+      const now = Date.now();
+      if (now - _lastRestorePersistTs > 400) {
+        _lastRestorePersistTs = now;
+        const fullList = PAIRS.map((sym) => map[sym] || state.verdicts[sym] || {
+          symbol: sym,
+          direction: "WAIT",
+          direction_locked: "NO_TRADE",
+          timeframe: TIMEFRAME,
+          entry: null,
+          sl: null,
+          tp: null,
+          rr: Math.max(1, Math.min(5, Number(state.selectedRr) || 1)),
+          isLive: false,
+        });
+        if (typeof global.gfxcSetQuickSignals === "function") {
+          try { global.gfxcSetQuickSignals(fullList); } catch (_) {}
+        }
+        try { localStorage.setItem(STORE_SIG, JSON.stringify(fullList)); } catch (_) {}
+        syncActiveRowDom();
+        applyPairFilter();
+        enhanceRrButtons();
+      }
     }
   }
 
@@ -1912,7 +2081,10 @@
       updateLiveSignalKpi();
       if (ensureBarMounted()) {
         applyPairFilter();
+        restoreM15IfNeeded();
         renderBar();
+      } else {
+        restoreM15IfNeeded();
       }
     };
     syncMount();
@@ -1923,9 +2095,37 @@
         const btn = ev.target && ev.target.closest ? ev.target.closest("button") : ev.target;
         const txt = ((btn && btn.textContent) || "").trim().toUpperCase();
         if (PAIRS.indexOf(txt) !== -1) {
-          setTimeout(() => { if (barEl && ui) renderBar(); }, 0);
+          setTimeout(() => {
+            if (barEl && ui) {
+              restoreM15IfNeeded();
+              renderBar();
+            }
+          }, 0);
         }
       }, false);
+    }
+    if (!global.__gfxcTfRestoreBound) {
+      global.__gfxcTfRestoreBound = true;
+      const scheduleRestore = () => {
+        try { restoreM15IfNeeded(); } catch (_) {}
+        [80, 260, 650].forEach((ms) => setTimeout(() => {
+          try { restoreM15IfNeeded(); } catch (_) {}
+        }, ms));
+      };
+      global.addEventListener("gfxc:timeframe-select", scheduleRestore);
+      global.addEventListener("gfxc:pair-select", () => setTimeout(() => {
+        try { restoreM15IfNeeded(); } catch (_) {}
+      }, 60));
+      global.addEventListener("gfxc:quick-signals", () => setTimeout(() => {
+        try { restoreM15IfNeeded(); } catch (_) {}
+      }, 40));
+      global.addEventListener("gfxc:unified-verdict", () => setTimeout(() => {
+        try { restoreM15IfNeeded(); } catch (_) {}
+      }, 40));
+      global.addEventListener("pageshow", scheduleRestore);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) scheduleRestore();
+      });
     }
     if (typeof MutationObserver !== "undefined" && document.body) {
       let obsTimer = null;
@@ -1949,6 +2149,7 @@
               syncMount();
             } else {
               applyPairFilter();
+              restoreM15IfNeeded();
             }
           } finally {
             setTimeout(() => { obsBusy = false; }, 120);
