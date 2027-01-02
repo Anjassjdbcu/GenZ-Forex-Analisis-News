@@ -10,7 +10,7 @@ on:
     - cron: '15 8 * * *'
     # 14:15 UTC = 21:15 WIB (sesi AS)
     - cron: '15 14 * * *'
-        # 15:20 UTC = 22:20 WIB (lanjutan sesi AS)
+    # 15:20 UTC = 22:20 WIB (lanjutan sesi AS)
     - cron: '20 15 * * *'
   workflow_dispatch:
 
@@ -26,7 +26,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TZ: Asia/Jakarta
-      
 
     steps:
       - name: Checkout repository
@@ -39,17 +38,35 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust workspace
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Test & build Rust Calendar Engine (gfxc-calendar-cli)
+        working-directory: rust
+        run: |
+          cargo test --package gfxc-calendar-cli
+          cargo build --release --package gfxc-calendar-cli
+
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
           if [ -f backend/requirements.txt ]; then pip install -r backend/requirements.txt; fi
 
-      - name: Run calendar pipeline
+      - name: Run calendar pipeline (Rust + Python)
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: python backend/calendar_pipeline.py
+        run: python3 backend/calendar_pipeline.py
+
+      - name: Verify guard tests
+        working-directory: rust
+        run: cargo test --package gfxc-guard --test calendar_pipeline_sync
 
       - name: Commit and push calendar snapshot
         run: |
@@ -60,6 +77,6 @@ jobs:
             exit 0
           fi
           git add data/latest_calendar.json
-          git commit -m "chore(calendar): update jadwal ekonomi $(date +%Y-%m-%d_%H:%M_WIB)"
+          git commit -m "chore(calendar): update jadwal ekonomi (rust+python) $(date +%Y-%m-%d_%H:%M_WIB)"
           git pull --rebase --autostash origin main
           git push origin main

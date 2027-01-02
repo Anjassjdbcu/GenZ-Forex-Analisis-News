@@ -4,6 +4,7 @@ members = [
     "gfxc-core",
     "gfxc-wasm",
     "gfxc-news-cli",
+    "gfxc-calendar-cli",
   "gfxc-guard",
 ]
 

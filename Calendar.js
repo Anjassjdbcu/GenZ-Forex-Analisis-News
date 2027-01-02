@@ -441,16 +441,22 @@
         clearTimeout(timer);
       }
 
-      if (snap) {
-        if (snap && Array.isArray(snap.events)) {
+      if (snap && Array.isArray(snap.events)) {
+        const nextIso = String(snap.targetIsoDate || "");
+        const sameDay = Boolean(nextIso && state.targetIsoDate && nextIso === state.targetIsoDate);
+        const keepExisting = snap.events.length === 0 && sameDay && state.events.length > 0;
+        if (!keepExisting) {
           state.events = snap.events;
-          state.sourceLabel = String(snap.sourceLabel || "1 Hari Trading").replace(/^RapidAPI\s*[\u2022\u00b7\-|]\s*/i, "").trim() || "1 Hari Trading";
-          state.targetDayKey = snap.targetDayKey || "";
-          state.isWeekendPreview = Boolean(snap.isWeekendPreview);
-          state.generatedAtWIB = snap.generatedAtWIB || "";
-          state.lastUpdatedTs = Date.now();
-          saveCache();
         }
+        state.targetIsoDate = nextIso || state.targetIsoDate || "";
+        state.sourceLabel = String(snap.sourceLabel || "1 Hari Trading").replace(/^RapidAPI\s*[\u2022\u00b7\-|]\s*/i, "").trim() || "1 Hari Trading";
+        state.targetDayKey = snap.targetDayKey || "";
+        state.isWeekendPreview = Boolean(snap.isWeekendPreview);
+        state.generatedAtWIB = snap.generatedAtWIB || "";
+        state.syncStatus = String(snap.syncStatus || "");
+        state.engine = String(snap.engine || "");
+        state.lastUpdatedTs = Date.now();
+        saveCache();
       }
     } catch (_) {}
 
@@ -533,10 +539,25 @@
 
     let listHtml = "";
     if (!filtered.length) {
+      const noSnapshotEvents = !state.loading && state.events.length === 0;
+      const emptyTitle = state.loading
+        ? "Memuat jadwal 1 hari..."
+        : noSnapshotEvents
+        ? "Belum ada jadwal rilis tersedia"
+        : "Tidak ada jadwal rilis untuk filter ini";
+      const emptyDesc = state.loading
+        ? "Sinkronisasi Hari, Tanggal, Jam WIB, Forecast, Previous & Actual."
+        : noSnapshotEvents
+        ? `Snapshot untuk ${escapeHtml(headerDayLabel)} belum berisi jadwal (0 event). Coba muat ulang atau cek sinkronisasi kalender.`
+        : "Pilih \"Semua Dampak\" atau \"Semua Pair\" untuk melihat seluruh rilis hari ini.";
+      const retryBtn = noSnapshotEvents
+        ? `<div style="margin-top:10px;"><button type="button" class="gfxc-cal-chip active" data-cal-retry="1">Muat Ulang</button></div>`
+        : "";
       listHtml = `
         <div class="gfxc-cal-item" style="text-align:center;padding:18px;">
-          <div class="gfxc-cal-ev-name">${state.loading ? "Memuat jadwal 1 hari..." : "Tidak ada jadwal rilis untuk filter ini"}</div>
-          <div style="font-size:10.5px;opacity:0.78;">${state.loading ? "Sinkronisasi Hari, Tanggal, Jam WIB, Forecast, Previous & Actual." : "Pilih \"Semua Dampak\" atau \"Semua Pair\" untuk melihat seluruh rilis hari ini."}</div>
+          <div class="gfxc-cal-ev-name">${emptyTitle}</div>
+          <div style="font-size:10.5px;opacity:0.78;">${emptyDesc}</div>
+          ${retryBtn}
         </div>
       `;
     } else {
@@ -632,6 +653,13 @@
         render();
       });
     });
+
+    target.querySelectorAll("[data-cal-retry]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        fetchCalendarData(true);
+      });
+    });
   }
 
   function openCalendarPanel() {
@@ -700,6 +728,9 @@
     render,
     syncDock: snapLiquidPillToButton,
   };
+  window.loadCalendar = (force = false) => fetchCalendarData(Boolean(force));
+  window.fetchCalendarData = (force = false) => fetchCalendarData(Boolean(force));
+  window.renderCalendar = render;
 
   function onDockTouchStart(e) {
     const dockInfo = findBottomDockInfo();
@@ -795,7 +826,9 @@
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && typeof state !== "undefined" && typeof fetchCalendarData === "function") {
       const todayIso = getTodayWibIso();
-      if (state.targetIsoDate && state.targetIsoDate !== todayIso) {
+      const staleWeekday = !state.isWeekendPreview && state.targetIsoDate !== todayIso;
+      const weekendReachedTarget = state.isWeekendPreview && todayIso >= state.targetIsoDate;
+      if (state.targetIsoDate && (staleWeekday || weekendReachedTarget)) {
         fetchCalendarData(true);
       }
     }

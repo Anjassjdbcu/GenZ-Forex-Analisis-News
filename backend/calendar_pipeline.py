@@ -10,11 +10,17 @@ import os
 import re
 import sys
 import glob
+import hashlib
 import json
+import subprocess
+from pathlib import Path
 import urllib.request
 import urllib.parse
 import urllib.error
 from datetime import datetime, timezone, timedelta
+
+ROOT = Path(__file__).resolve().parent.parent
+RUST_CAL_CLI = ROOT / "rust" / "target" / "release" / "gfxc-calendar-cli"
 
 WIB = timezone(timedelta(hours=7))
 HARI_ID = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
@@ -332,83 +338,156 @@ def resolve_event_dt_wib(item: dict, target_info: dict):
     return None, special
 
 
-def normalize_events(raw_list: list, target_info: dict, strict_one_day: bool = False) -> list:
-    normalized = []
-    seen = set()
+def pick_first_present(item: dict, keys):
+    for k in keys:
+        if k not in item:
+            continue
+        v = item.get(k)
+        if v is None or isinstance(v, bool):
+            continue
+        if isinstance(v, str) and v.strip().lower() in ("", "null", "none"):
+            continue
+        return v
+    return None
 
-    for idx, item in enumerate(raw_list):
+
+def _stable_cal_id(fp: str, sort_ts: int) -> str:
+    digest = hashlib.sha256(f"{fp}|{sort_ts}".encode("utf-8")).hexdigest()[:16]
+    return f"cal-{digest}"
+
+
+def build_raw_calendar_candidates(raw_list: list, target_info: dict) -> list:
+    candidates = []
+    for item in raw_list:
         if not isinstance(item, dict):
             continue
-
         title = str(
-            item.get("event")
-            or item.get("title")
-            or item.get("name")
-            or item.get("indicator")
-            or item.get("description")
-            or ""
+            pick_first_present(item, ("event", "title", "name", "indicator", "description")) or ""
         ).strip()
         if not title:
             continue
-
-        raw_imp = item.get("importance") or item.get("impact") or item.get("volatility") or item.get("level") or ""
-        if "holiday" in str(raw_imp).lower():
-            continue
-
-        currency = normalize_currency(
-            item.get("currency")
-            or item.get("currency_code")
-            or item.get("country")
-            or item.get("country_code")
-            or item.get("code")
-            or "USD"
+        raw_imp = pick_first_present(item, ("importance", "impact", "volatility", "level"))
+        raw_imp_str = "" if raw_imp is None else str(raw_imp).strip()
+        raw_curr = pick_first_present(
+            item, ("currency", "currency_code", "country", "country_code", "code")
         )
-        impact = normalize_impact(raw_imp)
-
+        currency_raw = "USD" if raw_curr is None else str(raw_curr).strip()
         dt_wib, forced_time_label = resolve_event_dt_wib(item, target_info)
-
         if dt_wib:
-            ev_iso = dt_wib.strftime("%Y-%m-%d")
-            if strict_one_day and ev_iso != target_info["isoDate"]:
-                continue
+            event_iso = dt_wib.strftime("%Y-%m-%d")
             day_name = HARI_ID[dt_wib.weekday()]
             date_full = f"{dt_wib.day} {BULAN_ID[dt_wib.month - 1]} {dt_wib.year}"
             day_key = f"{day_name}, {date_full}"
             time_wib = forced_time_label or f"{dt_wib.strftime('%H:%M')} WIB"
             sort_ts = int(dt_wib.timestamp() * 1000)
         else:
+            event_iso = ""
             day_name = target_info["dayName"]
             date_full = target_info["dateFull"]
             day_key = target_info["dayKey"]
             time_wib = forced_time_label or "Tentatif"
             sort_ts = 0
+        candidates.append({
+            "sort_ts": sort_ts,
+            "event_iso_date": event_iso,
+            "day_name": day_name,
+            "date_full": date_full,
+            "day_key": day_key,
+            "time_wib": time_wib,
+            "currency": currency_raw,
+            "impact": raw_imp_str,
+            "title": title,
+            "actual": pick_first_present(item, ("actual", "actual_value", "actualValue")),
+            "forecast": pick_first_present(item, ("forecast", "consensus", "estimate", "forecast_value")),
+            "previous": pick_first_present(item, ("previous", "prev", "previous_value")),
+            "has_unit": item.get("unit") is not None,
+        })
+    return candidates
 
-        raw_fc = item.get("forecast") or item.get("consensus") or item.get("estimate") or item.get("forecast_value")
-        forecast = str(raw_fc).strip() if raw_fc not in (None, "") else "-"
 
-        raw_prev = item.get("previous") or item.get("prev") or item.get("previous_value")
-        previous = str(raw_prev).strip() if raw_prev not in (None, "") else "-"
+def run_rust_calendar_engine(candidates: list, target_info: dict, strict_one_day: bool = True):
+    if not RUST_CAL_CLI.exists() or not os.access(RUST_CAL_CLI, os.X_OK):
+        return None
+    payload = {
+        "target_iso_date": target_info["isoDate"],
+        "target_day_name": target_info["dayName"],
+        "target_date_full": target_info["dateFull"],
+        "target_day_key": target_info["dayKey"],
+        "strict_one_day": strict_one_day,
+        "events": candidates,
+    }
+    try:
+        proc = subprocess.run(
+            [str(RUST_CAL_CLI)],
+            input=json.dumps(payload, ensure_ascii=False),
+            text=True,
+            capture_output=True,
+            timeout=20,
+            check=True,
+        )
+        out = json.loads(proc.stdout)
+        if isinstance(out, dict) and isinstance(out.get("events"), list):
+            return out
+    except Exception as exc:
+        print(f"[WARN] Rust gfxc-calendar-cli gagal ({type(exc).__name__}: {exc}), fallback ke Python.")
+    return None
 
-        raw_act = None
-        for _k in ("actual", "actual_value", "actualValue"):
-            _v = item.get(_k)
-            if _v not in (None, "", "null", "None") and not isinstance(_v, bool):
-                raw_act = _v
-                break
-        if raw_act is not None:
+
+def _richness_key(ev: dict):
+    act = str(ev.get("actual", "")).strip()
+    has_act = bool(act and act != "-" and act.lower() != "menunggu")
+    score = (4 if has_act else 0) + (2 if ev.get("forecast") != "-" else 0) + (1 if ev.get("previous") != "-" else 0)
+    imp_rank = {"High": 3, "Medium": 2}.get(ev.get("impact"), 1)
+    return (score, imp_rank)
+
+
+def normalize_events_with_stats(raw_list: list, target_info: dict, strict_one_day: bool = True):
+    candidates = build_raw_calendar_candidates(raw_list, target_info)
+    rust_out = run_rust_calendar_engine(candidates, target_info, strict_one_day=strict_one_day)
+    if rust_out is not None:
+        return rust_out["events"], rust_out.get("stats", {}), True
+
+    normalized = []
+    seen = {}
+    dropped_holiday = 0
+    dropped_off_day = 0
+    dropped_duplicate = 0
+
+    for c in candidates:
+        title = " ".join(str(c.get("title") or "").split())
+        if not title:
+            continue
+        if "holiday" in str(c.get("impact") or "").lower():
+            dropped_holiday += 1
+            continue
+        ev_iso = str(c.get("event_iso_date") or "").strip()
+        if strict_one_day and ev_iso and ev_iso != target_info["isoDate"]:
+            dropped_off_day += 1
+            continue
+
+        currency = normalize_currency(c.get("currency"))
+        impact = normalize_impact(c.get("impact"))
+        day_name = c["day_name"]
+        date_full = c["date_full"]
+        day_key = c["day_key"]
+        time_wib = c["time_wib"]
+        sort_ts = int(c.get("sort_ts") or 0)
+
+        raw_fc = c.get("forecast")
+        forecast = str(raw_fc).strip() if raw_fc is not None and str(raw_fc).strip() not in ("", "-") else "-"
+        raw_prev = c.get("previous")
+        previous = str(raw_prev).strip() if raw_prev is not None and str(raw_prev).strip() not in ("", "-") else "-"
+        raw_act = c.get("actual")
+        if raw_act is not None and str(raw_act).strip() not in ("", "-"):
             actual = str(raw_act).strip()
-        elif forecast == "-" and previous == "-" and item.get("unit") is None:
+        elif forecast == "-" and previous == "-" and not c.get("has_unit"):
             actual = "-"
         else:
             actual = "Menunggu"
 
-        fp = f"{day_key}|{time_wib}|{currency}|{title.lower()}"
-        if fp in seen:
-            continue
-        seen.add(fp)
-
-        normalized.append({
-            "id": f"cal-{idx}-{sort_ts}",
+        fp = f"{day_key.lower()}|{time_wib.lower()}|{currency}|{title.lower()}"
+        ev_obj = {
+            "id": _stable_cal_id(fp, sort_ts),
             "sortTs": sort_ts,
             "dayName": day_name,
             "dateFull": date_full,
@@ -420,10 +499,47 @@ def normalize_events(raw_list: list, target_info: dict, strict_one_day: bool = F
             "actual": actual,
             "forecast": forecast,
             "previous": previous,
-        })
+        }
+        if fp in seen:
+            dropped_duplicate += 1
+            pos = seen[fp]
+            if _richness_key(ev_obj) > _richness_key(normalized[pos]):
+                normalized[pos] = ev_obj
+            continue
+        seen[fp] = len(normalized)
+        normalized.append(ev_obj)
 
-    normalized.sort(key=lambda x: (x["sortTs"] == 0, x["sortTs"]))
-    return normalized
+    imp_order = {"High": 0, "Medium": 1, "Low": 2}
+    normalized.sort(
+        key=lambda x: (
+            x["sortTs"] == 0,
+            x["sortTs"],
+            imp_order.get(x["impact"], 2),
+            x["currency"],
+            x["title"].lower(),
+        )
+    )
+    stats = {
+        "rawCount": len(candidates),
+        "acceptedCount": len(normalized),
+        "droppedEmpty": max(0, len(raw_list) - len(candidates)),
+        "droppedHoliday": dropped_holiday,
+        "droppedOffDay": dropped_off_day,
+        "droppedDuplicate": dropped_duplicate,
+        "highCount": sum(1 for x in normalized if x["impact"] == "High"),
+        "mediumCount": sum(1 for x in normalized if x["impact"] == "Medium"),
+        "lowCount": sum(1 for x in normalized if x["impact"] == "Low"),
+        "releasedCount": sum(1 for x in normalized if x["actual"] not in ("", "-", "Menunggu")),
+        "pendingCount": sum(1 for x in normalized if x["actual"] == "Menunggu"),
+        "currencies": sorted({x["currency"] for x in normalized}),
+    }
+    return normalized, stats, False
+
+
+def normalize_events(raw_list: list, target_info: dict, strict_one_day: bool = True) -> list:
+    events, _, _ = normalize_events_with_stats(raw_list, target_info, strict_one_day=strict_one_day)
+    return events
+
 
 
 def should_skip_rapidapi_to_save_quota(existing_snap: dict, target_info: dict, now_wib: datetime, force: bool) -> bool:
@@ -467,6 +583,19 @@ def fetch_json_url(url: str, headers: dict):
         return json.loads(raw_bytes.decode("utf-8", errors="ignore"))
 
 
+def _describe_feed_span(raw_list: list, target_info: dict) -> str:
+    dates = []
+    for item in raw_list:
+        if not isinstance(item, dict):
+            continue
+        dt_wib, _ = resolve_event_dt_wib(item, target_info)
+        if dt_wib:
+            dates.append(dt_wib.strftime("%Y-%m-%d"))
+    if not dates:
+        return "tanggal tidak terbaca"
+    return f"{min(dates)}..{max(dates)}"
+
+
 def run_calendar_pipeline(force: bool = False):
     now_wib = datetime.now(WIB)
     target_info = get_target_trading_day(now_wib)
@@ -474,23 +603,37 @@ def run_calendar_pipeline(force: bool = False):
     existing_snap = {}
     if os.path.exists("data/latest_calendar.json"):
         try:
-            existing_snap = json.load(open("data/latest_calendar.json", "r", encoding="utf-8"))
+            with open("data/latest_calendar.json", "r", encoding="utf-8") as fh:
+                existing_snap = json.load(fh)
         except Exception:
             existing_snap = {}
 
     if should_skip_rapidapi_to_save_quota(existing_snap, target_info, now_wib, force):
         print(
             f"[HEMAT KUOTA] Jadwal {target_info['dayKey']} ({len(existing_snap.get('events', []))} berita) "
-            "sudah tersimpan dari RapidAPI. Tidak memakai kuota baru (gunakan --force jika ingin paksa refresh)."
+            "sudah tersimpan. Tidak memakai kuota baru (gunakan --force jika ingin paksa refresh)."
         )
         return
 
     print(f"[1/3] Target 1 Hari Trading: {target_info['dayKey']} ({target_info['isoDate']})...")
     api_key, api_host, api_url, clean_base = load_rapidapi_from_supabase(target_info["isoDate"])
+    has_sb_url = bool(os.environ.get("SUPABASE_URL", "").strip() or auto_detect_supabase_url())
+    has_sb_key = bool(
+        os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+        or os.environ.get("SUPABASE_ANON_KEY", "").strip()
+    )
+    print(
+        f"[INFO] Status kredensial (aman tanpa secret): "
+        f"sb_url={'ya' if has_sb_url else 'tidak'} | sb_key={'ya' if has_sb_key else 'tidak'} | "
+        f"rapidapi_key={'ya' if api_key else 'tidak'} | rapidapi_host={api_host or '-'}"
+    )
 
     events = []
+    engine_stats = {}
+    rust_used = False
     source_label = str(target_info["dayKey"])
     requests_made = 0
+    sync_status = "empty"
 
     if api_key and api_host and api_url:
         print(f"[2/3] Mengirim 1 request hemat kuota ke {api_host} untuk {target_info['dayKey']}...")
@@ -504,16 +647,20 @@ def run_calendar_pipeline(force: bool = False):
             raw_json = fetch_json_url(api_url, headers)
             requests_made += 1
             raw_list = extract_event_list(raw_json)
-            events = normalize_events(raw_list, target_info, strict_one_day=False)
+            events, engine_stats, rust_used = normalize_events_with_stats(raw_list, target_info, strict_one_day=True)
+            sync_status = "rapidapi_ok" if events else "rapidapi_empty"
 
-            # Jika API memperlakukan parameter 'to' sebagai eksklusif (hasil 0), coba rentang 1 hari penuh lalu filter ketat
             if not events and clean_base:
                 next_day = (datetime.strptime(target_info["isoDate"], "%Y-%m-%d") + timedelta(days=1)).strftime("%Y-%m-%d")
                 alt_url = f"{clean_base}?{urllib.parse.urlencode({'from': target_info['isoDate'], 'to': next_day, 'language': 'en'})}"
                 raw_json2 = fetch_json_url(alt_url, headers)
                 requests_made += 1
-                events = normalize_events(extract_event_list(raw_json2), target_info, strict_one_day=True)
+                events, engine_stats, rust_used = normalize_events_with_stats(
+                    extract_event_list(raw_json2), target_info, strict_one_day=True
+                )
+                sync_status = "rapidapi_ok" if events else "rapidapi_empty"
         except urllib.error.HTTPError as e:
+            sync_status = f"rapidapi_http_{e.code}"
             err_body = ""
             try:
                 err_raw = " ".join(e.read(65536).decode("utf-8", errors="ignore").split())
@@ -523,49 +670,90 @@ def run_calendar_pipeline(force: bool = False):
             except Exception:
                 pass
             looks_uuid = bool(re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", api_key))
-            print(f"[WARN] HTTP {e.code} dari RapidAPI | url={api_url} | key_len={len(api_key)} | looks_uuid={looks_uuid} | body={err_body}")
+            print(f"[WARN] HTTP {e.code} dari RapidAPI | key_len={len(api_key)} | looks_uuid={looks_uuid} | body={err_body}")
         except Exception as e:
+            sync_status = f"rapidapi_error:{type(e).__name__}"
             print(f"[WARN] Gagal akses RapidAPI ({e}).")
     else:
+        sync_status = "missing_rapidapi_credentials" if (has_sb_url and has_sb_key) else "missing_supabase_env"
         print("[2/3] Kredensial Supabase/RapidAPI belum terbaca, memakai cadangan server...")
 
+    fallback_urls = ["https://nfs.faireconomy.media/ff_calendar_thisweek.json"]
+    if target_info["isWeekendPreview"]:
+        fallback_urls.append("https://nfs.faireconomy.media/ff_calendar_nextweek.json")
+
     if not events:
-        try:
-            raw_fb = fetch_json_url(
-                "https://nfs.faireconomy.media/ff_calendar_thisweek.json",
-                {"User-Agent": USER_AGENT, "Accept": "application/json"},
-            )
-            events = normalize_events(extract_event_list(raw_fb), target_info, strict_one_day=True)
-            source_label = f"Kalender Ekonomi • {target_info['dayKey']}"
-        except Exception as e:
-            print(f"[ERR] Gagal menarik data cadangan: {e}")
+        for fb_url in fallback_urls:
+            try:
+                raw_fb = fetch_json_url(
+                    fb_url,
+                    {"User-Agent": USER_AGENT, "Accept": "application/json"},
+                )
+                fb_list = extract_event_list(raw_fb)
+                span = _describe_feed_span(fb_list, target_info)
+                print(f"[INFO] Feed cadangan {fb_url.rsplit('/', 1)[-1]} berisi rentang WIB: {span} (target {target_info['isoDate']})")
+                events, engine_stats, rust_used = normalize_events_with_stats(fb_list, target_info, strict_one_day=True)
+                if events:
+                    source_label = f"Kalender Ekonomi • {target_info['dayKey']}"
+                    sync_status = f"fallback_ok:{fb_url.rsplit('/', 1)[-1]}"
+                    break
+            except Exception as e:
+                print(f"[INFO] Feed cadangan {fb_url.rsplit('/', 1)[-1]} tidak tersedia / gagal ({e}).")
 
     total_used = int(existing_snap.get("rapidApiRequestsTotal") or 0) + requests_made
-    snapshot = {
-        "engine": "Python 3 + Supabase + RapidAPI (1-Day Quota Saver)",
-        "sourceLabel": source_label,
-        "rapidApiConnected": bool(api_key and requests_made > 0 and len(events) > 0),
-        "rapidApiRequestsLastRun": requests_made,
-        "rapidApiRequestsTotal": total_used,
-        "targetIsoDate": target_info["isoDate"],
-        "targetDayName": target_info["dayName"],
-        "targetDateFull": target_info["dateFull"],
-        "targetDayKey": target_info["dayKey"],
-        "isWeekendPreview": target_info["isWeekendPreview"],
-        "generatedAtTs": int(now_wib.timestamp() * 1000),
-        "generatedAtWIB": now_wib.strftime("%Y-%m-%d %H:%M:%S WIB"),
-        "totalEvents": len(events),
-        "events": events,
-    }
+    preserve_existing = (
+        not events
+        and existing_snap.get("targetIsoDate") == target_info["isoDate"]
+        and isinstance(existing_snap.get("events"), list)
+        and len(existing_snap.get("events")) > 0
+    )
+
+    if preserve_existing:
+        print(
+            f"[SAFEGUARD] Hasil fetch baru 0 event ({sync_status}); mempertahankan "
+            f"{len(existing_snap['events'])} jadwal tersimpan untuk {target_info['dayKey']}."
+        )
+        snapshot = dict(existing_snap)
+        snapshot["rapidApiRequestsLastRun"] = requests_made
+        snapshot["rapidApiRequestsTotal"] = total_used
+        snapshot["syncStatus"] = sync_status
+        snapshot["lastAttemptWIB"] = now_wib.strftime("%Y-%m-%d %H:%M:%S WIB")
+    else:
+        engine_label = (
+            "Rust (gfxc-calendar-cli) + Python 3 + Supabase + RapidAPI (1-Day Quota Saver)"
+            if rust_used
+            else "Python 3 + Supabase + RapidAPI (1-Day Quota Saver)"
+        )
+        snapshot = {
+            "engine": engine_label,
+            "rustEngineActive": rust_used,
+            "syncStatus": sync_status,
+            "engineStats": engine_stats,
+            "sourceLabel": source_label,
+            "rapidApiConnected": bool(api_key and requests_made > 0 and len(events) > 0 and sync_status == "rapidapi_ok"),
+            "rapidApiRequestsLastRun": requests_made,
+            "rapidApiRequestsTotal": total_used,
+            "targetIsoDate": target_info["isoDate"],
+            "targetDayName": target_info["dayName"],
+            "targetDateFull": target_info["dateFull"],
+            "targetDayKey": target_info["dayKey"],
+            "isWeekendPreview": target_info["isWeekendPreview"],
+            "generatedAtTs": int(now_wib.timestamp() * 1000),
+            "generatedAtWIB": now_wib.strftime("%Y-%m-%d %H:%M:%S WIB"),
+            "totalEvents": len(events),
+            "events": events,
+        }
 
     os.makedirs("data", exist_ok=True)
     with open("data/latest_calendar.json", "w", encoding="utf-8") as f:
         json.dump(snapshot, f, ensure_ascii=False, indent=2)
 
     print(
-        f"[3/3] Sukses! {len(events)} berita untuk {target_info['dayKey']} tersimpan "
-        f"(Request terpakai kali ini: {requests_made} | Total akumulasi: {total_used})."
+        f"[3/3] Selesai! {len(snapshot['events'])} berita untuk {target_info['dayKey']} tersimpan "
+        f"(engine={'Rust+Python' if rust_used else 'Python'} | status={sync_status} | "
+        f"request_run={requests_made} | total={total_used})."
     )
+
 
 
 if __name__ == "__main__":
