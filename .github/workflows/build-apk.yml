@@ -1,0 +1,48 @@
+name: Build GenZ Forex APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ambil Kode Repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Siapkan Folder Web & Capacitor
+        run: |
+          mkdir -p www
+          cp index.html manifest.json sw-notif.js *.js www/ 2>/dev/null || true
+          cp -r assets css js data wasm www/ 2>/dev/null || true
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "GenZ Forex" "com.genzforex.analisis" --web-dir www
+          npx cap add android
+          npx cap sync android
+
+      - name: Build File APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK ke Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: GenZ-Forex-Analisis-News-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
