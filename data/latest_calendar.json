@@ -1,6 +1,22 @@
 {
-  "engine": "Python 3 + Supabase + RapidAPI (1-Day Quota Saver)",
-  "sourceLabel": "Kalender Ekonomi • Senin, 4 Jan 2027",
+  "engine": "Rust (gfxc-calendar-cli) + Python 3 + Supabase + RapidAPI (1-Day Quota Saver)",
+  "rustEngineActive": true,
+  "syncStatus": "rapidapi_http_429",
+  "engineStats": {
+    "rawCount": 39,
+    "acceptedCount": 0,
+    "droppedEmpty": 0,
+    "droppedHoliday": 17,
+    "droppedOffDay": 22,
+    "droppedDuplicate": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "releasedCount": 0,
+    "pendingCount": 0,
+    "currencies": []
+  },
+  "sourceLabel": "Senin, 4 Jan 2027",
   "rapidApiConnected": false,
   "rapidApiRequestsLastRun": 0,
   "rapidApiRequestsTotal": 12,
@@ -9,8 +25,8 @@
   "targetDateFull": "4 Jan 2027",
   "targetDayKey": "Senin, 4 Jan 2027",
   "isWeekendPreview": true,
-  "generatedAtTs": 1798843571265,
-  "generatedAtWIB": "2027-01-02 05:46:11 WIB",
+  "generatedAtTs": 1798879732805,
+  "generatedAtWIB": "2027-01-02 15:48:52 WIB",
   "totalEvents": 0,
   "events": []
 }
