@@ -1,15 +1,15 @@
 {
-  "updated_at": "2027-01-02T07:01:33.811510+00:00",
+  "updated_at": "2027-01-02T07:38:04.856422+00:00",
   "pipeline": "rust+python-parallel-v3",
   "news": {
     "count": 5,
     "sources": [
       "data/latest_news.json"
     ],
-    "bias": "BULLISH",
+    "bias": "BEARISH",
     "strength": 1,
     "bull_score": 3,
-    "bear_score": 2,
+    "bear_score": 4,
     "slides": [
       {
         "slide": 1,
@@ -19,20 +19,20 @@
       },
       {
         "slide": 2,
-        "title": "Wall Street Stocks Fall as Oil and Treasury Yields Surge",
-        "impact": "Geopolitik & Safe-Haven XAU/USD",
-        "source": "data/latest_news.json"
-      },
-      {
-        "slide": 3,
         "title": "ECB Hiked Rates. Why Did EURUSD Fall 10% in 2026? [TWC] for OANDA:EURUSD by ARGunaSundar",
         "impact": "Kebijakan Moneter FOMC & Minutes",
         "source": "data/latest_news.json"
       },
       {
-        "slide": 4,
+        "slide": 3,
         "title": "Gold and foreign currency prices 2.1: World gold prices slightly adjust, USD continues to increase",
         "impact": "Arah Emas XAU/USD & The Fed",
+        "source": "data/latest_news.json"
+      },
+      {
+        "slide": 4,
+        "title": "S&P500 Forecast: SPX slips ahead of the FOMC rate decision & Nvidia filing deadline",
+        "impact": "Kebijakan Moneter FOMC & Minutes",
         "source": "data/latest_news.json"
       },
       {
@@ -45,18 +45,18 @@
   },
   "pair_bias": {
     "XAU/USD": {
-      "bias": "BULLISH",
+      "bias": "BEARISH",
       "strength": 1,
       "matched_slides": 12,
       "bull_score": 3,
-      "bear_score": 2
+      "bear_score": 4
     },
     "EUR/USD": {
-      "bias": "BULLISH",
+      "bias": "BEARISH",
       "strength": 1,
       "matched_slides": 12,
       "bull_score": 3,
-      "bear_score": 2
+      "bear_score": 4
     },
     "BTC/USD": {
       "bias": "NEUTRAL",
@@ -78,5 +78,5 @@
       "checkedAtWIB": "2026-12-09 14:00:36 WIB"
     }
   },
-  "recommended_bias": "BULLISH"
+  "recommended_bias": "BEARISH"
 }
