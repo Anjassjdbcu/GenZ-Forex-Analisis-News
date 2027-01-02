@@ -1,69 +1,51 @@
 {
-  "updated_at": "2027-01-02T11:02:06.652483+00:00",
+  "updated_at": "2027-01-02T13:02:49.793935+00:00",
   "pipeline": "rust+python-parallel-v3",
   "news": {
-    "count": 5,
+    "count": 2,
     "sources": [
       "data/latest_news.json"
     ],
-    "bias": "BEARISH",
-    "strength": 6,
-    "bull_score": 3,
-    "bear_score": 9,
+    "bias": "NEUTRAL",
+    "strength": 0,
+    "bull_score": 0,
+    "bear_score": 0,
     "slides": [
       {
         "slide": 1,
-        "title": "Gold Price Weekly Review: Fed Outlook Weighs on Bullion",
-        "impact": "Kebijakan Moneter FOMC & Minutes",
+        "title": "Oil jumps in offshore trading, bitcoin slides as U.S. and Israel launch new strikes on Iran",
+        "impact": "Geopolitik & Safe-Haven XAU/USD",
         "source": "data/latest_news.json"
       },
       {
         "slide": 2,
-        "title": "Gold Heads For Worst Annual Loss Since 2013 As Rate Hike Fears Weigh On Prices",
+        "title": "Manufacturing PMI and Fed’s Barr among economic events due Monday",
         "impact": "Kebijakan Moneter FOMC & Minutes",
-        "source": "data/latest_news.json"
-      },
-      {
-        "slide": 3,
-        "title": "Reuters: Nvidia lifts Wall Street as inflation fuels rate-hike bets",
-        "impact": "Inflasi CPI, PCE & PPI",
-        "source": "data/latest_news.json"
-      },
-      {
-        "slide": 4,
-        "title": "Ed Yardeni Sees Too Many Red Flags For Wall Street In 2027 — Strategist Warns Inflation Is Still An Issue, Resulting In A ‘Fed Problem’",
-        "impact": "Inflasi CPI, PCE & PPI",
-        "source": "data/latest_news.json"
-      },
-      {
-        "slide": 5,
-        "title": "Federal Reserve minutes dominate a holiday-shortened week, providing insight into inflation fight - ABC News - Breaking News, Latest News and Videos",
-        "impact": "Inflasi CPI, PCE & PPI",
         "source": "data/latest_news.json"
       }
     ]
   },
   "pair_bias": {
     "XAU/USD": {
-      "bias": "BEARISH",
-      "strength": 6,
-      "matched_slides": 11,
-      "bull_score": 3,
-      "bear_score": 9
-    },
-    "EUR/USD": {
-      "bias": "BEARISH",
-      "strength": 6,
-      "matched_slides": 11,
-      "bull_score": 3,
-      "bear_score": 9
-    },
-    "BTC/USD": {
-      "bias": "BEARISH",
-      "strength": 2,
+      "bias": "NEUTRAL",
+      "strength": 0,
       "matched_slides": 2,
       "bull_score": 0,
-      "bear_score": 2
+      "bear_score": 0
+    },
+    "EUR/USD": {
+      "bias": "NEUTRAL",
+      "strength": 0,
+      "matched_slides": 2,
+      "bull_score": 0,
+      "bear_score": 0
+    },
+    "BTC/USD": {
+      "bias": "NEUTRAL",
+      "strength": 0,
+      "matched_slides": 1,
+      "bull_score": 0,
+      "bear_score": 0
     }
   },
   "ctrader_status": {
@@ -78,5 +60,5 @@
       "checkedAtWIB": "2026-12-09 14:00:36 WIB"
     }
   },
-  "recommended_bias": "BEARISH"
+  "recommended_bias": "NEUTRAL"
 }
