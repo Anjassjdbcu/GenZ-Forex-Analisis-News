@@ -1,69 +1,69 @@
 {
-  "updated_at": "2027-01-02T00:32:21.937577+00:00",
+  "updated_at": "2027-01-02T01:01:33.570803+00:00",
   "pipeline": "rust+python-parallel-v3",
   "news": {
     "count": 5,
     "sources": [
       "data/latest_news.json"
     ],
-    "bias": "NEUTRAL",
-    "strength": 0,
-    "bull_score": 0,
-    "bear_score": 0,
+    "bias": "BEARISH",
+    "strength": 1,
+    "bull_score": 3,
+    "bear_score": 4,
     "slides": [
       {
         "slide": 1,
-        "title": "US 10yr Treasury yield hits highest since October",
-        "impact": "CME Group & FedWatch",
+        "title": "Gold Price Forecast — XAU/USD Rebounds to $3,578, $3,779 Target Opens Above $3,663",
+        "impact": "Arah Emas XAU/USD & The Fed",
         "source": "data/latest_news.json"
       },
       {
         "slide": 2,
-        "title": "2027 CME Group Tour Championship Leaderboard",
-        "impact": "CME Group & FedWatch",
+        "title": "Reuters: Nvidia lifts Wall Street as inflation fuels rate-hike bets",
+        "impact": "Inflasi CPI, PCE & PPI",
         "source": "data/latest_news.json"
       },
       {
         "slide": 3,
-        "title": "US weekly jobless claims edge up | Gulf Today - newspaper",
-        "impact": "Tenaga Kerja (NFP/Claims/ADP)",
+        "title": "Fed December meeting minutes show strong lean to more rate hikes, heightened inflation concern",
+        "impact": "Inflasi CPI, PCE & PPI",
         "source": "data/latest_news.json"
       },
       {
         "slide": 4,
-        "title": "Manufacturing PMI and Fed’s Barr among economic events due Monday",
+        "title": "What Happens to Gold and Silver Between the Fed’s Last Hike and Its First Cut?",
         "impact": "Kebijakan Moneter FOMC & Minutes",
         "source": "data/latest_news.json"
       },
       {
         "slide": 5,
-        "title": "Bitcoin starts 2027 below $50,000 with US data and a Fed meeting ahead",
-        "impact": "Kebijakan Moneter FOMC & Minutes",
+        "title": "US 10yr Treasury yield hits highest since October",
+        "impact": "CME Group & FedWatch",
         "source": "data/latest_news.json"
       }
     ]
   },
   "pair_bias": {
     "XAU/USD": {
-      "bias": "NEUTRAL",
-      "strength": 0,
-      "matched_slides": 9,
-      "bull_score": 0,
-      "bear_score": 0
-    },
-    "EUR/USD": {
-      "bias": "NEUTRAL",
-      "strength": 0,
-      "matched_slides": 10,
-      "bull_score": 0,
-      "bear_score": 0
-    },
-    "BTC/USD": {
       "bias": "BEARISH",
       "strength": 1,
-      "matched_slides": 4,
+      "matched_slides": 12,
+      "bull_score": 3,
+      "bear_score": 4
+    },
+    "EUR/USD": {
+      "bias": "BEARISH",
+      "strength": 1,
+      "matched_slides": 12,
+      "bull_score": 3,
+      "bear_score": 4
+    },
+    "BTC/USD": {
+      "bias": "NEUTRAL",
+      "strength": 0,
+      "matched_slides": 1,
       "bull_score": 0,
-      "bear_score": 1
+      "bear_score": 0
     }
   },
   "ctrader_status": {
@@ -78,5 +78,5 @@
       "checkedAtWIB": "2026-12-09 14:00:36 WIB"
     }
   },
-  "recommended_bias": "NEUTRAL"
+  "recommended_bias": "BEARISH"
 }
