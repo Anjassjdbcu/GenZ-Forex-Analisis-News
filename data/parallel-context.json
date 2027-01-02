@@ -1,5 +1,5 @@
 {
-  "updated_at": "2027-01-02T09:01:48.619805+00:00",
+  "updated_at": "2027-01-02T11:02:06.652483+00:00",
   "pipeline": "rust+python-parallel-v3",
   "news": {
     "count": 5,
@@ -7,9 +7,9 @@
       "data/latest_news.json"
     ],
     "bias": "BEARISH",
-    "strength": 5,
+    "strength": 6,
     "bull_score": 3,
-    "bear_score": 8,
+    "bear_score": 9,
     "slides": [
       {
         "slide": 1,
@@ -25,20 +25,20 @@
       },
       {
         "slide": 3,
-        "title": "Ed Yardeni Sees Too Many Red Flags For Wall Street In 2027 — Strategist Warns Inflation Is Still An Issue, Resulting In A ‘Fed Problem’",
+        "title": "Reuters: Nvidia lifts Wall Street as inflation fuels rate-hike bets",
         "impact": "Inflasi CPI, PCE & PPI",
         "source": "data/latest_news.json"
       },
       {
         "slide": 4,
-        "title": "Gold and foreign currency prices 2.1: World gold prices slightly adjust, USD continues to increase",
-        "impact": "Arah Emas XAU/USD & The Fed",
+        "title": "Ed Yardeni Sees Too Many Red Flags For Wall Street In 2027 — Strategist Warns Inflation Is Still An Issue, Resulting In A ‘Fed Problem’",
+        "impact": "Inflasi CPI, PCE & PPI",
         "source": "data/latest_news.json"
       },
       {
         "slide": 5,
-        "title": "S&P500 Forecast: SPX slips ahead of the FOMC rate decision & Nvidia filing deadline",
-        "impact": "Kebijakan Moneter FOMC & Minutes",
+        "title": "Federal Reserve minutes dominate a holiday-shortened week, providing insight into inflation fight - ABC News - Breaking News, Latest News and Videos",
+        "impact": "Inflasi CPI, PCE & PPI",
         "source": "data/latest_news.json"
       }
     ]
@@ -46,24 +46,24 @@
   "pair_bias": {
     "XAU/USD": {
       "bias": "BEARISH",
-      "strength": 5,
-      "matched_slides": 12,
+      "strength": 6,
+      "matched_slides": 11,
       "bull_score": 3,
-      "bear_score": 8
+      "bear_score": 9
     },
     "EUR/USD": {
       "bias": "BEARISH",
-      "strength": 5,
-      "matched_slides": 12,
+      "strength": 6,
+      "matched_slides": 11,
       "bull_score": 3,
-      "bear_score": 8
+      "bear_score": 9
     },
     "BTC/USD": {
-      "bias": "NEUTRAL",
-      "strength": 0,
-      "matched_slides": 1,
+      "bias": "BEARISH",
+      "strength": 2,
+      "matched_slides": 2,
       "bull_score": 0,
-      "bear_score": 0
+      "bear_score": 2
     }
   },
   "ctrader_status": {
