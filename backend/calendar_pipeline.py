@@ -583,47 +583,6 @@ def fetch_json_url(url: str, headers: dict):
         return json.loads(raw_bytes.decode("utf-8", errors="ignore"))
 
 
-def _api_key_fingerprint(api_key: str) -> str:
-    if not api_key:
-        return ""
-    import hashlib
-    return hashlib.sha256(api_key.encode("utf-8")).hexdigest()[:12]
-
-
-def _get_rapidapi_cooldown_state(existing_snap: dict, api_key: str, now_wib: datetime, force: bool):
-    if force or not existing_snap:
-        return False, "", 0, ""
-
-    now_ts = int(now_wib.timestamp() * 1000)
-    cur_fp = _api_key_fingerprint(api_key)
-    saved_fp = str(existing_snap.get("rapidApiKeyFingerprint") or "").strip()
-
-    # Jika API key di Supabase diganti dengan key baru, lepas rem otomatis tanpa perlu --force
-    if cur_fp and saved_fp and cur_fp != saved_fp:
-        return False, "", 0, ""
-
-    until_ts = int(existing_snap.get("rapidApiCooldownUntilTs") or 0)
-    saved_reason = str(existing_snap.get("rapidApiCooldownReason") or "").strip()
-    if until_ts > now_ts:
-        until_wib = datetime.fromtimestamp(until_ts / 1000.0, tz=timezone.utc).astimezone(WIB)
-        return (
-            True,
-            saved_reason or "http_429",
-            until_ts,
-            until_wib.strftime("%Y-%m-%d %H:%M:%S WIB"),
-        )
-
-    # Kompatibilitas snapshot lama (rapidapi_http_429) sebelum field cooldown ditambahkan
-    if existing_snap.get("syncStatus") == "rapidapi_http_429" and until_ts == 0:
-        last_ts = int(existing_snap.get("lastAttemptTs") or existing_snap.get("generatedAtTs") or 0)
-        fallback_until = last_ts + 24 * 3600 * 1000
-        if last_ts > 0 and now_ts < fallback_until:
-            until_wib = datetime.fromtimestamp(fallback_until / 1000.0, tz=timezone.utc).astimezone(WIB)
-            return True, "monthly_quota_or_429", fallback_until, until_wib.strftime("%Y-%m-%d %H:%M:%S WIB")
-
-    return False, "", 0, ""
-
-
 def _event_iso_wib(ev: dict) -> str:
     sort_ts = int(ev.get("sortTs") or 0)
     if sort_ts <= 0:
@@ -679,10 +638,25 @@ def _describe_feed_span(raw_list: list, target_info: dict) -> str:
     return f"{min(dates)}..{max(dates)}"
 
 
+def _should_skip_ff_hourly_limit(existing_snap: dict, target_info: dict, now_ts: int, force: bool) -> bool:
+    if force or not existing_snap:
+        return False
+    status = str(existing_snap.get("syncStatus") or "")
+    if not status.startswith("ff_toolkit_") or not status.endswith("_ok"):
+        return False
+    if existing_snap.get("targetIsoDate") != target_info["isoDate"]:
+        return False
+    if not existing_snap.get("events"):
+        return False
+    last_ts = int(existing_snap.get("generatedAtTs") or 0)
+    return last_ts > 0 and (now_ts - last_ts) < 55 * 60 * 1000
+
+
 def run_calendar_pipeline(force: bool = False):
     now_wib = datetime.now(WIB)
     now_ts = int(now_wib.timestamp() * 1000)
     target_info = get_target_trading_day(now_wib)
+    scraper_mode_req = os.environ.get("FF_CAL_MODE", "auto").strip().lower()
 
     existing_snap = {}
     if os.path.exists("data/latest_calendar.json"):
@@ -692,147 +666,69 @@ def run_calendar_pipeline(force: bool = False):
         except Exception:
             existing_snap = {}
 
-    if should_skip_rapidapi_to_save_quota(existing_snap, target_info, now_wib, force):
+    if _should_skip_ff_hourly_limit(existing_snap, target_info, now_ts, force):
         print(
-            f"[HEMAT KUOTA] Jadwal {target_info['dayKey']} ({len(existing_snap.get('events', []))} berita) "
-            "sudah tersimpan. Tidak memakai kuota baru (gunakan --force jika ingin paksa refresh)."
+            f"[HEMAT REQUEST] Snapshot forex-factory-calendar untuk {target_info['dayKey']} "
+            f"({len(existing_snap.get('events', []))} berita) masih segar (<55 menit). "
+            "Gunakan --force untuk memaksa fetch ulang."
         )
         return
 
-    print(f"[1/3] Target 1 Hari Trading: {target_info['dayKey']} ({target_info['isoDate']})...")
-    api_key, api_host, api_url, clean_base = load_rapidapi_from_supabase(target_info["isoDate"])
-    cur_key_fp = _api_key_fingerprint(api_key)
-    has_sb_url = bool(os.environ.get("SUPABASE_URL", "").strip() or auto_detect_supabase_url())
-    has_sb_key = bool(
-        os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
-        or os.environ.get("SUPABASE_ANON_KEY", "").strip()
-    )
-    print(
-        f"[INFO] Status kredensial (aman tanpa secret): "
-        f"sb_url={'ya' if has_sb_url else 'tidak'} | sb_key={'ya' if has_sb_key else 'tidak'} | "
-        f"rapidapi_key={'ya' if api_key else 'tidak'} | rapidapi_host={api_host or '-'}"
-    )
+    print(f"[1/3] Target 1 Hari Trading: {target_info['dayKey']} ({target_info['isoDate']}) | mode={scraper_mode_req}...")
+
+    try:
+        from backend.ff_calendar_adapter import fetch_ff_calendar_events
+    except ImportError:
+        from ff_calendar_adapter import fetch_ff_calendar_events
+
+    raw_list = []
+    used_mode = "none"
+    sync_status = "ff_toolkit_empty"
+    print("[2/3] Mengambil data kalender via forex-factory-calendar (ff_calendar_toolkit)...")
+    try:
+        raw_list, used_mode, sync_status = fetch_ff_calendar_events(
+            target_info["isoDate"],
+            mode=scraper_mode_req,
+        )
+    except Exception as e:
+        sync_status = f"ff_toolkit_error:{type(e).__name__}"
+        print(f"[WARN] Gagal menjalankan ff_calendar_toolkit: {e}")
 
     events = []
     engine_stats = {}
     rust_used = False
-    source_label = str(target_info["dayKey"])
-    requests_made = 0
-    sync_status = "empty"
     is_fallback_latest_day = False
     display_iso = target_info["isoDate"]
     display_day_key = target_info["dayKey"]
+    source_label = f"Forex Factory • {target_info['dayKey']}"
 
-    cooldown_active, cooldown_reason, cooldown_until_ts, cooldown_until_wib = _get_rapidapi_cooldown_state(
-        existing_snap, api_key, now_wib, force
-    )
-    cooldown_key_fp = str(existing_snap.get("rapidApiKeyFingerprint") or cur_key_fp) if cooldown_active else ""
-
-    if api_key and api_host and api_url:
-        if cooldown_active:
-            sync_status = "rapidapi_cooldown_429"
-            print(
-                f"[REM 429] Melewati RapidAPI sampai {cooldown_until_wib} "
-                f"(alasan={cooldown_reason}; ganti API key di Supabase atau pakai --force untuk uji ulang)."
+    if raw_list:
+        span = _describe_feed_span(raw_list, target_info)
+        print(f"[INFO] Rentang WIB dari ff_calendar_toolkit ({used_mode}): {span} (target {target_info['isoDate']})")
+        events, engine_stats, rust_used = normalize_events_with_stats(raw_list, target_info, strict_one_day=True)
+        if events:
+            source_label = (
+                f"Forex Factory (Bulan) • {target_info['dayKey']}"
+                if used_mode == "month"
+                else f"Forex Factory • {target_info['dayKey']}"
             )
-        else:
-            print(f"[2/3] Mengirim 1 request hemat kuota ke {api_host} untuk {target_info['dayKey']}...")
-            headers = {
-                "X-RapidAPI-Key": api_key,
-                "X-RapidAPI-Host": api_host,
-                "Accept": "application/json",
-                "User-Agent": USER_AGENT,
-            }
-            try:
-                raw_json = fetch_json_url(api_url, headers)
-                requests_made += 1
-                raw_list = extract_event_list(raw_json)
-                events, engine_stats, rust_used = normalize_events_with_stats(raw_list, target_info, strict_one_day=True)
-                sync_status = "rapidapi_ok" if events else "rapidapi_empty"
+            sync_status = f"ff_toolkit_{used_mode}_ok"
+        elif target_info["isWeekendPreview"]:
+            all_ev, all_stats, rust_used = normalize_events_with_stats(raw_list, target_info, strict_one_day=False)
+            picked, picked_stats, latest_iso, latest_day_key = _pick_latest_trading_day_events(all_ev, all_stats)
+            if picked:
+                events = picked
+                engine_stats = picked_stats
+                is_fallback_latest_day = True
+                display_iso = latest_iso or target_info["isoDate"]
+                display_day_key = latest_day_key or target_info["dayKey"]
+                source_label = f"Forex Factory (Rilis Terakhir) • {display_day_key}"
+                sync_status = f"ff_toolkit_{used_mode}_latest_day"
+                print(
+                    f"[FALLBACK AKHIR PEKAN] Target {target_info['dayKey']} belum tersedia di mode {used_mode}; "
+                    f"memakai {len(events)} rilis terakhir ({display_day_key})."
+                )
 
-                if not events and clean_base:
-                    next_day = (datetime.strptime(target_info["isoDate"], "%Y-%m-%d") + timedelta(days=1)).strftime("%Y-%m-%d")
-                    alt_url = f"{clean_base}?{urllib.parse.urlencode({'from': target_info['isoDate'], 'to': next_day, 'language': 'en'})}"
-                    raw_json2 = fetch_json_url(alt_url, headers)
-                    requests_made += 1
-                    events, engine_stats, rust_used = normalize_events_with_stats(
-                        extract_event_list(raw_json2), target_info, strict_one_day=True
-                    )
-                    sync_status = "rapidapi_ok" if events else "rapidapi_empty"
-
-                cooldown_active = False
-                cooldown_reason = ""
-                cooldown_until_ts = 0
-                cooldown_until_wib = ""
-                cooldown_key_fp = ""
-            except urllib.error.HTTPError as e:
-                sync_status = f"rapidapi_http_{e.code}"
-                err_body = ""
-                try:
-                    err_raw = " ".join(e.read(65536).decode("utf-8", errors="ignore").split())
-                    if api_key and api_key in err_raw:
-                        err_raw = err_raw.replace(api_key, "[MASK]")
-                    err_body = err_raw[:240]
-                except Exception:
-                    pass
-                looks_uuid = bool(re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", api_key))
-                print(f"[WARN] HTTP {e.code} dari RapidAPI | key_len={len(api_key)} | looks_uuid={looks_uuid} | body={err_body}")
-
-                if e.code == 429:
-                    is_monthly = "monthly" in err_body.lower() or "quota" in err_body.lower()
-                    pause_hours = 24 if is_monthly else 6
-                    cooldown_active = True
-                    cooldown_reason = "monthly_quota" if is_monthly else "rate_limit_429"
-                    cooldown_until_ts = now_ts + pause_hours * 3600 * 1000
-                    cooldown_until_wib = (
-                        datetime.fromtimestamp(cooldown_until_ts / 1000.0, tz=timezone.utc)
-                        .astimezone(WIB)
-                        .strftime("%Y-%m-%d %H:%M:%S WIB")
-                    )
-                    cooldown_key_fp = cur_key_fp
-                    print(f"[REM 429] Rem otomatis aktif selama {pause_hours} jam (hingga {cooldown_until_wib}).")
-            except Exception as e:
-                sync_status = f"rapidapi_error:{type(e).__name__}"
-                print(f"[WARN] Gagal akses RapidAPI ({e}).")
-    else:
-        sync_status = "missing_rapidapi_credentials" if (has_sb_url and has_sb_key) else "missing_supabase_env"
-        print("[2/3] Kredensial Supabase/RapidAPI belum terbaca, memakai cadangan server...")
-
-    # Hanya ff_calendar_thisweek.json (probe ff_calendar_nextweek.json dihapus karena HTTP 404)
-    fb_url = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
-    if not events:
-        try:
-            raw_fb = fetch_json_url(
-                fb_url,
-                {"User-Agent": USER_AGENT, "Accept": "application/json"},
-            )
-            fb_list = extract_event_list(raw_fb)
-            span = _describe_feed_span(fb_list, target_info)
-            print(f"[INFO] Feed cadangan ff_calendar_thisweek.json berisi rentang WIB: {span} (target {target_info['isoDate']})")
-            events, engine_stats, rust_used = normalize_events_with_stats(fb_list, target_info, strict_one_day=True)
-            if events:
-                source_label = f"Kalender Ekonomi • {target_info['dayKey']}"
-                sync_status = "fallback_ok:ff_calendar_thisweek.json"
-            elif target_info["isWeekendPreview"]:
-                # Akhir pekan sebelum feed berganti minggu: tampilkan rilis non-holiday hari trading terakhir
-                all_ev, all_stats, rust_used = normalize_events_with_stats(fb_list, target_info, strict_one_day=False)
-                picked, picked_stats, latest_iso, latest_day_key = _pick_latest_trading_day_events(all_ev, all_stats)
-                if picked:
-                    events = picked
-                    engine_stats = picked_stats
-                    is_fallback_latest_day = True
-                    display_iso = latest_iso or target_info["isoDate"]
-                    display_day_key = latest_day_key or target_info["dayKey"]
-                    source_label = f"Arsip Rilis Terakhir • {display_day_key}"
-                    sync_status = "fallback_latest_day:ff_calendar_thisweek.json"
-                    print(
-                        f"[FALLBACK AKHIR PEKAN] Target {target_info['dayKey']} belum tersedia; "
-                        f"memakai {len(events)} rilis hari trading terakhir ({display_day_key})."
-                    )
-        except Exception as e:
-            print(f"[INFO] Feed cadangan ff_calendar_thisweek.json tidak tersedia / gagal ({e}).")
-
-    total_used = int(existing_snap.get("rapidApiRequestsTotal") or 0) + requests_made
     preserve_existing = (
         not events
         and existing_snap.get("targetIsoDate") == target_info["isoDate"]
@@ -846,26 +742,25 @@ def run_calendar_pipeline(force: bool = False):
             f"{len(existing_snap['events'])} jadwal tersimpan untuk {target_info['dayKey']}."
         )
         snapshot = dict(existing_snap)
-        snapshot["rapidApiRequestsLastRun"] = requests_made
-        snapshot["rapidApiRequestsTotal"] = total_used
         snapshot["syncStatus"] = sync_status
         snapshot["lastAttemptTs"] = now_ts
         snapshot["lastAttemptWIB"] = now_wib.strftime("%Y-%m-%d %H:%M:%S WIB")
     else:
         engine_label = (
-            "Rust (gfxc-calendar-cli) + Python 3 + Supabase + RapidAPI (1-Day Quota Saver)"
+            "Rust (gfxc-calendar-cli) + Python 3 + forex-factory-calendar"
             if rust_used
-            else "Python 3 + Supabase + RapidAPI (1-Day Quota Saver)"
+            else "Python 3 + forex-factory-calendar"
         )
         snapshot = {
             "engine": engine_label,
             "rustEngineActive": rust_used,
             "syncStatus": sync_status,
+            "scraperSource": "fizahkhalid/forex_factory_calendar_news_scraper",
+            "scraperMode": used_mode,
+            "actualResultsSupported": used_mode == "month",
             "engineStats": engine_stats,
             "sourceLabel": source_label,
-            "rapidApiConnected": bool(api_key and requests_made > 0 and len(events) > 0 and sync_status == "rapidapi_ok"),
-            "rapidApiRequestsLastRun": requests_made,
-            "rapidApiRequestsTotal": total_used,
+            "rapidApiConnected": False,
             "targetIsoDate": target_info["isoDate"],
             "targetDayName": target_info["dayName"],
             "targetDateFull": target_info["dateFull"],
@@ -882,22 +777,6 @@ def run_calendar_pipeline(force: bool = False):
             "events": events,
         }
 
-    # Simpan status rem 429 meski fallback berhasil agar cron berikutnya tidak terus menembak RapidAPI
-    if cooldown_active and cooldown_until_ts > 0:
-        snapshot["rapidApiCooldownUntilTs"] = cooldown_until_ts
-        snapshot["rapidApiCooldownUntilWIB"] = cooldown_until_wib
-        snapshot["rapidApiCooldownReason"] = cooldown_reason
-        if cooldown_key_fp:
-            snapshot["rapidApiKeyFingerprint"] = cooldown_key_fp
-    else:
-        for k in (
-            "rapidApiCooldownUntilTs",
-            "rapidApiCooldownUntilWIB",
-            "rapidApiCooldownReason",
-            "rapidApiKeyFingerprint",
-        ):
-            snapshot.pop(k, None)
-
     os.makedirs("data", exist_ok=True)
     with open("data/latest_calendar.json", "w", encoding="utf-8") as f:
         json.dump(snapshot, f, ensure_ascii=False, indent=2)
@@ -905,9 +784,8 @@ def run_calendar_pipeline(force: bool = False):
     print(
         f"[3/3] Selesai! {len(snapshot['events'])} berita tersimpan "
         f"(tampil={snapshot.get('displayDayKey') or target_info['dayKey']} | "
-        f"engine={'Rust+Python' if rust_used else 'Python'} | status={sync_status} | "
-        f"fallback_last_day={snapshot.get('isFallbackLatestDay', False)} | "
-        f"request_run={requests_made} | total={total_used})."
+        f"engine={'Rust+Python' if rust_used else 'Python'} | mode={used_mode} | "
+        f"actual={'ya' if used_mode == 'month' else 'tidak'} | status={sync_status})."
     )
 
 

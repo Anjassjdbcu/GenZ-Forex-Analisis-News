@@ -1,7 +1,10 @@
 {
-  "engine": "Rust (gfxc-calendar-cli) + Python 3 + Supabase + RapidAPI (1-Day Quota Saver)",
+  "engine": "Rust (gfxc-calendar-cli) + Python 3 + forex-factory-calendar",
   "rustEngineActive": true,
-  "syncStatus": "fallback_latest_day:ff_calendar_thisweek.json",
+  "syncStatus": "ff_toolkit_week_latest_day",
+  "scraperSource": "fizahkhalid/forex_factory_calendar_news_scraper",
+  "scraperMode": "week",
+  "actualResultsSupported": false,
   "engineStats": {
     "rawCount": 39,
     "acceptedCount": 1,
@@ -18,10 +21,8 @@
       "USD"
     ]
   },
-  "sourceLabel": "Arsip Rilis Terakhir • Sabtu, 2 Jan 2027",
+  "sourceLabel": "Forex Factory (Rilis Terakhir) • Sabtu, 2 Jan 2027",
   "rapidApiConnected": false,
-  "rapidApiRequestsLastRun": 0,
-  "rapidApiRequestsTotal": 12,
   "targetIsoDate": "2027-01-04",
   "targetDayName": "Senin",
   "targetDateFull": "4 Jan 2027",
@@ -30,10 +31,10 @@
   "displayDayKey": "Sabtu, 2 Jan 2027",
   "isFallbackLatestDay": true,
   "isWeekendPreview": true,
-  "generatedAtTs": 1798880706642,
-  "generatedAtWIB": "2027-01-02 16:05:06 WIB",
-  "lastAttemptTs": 1798880706642,
-  "lastAttemptWIB": "2027-01-02 16:05:06 WIB",
+  "generatedAtTs": 1798893501159,
+  "generatedAtWIB": "2027-01-02 19:38:21 WIB",
+  "lastAttemptTs": 1798893501159,
+  "lastAttemptWIB": "2027-01-02 19:38:21 WIB",
   "totalEvents": 1,
   "events": [
     {
@@ -50,9 +51,5 @@
       "forecast": "-",
       "previous": "-"
     }
-  ],
-  "rapidApiCooldownUntilTs": 1798966132805,
-  "rapidApiCooldownUntilWIB": "2027-01-03 15:48:52 WIB",
-  "rapidApiCooldownReason": "monthly_quota_or_429",
-  "rapidApiKeyFingerprint": "eaec78c0c1d1"
+  ]
 }
