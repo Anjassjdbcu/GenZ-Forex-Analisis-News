@@ -1,13 +1,18 @@
 /*!
- * uiMotion.js v2 — Lazy-loaded Anime.js v5 motion layer khusus GenZ FOREX
- * Terkalibrasi ke selector aktual index.html (.gf-card, .gf-kpi-box, .anim-card,
- * .wireframe-box, .wireframe-slot, .gf-radar-svg, .theme-pill-btn, #view-*)
+ * uiMotion.js v3 — Lazy-loaded Anime.js v5 motion layer khusus GenZ FOREX
+ * Terkalibrasi ke selector aktual:
+ * - Beranda (index.html): .gf-card, .gf-kpi-box, .gf-snr-strip, .wireframe-slot, .gf-radar-svg
+ * - Chart (Chart.js): .gfxc-scanner-head, .gfxc-scanner-slot-box, .gfxc-cat-tab, .gfxc-sym-pill, .gfxc-tf-pill (TradingView & .gfxc-chart-slide tidak digeser)
+ * - CS (Cs.js): .gfcs-header, .gfcs-hero, .gfcs-metrics (.gfcs-root tidak dianimasi sebagai kartu; .gfcs-zzz & .gfcs-token-pill dikecualikan)
+ * - Paket (Paket.js): .gf-paket-hero, .gf-gateway-pill, .gf-pricing-grid > .gf-plan-card
+ * - Profil (Profil.js): spring bottom-sheet .gfxc-profil-modal-sheet & subview .gfxc-subview-enter / .gfxc-wa-detail-view
+ * - News/Calendar (Calendar.js): .gfxc-cal-root, .gfxc-cal-card, .gfxc-cal-row, .gfxc-cal-banner
  */
 (function () {
   "use strict";
-  if (window.__GFXC_MOTION_VERSION__ === "2.0.0-anime5") return;
+  if (window.__GFXC_MOTION_VERSION__ === "3.0.0-anime5") return;
   window.__GFXC_MOTION_LOADED__ = true;
-  window.__GFXC_MOTION_VERSION__ = "2.0.0-anime5";
+  window.__GFXC_MOTION_VERSION__ = "3.0.0-anime5";
 
   const ANIME_ESM_URL = "https://cdn.jsdelivr.net/npm/animejs/+esm";
   const LOGIN_SELECTOR =
@@ -29,6 +34,7 @@
     "main > div[data-tab]",
     ".gfxc-cal-root",
   ].join(",");
+
   const NAV_SELECTOR = [
     "nav button",
     "nav a",
@@ -44,8 +50,16 @@
     '[class*="tab-btn"]',
     '[class*="bnav"] button',
   ].join(",");
+
   const FILTER_SELECTOR =
     '.gfxc-cal-root button, .gfxc-cal-root [role="button"], [class*="gfxc-cal-pill"], [class*="filter"] button';
+  const CHART_PILL_SELECTOR = ".gfxc-cat-tab, .gfxc-sym-pill, .gfxc-tf-pill";
+  const SHEET_SELECTOR = ".gfxc-profil-modal-sheet";
+  const SHEET_WRAP_SELECTOR =
+    '.gfxc-profil-modal-sheet, [class*="profil-modal" i], [class*="modal-overlay" i], [class*="sheet-overlay" i]';
+  const SUBVIEW_SELECTOR = ".gfxc-subview-enter, .gfxc-wa-detail-view";
+
+  // Sengaja tanpa [class*="cs-"] supaya .gfcs-root & .gfcs-zzz tidak ikut terbawa sebagai kartu
   const CARD_CANDIDATE_SELECTOR = [
     ".gfxc-anim-item",
     ".gf-card",
@@ -54,19 +68,24 @@
     ".gf-beranda-slot",
     ".anim-card",
     ".wireframe-box",
+    ".gfxc-scanner-head",
+    ".gfxc-scanner-slot-box",
+    ".gfcs-header",
+    ".gfcs-hero",
+    ".gfcs-metrics",
+    ".gf-paket-hero",
+    ".gf-gateway-pill",
+    ".gf-pricing-grid > .gf-plan-card",
+    ".gf-plan-card",
     ".gfxc-cal-card",
     ".gfxc-cal-row",
     ".gfxc-cal-banner",
     ".gfxc-cal-item",
     ".card",
-    '[class*="plan"]',
-    '[class*="tier"]',
-    '[class*="menu-item"]',
-    '[class*="profile-item"]',
     '[class*="faq"]',
-    '[class*="cs-"]',
     "article",
   ].join(",");
+
   const SUB_GRID_SELECTOR =
     ".gf-kpi-grid > .gf-kpi-box, [data-gfxc-market-summary] .wireframe-slot, .gf-snr-strip";
   const RADAR_ARC_SELECTOR =
@@ -75,6 +94,8 @@
     ".gf-radar-svg .gf-node-cyan, .gf-radar-svg .gf-node-gold";
   const SCRAMBLE_IDS = ["gfSnrPairLabel", "gfKpiPair", "gfSessionBadge"];
 
+  // .gfxc-chart-slide sengaja tidak di sini supaya child aman (.gfxc-scanner-slot-box) tetap teranimasi,
+  // sementara .gfxc-chart-slide sendiri tidak ada di CARD_CANDIDATE_SELECTOR / PANEL_SELECTOR.
   const EXCLUDE_SELECTOR = [
     "canvas",
     "script",
@@ -87,6 +108,10 @@
     ".aurora-layer",
     ".aurora-orb",
     ".gf-radar-sweep",
+    ".gfcs-zzz",
+    ".gfcs-token-pill",
+    ".gf-banner-video",
+    ".gf-top-slot-16x9",
     ".app-header",
     "[data-g2-full-topbar]",
     ".tradingview-widget-container",
@@ -98,7 +123,7 @@
   ].join(",");
 
   const LIVE_PRICE_RE =
-    /(price|tick|countdown|timer|clock|live-num|quote-val|gf-num|gfVal[SR]\d|gfSnrStatus|gfKpiWinRate|gfKpiNetPips|gfKpiLiveSignal)/i;
+    /(price|tick|countdown|timer|clock|live-num|quote-val|gf-num|gfVal[SR]\d|gfSnrStatus|gfKpiWinRate|gfKpiNetPips|gfKpiLiveSignal|gfcs-token-pill)/i;
   const MAX_STAGGER_ITEMS = 12;
 
   let libPromise = null;
@@ -107,6 +132,7 @@
   let frontPaused = false;
   const pausedTriggers = [];
   const lastPanelAnim = new WeakMap();
+  const lastNodeAnim = new WeakMap();
   const panelVisibility = new WeakMap();
   const panelSignature = new WeakMap();
   const scramblingEls = new WeakSet();
@@ -239,7 +265,7 @@
       if (isExcluded(el) || isLiveElement(el)) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 36 || r.height < 22) continue;
-      if (r.top > window.innerHeight * 1.35 || r.bottom < -40) continue;
+      if (r.top > window.innerHeight * 1.4 || r.bottom < -40) continue;
 
       if (!allowNested) {
         let nested = false;
@@ -270,6 +296,14 @@
     } catch (_) {
       return "";
     }
+  }
+
+  function canRunNodeAnim(el, minGapMs) {
+    const now = Date.now();
+    const prev = lastNodeAnim.get(el) || 0;
+    if (now - prev < (minGapMs || 220)) return false;
+    lastNodeAnim.set(el, now);
+    return true;
   }
 
   function pauseFrontEngines() {
@@ -371,6 +405,9 @@
 
   async function animateTabEnter(panelEl, customSelector) {
     if (!panelEl || prefersReduced() || isExcluded(panelEl)) return;
+    // Jangan habiskan debounce saat shell #view-news / #view-profil masih kosong
+    if (!panelEl.children || panelEl.children.length === 0) return;
+
     const now = Date.now();
     const prev = lastPanelAnim.get(panelEl) || 0;
     if (now - prev < 180) return;
@@ -382,11 +419,13 @@
 
     const hasChart = !!(
       panelEl.querySelector &&
-      panelEl.querySelector('canvas, .tradingview-widget-container, [class*="vela"]')
+      panelEl.querySelector(
+        'canvas, .tradingview-widget-container, [class*="vela"], .gfxc-chart-slide'
+      )
     );
     const panelProps = hasChart
-      ? { opacity: [0.7, 1] }
-      : { opacity: [0.5, 1], y: [10, 0] };
+      ? { opacity: [0.75, 1] }
+      : { opacity: [0.55, 1], y: [10, 0] };
     const timing = buildTimingOpts(mod, { duration: 240, ease: "outQuint" });
     try {
       mod.animate(panelEl, {
@@ -401,12 +440,12 @@
     const items = collectCards(panelEl, customSelector, false);
     if (items.length) {
       const delayFn =
-        typeof mod.stagger === "function" ? mod.stagger(38) : (_, i) => i * 38;
+        typeof mod.stagger === "function" ? mod.stagger(36) : (_, i) => i * 36;
       try {
         mod.animate(items, {
           opacity: [0, 1],
           y: [14, 0],
-          duration: 300,
+          duration: 290,
           delay: delayFn,
           ease: "outQuint",
           onComplete: () => clearInlineStyles(items),
@@ -420,13 +459,13 @@
     if (subItems.length) {
       const delayFn =
         typeof mod.stagger === "function"
-          ? mod.stagger(32, { start: 60 })
-          : (_, i) => 60 + i * 32;
+          ? mod.stagger(30, { start: 55 })
+          : (_, i) => 55 + i * 30;
       try {
         mod.animate(subItems, {
           opacity: [0, 1],
           y: [8, 0],
-          duration: 260,
+          duration: 250,
           delay: delayFn,
           ease: "outQuint",
           onComplete: () => clearInlineStyles(subItems),
@@ -463,18 +502,37 @@
 
   async function animateSheetOpen(sheetEl) {
     if (!sheetEl || prefersReduced() || isExcluded(sheetEl)) return;
+    if (!canRunNodeAnim(sheetEl, 240)) return;
     const mod = await getAnime();
-    if (!mod) return;
+    if (!mod || !isVisible(sheetEl)) return;
     const timing = buildTimingOpts(mod, { spring: true, bounce: 0.14, duration: 290 });
     try {
       mod.animate(sheetEl, {
         y: [36, 0],
-        opacity: [0.25, 1],
+        opacity: [0.3, 1],
         ...timing,
         onComplete: () => clearInlineStyles(sheetEl),
       });
     } catch (_) {
       clearInlineStyles(sheetEl);
+    }
+  }
+
+  async function animateSubviewEnter(el) {
+    if (!el || prefersReduced() || isExcluded(el)) return;
+    if (!canRunNodeAnim(el, 220)) return;
+    const mod = await getAnime();
+    if (!mod || !isVisible(el)) return;
+    const timing = buildTimingOpts(mod, { duration: 240, ease: "outQuint" });
+    try {
+      mod.animate(el, {
+        x: [14, 0],
+        opacity: [0.25, 1],
+        ...timing,
+        onComplete: () => clearInlineStyles(el),
+      });
+    } catch (_) {
+      clearInlineStyles(el);
     }
   }
 
@@ -497,6 +555,29 @@
     try {
       mod.animate(pillEl, props);
     } catch (_) {}
+  }
+
+  function animatePop(btn, scaleFrom, bounce) {
+    if (!btn || prefersReduced() || isExcluded(btn)) return;
+    getAnime().then((mod) => {
+      if (!mod) return;
+      const timing = buildTimingOpts(mod, {
+        spring: true,
+        bounce: bounce != null ? bounce : 0.26,
+        duration: 240,
+      });
+      try {
+        mod.animate(btn, {
+          scale: [scaleFrom != null ? scaleFrom : 0.9, 1],
+          ...timing,
+          onComplete: () => {
+            btn.style.transform = "";
+          },
+        });
+      } catch (_) {
+        btn.style.transform = "";
+      }
+    });
   }
 
   function scrambleText(el, finalText, durationMs) {
@@ -558,31 +639,12 @@
     });
   }
 
-  function animateThemePillPop(btn) {
-    if (!btn || prefersReduced()) return;
-    getAnime().then((mod) => {
-      if (!mod) return;
-      const timing = buildTimingOpts(mod, { spring: true, bounce: 0.28, duration: 280 });
-      try {
-        mod.animate(btn, {
-          scale: [0.88, 1],
-          ...timing,
-          onComplete: () => {
-            btn.style.transform = "";
-          },
-        });
-      } catch (_) {
-        btn.style.transform = "";
-      }
-    });
-  }
-
   function handlePointerPress(ev) {
     if (!libModule || prefersReduced() || isLoginCovering()) return;
     const btn =
       ev.target && ev.target.closest
         ? ev.target.closest(
-            'button, a[role="button"], [data-tab], [class*="nav-item"], [class*="gfxc-cal-pill"]'
+            'button, a[role="button"], [data-tab], [class*="nav-item"], [class*="gfxc-cal-pill"], .gfxc-cat-tab, .gfxc-sym-pill, .gfxc-tf-pill'
           )
         : null;
     if (!btn || btn.disabled || isExcluded(btn)) return;
@@ -672,6 +734,40 @@
     }
   }
 
+  function inspectAddedNode(node) {
+    if (!node || node.nodeType !== 1 || isExcluded(node)) return;
+    if (isLoginCovering()) return;
+    try {
+      if (node.matches && node.matches(SHEET_SELECTOR)) {
+        animateSheetOpen(node);
+        return;
+      }
+      if (node.matches && node.matches(SUBVIEW_SELECTOR)) {
+        animateSubviewEnter(node);
+        return;
+      }
+      if (node.matches && node.matches(".gfxc-cal-root")) {
+        animateTabEnter(node);
+        return;
+      }
+      const sheet = node.querySelector && node.querySelector(SHEET_SELECTOR);
+      if (sheet && isVisible(sheet)) {
+        animateSheetOpen(sheet);
+        return;
+      }
+      const sub = node.querySelector && node.querySelector(SUBVIEW_SELECTOR);
+      if (sub && isVisible(sub)) {
+        animateSubviewEnter(sub);
+        return;
+      }
+      if (node.parentElement && /^view-(news|profil)$/i.test(node.parentElement.id || "")) {
+        if (isVisible(node.parentElement)) {
+          animateTabEnter(node.parentElement);
+        }
+      }
+    } catch (_) {}
+  }
+
   function initAutoMotion() {
     observeScrambleBadges();
 
@@ -707,13 +803,22 @@
 
         const themeBtn = t.closest(".theme-pill-btn, [data-theme-btn]");
         if (themeBtn) {
-          animateThemePillPop(themeBtn);
+          animatePop(themeBtn, 0.88, 0.28);
+          return;
+        }
+        const chartPill = t.closest(CHART_PILL_SELECTOR);
+        if (chartPill) {
+          animatePop(chartPill, 0.91, 0.22);
+          const view = chartPill.closest('[id^="view-"]') || document;
+          setTimeout(() => {
+            animateStagger(view, ".gfxc-scanner-slot-box");
+          }, 90);
           return;
         }
         const navBtn = t.closest(NAV_SELECTOR);
         if (navBtn) {
           getAnime();
-          setTimeout(() => scanVisiblePanelsAndAnimate(true), 50);
+          setTimeout(() => scanVisiblePanelsAndAnimate(true), 55);
           return;
         }
         const filterBtn = t.closest(FILTER_SELECTOR);
@@ -733,40 +838,71 @@
     document.addEventListener("pointerdown", handlePointerPress, { passive: true });
 
     if (typeof MutationObserver !== "undefined" && document.body) {
-      let scheduled = false;
+      let scheduledAttr = false;
+      const pendingAdded = [];
+      let scheduledAdded = false;
+
       const obs = new MutationObserver((mutations) => {
-        let relevant = false;
+        let relevantAttr = false;
         for (let i = 0; i < mutations.length; i++) {
-          const el = mutations[i].target;
+          const m = mutations[i];
+          if (m.type === "childList" && m.addedNodes && m.addedNodes.length) {
+            for (let j = 0; j < m.addedNodes.length; j++) {
+              const nd = m.addedNodes[j];
+              if (nd.nodeType === 1 && !isLiveElement(nd)) {
+                pendingAdded.push(nd);
+              }
+            }
+            if (pendingAdded.length && !scheduledAdded) {
+              scheduledAdded = true;
+              requestAnimationFrame(() => {
+                scheduledAdded = false;
+                const batch = pendingAdded.splice(0, 8);
+                pendingAdded.length = 0;
+                for (let k = 0; k < batch.length; k++) inspectAddedNode(batch[k]);
+              });
+            }
+            continue;
+          }
+          const el = m.target;
           if (!el || el.nodeType !== 1 || isLiveElement(el)) continue;
           try {
-            if (el.matches(PANEL_SELECTOR) || el.matches(LOGIN_SELECTOR)) {
-              relevant = true;
-              break;
+            if (el.matches(SHEET_SELECTOR) && isVisible(el)) {
+              animateSheetOpen(el);
+            } else if (el.matches(SHEET_WRAP_SELECTOR) && isVisible(el)) {
+              const innerSheet = el.querySelector && el.querySelector(SHEET_SELECTOR);
+              if (innerSheet && isVisible(innerSheet)) animateSheetOpen(innerSheet);
+            } else if (el.matches(SUBVIEW_SELECTOR) && isVisible(el)) {
+              animateSubviewEnter(el);
+            } else if (el.matches(PANEL_SELECTOR) || el.matches(LOGIN_SELECTOR)) {
+              relevantAttr = true;
             }
           } catch (_) {}
         }
-        if (!relevant || scheduled) return;
-        scheduled = true;
+        if (!relevantAttr || scheduledAttr) return;
+        scheduledAttr = true;
         requestAnimationFrame(() => {
-          scheduled = false;
+          scheduledAttr = false;
           scanVisiblePanelsAndAnimate(false);
         });
       });
+
       obs.observe(document.body, {
         attributes: true,
         attributeFilter: ["class", "style", "hidden", "aria-hidden"],
+        childList: true,
         subtree: true,
       });
     }
   }
 
   window.GFXC_MOTION = {
-    version: "2.0.0-anime5",
+    version: "3.0.0-anime5",
     getAnime,
     animateTabEnter,
     animateStagger,
     animateSheetOpen,
+    animateSubviewEnter,
     moveActivePill,
     scrambleText,
     pauseFrontEngines,
