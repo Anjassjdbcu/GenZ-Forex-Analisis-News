@@ -1,30 +1,29 @@
-/* === GFXC_HYBRID_LANG_ENGINE_V4_8 ===
- * Universal Direct Translation Engine V4.8 (64 bahasa, 0 token AI)
- * - Fixes descendant placeholder/title scanning in scanRoot()
- * - Epoch-based origNodeMap/origAttrMap invalidation (no stale unmarked nodes)
- * - Single-rAF MutationObserver batch: updateHubUI() always runs BEFORE scanRoot()
- * - Zero-lookbehind TOKEN_PASS_B (Safari < 16.4 & older Android WebView safe)
- *   + supports 1.234,5%, 100%-50%, 3-5%, -2.5%, 10-$5, $100K-$50K, 1:1,5 & 1:10.5
- * - Smart splitHeroTitle() (translates common UI prefixes before bullet)
- * - HTTP 429/503 circuit breaker + deadlock-free pumpQueue() across 3x+ switchLang()
- * - Auto-retry timer for non-HUB_TITLE (:pending) + bounded failMap + waiter dedup
- * - Watertight closingBackPending popstate state machine (preserves history.state)
- * - Safe-area toast + 16px search input (no iOS zoom) + adaptive Light/Dark UI
- * - Cache purge v3_/.../v47_ -> v48_
+/* === GFXC_HYBRID_LANG_ENGINE_V4_9 ===
+ * Universal Direct Translation Engine V4.9 (64 bahasa, 0 token AI)
+ * - FIX #1: Per-waiter token restoration (kills BTC/2FA cross-token collision)
+ * - FIX #2: Multi-string batching (<=12 items / <=1000 chars) + unique batch token IDs
+ *           + automatic fallback to single fetch on line-count mismatch
+ *           + dead-waiter pruning + skip hidden containers + hidden->visible tab rescan
+ * - FIX #3: Safe splitHeroTitle() (only splits exact user name or explicit hero-name tag)
+ * - FIX #4: Zero-popstate replaceState close + single reusable history slot + no body overflow:hidden
+ * - FIX #5: Expanded trading DICT (fixes AI SENTIMENT, Kalkulator Lot, Support/Resistance, etc.)
+ *           + protects full "GenZ Forex Analisis News" + cache purge v3_..v48_ -> v49_
  */
 (function () {
-  if (typeof window === "undefined" || window.__gfxcLangV48Ready) return;
-  window.__gfxcLangV48Ready = true;
+  if (typeof window === "undefined" || window.__gfxcLangV49Ready) return;
+  window.__gfxcLangV49Ready = true;
 
   const STORE_KEY = "gfxc_app_lang";
-  const CACHE_PREFIX = "gfxc_tr_v48_";
+  const CACHE_PREFIX = "gfxc_tr_v49_";
   const OLD_CACHE_PREFIXES = [
     "gfxc_tr_v3_", "gfxc_tr_v31_", "gfxc_tr_v4_", "gfxc_tr_v41_",
     "gfxc_tr_v42_", "gfxc_tr_v43_", "gfxc_tr_v44_", "gfxc_tr_v45_",
-    "gfxc_tr_v46_", "gfxc_tr_v47_"
+    "gfxc_tr_v46_", "gfxc_tr_v47_", "gfxc_tr_v48_"
   ];
-  const MAX_CACHE = 1500;
+  const MAX_CACHE = 1800;
   const MAX_FAILS = 300;
+  const BATCH_MAX_ITEMS = 12;
+  const BATCH_MAX_CHARS = 1000;
   const HUB_SEL = '.gfxc-lang-hub-row, [data-action="open-language"], #gfxc-lang-hub-row';
   const ATTR_LIST = ["placeholder", "title"];
   const ATTR_SEL = "[placeholder], [title]";
@@ -103,12 +102,7 @@
   for (let i = 0; i < LANGS.length; i++) LANG_MAP[LANGS[i].code] = LANGS[i];
 
   const API_CODE = {
-    "zh-HK": "zh-TW",
-    "pt-BR": "pt",
-    "pt-PT": "pt",
-    "fil": "tl",
-    "he": "iw",
-    "nb": "no"
+    "zh-HK": "zh-TW", "pt-BR": "pt", "pt-PT": "pt", "fil": "tl", "he": "iw", "nb": "no"
   };
 
   const HUB_TITLE = {
@@ -116,9 +110,9 @@
     "zh-CN": "语言", "zh-HK": "語言", "zh-TW": "語言", ja: "言語", ko: "언어",
     es: "Idioma", "pt-BR": "Idioma", "pt-PT": "Idioma", fr: "Langue", de: "Sprache",
     it: "Lingua", nl: "Taal", pl: "Język", ru: "Язык", uk: "Мова", tr: "Dil",
-    vi: "Ngôn ngữ", th: "ภาษา", hi: "भाषा", bn: "ভাষা", ta: "மொழி", fil: "Wika",
+    vi: "Ngôn ngữ", th: "ภาษา", hi: "भाषा", bn: "ভাষা", ta: "மொழி", gu: "ભાષા", fil: "Wika",
     sv: "Språk", nb: "Språk", da: "Sprog", fi: "Kieli", cs: "Jazyk", sk: "Jazyk",
-    ro: "Limbă", hu: "Nyelv", el: "Γλώσσα", sw: "Lugha"
+    ro: "Limbă", hu: "Nyelv", lv: "Valoda", el: "Γλώσσα", sw: "Lugha"
   };
 
   const UI_STR = {
@@ -142,7 +136,10 @@
     tr: { title: "Dil Seç", search: "Dil ara...", close: "Kapat", empty: "Eşleşen dil yok" },
     vi: { title: "Chọn ngôn ngữ", search: "Tìm ngôn ngữ...", close: "Đóng", empty: "Không tìm thấy ngôn ngữ" },
     th: { title: "เลือกภาษา", search: "ค้นหาภาษา...", close: "ปิด", empty: "ไม่พบภาษาที่ตรงกัน" },
-    hi: { title: "भाषा चुनें", search: "भाषा खोजें...", close: "बंद करें", empty: "कोई भाषा नहीं मिली" }
+    hi: { title: "भाषा चुनें", search: "भाषा खोजें...", close: "बंद करें", empty: "कोई भाषा नहीं मिली" },
+    el: { title: "Επιλογή γλώσσας", search: "Αναζήτηση γλώσσας...", close: "Κλείσιμο", empty: "Δεν βρέθηκε γλώσσα" },
+    hu: { title: "Nyelv kiválasztása", search: "Nyelv keresése...", close: "Bezárás", empty: "Nincs találat" },
+    lv: { title: "Izvēlēties valodu", search: "Meklēt valodu...", close: "Aizvērt", empty: "Nav atbilstošas valodas" }
   };
 
   const DICT = {
@@ -153,14 +150,76 @@
       "Passkey, sandi, 2FA & keamanan": "Passkey, password, 2FA & security",
       "Bahasa": "Language", "Bahasa Aplikasi": "Language", "Atur": "Set",
       "Keluar dari Akun": "Log Out", "Pengembang": "Developer", "Edit Profil": "Edit Profile",
-      "2FA Aktif": "2FA Active", "2FA Nonaktif": "2FA Off", "Aktif": "Active", "Nonaktif": "Off",
-      "Standby": "Standby", "SIAGA": "STANDBY", "SIAGA (Event)": "STANDBY (Event)",
-      "ELITE PRO TERMINAL": "ELITE PRO TERMINAL", "Pergerakan Market": "Market Movers",
-      "Sinyal Cepat": "Quick Signals", "Kalkulator Lot & Risiko": "Lot & Risk Calculator",
-      "Lot Optimal": "Optimal Lot", "Saldo": "Balance", "Risiko": "Risk", "Stop Loss": "Stop Loss",
-      "Catatan:": "Note:", "Baca sumber": "Read source", "Stocks": "Stocks", "Natural Gas": "Natural Gas",
-      "Detail Kendala": "Issue Details", "Kirim Laporan & Bangun AI": "Send Report & Wake AI",
+      "2FA Aktif": "2FA Active", "2FA Nonaktif": "2FA Off", "BTC Aktif": "BTC Active",
+      "Aktif": "Active", "Nonaktif": "Off", "Standby": "Standby", "SIAGA": "STANDBY",
+      "SIAGA (Event)": "STANDBY (Event)", "ELITE PRO TERMINAL": "ELITE PRO TERMINAL",
+      "WIN RATE": "WIN RATE", "NET PIPS": "NET PIPS", "LIVE SINYAL": "LIVE SIGNAL",
+      "AI SENTIMENT": "AI SENTIMENT", "PERGERAKAN MARKET": "MARKET MOVERS",
+      "Pergerakan Market": "Market Movers", "MARKET SESSION RADAR ORBIT": "MARKET SESSION RADAR ORBIT",
+      "Radar Sesi Aktif": "Active Session Radar", "Sinyal Cepat": "Quick Signals",
+      "Kalkulator Lot & Risiko": "Lot & Risk Calculator", "Lot Optimal": "Optimal Lot",
+      "Saldo": "Balance", "Risiko": "Risk", "Stop Loss": "Stop Loss",
+      "Maks. Risiko": "Max Risk", "Targ. Profit": "Target Profit",
+      "BELUM BERLANGGANAN • TERKUNCI": "UNSUBSCRIBED • LOCKED",
+      "Chart & AI Scanner Terkunci": "Chart & AI Scanner Locked",
+      "Pilih Paket Langganan": "Choose Subscription Plan", "Pasar ditutup": "Market closed",
+      "11 Slide Siap": "11 Slides Ready", "Semua Dampak": "All Impact", "Semua Pair": "All Pairs",
+      "Tidak ada jadwal rilis untuk filter ini": "No scheduled releases for this filter",
+      "PEMULA": "STARTER", "EKSKLUSIF": "EXCLUSIVE", "SISTEM BLOCKCHAIN": "BLOCKCHAIN SYSTEM",
+      "GENZ FOREX • HUB PAKET TRADING": "GENZ FOREX • TRADING PLANS HUB",
+      "Pilih Pemula": "Choose Starter", "PERPANJANG PRO SEKARANG": "RENEW PRO NOW",
+      "Ambil Eksklusif": "Get Exclusive", "Catatan:": "Note:", "Baca sumber": "Read source",
+      "Stocks": "Stocks", "Natural Gas": "Natural Gas", "Detail Kendala": "Issue Details",
+      "Kirim Laporan & Bangun AI": "Send Report & Wake AI",
       "Kirim Laporan & Bangunkan AI": "Send Report & Wake AI", "/ bln": "/ mo"
+    },
+    ko: {
+      "Beranda": "홈", "Chart": "차트", "News": "뉴스", "Calendar": "캘린더",
+      "Paket": "요금제", "CS": "지원", "Profil": "프로필",
+      "PENGATURAN & KEAMANAN": "설정 및 보안", "Akun & Keamanan": "계정 및 보안",
+      "Passkey, sandi, 2FA & keamanan": "Passkey, 비밀번호, 2FA 및 보안",
+      "Bahasa": "언어", "Bahasa Aplikasi": "언어", "Atur": "설정",
+      "Keluar dari Akun": "로그아웃", "Pengembang": "개발자", "Edit Profil": "프로필 수정",
+      "2FA Aktif": "2FA 활성", "2FA Nonaktif": "2FA 비활성", "BTC Aktif": "BTC 활성",
+      "Aktif": "활성", "Nonaktif": "비활성", "Standby": "대기", "SIAGA": "대기",
+      "WIN RATE": "승률", "NET PIPS": "순 핍", "LIVE SINYAL": "LIVE 시그널",
+      "AI SENTIMENT": "AI 심리", "ELITE PRO TERMINAL": "엘리트 프로 터미널",
+      "Support 1": "지지선 1", "Support 2": "지지선 2",
+      "Resistance 1": "저항선 1", "Resistance 2": "저항선 2",
+      "PERGERAKAN MARKET": "시장 동향", "Pergerakan Market": "시장 동향",
+      "MARKET SESSION RADAR ORBIT": "마켓 세션 레이더 오빗",
+      "Radar Sesi Aktif": "활성 세션 레이더", "Sinyal Cepat": "빠른 시그널",
+      "Kalkulator Lot & Risiko": "랏 및 리스크 계산기", "Lot Optimal": "최적 랏",
+      "Saldo": "잔액", "Risiko": "리스크", "Stop Loss": "손절가",
+      "Maks. Risiko": "최대 리스크", "Targ. Profit": "목표 수익",
+      "Selamat datang Trader di Aplikasi GenZ Forex Analisis News": "GenZ Forex Analisis News 앱에 오신 것을 환영합니다, 트레이더님",
+      "BELUM BERLANGGANAN • TERKUNCI": "미구독 • 잠김",
+      "Chart & AI Scanner Terkunci": "차트 및 AI 스캐너 잠김",
+      "Pilih Paket Langganan": "구독 플랜 선택", "Pasar ditutup": "장 마감",
+      "11 Slide Siap": "11개 슬라이드 준비됨", "Semua Dampak": "전체 영향", "Semua Pair": "전체 통화쌍",
+      "Tidak ada jadwal rilis untuk filter ini": "이 필터에 해당하는 경제 일정이 없습니다",
+      'Pilih "Semua Dampak" atau "Semua Pair" untuk melihat seluruh rilis hari ini.': '오늘의 모든 일정을 보려면 "전체 영향" 또는 "전체 통화쌍"을 선택하세요.',
+      "GENZ FOREX • HUB PAKET TRADING": "GENZ FOREX • 트레이딩 플랜 허브",
+      "PEMULA": "스타터", "EKSKLUSIF": "익스클루시브", "SISTEM BLOCKCHAIN": "블록체인 시스템",
+      "Pilih Pemula": "스타터 선택", "PERPANJANG PRO SEKARANG": "지금 PRO 연장",
+      "Ambil Eksklusif": "익스클루시브 선택", "/ bln": "/ 월"
+    },
+    el: {
+      "Beranda": "Αρχική", "Chart": "Γράφημα", "News": "Νέα", "Calendar": "Ημερολόγιο",
+      "Paket": "Πακέτα", "CS": "Υποστήριξη", "Profil": "Προφίλ",
+      "PENGATURAN & KEAMANAN": "ΡΥΘΜΙΣΕΙΣ & ΑΣΦΑΛΕΙΑ", "Akun & Keamanan": "Λογαριασμός & Ασφάλεια",
+      "Passkey, sandi, 2FA & keamanan": "Passkey, κωδικός, 2FA & ασφάλεια",
+      "Bahasa": "Γλώσσα", "Bahasa Aplikasi": "Γλώσσα", "Atur": "Ορισμός",
+      "Keluar dari Akun": "Αποσύνδεση", "Pengembang": "Προγραμματιστής",
+      "2FA Aktif": "2FA Ενεργό", "2FA Nonaktif": "2FA Ανενεργό", "BTC Aktif": "BTC Ενεργό",
+      "WIN RATE": "ΠΟΣΟΣΤΟ ΚΕΡΔΟΥΣ", "NET PIPS": "ΚΑΘΑΡΑ PIPS",
+      "LIVE SINYAL": "ΖΩΝΤΑΝΑ ΣΗΜΑΤΑ", "AI SENTIMENT": "ΚΛΙΜΑ AI",
+      "PERGERAKAN MARKET": "ΚΙΝΗΣΕΙΣ ΑΓΟΡΑΣ", "Pergerakan Market": "Κινήσεις Αγοράς",
+      "MARKET SESSION RADAR ORBIT": "ΡΑΝΤΑΡ ΣΥΝΕΔΡΙΩΝ ΑΓΟΡΑΣ",
+      "Support 1": "Στήριξη 1", "Support 2": "Στήριξη 2",
+      "Resistance 1": "Αντίσταση 1", "Resistance 2": "Αντίσταση 2",
+      "Selamat datang Trader di Aplikasi GenZ Forex Analisis News": "Καλώς ήρθατε Trader στην εφαρμογή GenZ Forex Analisis News",
+      "/ bln": "/ μήνα"
     },
     "zh-CN": {
       "Beranda": "首页", "Chart": "图表", "News": "新闻", "Calendar": "日历",
@@ -169,9 +228,13 @@
       "Passkey, sandi, 2FA & keamanan": "通行密钥、密码、2FA 与安全",
       "Bahasa": "语言", "Bahasa Aplikasi": "语言", "Atur": "设置",
       "Keluar dari Akun": "退出登录", "Pengembang": "开发者", "Edit Profil": "编辑资料",
-      "2FA Aktif": "2FA 已启用", "2FA Nonaktif": "2FA 未启用", "Aktif": "已启用", "Nonaktif": "未启用",
-      "Standby": "待命", "SIAGA": "待命", "Pergerakan Market": "市场动向",
+      "2FA Aktif": "2FA 已启用", "2FA Nonaktif": "2FA 未启用", "BTC Aktif": "BTC 已启用",
+      "Aktif": "已启用", "Nonaktif": "未启用", "Standby": "待命", "SIAGA": "待命",
+      "WIN RATE": "胜率", "NET PIPS": "净点数", "LIVE SINYAL": "实时信号", "AI SENTIMENT": "AI 情绪",
+      "Support 1": "支撑位 1", "Support 2": "支撑位 2", "Resistance 1": "阻力位 1", "Resistance 2": "阻力位 2",
+      "PERGERAKAN MARKET": "市场动向", "Pergerakan Market": "市场动向",
       "Kalkulator Lot & Risiko": "手数与风险计算器", "Lot Optimal": "最佳手数",
+      "Saldo": "余额", "Risiko": "风险", "Stop Loss": "止损",
       "Baca sumber": "阅读原文", "Stocks": "股票", "Natural Gas": "天然气",
       "Detail Kendala": "问题详情", "Kirim Laporan & Bangun AI": "提交报告并唤醒 AI",
       "Kirim Laporan & Bangunkan AI": "提交报告并唤醒 AI", "/ bln": "/ 月"
@@ -184,6 +247,7 @@
       "Bahasa": "اللغة", "Bahasa Aplikasi": "اللغة", "Atur": "ضبط",
       "Keluar dari Akun": "تسجيل الخروج", "Pengembang": "مطوّر",
       "2FA Aktif": "\u20662FA\u2069 مفعّل", "2FA Nonaktif": "\u20662FA\u2069 متوقف",
+      "BTC Aktif": "\u2066BTC\u2069 مفعّل", "AI SENTIMENT": "توجه \u2066AI\u2069",
       "Standby": "في الانتظار", "SIAGA": "جاهز", "Baca sumber": "اقرأ المصدر",
       "Stocks": "الأسهم", "Natural Gas": "الغاز الطبيعي",
       "Detail Kendala": "تفاصيل المشكلة", "Kirim Laporan & Bangun AI": "إرسال البلاغ وإيقاظ \u2066AI\u2069",
@@ -200,19 +264,19 @@
       "Beranda": "ホーム", "Chart": "チャート", "News": "ニュース", "Calendar": "カレンダー",
       "Paket": "プラン", "CS": "サポート", "Profil": "プロフィール",
       "PENGATURAN & KEAMANAN": "設定とセキュリティ", "Akun & Keamanan": "アカウントとセキュリティ",
-      "Bahasa": "言語", "Keluar dari Akun": "ログアウト", "Atur": "設定", "/ bln": "/ 月"
-    },
-    ko: {
-      "Beranda": "홈", "Chart": "차트", "News": "뉴스", "Calendar": "캘린더",
-      "Paket": "요금제", "CS": "지원", "Profil": "프로필",
-      "PENGATURAN & KEAMANAN": "설정 및 보안", "Akun & Keamanan": "계정 및 보안",
-      "Bahasa": "언어", "Keluar dari Akun": "로그아웃", "Atur": "설정", "/ bln": "/ 월"
+      "Bahasa": "言語", "Keluar dari Akun": "ログアウト", "Atur": "設定",
+      "2FA Aktif": "2FA 有効", "BTC Aktif": "BTC 有効", "AI SENTIMENT": "AI センチメント",
+      "WIN RATE": "勝率", "NET PIPS": "純pips", "LIVE SINYAL": "LIVE シグナル",
+      "Support 1": "サポート 1", "Support 2": "サポート 2", "Resistance 1": "レジスタンス 1", "Resistance 2": "レジスタンス 2",
+      "Kalkulator Lot & Risiko": "ロット・リスク計算機", "Lot Optimal": "最適ロット",
+      "Saldo": "残高", "Risiko": "リスク", "Stop Loss": "ストップロス", "/ bln": "/ 月"
     },
     es: {
       "Beranda": "Inicio", "Chart": "Gráfico", "News": "Noticias", "Calendar": "Calendario",
       "Paket": "Planes", "CS": "Soporte", "Profil": "Perfil",
       "PENGATURAN & KEAMANAN": "AJUSTES Y SEGURIDAD", "Akun & Keamanan": "Cuenta y Seguridad",
-      "Bahasa": "Idioma", "Keluar dari Akun": "Cerrar sesión", "Atur": "Configurar", "/ bln": "/ mes"
+      "Bahasa": "Idioma", "Keluar dari Akun": "Cerrar sesión", "Atur": "Configurar",
+      "2FA Aktif": "2FA Activo", "BTC Aktif": "BTC Activo", "AI SENTIMENT": "SENTIMIENTO AI", "/ bln": "/ mes"
     }
   };
 
@@ -254,7 +318,6 @@
   const FX_CONCAT_FULL_RE = new RegExp("^(?:" + FX_CONCAT_RE + ")$");
   const TECH_LOWER_SET = new Set(["rust", "python", "javascript", "tradingview", "pepperstone", "supabase", "firebase", "ctrader", "luxalgo", "passkey", "nvidia", "mfa"]);
   const USER_STOP_RE = /^(?:user|admin|guest|pengguna|trader|developer|pengembang|akun|member|owner|staff|support|sistem|system|bot|pro|vip|max|min|one|two|dev|app|web|buy|sell|new|old|hot|top|all|pay|api|log|key|gas|oil|fee|win|now|day|end|set|tab|faq|ini|itu|dan|apa|ada|mau|cek|jam|tim|via|per|non|sub|demo|test|free|live|auto|gold|nama|name)$/i;
-  const COMMON_HERO_PREFIX_RE = /^(?:trader|status|berita|news|market|sinyal|signal|info|alert|peringatan|sesi|session|update|harga|price|risiko|risk|akun|account|paket|plan|error|sukses|gagal|catatan|note|jadwal|schedule|kalender|calendar|filter|mode|level|target|wallet|saldo|balance|total|server|ai|cs|live|vip|pro|basic|klasik|super\s+vip|pengaturan|keamanan|notif|notifikasi)$/i;
 
   const TOKEN_PASS_B = new RegExp([
     "https?:\\/\\/[^\\s<>\"')\\]]*[^\\s<>\"')\\].,;:]",
@@ -264,7 +327,7 @@
     "\\b(?:NVIDIA\\s+)?Nemotron(?:\\s*[\\d.]+)?(?:\\s+(?:Super|Ultra|Pro|Bolt|Nano|Flash|Turbo|Mini|Lite|\\d+B|\\d+M))*(?:\\s*&\\s*(?:Super|Ultra|Pro|Bolt|Nano|Flash|Turbo|Mini|Lite|\\d+B))?\\b",
     "\\bRust\\s+(?:Engine|Router|Worker|Core|Backend)\\b",
     "\\bPython\\s+(?:Worker|Engine|Script|Core|Backend)\\b",
-    "\\b(?:GenZ\\s+FOREX|GenZ|ZainStore|Pepperstone|TradingView|Supabase|Firebase|cTrader|LuxAlgo|Passkey|JavaScript|Python|Rust|NVIDIA)\\b",
+    "\\b(?:GenZ\\s+Forex(?:\\s+Analisis(?:\\s+News)?)?|GenZ|ZainStore|Pepperstone|TradingView|Supabase|Firebase|cTrader|LuxAlgo|Passkey|JavaScript|Python|Rust|NVIDIA)\\b",
     "[+-]?\\$\\d+(?:[.,]\\d+)*(?:\\s*[KkMmBb](?![A-Za-z]))?",
     "[+-]?\\d+(?:[.,]\\d+)*%"
   ].join("|"), "gi");
@@ -303,6 +366,7 @@
   const appliedNodeMap = new WeakMap();
   const origAttrMap = new WeakMap();
   const appliedAttrMap = new WeakMap();
+  const hiddenState = new WeakMap();
   const memCaches = Object.create(null);
   const dirtyCaches = new Set();
   const waiters = new Map();
@@ -319,6 +383,8 @@
   let runGen = 0;
   let globalInFlight = 0;
   let activeInFlight = 0;
+  let batchCount = 0;
+  let droppedCount = 0;
   let circuitUntil = 0;
   let circuitTrips = 0;
   let rafPending = false;
@@ -327,9 +393,7 @@
   let pumpTimer = null;
   let cacheTimer = null;
   let toastTimer = null;
-  let pushedHistory = false;
-  let closingBackPending = false;
-  let closingBackTimer = null;
+  let modalHistorySlot = false;
   let lastFocusedEl = null;
   let modalEl = null;
   let listEl = null;
@@ -434,7 +498,7 @@
     const now = Date.now();
     const prev = failMap.get(qKey);
     const count = prev ? prev.count + 1 : 1;
-    const delay = count === 1 ? 15000 : (count === 2 ? 45000 : 180000);
+    const delay = count === 1 ? 15000 : (count === 2 ? 40000 : 120000);
     failMap.set(qKey, { count: count, until: now + delay });
     pruneFailMap(now);
     return delay;
@@ -514,11 +578,15 @@
     return out;
   }
 
-  function splitHeroTitle(raw) {
+  function splitHeroTitle(raw, el) {
     const m = String(raw || "").match(/^(\s*)([^•]+?)(\s*•\s*)(.+?)(\s*)$/);
     if (!m) return null;
     const left = normWs(m[2]);
-    if (!left || COMMON_HERO_PREFIX_RE.test(left)) return null;
+    if (!left) return null;
+    const u = detectUserName();
+    const isUser = Boolean(u && left.toLowerCase() === u.toLowerCase());
+    const isTaggedHero = Boolean(el && el.closest && el.closest("[data-gfxc-hero-name], .gfxc-hero-name"));
+    if (!isUser && !isTaggedHero) return null;
     return { lead: m[1], name: left, sep: m[3], rest: normWs(m[4]), trail: m[5] };
   }
 
@@ -539,6 +607,32 @@
     if (/^rp\.?\s*\d+(?:[.,]\d+)*(?:\s*(?:[kmb]|rb|jt))?$/i.test(trimmed)) return true;
     if (TICKER_SET.has(trimmed) || TECH_LOWER_SET.has(trimmed.toLowerCase())) return true;
     return false;
+  }
+
+  function isSelfHidden(el) {
+    if (!el || el.nodeType !== 1) return false;
+    if (el.hasAttribute && (el.hasAttribute("hidden") || el.getAttribute("aria-hidden") === "true")) return true;
+    if (el.style && (el.style.display === "none" || el.style.visibility === "hidden")) return true;
+    try {
+      if (typeof window.getComputedStyle === "function") {
+        const cs = window.getComputedStyle(el);
+        if (cs && (cs.display === "none" || cs.visibility === "hidden")) return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function findHiddenAncestor(el) {
+    let cur = el;
+    while (cur && cur.nodeType === 1 && cur !== document.body && cur !== document.documentElement) {
+      if (isSelfHidden(cur)) return cur;
+      cur = cur.parentElement;
+    }
+    return null;
+  }
+
+  function isHiddenEl(el) {
+    return Boolean(findHiddenAncestor(el));
   }
 
   function isSkippedEl(el) {
@@ -624,6 +718,21 @@
     }, wait);
   }
 
+  function pruneDeadWaiters(qKey) {
+    const arr = waiters.get(qKey);
+    if (!arr || !arr.length) return false;
+    const alive = [];
+    for (let i = 0; i < arr.length; i++) {
+      if (arr[i].node && arr[i].node.isConnected) alive.push(arr[i]);
+    }
+    if (!alive.length) {
+      waiters.delete(qKey);
+      return false;
+    }
+    waiters.set(qKey, alive);
+    return true;
+  }
+
   function hasHubWaiter(qKey, code) {
     const arr = waiters.get(qKey);
     if (!arr) return false;
@@ -633,29 +742,66 @@
     return false;
   }
 
-  function flushWaiters(qKey, translatedMasked, tokens, isRtl) {
+  /* FIX #1: Restore tokens per waiter (prevents BTC/2FA cross-token collision) */
+  function flushWaiters(qKey, translatedMasked) {
     const arr = waiters.get(qKey);
     if (!arr || !arr.length) return;
     waiters.delete(qKey);
-    const val = restoreTokens(translatedMasked, tokens, isRtl);
-    if (val === null) return;
     for (let i = 0; i < arr.length; i++) {
       const w = arr[i];
       if (!w.node || !w.node.isConnected) continue;
+      const val = restoreTokens(translatedMasked, w.tokens || [], Boolean(w.isRtl));
+      if (val === null) continue;
       if (w.type === "attr") writeAttr(w.node, w.attr, val);
       else if (w.hero) writeTextNode(w.node, w.hero.lead + w.hero.name + w.hero.sep + val + w.hero.trail, w.ariaEl, w.titleCode);
       else writeTextNode(w.node, w.lead + val + w.trail, w.ariaEl, w.titleCode);
     }
   }
 
-  function fetchSingle(sl, tl, maskedText, gen) {
+  /* FIX #2: Globally unique token offsets when batching multiple lines */
+  function buildBatchPayload(batch) {
+    const offsets = [];
+    const lines = [];
+    let cur = 0;
+    for (let i = 0; i < batch.length; i++) {
+      const it = batch[i];
+      const off = cur;
+      const cnt = it.tokens.length;
+      offsets.push({ off: off, cnt: cnt });
+      lines.push(it.masked.replace(/QXZ(\d+)ZXQ/g, function (_, d) {
+        return "QXZ" + (off + parseInt(d, 10)) + "ZXQ";
+      }));
+      cur += cnt;
+    }
+    return { text: lines.join("\n"), offsets: offsets };
+  }
+
+  function parseBatchPayload(rawOut, offsets) {
+    const parts = String(rawOut || "").trim().split(/\r?\n+/).map(function (p) { return p.trim(); }).filter(Boolean);
+    if (parts.length !== offsets.length) return null;
+    const out = [];
+    for (let i = 0; i < parts.length; i++) {
+      const off = offsets[i].off;
+      const cnt = offsets[i].cnt;
+      let bad = false;
+      const canonical = parts[i].replace(/Q\s*X\s*Z\s*(\d+)\s*Z\s*X\s*Q/gi, function (_, d) {
+        const idx = parseInt(d, 10) - off;
+        if (idx < 0 || idx >= cnt) { bad = true; return ""; }
+        return "QXZ" + idx + "ZXQ";
+      });
+      out.push(bad ? null : canonical);
+    }
+    return out;
+  }
+
+  function fetchSingle(sl, tl, text, gen) {
     const ac = typeof AbortController === "function" ? new AbortController() : null;
     let set = genControllers.get(gen);
     if (!set && ac) { set = new Set(); genControllers.set(gen, set); }
     if (ac && set) set.add(ac);
-    const tm = ac ? setTimeout(function () { ac.abort(); }, 6500) : null;
+    const tm = ac ? setTimeout(function () { ac.abort(); }, 7500) : null;
     const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" +
-      encodeURIComponent(sl) + "&tl=" + encodeURIComponent(tl) + "&dt=t&q=" + encodeURIComponent(maskedText);
+      encodeURIComponent(sl) + "&tl=" + encodeURIComponent(tl) + "&dt=t&q=" + encodeURIComponent(text);
     return fetch(url, ac ? { signal: ac.signal } : undefined)
       .then(function (r) {
         if (!r.ok) {
@@ -681,7 +827,43 @@
   function schedulePump(delay) {
     if (pumpTimer || activeCode === "id") return;
     if (queueP1.length === 0 && queueP2.length === 0) return;
-    pumpTimer = setTimeout(pumpQueue, Math.max(30, delay || 30));
+    pumpTimer = setTimeout(pumpQueue, Math.max(25, delay || 25));
+  }
+
+  function pullBatch() {
+    const batch = [];
+    let totalLen = 0;
+    const srcQ = queueP1.length ? queueP1 : queueP2;
+    while (srcQ.length > 0 && batch.length < BATCH_MAX_ITEMS) {
+      const next = srcQ[0];
+      const len = next.masked.length + 1;
+      if (batch.length > 0 && (next.noBatch || batch[0].noBatch || next.code !== batch[0].code || next.tl !== batch[0].tl || totalLen + len > BATCH_MAX_CHARS)) {
+        break;
+      }
+      srcQ.shift();
+      queuedKeys.delete(next.qKey);
+      if (isInBackoff(next.qKey)) { waiters.delete(next.qKey); continue; }
+      if (!pruneDeadWaiters(next.qKey)) { droppedCount++; continue; }
+      batch.push(next);
+      totalLen += len;
+      if (next.noBatch) break;
+    }
+    return batch;
+  }
+
+  function commitTranslatedItem(item, cleanOut) {
+    if (!cleanOut || restoreTokens(cleanOut, item.tokens, item.isRtl) === null) {
+      const needHubRetry = hasHubWaiter(item.qKey, item.code);
+      const delay = markFail(item.qKey);
+      waiters.delete(item.qKey);
+      if (needHubRetry) scheduleHubRetry(item.code, delay + 250);
+      return;
+    }
+    failMap.delete(item.qKey);
+    const cache = getCache(item.code);
+    cache[item.cKey] = cleanOut;
+    scheduleSaveCache(item.code);
+    flushWaiters(item.qKey, cleanOut);
   }
 
   function pumpQueue() {
@@ -692,63 +874,78 @@
       schedulePump(circuitUntil - now + 150);
       return;
     }
-    const maxConc = queueP1.length > 0 ? 4 : 2;
+    const maxConc = 2;
     while (activeInFlight < maxConc && globalInFlight < 6) {
       if (Date.now() < circuitUntil) {
         schedulePump(circuitUntil - Date.now() + 150);
         break;
       }
-      const item = queueP1.length ? queueP1.shift() : (queueP2.length ? queueP2.shift() : null);
-      if (!item) break;
-      queuedKeys.delete(item.qKey);
-      if (isInBackoff(item.qKey)) { waiters.delete(item.qKey); continue; }
+      const batch = pullBatch();
+      if (!batch.length) {
+        if (queueP1.length || queueP2.length) continue;
+        break;
+      }
       const myGen = runGen;
+      const head = batch[0];
+      const isBatch = batch.length > 1;
+      const payload = isBatch ? buildBatchPayload(batch) : { text: head.masked, offsets: null };
       globalInFlight++;
       activeInFlight++;
-      inFlightKeys.set(item.qKey, myGen);
-      fetchSingle(item.sl, item.tl, item.masked, myGen)
+      if (isBatch) batchCount++;
+      for (let i = 0; i < batch.length; i++) inFlightKeys.set(batch[i].qKey, myGen);
+
+      fetchSingle(head.sl, head.tl, payload.text, myGen)
         .then(function (rawOut) {
-          if (myGen !== runGen || item.code !== activeCode) return;
+          if (myGen !== runGen || head.code !== activeCode) return;
           circuitTrips = 0;
           circuitUntil = 0;
-          const cleanOut = String(rawOut || "").trim();
-          if (!cleanOut || restoreTokens(cleanOut, item.tokens, item.isRtl) === null) {
-            const needHubRetry = hasHubWaiter(item.qKey, item.code);
-            const delay = markFail(item.qKey);
-            waiters.delete(item.qKey);
-            if (needHubRetry) scheduleHubRetry(item.code, delay + 250);
+          if (!isBatch) {
+            commitTranslatedItem(head, String(rawOut || "").trim());
             return;
           }
-          failMap.delete(item.qKey);
-          const cache = getCache(item.code);
-          cache[item.cKey] = cleanOut;
-          scheduleSaveCache(item.code);
-          flushWaiters(item.qKey, cleanOut, item.tokens, item.isRtl);
-        })
-        .catch(function (err) {
-          if (myGen === runGen) {
-            const needHubRetry = hasHubWaiter(item.qKey, item.code);
-            waiters.delete(item.qKey);
-            if (!err || err.name !== "AbortError") {
-              if (err && (err.status === 429 || err.status === 503)) {
-                circuitTrips++;
-                const cd = Math.min(120000, 45000 * circuitTrips);
-                circuitUntil = Date.now() + cd;
-                markFail(item.qKey);
-                if (needHubRetry) scheduleHubRetry(item.code, cd + 300);
-                schedulePump(cd + 150);
-              } else {
-                const delay = markFail(item.qKey);
-                if (needHubRetry) scheduleHubRetry(item.code, delay + 250);
+          const parsed = parseBatchPayload(rawOut, payload.offsets);
+          if (!parsed) {
+            for (let i = batch.length - 1; i >= 0; i--) {
+              const it = batch[i];
+              if (!queuedKeys.has(it.qKey) && pruneDeadWaiters(it.qKey)) {
+                it.noBatch = true;
+                queuedKeys.add(it.qKey);
+                queueP1.unshift(it);
               }
             }
+            return;
           }
+          for (let i = 0; i < batch.length; i++) {
+            commitTranslatedItem(batch[i], parsed[i]);
+          }
+        })
+        .catch(function (err) {
+          if (myGen !== runGen) return;
+          const isRateErr = Boolean(err && (err.status === 429 || err.status === 503));
+          let cd = 0;
+          if (isRateErr && (!err || err.name !== "AbortError")) {
+            circuitTrips++;
+            cd = Math.min(90000, 20000 * circuitTrips);
+            circuitUntil = Date.now() + cd;
+          }
+          for (let i = 0; i < batch.length; i++) {
+            const it = batch[i];
+            const needHubRetry = hasHubWaiter(it.qKey, it.code);
+            waiters.delete(it.qKey);
+            if (!err || err.name !== "AbortError") {
+              const delay = isRateErr ? (markFail(it.qKey), cd + 300) : (markFail(it.qKey) + 250);
+              if (needHubRetry) scheduleHubRetry(it.code, delay);
+            }
+          }
+          if (isRateErr) schedulePump(cd + 150);
         })
         .finally(function () {
           globalInFlight = Math.max(0, globalInFlight - 1);
-          if (inFlightKeys.get(item.qKey) === myGen) inFlightKeys.delete(item.qKey);
+          for (let i = 0; i < batch.length; i++) {
+            if (inFlightKeys.get(batch[i].qKey) === myGen) inFlightKeys.delete(batch[i].qKey);
+          }
           if (myGen === runGen) activeInFlight = Math.max(0, activeInFlight - 1);
-          schedulePump(30);
+          schedulePump(25);
         });
     }
   }
@@ -786,22 +983,26 @@
         return;
       }
     }
+    const waiter = Object.assign({}, waiterBase, {
+      tokens: maskedObj.tokens,
+      isRtl: Boolean(info.rtl)
+    });
     let arr = waiters.get(qKey);
     if (!arr) { arr = []; waiters.set(qKey, arr); }
     let exists = false;
     for (let i = 0; i < arr.length; i++) {
-      if (arr[i].node === waiterBase.node && arr[i].type === waiterBase.type && arr[i].attr === waiterBase.attr) {
-        arr[i] = waiterBase;
+      if (arr[i].node === waiter.node && arr[i].type === waiter.type && arr[i].attr === waiter.attr) {
+        arr[i] = waiter;
         exists = true;
         break;
       }
     }
-    if (!exists) arr.push(waiterBase);
+    if (!exists) arr.push(waiter);
     if (!queuedKeys.has(qKey) && inFlightKeys.get(qKey) !== runGen) {
       queuedKeys.add(qKey);
       const item = {
         code: code, sl: "auto", tl: API_CODE[code] || code, cKey: cKey, qKey: qKey,
-        masked: maskedObj.masked, tokens: maskedObj.tokens, isRtl: Boolean(info.rtl)
+        masked: maskedObj.masked, tokens: maskedObj.tokens, isRtl: Boolean(info.rtl), noBatch: false
       };
       if (priority === 1) queueP1.push(item); else queueP2.push(item);
       pumpQueue();
@@ -828,6 +1029,8 @@
 
   function handleTextNode(node, code, forceP1) {
     if (!node || !node.parentElement || isSkippedEl(node.parentElement)) return;
+    const hid = findHiddenAncestor(node.parentElement);
+    if (hid) { hiddenState.set(hid, true); return; }
     const raw = String(node.nodeValue || "");
     const prevApplied = appliedNodeMap.get(node);
     if (prevApplied !== undefined && raw === prevApplied) return;
@@ -838,7 +1041,7 @@
     }
     const orig = rec.text;
     const prio = forceP1 ? 1 : 2;
-    const hs = splitHeroTitle(orig);
+    const hs = splitHeroTitle(orig, node.parentElement);
     if (hs) {
       applyOrQueue(hs.rest, node.parentElement, { type: "text", node: node, hero: hs, lead: "", trail: "" }, code, prio);
       return;
@@ -852,16 +1055,23 @@
     if (!root || code === "id") return;
     if (root.nodeType === 3) { handleTextNode(root, code, forceP1); return; }
     if (root.nodeType !== 1 || !root.querySelectorAll) return;
+    if (root !== document.body) {
+      const hid = findHiddenAncestor(root);
+      if (hid) { hiddenState.set(hid, true); return; }
+    }
     scanElAttrs(root, code, forceP1);
     const attrEls = root.querySelectorAll(ATTR_SEL);
-    for (let i = 0; i < attrEls.length; i++) scanElAttrs(attrEls[i], code, forceP1);
+    for (let i = 0; i < attrEls.length; i++) {
+      const h = findHiddenAncestor(attrEls[i]);
+      if (h) hiddenState.set(h, true);
+      else scanElAttrs(attrEls[i], code, forceP1);
+    }
     if (isSkippedEl(root)) return;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
     let node;
     while ((node = walker.nextNode())) handleTextNode(node, code, forceP1);
   }
 
-  /* === UI: CSS RINGAN & ADAPTIF + HUB ROW SYNC + BOTTOM SHEET 64 BAHASA === */
   function isLightTheme() {
     try {
       const de = document.documentElement;
@@ -884,17 +1094,16 @@
 
   function ensureStyle() {
     if (typeof document === "undefined" || !document.head) return;
-    if (document.getElementById("gfxc-lang-v48-style")) return;
+    if (document.getElementById("gfxc-lang-v49-style")) return;
     const st = document.createElement("style");
-    st.id = "gfxc-lang-v48-style";
+    st.id = "gfxc-lang-v49-style";
     st.textContent = [
       ".gfxc-lang-hub-row{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}",
       ".gfxc-lang-hub-row .gfxc-lang-hub-title{display:block;}",
-      "body.gfxc-lang-modal-open{overflow:hidden !important;}",
-      "#gfxc-lang-modal{--lm-bg:#12151c;--lm-surface:rgba(255,255,255,0.03);--lm-border:rgba(255,255,255,0.09);--lm-fg:#f3f4f6;--lm-muted:#9ca3af;--lm-input:#0b0d12;--lm-accent:#d4af37;--lm-accent-bg:rgba(212,175,55,0.13);--lm-accent-bd:rgba(212,175,55,0.55);--lm-check-fg:#111318;--lm-scrim:rgba(5,6,10,0.74);position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;background:var(--lm-scrim);opacity:0;pointer-events:none;transition:opacity 0.18s ease;}",
+      "#gfxc-lang-modal{--lm-bg:#12151c;--lm-surface:rgba(255,255,255,0.03);--lm-border:rgba(255,255,255,0.09);--lm-fg:#f3f4f6;--lm-muted:#9ca3af;--lm-input:#0b0d12;--lm-accent:#d4af37;--lm-accent-bg:rgba(212,175,55,0.13);--lm-accent-bd:rgba(212,175,55,0.55);--lm-check-fg:#111318;--lm-scrim:rgba(5,6,10,0.74);position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;background:var(--lm-scrim);opacity:0;pointer-events:none;touch-action:none;overscroll-behavior:contain;transition:opacity 0.16s ease;}",
       "#gfxc-lang-modal.is-light{--lm-bg:#ffffff;--lm-surface:rgba(15,23,42,0.03);--lm-border:rgba(15,23,42,0.1);--lm-fg:#0f172a;--lm-muted:#475569;--lm-input:#f1f5f9;--lm-accent:#b08a18;--lm-accent-bg:rgba(212,175,55,0.14);--lm-accent-bd:rgba(176,138,24,0.55);--lm-check-fg:#ffffff;--lm-scrim:rgba(15,23,42,0.44);}",
       "#gfxc-lang-modal.is-open{opacity:1;pointer-events:auto;}",
-      "#gfxc-lang-modal .gfxc-lm-sheet{width:100%;max-width:520px;max-height:82vh;max-height:82dvh;display:flex;flex-direction:column;background:var(--lm-bg);color:var(--lm-fg);border:1px solid var(--lm-border);border-bottom:none;border-radius:20px 20px 0 0;box-shadow:0 -14px 40px rgba(0,0,0,0.42);transform:translateY(24px);transition:transform 0.22s cubic-bezier(0.22,1,0.36,1);overflow:hidden;padding-bottom:env(safe-area-inset-bottom,12px);}",
+      "#gfxc-lang-modal .gfxc-lm-sheet{width:100%;max-width:520px;max-height:82vh;max-height:82dvh;display:flex;flex-direction:column;background:var(--lm-bg);color:var(--lm-fg);border:1px solid var(--lm-border);border-bottom:none;border-radius:20px 20px 0 0;box-shadow:0 -14px 40px rgba(0,0,0,0.42);transform:translateY(20px);transition:transform 0.18s cubic-bezier(0.22,1,0.36,1);overflow:hidden;touch-action:auto;padding-bottom:env(safe-area-inset-bottom,12px);}",
       "#gfxc-lang-modal.is-open .gfxc-lm-sheet{transform:translateY(0);}",
       "#gfxc-lang-modal .gfxc-lm-grip{width:38px;height:4px;border-radius:99px;background:var(--lm-border);margin:10px auto 4px;flex-shrink:0;}",
       "#gfxc-lang-modal .gfxc-lm-head{display:flex;align-items:center;justify-content:space-between;padding:8px 18px 12px;border-bottom:1px solid var(--lm-border);flex-shrink:0;}",
@@ -905,7 +1114,7 @@
       "#gfxc-lang-modal .gfxc-lm-search{width:100%;box-sizing:border-box;background:var(--lm-input);color:var(--lm-fg);border:1px solid var(--lm-border);border-radius:12px;padding:11px 14px;font-size:16px;outline:none;transition:border-color 0.15s ease;}",
       "#gfxc-lang-modal .gfxc-lm-search:focus{border-color:var(--lm-accent);}",
       "#gfxc-lang-modal .gfxc-lm-search::placeholder{color:var(--lm-muted);}",
-      "#gfxc-lang-modal .gfxc-lm-list{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 12px 14px;display:flex;flex-direction:column;gap:6px;}",
+      "#gfxc-lang-modal .gfxc-lm-list{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:6px 12px 14px;display:flex;flex-direction:column;gap:6px;}",
       "#gfxc-lang-modal .gfxc-lm-item{width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:10px 14px;border-radius:12px;border:1px solid var(--lm-border);background:var(--lm-surface);color:var(--lm-fg);text-align:left;cursor:pointer;touch-action:manipulation;transition:background 0.12s ease,border-color 0.12s ease;}",
       "#gfxc-lang-modal .gfxc-lm-item:active{opacity:0.82;}",
       "#gfxc-lang-modal .gfxc-lm-item:focus-visible{outline:2px solid var(--lm-accent);outline-offset:-2px;}",
@@ -1099,8 +1308,8 @@
       if (!item) return;
       const code = item.getAttribute("data-code");
       if (code && LANG_MAP[code]) {
-        switchLang(code);
         closeModal(false);
+        switchLang(code);
         showToast(LANG_MAP[code].native);
       }
     });
@@ -1124,16 +1333,32 @@
     return modalEl;
   }
 
-  function pushModalHistory() {
-    if (typeof history === "undefined" || typeof history.pushState !== "function") return;
+  /* FIX #4: Single reusable history slot + replaceState on non-Back close */
+  function syncModalHistoryOpen() {
+    if (typeof history === "undefined") return;
     try {
       const nextState = Object.assign(
         {},
         history.state && typeof history.state === "object" ? history.state : null,
         { gfxcLangModal: 1 }
       );
-      history.pushState(nextState, "");
-      pushedHistory = true;
+      if (!modalHistorySlot && typeof history.pushState === "function") {
+        history.pushState(nextState, "");
+        modalHistorySlot = true;
+      } else if (typeof history.replaceState === "function") {
+        history.replaceState(nextState, "");
+      }
+    } catch (_) {}
+  }
+
+  function syncModalHistoryClear() {
+    if (typeof history === "undefined" || typeof history.replaceState !== "function") return;
+    try {
+      if (history.state && history.state.gfxcLangModal === 1) {
+        const clean = Object.assign({}, history.state);
+        delete clean.gfxcLangModal;
+        history.replaceState(clean, "");
+      }
     } catch (_) {}
   }
 
@@ -1156,10 +1381,7 @@
     renderLangList("");
     m.classList.add("is-open");
     m.setAttribute("aria-hidden", "false");
-    document.body.classList.add("gfxc-lang-modal-open");
-    if (!wasOpen && !closingBackPending) {
-      pushModalHistory();
-    }
+    if (!wasOpen) syncModalHistoryOpen();
     if (modalTitleEl && typeof modalTitleEl.focus === "function") {
       try { modalTitleEl.focus(); } catch (_) {}
     }
@@ -1170,26 +1392,10 @@
     const wasOpen = modalEl.classList.contains("is-open");
     modalEl.classList.remove("is-open");
     modalEl.setAttribute("aria-hidden", "true");
-    if (typeof document !== "undefined" && document.body) {
-      document.body.classList.remove("gfxc-lang-modal-open");
-    }
     if (fromPopstate) {
-      pushedHistory = false;
-    } else if (wasOpen && pushedHistory && typeof history !== "undefined" && history.state && history.state.gfxcLangModal === 1) {
-      pushedHistory = false;
-      closingBackPending = true;
-      if (closingBackTimer) clearTimeout(closingBackTimer);
-      closingBackTimer = setTimeout(function () {
-        closingBackPending = false;
-        closingBackTimer = null;
-        if (modalEl && modalEl.classList.contains("is-open") && !pushedHistory) {
-          pushModalHistory();
-        }
-      }, 350);
-      try { history.back(); } catch (_) {
-        closingBackPending = false;
-        if (closingBackTimer) { clearTimeout(closingBackTimer); closingBackTimer = null; }
-      }
+      modalHistorySlot = false;
+    } else if (wasOpen) {
+      syncModalHistoryClear();
     }
     if (wasOpen && lastFocusedEl && lastFocusedEl.isConnected && typeof lastFocusedEl.focus === "function") {
       try { lastFocusedEl.focus(); } catch (_) {}
@@ -1220,7 +1426,7 @@
     restoreAllOriginals();
     updateHubUI();
     if (activeCode !== "id" && typeof document !== "undefined" && document.body) {
-      scanRoot(document.body, activeCode, false);
+      scanRoot(document.body, activeCode, true);
     }
   }
 
@@ -1242,7 +1448,7 @@
           document.documentElement.lang = activeCode;
           document.documentElement.classList.toggle("gfxc-lang-rtl", Boolean((LANG_MAP[activeCode] || LANG_MAP.id).rtl));
         }
-        scanRoot(document.body, activeCode, false);
+        scanRoot(document.body, activeCode, true);
       }
       if (document.body && typeof MutationObserver === "function") {
         const mo = new MutationObserver(function (muts) {
@@ -1257,11 +1463,28 @@
               }
             } else if (m.type === "characterData" && activeCode !== "id") {
               pendingRoots.add(m.target);
+            } else if (m.type === "attributes" && activeCode !== "id" && m.target && m.target.nodeType === 1) {
+              const t = m.target;
+              if (t.id === "gfxc-lang-modal" || t.id === "gfxc-lang-status" || (t.closest && t.closest("#gfxc-lang-modal, #gfxc-lang-status"))) continue;
+              if (m.attributeName === "placeholder" || m.attributeName === "title") {
+                const am = appliedAttrMap.get(t);
+                if (!am || am[m.attributeName] !== t.getAttribute(m.attributeName)) scanElAttrs(t, activeCode, true);
+              } else if (hiddenState.get(t) && !isHiddenEl(t)) {
+                hiddenState.delete(t);
+                if (!sawHub && nodeHasHubRow(t)) sawHub = true;
+                pendingRoots.add(t);
+              }
             }
           }
           scheduleMutationWork(null, sawHub);
         });
-        mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+        mo.observe(document.body, {
+          childList: true,
+          subtree: true,
+          characterData: true,
+          attributes: true,
+          attributeFilter: ["hidden", "class", "style", "placeholder", "title"]
+        });
       }
     };
 
@@ -1292,18 +1515,11 @@
 
     if (typeof window.addEventListener === "function") {
       window.addEventListener("popstate", function (e) {
-        if (closingBackPending) {
-          closingBackPending = false;
-          if (closingBackTimer) { clearTimeout(closingBackTimer); closingBackTimer = null; }
-          if (e && e.stopImmediatePropagation) e.stopImmediatePropagation();
-          if (modalEl && modalEl.classList.contains("is-open")) {
-            pushModalHistory();
-          }
-          return;
-        }
         if (modalEl && modalEl.classList.contains("is-open")) {
           if (e && e.stopImmediatePropagation) e.stopImmediatePropagation();
           closeModal(true);
+        } else {
+          modalHistorySlot = false;
         }
       }, true);
       window.addEventListener("pagehide", flushDirtyCaches);
@@ -1320,7 +1536,7 @@
   }
 
   window.GFXCAppLang = {
-    version: "4.8.0",
+    version: "4.9.0",
     get: function () { return activeCode; },
     set: function (code) { if (LANG_MAP[code]) switchLang(code); },
     list: function () { return LANGS.slice(); },
@@ -1337,6 +1553,8 @@
         p2: queueP2.length,
         inFlight: activeInFlight,
         globalInFlight: globalInFlight,
+        batches: batchCount,
+        dropped: droppedCount,
         fails: failMap.size,
         circuitOpen: Date.now() < circuitUntil,
         epoch: langEpoch
@@ -1346,6 +1564,8 @@
       maskTokens: maskTokens,
       restoreTokens: restoreTokens,
       splitHeroTitle: splitHeroTitle,
+      buildBatchPayload: buildBatchPayload,
+      parseBatchPayload: parseBatchPayload,
       hasTranslatableLeft: hasTranslatableLeft,
       isProtectedText: isProtectedText,
       isLightTheme: isLightTheme
