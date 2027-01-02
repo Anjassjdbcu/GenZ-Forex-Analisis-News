@@ -1,43 +1,43 @@
 {
-  "updated_at": "2027-01-01T23:01:22.094606+00:00",
+  "updated_at": "2027-01-02T00:32:21.937577+00:00",
   "pipeline": "rust+python-parallel-v3",
   "news": {
     "count": 5,
     "sources": [
       "data/latest_news.json"
     ],
-    "bias": "BULLISH",
-    "strength": 3,
-    "bull_score": 3,
+    "bias": "NEUTRAL",
+    "strength": 0,
+    "bull_score": 0,
     "bear_score": 0,
     "slides": [
       {
         "slide": 1,
-        "title": "Gold Price Forecast — XAU/USD Rebounds to $3,578, $3,779 Target Opens Above $3,663",
-        "impact": "Arah Emas XAU/USD & The Fed",
+        "title": "US 10yr Treasury yield hits highest since October",
+        "impact": "CME Group & FedWatch",
         "source": "data/latest_news.json"
       },
       {
         "slide": 2,
-        "title": "What Happens to Gold and Silver Between the Fed’s Last Hike and Its First Cut?",
-        "impact": "Kebijakan Moneter FOMC & Minutes",
-        "source": "data/latest_news.json"
-      },
-      {
-        "slide": 3,
-        "title": "Gold Price Canada Today | Live Gold Price in CAD",
-        "impact": "Arah Emas XAU/USD & The Fed",
-        "source": "data/latest_news.json"
-      },
-      {
-        "slide": 4,
         "title": "2027 CME Group Tour Championship Leaderboard",
         "impact": "CME Group & FedWatch",
         "source": "data/latest_news.json"
       },
       {
+        "slide": 3,
+        "title": "US weekly jobless claims edge up | Gulf Today - newspaper",
+        "impact": "Tenaga Kerja (NFP/Claims/ADP)",
+        "source": "data/latest_news.json"
+      },
+      {
+        "slide": 4,
+        "title": "Manufacturing PMI and Fed’s Barr among economic events due Monday",
+        "impact": "Kebijakan Moneter FOMC & Minutes",
+        "source": "data/latest_news.json"
+      },
+      {
         "slide": 5,
-        "title": "WV Supreme Court sets 2027 judgment interest rate at 6.75%",
+        "title": "Bitcoin starts 2027 below $50,000 with US data and a Fed meeting ahead",
         "impact": "Kebijakan Moneter FOMC & Minutes",
         "source": "data/latest_news.json"
       }
@@ -45,25 +45,25 @@
   },
   "pair_bias": {
     "XAU/USD": {
-      "bias": "BULLISH",
-      "strength": 3,
-      "matched_slides": 12,
-      "bull_score": 3,
+      "bias": "NEUTRAL",
+      "strength": 0,
+      "matched_slides": 9,
+      "bull_score": 0,
       "bear_score": 0
     },
     "EUR/USD": {
-      "bias": "BULLISH",
-      "strength": 3,
-      "matched_slides": 12,
-      "bull_score": 3,
+      "bias": "NEUTRAL",
+      "strength": 0,
+      "matched_slides": 10,
+      "bull_score": 0,
       "bear_score": 0
     },
     "BTC/USD": {
-      "bias": "NEUTRAL",
-      "strength": 0,
-      "matched_slides": 0,
+      "bias": "BEARISH",
+      "strength": 1,
+      "matched_slides": 4,
       "bull_score": 0,
-      "bear_score": 0
+      "bear_score": 1
     }
   },
   "ctrader_status": {
@@ -78,5 +78,5 @@
       "checkedAtWIB": "2026-12-09 14:00:36 WIB"
     }
   },
-  "recommended_bias": "BULLISH"
+  "recommended_bias": "NEUTRAL"
 }
